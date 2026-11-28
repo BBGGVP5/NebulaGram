@@ -1,0 +1,67 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+@@ -6626,9 +6626,24 @@
+         return slowModeTimer > 0 ? slowModeButton.getText() : null;
+     }
+ 
++    private boolean nebulaSlowModeApplies() {
++        if (info == null || info.slowmode_seconds <= 0 || ChatObject.isIgnoredChatRestrictionsForBoosters(info)) {
++            return false;
++        }
++        TLRPC.Chat chat = accountInstance.getMessagesController().getChat(info.id);
++        return chat == null || (chat.slowmode_enabled && !ChatObject.hasAdminRights(chat));
++    }
++
+     private void updateSlowModeText() {
+-        int serverTime = ConnectionsManager.getInstance(currentAccount).getCurrentTime();
+         AndroidUtilities.cancelRunOnUIThread(updateSlowModeRunnable);
+         updateSlowModeRunnable = null;
++        if (info != null && !nebulaSlowModeApplies()) {
++            slowModeTimer = 0;
++            if (!isInScheduleMode()) {
++                checkSendButton(true);
++            }
++            return;
++        }
++        int serverTime = ConnectionsManager.getInstance(currentAccount).getCurrentTime();
+         int currentTime;
+         boolean isUploading;
+@@ -7144,10 +7162,7 @@
+         if (slowModeButton != null) {
+             slowModeButton.setPremiumMode(ChatObject.isPossibleRemoveChatRestrictionsByBoosts(chatInfo));
+         }
+-        if (ChatObject.isIgnoredChatRestrictionsForBoosters(chatInfo)) {
+-            return;
+-        }
+-        setSlowModeTimer(chatInfo.slowmode_next_send_date);
++        setSlowModeTimer(chatInfo == null ? 0 : chatInfo.slowmode_next_send_date);
+     }
+ 
+     public void checkRoundVideo() {
+@@ -8384,7 +8399,7 @@
+         TLRPC.Chat chat = parentFragment == null ? null : parentFragment.getCurrentChat();
+         return app.nebulagram.ui.NebulaFeatureSettings.enabled("slowmode_queue")
+                 && chat != null && chat.megagroup && chat.slowmode_enabled && !ChatObject.hasAdminRights(chat)
+-                && info != null && info.slowmode_seconds > 0 && info.slowmode_seconds <= 86400
++                && nebulaSlowModeApplies() && info.slowmode_seconds <= 86400
+                 && !isInScheduleMode() && editingMessageObject == null && !richDraftActive
+                 && audioToSend == null && videoToSendMessageObject == null && !recordingAudioVideo
+                 && !animatorEphemeralMessageVisibility.getValue() && getStarsPrice() == 0
+@@ -14198,12 +14213,9 @@
+             }
+             long did = (Long) args[3];
+             Integer newMsgId = (Integer) args[1];
+-            if (did == dialog_id && info != null && info.slowmode_seconds != 0 && !MessageObject.isEphemeralMessageId(newMsgId)) {
+-                TLRPC.Chat chat = accountInstance.getMessagesController().getChat(info.id);
+-                if (chat != null && !ChatObject.hasAdminRights(chat) && !ChatObject.isIgnoredChatRestrictionsForBoosters(chat)) {
+-                    info.slowmode_next_send_date = ConnectionsManager.getInstance(currentAccount).getCurrentTime() + info.slowmode_seconds;
+-                    info.flags |= 262144;
+-                    setSlowModeTimer(info.slowmode_next_send_date);
+-                }
++            if (did == dialog_id && nebulaSlowModeApplies() && !MessageObject.isEphemeralMessageId(newMsgId)) {
++                info.slowmode_next_send_date = ConnectionsManager.getInstance(currentAccount).getCurrentTime() + info.slowmode_seconds;
++                info.flags |= 262144;
++                setSlowModeTimer(info.slowmode_next_send_date);
+             }
+         } else if (id == NotificationCenter.sendingMessagesChanged) {

@@ -331,7 +331,7 @@ public final class NebulaProfileArt {
         @Override protected boolean hasCustomActionSurface(Canvas canvas) {
             return materialButtons() || NebulaAppearance.profileStyle() && NebulaMenuStyle.enabled();
         }
-        @Override public float getRoundRadius() { return materialButtons() ? dp(28) : dp(18); }
+        @Override public float getRoundRadius() { return materialButtons() ? dp(28) : dp(22); }
         @Override protected int actionTextColor(int color) {
             if (materialButtons() && !bannerActive && !nativeHasColorById) return materialOnTonal(provider);
             return bannerActive||nativeHasColorById?android.graphics.Color.WHITE:Theme.getColor(Theme.key_windowBackgroundWhiteBlackText,provider);
