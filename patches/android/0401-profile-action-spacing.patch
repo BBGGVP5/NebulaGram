@@ -1,7 +1,7 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
-@@ -128,9 +128,11 @@
+@@ -130,9 +130,11 @@
          paint.setColor(Color.BLACK);
          paint.setAlpha(40);
  
@@ -16,8 +16,8 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActio
          textPadding = dpf2(4);
  
          this.targetHeight = (int) (targetHeight - ypadding - top);
-@@ -484,7 +486,7 @@
-     protected float actionTextY(float y, int lines) { return y; }
+@@ -491,7 +493,7 @@
+     protected boolean actionLabelRegular() { return false; }
  
      public float getRoundRadius() {
 -        return dp(16);
