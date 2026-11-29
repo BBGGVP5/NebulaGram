@@ -9,6 +9,7 @@ import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -84,9 +85,15 @@ public final class NebulaAboutFragment extends BaseFragment {
         chips.addView(chip(context, "Telegram " + org.telegram.messenger.BuildVars.BUILD_VERSION_STRING));
         channelChip = chip(context, channel(context));
         chips.addView(channelChip);
-        LinearLayout.LayoutParams chipsParams = new LinearLayout.LayoutParams(-2, -2);
+        // A localized channel name is longer than "Release"; keep the row whole on narrow screens.
+        HorizontalScrollView chipScroll = new HorizontalScrollView(context);
+        chipScroll.setHorizontalScrollBarEnabled(false);
+        chipScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        chipScroll.setFillViewport(true);
+        chipScroll.addView(chips, new HorizontalScrollView.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams chipsParams = new LinearLayout.LayoutParams(-1, -2);
         chipsParams.topMargin = dp(18);
-        column.addView(chips, chipsParams);
+        column.addView(chipScroll, chipsParams);
 
         updates = new NebulaUpdatesButton(context, text("Обновления", "Updates"));
         updates.setOnClickListener(v -> NebulaUpdateSettingsSheet.show(this));
@@ -103,8 +110,10 @@ public final class NebulaAboutFragment extends BaseFragment {
         community.addView(row(context, R.drawable.msg_download, text("Сборки", "Builds"), "@" + NebulaRelease.CHANNEL,
                 v -> Browser.openUrl(context, "https://t.me/" + NebulaRelease.CHANNEL)));
         divider(context, community);
-        community.addView(row(context, R.drawable.msg_groups, "NebulaHub", "@" + NebulaCommunityCard.SOURCE_USERNAME,
-                v -> Browser.openUrl(context, "https://t.me/" + NebulaCommunityCard.SOURCE_USERNAME)));
+        // The real Telegram community: avatar, linked chats and the native community sheet.
+        NebulaCommunityCard hub = new NebulaCommunityCard(context, this);
+        hub.useBrandColors();
+        community.addView(hub, wide());
         column.addView(community, wide());
 
         column.addView(header(context, text("Проект", "Project")), wide());
@@ -205,14 +214,14 @@ public final class NebulaAboutFragment extends BaseFragment {
         }
     }
 
-    /** Dev for debug builds, Beta for "-beta" versions, Release otherwise. */
+    /** Dev for debug builds, Beta for "-beta" versions, Stable otherwise; always localized. */
     static String channel(Context context) {
-        if (org.telegram.messenger.BuildConfig.DEBUG) return "Dev";
+        if (org.telegram.messenger.BuildConfig.DEBUG) return text("Отладка", "Dev");
         try {
             String name = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName;
-            if (name != null && name.contains("-beta")) return "Beta";
+            if (name != null && name.contains("-beta")) return text("Бета", "Beta");
         } catch (Exception ignored) { }
-        return "Release";
+        return text("Стабильная", "Stable");
     }
 
     private TextView chip(Context context, String label) {

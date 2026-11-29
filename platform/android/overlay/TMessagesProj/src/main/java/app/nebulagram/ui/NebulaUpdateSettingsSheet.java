@@ -56,7 +56,7 @@ public final class NebulaUpdateSettingsSheet extends BottomSheet implements Noti
         NebulaCard information = new NebulaCard(activity);
         information.add(new NebulaRow(activity).icon(R.drawable.msg_info).title(text("Текущая версия", "Current version")).subtitle(NebulaTelegramUpdates.installedVersion() + " · " + text("сборка ", "build ") + NebulaTelegramUpdates.installedCode(), true));
         String abi = Build.SUPPORTED_ABIS.length == 0 ? "unknown" : Build.SUPPORTED_ABIS[0];
-        information.add(new NebulaRow(activity).icon(R.drawable.msg_settings).title(text("Тип сборки", "Build type")).subtitle((BuildConfig.DEBUG ? "Debug" : NebulaTelegramUpdates.installedVersion().contains("-beta") ? "Beta" : "Release") + " · " + abi, true));
+        information.add(new NebulaRow(activity).icon(R.drawable.msg_settings).title(text("Тип сборки", "Build type")).subtitle(NebulaAboutFragment.channel(activity) + " · " + abi, true));
         addCard(body, information, 20);
         NebulaCard preferences = new NebulaCard(activity);
         beta = new NebulaRow(activity).icon(R.drawable.msg_settings).title(text("Получать бета-версии", "Include beta releases")).trailing(NebulaRow.TRAIL_SWITCH).checked(updates.beta());

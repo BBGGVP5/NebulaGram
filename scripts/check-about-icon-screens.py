@@ -68,7 +68,9 @@ assert positions == sorted(positions), 'About screen pieces are out of order'
 assert create.count('pill(context,') == 2
 assert 'actionBar.setAddToContainer(false)' in create and 'actionBar.setVisibility(View.GONE)' in create
 channel = method(about, 'static String channel(')
-assert '"Dev"' in channel and '"Beta"' in channel and '"Release"' in channel and 'BuildConfig.DEBUG' in channel
+assert 'text("Стабильная", "Stable")' in channel and 'text("Бета", "Beta")' in channel
+assert 'text("Отладка", "Dev")' in channel and 'BuildConfig.DEBUG' in channel
+assert 'new NebulaCommunityCard(context, this)' in create and 'useBrandColors()' in create
 resume = method(about, 'public void onResume(')
 assert 'NebulaBrandPalette.current()' in resume and 'applyPalette(' in resume and 'art.setIcon(current)' in resume
 assert 'backdrop.animateColors(palette.top, palette.glow)' in about
@@ -112,7 +114,7 @@ urls = set(re.findall(r'"(https://[^"]*)"', about))
 assert urls == {'https://github.com/BBGGVP5/NebulaGram', 'https://t.me/', 'https://github.com/DrKLO/Telegram'}, urls
 assert 'REPOSITORY + "/issues"' in about and 'REPOSITORY + "/blob/main/LICENSE"' in about
 assert (ROOT / 'LICENSE').exists()
-for handle in ['NEWS', 'NebulaRelease.CHANNEL', 'NebulaCommunityCard.SOURCE_USERNAME']:
+for handle in ['NEWS', 'NebulaRelease.CHANNEL']:
     assert f'"https://t.me/" + {handle}' in about, handle
 assert 'static final String NEWS = "ngram_official";' in about and '"https://t.me/ngram_official"' in home
 

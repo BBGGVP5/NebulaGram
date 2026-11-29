@@ -1039,10 +1039,11 @@ public class NebulaSectionFragment extends BaseFragment {
         String appCode = "";
         try { appCode = String.valueOf(context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionCode); } catch (Exception ignored) { }
         String buildDetails = NebulaText.text(
+                "Тип сборки: ", "Build type: ") + NebulaAboutFragment.channel(context) + "\n" + NebulaText.text(
                 "На основе Telegram v" + org.telegram.messenger.BuildVars.BUILD_VERSION_STRING + " (" + org.telegram.messenger.BuildConfig.TELEGRAM_VERSION_CODE + ")\nОбновления: @" + NebulaRelease.CHANNEL + "\nДата сборки: " + org.telegram.messenger.BuildConfig.NEBULA_BUILD_DATE + (appCode.isEmpty() ? "" : "\nКод сборки: " + appCode),
                 "Based on Telegram v" + org.telegram.messenger.BuildVars.BUILD_VERSION_STRING + " (" + org.telegram.messenger.BuildConfig.TELEGRAM_VERSION_CODE + ")\nUpdates: @" + NebulaRelease.CHANNEL + "\nBuild date: " + org.telegram.messenger.BuildConfig.NEBULA_BUILD_DATE + (appCode.isEmpty() ? "" : "\nBuild number: " + appCode));
         build.add(new NebulaRow(context).icon(R.drawable.msg_info)
-                .title("NebulaGram Beta v" + version + " (" + abi + ")")
+                .title("NebulaGram v" + version + " (" + abi + ")")
                 .subtitle(buildDetails, false));
         content.addView(build, cardParams());
         NebulaCard links = new NebulaCard(context);

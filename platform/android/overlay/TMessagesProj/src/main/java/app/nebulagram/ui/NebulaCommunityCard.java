@@ -30,6 +30,7 @@ public final class NebulaCommunityCard extends FrameLayout implements Notificati
     private int boundPhotoDc;
     private boolean attached;
     private int generation, request;
+    private boolean brandColors;
 
     public NebulaCommunityCard(Context context, BaseFragment fragment) {
         this(context, fragment, SOURCE_USERNAME);
@@ -40,7 +41,16 @@ public final class NebulaCommunityCard extends FrameLayout implements Notificati
         this.fragment = fragment;
         this.account = fragment.getCurrentAccount();
         this.username = username;
-        card = new CommunityLinkView(context, fragment.getResourceProvider());
+        card = new CommunityLinkView(context, fragment.getResourceProvider()) {
+            @Override public void updateColors() {
+                super.updateColors();
+                // The About screen is always dark, so its palette wins over a light theme.
+                if (brandColors) {
+                    titleView.setTextColor(NebulaBrandUi.TEXT);
+                    subtitleView.setTextColor(NebulaBrandUi.TEXT_SECONDARY);
+                }
+            }
+        };
         card.avatarView.getImageReceiver().setCurrentAccount(account);
         card.avatarView.getImageReceiver().setCrossfadeWithOldImage(true);
         card.setTitle("NebulaHub");
@@ -51,6 +61,12 @@ public final class NebulaCommunityCard extends FrameLayout implements Notificati
             else Browser.openUrl(context, "https://t.me/" + username);
         });
         addView(card, new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+    }
+
+    /** Paint the card in the About screen's fixed dark palette instead of the theme. */
+    public void useBrandColors() {
+        brandColors = true;
+        card.updateColors();
     }
 
     @Override protected void onAttachedToWindow() {
