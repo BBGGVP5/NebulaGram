@@ -2072,8 +2072,9 @@ NebulaGram (`NebulaBrandPalette.current()`), как в карусели.
 
 ### 0383 — прогрессивное размытие под шапкой чата
 
-`0383-chat-header-progressive-blur.patch`, `ChatActivity`, анонимный `chatListView`: новый
-`dispatchDraw`. Если выбран стиль в «Чаты → Размытие под шапкой» (`header_blur_style` в
+`0383-chat-header-progressive-blur.patch`, `ChatActivity`, анонимный `chatListView`: существующий
+`dispatchDraw` оборачивается записью, второй метод не добавляется — в 13.2.2 список уже рисуется
+через свой `dispatchDraw`. Если выбран стиль в «Чаты → Размытие под шапкой» (`header_blur_style` в
 `nebulagram`: «Выключено» по умолчанию, «Мягкое», «Сильное»; пункт виден только на
 Android 12+), `NebulaProgressiveBlur.begin` даёт `RecordingCanvas`. Список один раз
 записывается в `RenderNode` и рисуется как обычно. Затем на полосе от верха до
@@ -2081,6 +2082,6 @@ Android 12+), `NebulaProgressiveBlur.begin` даёт `RecordingCanvas`. Спис
 (`RenderEffect.createBlurEffect`, 9 или 18 dp; эффект пересоздаётся только при смене
 радиуса) через `saveLayer` с маской `DST_IN`. Под шапкой размытие полное и к низу полосы
 плавно сходит на нет. В режиме предпросмотра, без аппаратного ускорения или со стилем
-«Выключено» вызывается прежний `super.dispatchDraw` без изменений.
+«Выключено» запись не начинается, и список рисуется в исходный canvas без изменений.
 
 Проверка: `check-header-blur.py`.
