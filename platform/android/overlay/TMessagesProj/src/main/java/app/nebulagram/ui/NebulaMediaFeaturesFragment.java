@@ -30,6 +30,22 @@ public final class NebulaMediaFeaturesFragment extends BaseFragment {
         player.add(toggle(c, t("Обложки Apple Music", "Apple Music covers"),
             t("Обложки высокого качества из iTunes", "High-resolution artwork from iTunes"),
             "player_apple_covers", NebulaMediaPreferences.appleCovers()));
+        player.add(toggle(c, t("Пословная синхронизация", "Word-by-word sync"),
+            t("Подсветка по словам, бэк-вокал в скобках и дуэты, если в тексте есть разметка", "Word highlight, background vocals in brackets and duets when the lyrics carry them"),
+            "player_word_sync", NebulaMediaPreferences.wordSync()));
+        if (android.os.Build.VERSION.SDK_INT >= 29) player.add(toggle(c, t("Транслитерация", "Transliteration"),
+            t("Латиница под строками на других алфавитах", "A Latin reading under lines in other scripts"),
+            "player_transliteration", NebulaMediaPreferences.transliteration()));
+        String[] sources = NebulaLyricsSources.titles();
+        NebulaRow source = new NebulaRow(c).title(t("Источники текстов", "Lyrics sources"))
+            .subtitle(sources[NebulaLyricsSources.clamp(NebulaMediaPreferences.lyricsSource())], true).trailing(NebulaRow.TRAIL_CHEVRON);
+        source.withClick(v -> showDialog(new NebulaDialog.Builder(c).setTitle(t("Источники текстов", "Lyrics sources"))
+            .setSelectedIndex(NebulaLyricsSources.clamp(NebulaMediaPreferences.lyricsSource()))
+            .setItems(sources, (dialog, which) -> {
+                NebulaMediaPreferences.setLyricsSource(which);
+                source.subtitle(sources[which], true);
+            }).create()));
+        player.add(source);
         player.add(new NebulaRow(c).title(t("Очистить кэш текстов и обложек", "Clear lyrics and cover cache"))
             .trailing(NebulaRow.TRAIL_CHEVRON).withClick(v -> {
                 NebulaMusicService.clearCache();
@@ -44,10 +60,13 @@ public final class NebulaMediaFeaturesFragment extends BaseFragment {
         documents.add(toggle(c, t("Встроенный просмотр PDF", "Built-in PDF viewer"),
             t("Открывать PDF из чатов в Nebula · выключите, чтобы открывать в другом приложении", "Open PDFs from chats in Nebula · turn off to use another app"),
             "pdf_viewer", NebulaMediaPreferences.pdfViewer()));
+        documents.add(toggle(c, t("Просмотр SVG", "SVG preview"),
+            t("Открывать векторные рисунки из чатов и медиа в Nebula, с масштабированием", "Open vector drawings from chats and media in Nebula, with zoom"),
+            "svg_viewer", NebulaMediaPreferences.svgViewer()));
         NebulaFormUi.group(column, t("Документы", "Documents"), documents);
         column.addView(NebulaFormUi.note(c, t(
-            "PDF открывается без интернета. Кнопки в шапке просмотра позволяют поделиться файлом или открыть его в другом приложении. В чатах с запретом пересылки эти кнопки скрыты.",
-            "PDFs open offline. Buttons in the viewer's header share the file or open it in another app. In chats that restrict forwarding these buttons are hidden.")));
+            "PDF и SVG открываются без интернета: скрипты и внешние ссылки внутри SVG не выполняются. Кнопки в шапке просмотра позволяют поделиться файлом или открыть его в другом приложении. В чатах с запретом пересылки эти кнопки скрыты.",
+            "PDFs and SVGs open offline: scripts and external links inside an SVG never run. Buttons in the viewer's header share the file or open it in another app. In chats that restrict forwarding these buttons are hidden.")));
         return fragmentView = NebulaSettingsLayout.wrap(c, actionBar, NebulaFormUi.scroll(c, column));
     }
 

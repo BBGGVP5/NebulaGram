@@ -106,6 +106,7 @@ public final class NebulaProfileArt {
         private int previousStart, previousEnd, previousWidth;
         private float previousTop, previousBottom;
 
+        private final RectF savedRegion = new RectF();
         private final int[] savedRadii = new int[4];
         private final int[] squareRadii = new int[4];
         private float foregroundAlpha;
@@ -140,10 +141,14 @@ public final class NebulaProfileArt {
             BackupImageView collapsedPhoto = findPhoto(avatar);
             if (collapsedPhoto != null && !collapsedPhoto.getImageReceiver().hasImageLoaded()) collapsedPhoto = null;
             if (galleryPhoto != null && !galleryPhoto.getImageReceiver().hasImageLoaded()) galleryPhoto = null;
+            // Баннер из фото включается отдельной настройкой и в профиле как в iOS тоже остаётся.
             final boolean banner = NebulaAppearance.profilePhotoBanner() && (collapsedPhoto != null || galleryPhoto != null);
             if (buttons != null) buttons.setBannerActive(banner);
             // Keep Telegram's peer colour/emoji decoration when no photo is available.
-            if (!banner) return;
+            if (!banner) {
+                if (iosProfile() && expanded > 0f) iosExpandFade(width, title, bottom, clamp(expanded) * (1f - clamp(media)), provider);
+                return;
+            }
             final ImageReceiver collapsedReceiver = (collapsedPhoto != null ? collapsedPhoto : galleryPhoto).getImageReceiver();
             final ImageReceiver galleryReceiver = galleryPhoto != null ? galleryPhoto.getImageReceiver() : collapsedReceiver;
             if (bannerPhoto != null) bannerPhoto.accept(collapsedReceiver);
@@ -183,6 +188,31 @@ public final class NebulaProfileArt {
             if (buttons != null && canvas.isHardwareAccelerated()) {
                 buttons.captureBanner(this, collapsedReceiver, galleryReceiver, rect, expansion);
             }
+        }
+
+        /**
+         * Раскрытое фото как в iOS: низ снимка растворяется в цвете страницы над именем,
+         * имя, плашки и кнопки лежат уже на цвете профиля.
+         */
+        private void iosExpandFade(int width, SimpleTextView title, float bottom, float alpha, Theme.ResourcesProvider provider) {
+            if (alpha <= .01f) return;
+            final int pageColor = page != null ? page.getAsInt() : 0;
+            final int color = pageColor != 0 ? pageColor : Theme.getColor(Theme.key_windowBackgroundGray, provider) | 0xff000000;
+            final float titleTop = title.getY();
+            final float fadeTop = Math.max(0, titleTop - dp(130));
+            final float fadeEnd = Math.min(bottom, titleTop + dp(6));
+            if (fadeEnd <= fadeTop) return;
+            rect.set(0, fadeTop, width, bottom);
+            if (bottomFade == null || previousFadeColor != color || previousFadeTop != fadeTop || previousFadeBottom != fadeEnd) {
+                bottomFade = new LinearGradient(0, fadeTop, 0, fadeEnd,
+                        new int[] {ColorUtils.setAlphaComponent(color, 0), ColorUtils.setAlphaComponent(color, 90),
+                                ColorUtils.setAlphaComponent(color, 205), color},
+                        new float[] {0f, .4f, .75f, 1f}, Shader.TileMode.CLAMP);
+                previousFadeColor = color;
+                previousFadeTop = fadeTop;
+                previousFadeBottom = fadeEnd;
+            }
+            foregroundAlpha = alpha;
         }
 
         public void clear(View actions) {
@@ -269,6 +299,9 @@ public final class NebulaProfileArt {
             final float imageX = receiver.getImageX(), imageY = receiver.getImageY();
             final float imageW = receiver.getImageWidth(), imageH = receiver.getImageHeight();
             final float imageAlpha = receiver.getAlpha();
+            // Баннер рисует фото аватарки тем же ImageReceiver: его drawRegion берёт
+            // PhotoViewer для анимации открытия и закрытия, поэтому область возвращаем.
+            savedRegion.set(receiver.getDrawRegion());
             System.arraycopy(receiver.getRoundRadius(), 0, savedRadii, 0, 4);
             int save = canvas.save();
             try {
@@ -284,8 +317,43 @@ public final class NebulaProfileArt {
                 receiver.setAlpha(imageAlpha);
                 receiver.setRoundRadius(savedRadii);
                 receiver.setImageCoords(imageX, imageY, imageW, imageH);
+                receiver.getDrawRegion().set(savedRegion);
             }
         }
+    }
+
+    /**
+     * Профиль как в iOS-бете Telegram: круглые стеклянные кнопки с подписью под
+     * ними, стеклянный ободок у аватарки, заголовки секций без плашек. Работает
+     * поверх стиля профиля NebulaGram.
+     */
+    public static boolean iosProfile() {
+        try {
+            return NebulaAppearance.profileStyle() && NebulaMessagePreferences.enabled("profile_ios", true);
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    /**
+     * На сколько короче шапка над кнопками в iOS: ряд кнопок вырос на 24 dp, но аватарка
+     * и имя остались на месте, и весь прирост уходил в зазор между «в сети» и кругами.
+     */
+    public static int headerTrim() {
+        return iosProfile() ? dp(22) : 0;
+    }
+
+    /** Высота ряда кнопок: круг 56 dp и подпись под ним не помещаются в прежние 74 dp. */
+    public static int actionsHeight() {
+        return dp(iosProfile() ? 98 : 74);
+    }
+
+    /**
+     * Полоса плашек «песня / баланс» под кнопками: в iOS плашка выше (26 dp вместо 17)
+     * и отступает от подписей кнопок на 14 dp.
+     */
+    public static int pillsHeight() {
+        return dp(iosProfile() ? 44 : 25);
     }
 
     /** Кнопки действий профиля пилюлями Material 3 с тональной заливкой. */
@@ -310,6 +378,11 @@ public final class NebulaProfileArt {
     /** Native hit targets and press animation, with a shared photographic glass source. */
     public static final class Actions extends ProfileActionsView {
         private final Paint actionFill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint actionRim = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF cell = new RectF();
+        /** Круг под стекло: отдельно от cell, по которому стоят подписи. */
+        private final RectF glassCircle = new RectF();
+        private boolean hasCell;
         private final Theme.ResourcesProvider provider;
         private NebulaProfileGlass glass;
         private boolean bannerReady, bannerActive, hasNativeColor, nativeHasColorById;
@@ -329,9 +402,52 @@ public final class NebulaProfileArt {
                     !active && nativeHasColorById);
         }
         @Override protected boolean hasCustomActionSurface(Canvas canvas) {
-            return materialButtons() || NebulaAppearance.profileStyle() && NebulaMenuStyle.enabled();
+            return iosProfile() || materialButtons() || NebulaAppearance.profileStyle() && NebulaMenuStyle.enabled();
         }
-        @Override public float getRoundRadius() { return materialButtons() ? dp(28) : dp(22); }
+        @Override public float getRoundRadius() { return iosProfile() || materialButtons() ? dp(28) : dp(22); }
+
+        /** iOS: значок в центре круга у верхнего края ячейки, подпись под кругом. */
+        @Override protected float actionIconTop(float top, RectF rect) {
+            if (!iosProfile()) return top;
+            cell.set(rect);
+            hasCell = true;
+            return rect.top + dp(16);
+        }
+        /** iOS: подписи со строчной буквы и обычным начертанием («чат», «звонок»). */
+        @Override protected CharSequence actionLabel(CharSequence text) {
+            if (!iosProfile() || text == null || text.length() == 0) return text;
+            String value = text.toString();
+            return value.substring(0, 1).toLowerCase(java.util.Locale.getDefault()) + value.substring(1);
+        }
+        @Override protected boolean actionLabelRegular() { return iosProfile(); }
+        @Override protected float actionTextY(float y, int lines) {
+            if (!iosProfile() || !hasCell) return y;
+            return cell.top + dp(lines > 1 ? 58 : 61);
+        }
+        @Override protected void drawActionIconBackground(Canvas canvas, Rect bounds, int key, int lines, float alpha) {
+            if (!iosProfile()) return;
+            final float r = dp(28);
+            final float cx = (bounds.left + bounds.right) / 2f, cy = (bounds.top + bounds.bottom) / 2f;
+            if (bannerReady && glass != null && canvas.isHardwareAccelerated() && NebulaProfileGlass.supported()) {
+                // Отдельный прямоугольник: иначе подписи теряли свою высоту и прыгали,
+                // когда отрисовка переключалась между стеклом и обычным кругом.
+                glassCircle.set(cx - r, cy - r, cx + r, cy + r);
+                glass.draw(canvas, glassCircle, key, r, alpha, getX(), getY());
+            } else {
+                // На цвете профиля — светлое стекло того же тона, без цвета — карточка темы.
+                actionFill.setColor(bannerActive ? 0x882b3337 : nativeHasColorById
+                        ? (dark(provider) ? 0x30ffffff : 0x4dffffff) : surface(provider));
+                actionFill.setAlpha(Math.round(Color.alpha(actionFill.getColor()) * alpha));
+                canvas.drawCircle(cx, cy, r, actionFill);
+            }
+            // Тонкий ободок сверху светлее — как край стеклянной линзы.
+            actionRim.setStyle(Paint.Style.STROKE);
+            final float stroke = Math.max(1f, dp(1));
+            actionRim.setStrokeWidth(stroke);
+            actionRim.setColor(bannerActive || nativeHasColorById ? Color.WHITE : ink(provider));
+            actionRim.setAlpha(Math.round((bannerActive || nativeHasColorById ? 46 : 18) * alpha));
+            canvas.drawCircle(cx, cy, r - stroke / 2f, actionRim);
+        }
         @Override protected int actionTextColor(int color) {
             if (materialButtons() && !bannerActive && !nativeHasColorById) return materialOnTonal(provider);
             return bannerActive||nativeHasColorById?android.graphics.Color.WHITE:Theme.getColor(Theme.key_windowBackgroundWhiteBlackText,provider);
@@ -347,6 +463,7 @@ public final class NebulaProfileArt {
         }
 
         @Override protected void drawActionSurface(Canvas canvas, RectF rect, int key, float radius, float alpha) {
+            if (iosProfile()) return; // круг рисуется вокруг значка, см. drawActionIconBackground
             if (materialButtons()) {
                 // Material 3: заполненная тональная пилюля. Цвет профиля сохраняется —
                 // на нём пилюля становится светлым тоном того же цвета.

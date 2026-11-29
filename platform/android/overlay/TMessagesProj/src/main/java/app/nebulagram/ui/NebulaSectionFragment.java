@@ -461,6 +461,11 @@ public class NebulaSectionFragment extends BaseFragment {
         composer.add(toggle(context, R.drawable.msg_channel,
                 R.string.NebulaHideSendAs, R.string.NebulaHideSendAsSub,
                 NebulaAppearance.hideSendAs(), NebulaAppearance::setHideSendAs));
+        NebulaRow quickSend = preference(context, R.drawable.msg_sticker, NebulaQuickSend.KEY, false,
+                "Быстрая отправка удержанием", "Hold to quick-send");
+        quickSend.subtitle(NebulaText.text("Удержание скрепки — последние фото, кнопки эмодзи — недавние стикеры. Проведите пальцем и отпустите",
+                "Hold the attach button for recent photos, the emoji button for recent stickers. Slide and release"), false);
+        composer.add(quickSend);
         expandablePreview(context, "composer", R.string.NebulaComposerSection, composerPreview, composer);
 
         content.addView(NebulaCard.header(context,
@@ -472,6 +477,11 @@ public class NebulaSectionFragment extends BaseFragment {
         behaviour.add(toggle(context, R.drawable.msg_customize,
                 R.string.NebulaWidePosts, R.string.NebulaWidePostsSub,
                 NebulaWidePosts.enabled(), NebulaWidePosts::setEnabled));
+        NebulaRow shareImage = preference(context, R.drawable.msg_photos, NebulaMessageImage.KEY, false,
+                "Поделиться картинкой", "Share as image");
+        shareImage.subtitle(NebulaText.text("Пункт в меню сообщения: пузыри на градиенте, отправка фото, сохранение или «Поделиться»",
+                "A message menu item: bubbles on a gradient, sent as a photo, saved or shared"), false);
+        behaviour.add(shareImage);
         behaviour.add(link(context, R.drawable.msg_list, R.string.NebulaMenuActions, R.string.NebulaMenuActionsInfo, SECTION_CHAT_ACTIONS));
         content.addView(behaviour, cardParams());
 
@@ -719,6 +729,23 @@ public class NebulaSectionFragment extends BaseFragment {
                 NebulaAppearance.profilePhotoBanner(), NebulaAppearance::setProfilePhotoBanner));
         card.add(preference(context, R.drawable.msg_customize, "profile_m3_buttons", false,
                 "Кнопки Material 3", "Material 3 buttons"));
+        card.add(preference(context, R.drawable.msg_openprofile, "profile_ios", true,
+                "Профиль как в iOS", "iOS-style profile"));
+        card.add(preference(context, R.drawable.msg_gift_premium, NebulaGiftOrbit.KEY, true,
+                "Подарки на орбите", "Orbiting gifts"));
+        NebulaRow defaultTab = new NebulaRow(context).icon(R.drawable.msg_media)
+                .title(NebulaText.text("Вкладка по умолчанию", "Default tab"))
+                .subtitle(NebulaProfileTabs.title(), true).trailing(NebulaRow.TRAIL_CHEVRON);
+        defaultTab.withClick(v -> showDialog(new NebulaDialog.Builder(context)
+                .setTitle(NebulaText.text("Вкладка по умолчанию", "Default tab"))
+                .setSelectedIndex(NebulaProfileTabs.mode())
+                .setItems(NebulaProfileTabs.titles(), (dialog, which) -> {
+                    NebulaProfileTabs.setMode(which);
+                    defaultTab.subtitle(NebulaProfileTabs.title(), true);
+                }).create()));
+        card.add(defaultTab);
+        card.add(preference(context, R.drawable.msg_photos, NebulaPhotoCounter.KEY, false,
+                "Стеклянный счётчик фото", "Glass photo counter"));
         content.addView(card, cardParams());
         content.addView(NebulaCard.header(context, NebulaText.text("Информация", "Info")));
         card = new NebulaCard(context);
@@ -855,6 +882,30 @@ public class NebulaSectionFragment extends BaseFragment {
                 .trailing(NebulaRow.TRAIL_CHEVRON)
                 .withClick(v -> presentFragment(new NebulaSyncFragment())));
         content.addView(sync, cardParams());
+        NebulaCard tablet = new NebulaCard(context);
+        NebulaRow tabletMode = new NebulaRow(context).icon(R.drawable.msg_media)
+                .title(NebulaText.text("Раскладка планшета", "Tablet layout"))
+                .subtitle(NebulaTabletMode.titles()[NebulaTabletMode.mode()], true).trailing(NebulaRow.TRAIL_CHEVRON);
+        tabletMode.withClick(v -> showDialog(new NebulaDialog.Builder(context)
+                .setTitle(NebulaText.text("Раскладка планшета", "Tablet layout"))
+                .setSelectedIndex(NebulaTabletMode.mode())
+                .setItems(NebulaTabletMode.titles(), (dialog, which) -> {
+                    NebulaTabletMode.setMode(which);
+                    tabletMode.subtitle(NebulaTabletMode.titles()[NebulaTabletMode.mode()], true);
+                }).create()));
+        tablet.add(tabletMode);
+        tablet.add(new NebulaRow(context).icon(R.drawable.msg_stats)
+                .title(NebulaText.text("Пилюли в поиске", "Pill Stack"))
+                .subtitle(NebulaText.text("Свои виджеты с данными из любого API в поле поиска", "Own widgets with data from any API in the search field"), false)
+                .trailing(NebulaRow.TRAIL_CHEVRON).withClick(v -> presentFragment(new NebulaPillsFragment())));
+        tablet.add(new NebulaRow(context).icon(R.drawable.msg_saved)
+                .title(NebulaText.text("Экспорт данных", "Export data"))
+                .subtitle(NebulaText.text("Чаты, медиа и аккаунт в HTML или JSON, как в Telegram Desktop", "Chats, media and account as HTML or JSON, like Telegram Desktop"), false)
+                .trailing(NebulaRow.TRAIL_CHEVRON).withClick(v -> presentFragment(new NebulaExportFragment())));
+        content.addView(tablet, cardParams());
+        content.addView(NebulaMenuFragment.placeholder(context, NebulaText.text(
+                "«В широких окнах» включает две панели, когда окно приложения не уже 640 dp: раскрытый складной телефон, режим рабочего стола (DeX) или большое свободное окно. Повёрнутый обычный телефон остаётся в телефонной раскладке. Применяется при возврате в приложение или изменении окна.",
+                "\"In wide windows\" switches to two panes when the app's window is at least 640 dp wide: an unfolded phone, a desktop mode such as DeX, or a large free-form window. A regular phone turned sideways keeps the phone layout. Applies when you return to the app or the window changes.")));
         content.addView(NebulaCard.header(context, NebulaText.text("Идентификаторы", "Identifiers")));
         NebulaCard ids = new NebulaCard(context);
         String[] formats = {NebulaText.text("Telegram", "Telegram"), NebulaText.text("Bot API", "Bot API")};

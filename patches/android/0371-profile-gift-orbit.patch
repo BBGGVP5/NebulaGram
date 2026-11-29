@@ -1,0 +1,964 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
+index 0c6cb9d..6a499cc 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
+@@ -4022,12 +4022,13 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
+                 audioPlayer.setAudioVisualizerDelegate(new VideoPlayer.AudioVisualizerDelegate() {
+                     @Override
+                     public void onVisualizerUpdate(boolean playing, boolean animate, float[] values) {
++                        app.nebulagram.ui.NebulaGiftOrbit.onVisualizer(playing, values);
+                         Theme.getCurrentAudiVisualizerDrawable().setWaveform(playing, animate, values);
+                     }
+ 
+                     @Override
+                     public boolean needUpdate() {
+-                        return Theme.getCurrentAudiVisualizerDrawable().getParentView() != null;
++                        return Theme.getCurrentAudiVisualizerDrawable().getParentView() != null || app.nebulagram.ui.NebulaGiftOrbit.listening();
+                     }
+                 });
+                 if (exists) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/AudioPlayerAlert.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/AudioPlayerAlert.java
+index fb5efa9..ec0b3d2 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/AudioPlayerAlert.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/AudioPlayerAlert.java
+@@ -233,6 +233,43 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
+     private float lastStatusBarRad = -1f;
+     private app.nebulagram.ui.NebulaMusicPlayer nebulaPlayer;
+ 
++    /** NebulaGram: открытый из профиля плеер вырастает из плашки песни, как в iOS. */
++    @Override
++    protected boolean onCustomOpenAnimation() {
++        final AnimatorSet nebulaGrow = app.nebulagram.ui.NebulaSheetCollapse.morph(containerView, true, this::nebulaSheetVisibility, () -> {
++            currentSheetAnimation = null;
++            currentSheetAnimationType = 0;
++            onOpenAnimationEnd();
++            if (delegate != null) delegate.onOpenAnimationEnd();
++        });
++        if (nebulaGrow == null) return super.onCustomOpenAnimation();
++        currentSheetAnimation = nebulaGrow;
++        currentSheetAnimationType = 1;
++        nebulaGrow.start();
++        return true;
++    }
++
++    private void nebulaSheetVisibility(float v) {
++        backDrawable.setAlpha(Math.round(dimBehindAlpha * v));
++        navigationBarAlpha = v;
++        if (getContainer() != null) getContainer().invalidate();
++    }
++
++    /** NebulaGram: и сворачивается обратно в плашку. */
++    @Override
++    protected boolean onCustomCloseAnimation() {
++        final AnimatorSet nebulaCollapse = app.nebulagram.ui.NebulaSheetCollapse.morph(containerView, false, this::nebulaSheetVisibility, () -> {
++            currentSheetAnimation = null;
++            currentSheetAnimationType = 0;
++            dismissInternal();
++        });
++        if (nebulaCollapse == null) return super.onCustomCloseAnimation();
++        currentSheetAnimation = nebulaCollapse;
++        currentSheetAnimationType = 2;
++        nebulaCollapse.start();
++        return true;
++    }
++
+     private final static float[] speeds = new float[] {
+             .5f, 1f, 1.2f, 1.5f, 1.7f, 2f
+     };
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
+index 00da7de..3943970 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
+@@ -104,6 +104,8 @@ public class ProfileActionsView extends View {
+     public static final int KEY_EDIT_USERNAME = 15;
+     public static final int KEY_EDIT_INFO = 16;
+     public static final int KEY_SETTINGS = 17;
++    /** NebulaGram, профиль как в iOS: «ещё» открывает меню профиля. */
++    public static final int KEY_MORE = 18;
+ 
+     private boolean isApplying;
+     private boolean isNotificationsEnabled;
+@@ -358,7 +360,7 @@ public class ProfileActionsView extends View {
+ 
+         action.text.setMaxWidth(action.rect.width() - dp(2));
+         action.textScale = action.text.getLineCount() >= 3 ? 0.75f : action.text.getLineCount() >= 2 ? 0.85f : 1.0f;
+-        final float drawableTop = Math.max(0, (targetHeight - action.text.getHeight() * action.textScale) / 3f + dpf2(1.33f));
++        final float drawableTop = actionIconTop(Math.max(0, (targetHeight - action.text.getHeight() * action.textScale) / 3f + dpf2(1.33f)), action.rect);
+         action.setBounds(
+             (int) (cx - drawableR),
+             (int) (drawableTop),
+@@ -482,6 +484,11 @@ public class ProfileActionsView extends View {
+     protected int actionTextColor(int color) { return color; }
+     protected int actionIconColor(int color, int key) { return color; }
+     protected float actionTextY(float y, int lines) { return y; }
++    protected float actionIconTop(float top, RectF rect) { return top; }
++    /** NebulaGram: число кнопок в ряду, для якоря меню «ещё». */
++    public int getActiveCount() { return activeCount; }
++    protected CharSequence actionLabel(CharSequence text) { return text; }
++    protected boolean actionLabelRegular() { return false; }
+ 
+     public float getRoundRadius() {
+         return dp(16);
+@@ -687,6 +694,14 @@ public class ProfileActionsView extends View {
+ 
+         switch (mode) {
+             case MODE_USER:
++                if (app.nebulagram.ui.NebulaProfileArt.iosProfile()) {
++                    // Как в iOS: чат, звонок, звук, ещё; видео и подарок — в меню «ещё».
++                    insertIfAvailable(out, KEY_MESSAGE);
++                    insertIfAvailable(out, KEY_CALL);
++                    insertIfAvailable(out, KEY_NOTIFICATION);
++                    out.add(getOrCreate(KEY_MORE));
++                    break;
++                }
+                 insertIfAvailable(out, KEY_MESSAGE);
+                 insertIfAvailable(out, KEY_NOTIFICATION);
+                 insertIfAvailable(out, KEY_CALL);
+@@ -868,6 +883,10 @@ public class ProfileActionsView extends View {
+                 newAction = new Action();
+                 updateNotification(newAction, false);
+                 break;
++            case KEY_MORE:
++                newAction = new Action(ActionButton.MORE);
++                newAction.setText(app.nebulagram.ui.NebulaText.text("Ещё", "More"));
++                break;
+         }
+ 
+         if (newAction != null) {
+@@ -1001,7 +1020,8 @@ public class ProfileActionsView extends View {
+         }
+ 
+         public void setText(CharSequence cs) {
+-            this.text = new Text(cs, 11, AndroidUtilities.bold())
++            cs = actionLabel(cs);
++            this.text = (actionLabelRegular() ? new Text(cs, 12) : new Text(cs, 11, AndroidUtilities.bold()))
+                 .multiline(3)
+                 .align(Layout.Alignment.ALIGN_CENTER);
+         }
+@@ -1205,7 +1225,8 @@ public class ProfileActionsView extends View {
+         SET_PHOTO(R.string.ProfileActionsEditPhoto2, R.drawable.filled_profile_photo, R.drawable.outline_profile_photo),
+         EDIT_USERNAME(R.string.ProfileActionsEditUsername, R.drawable.filled_profile_edit_24, R.drawable.outline_profile_edit_24),
+         EDIT_INFO(R.string.ProfileActionsEditInfo, R.drawable.filled_profile_edit_24, R.drawable.outline_profile_edit_24),
+-        SETTINGS(R.string.Settings, R.drawable.filled_profile_settings, R.drawable.outline_profile_settings),;
++        SETTINGS(R.string.Settings, R.drawable.filled_profile_settings, R.drawable.outline_profile_settings),
++        MORE(R.string.AccDescrMoreOptions, R.drawable.ic_ab_other, R.drawable.ic_ab_other),;
+ 
+         final @StringRes int title;
+         final @DrawableRes int filledIcon;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileMusicView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileMusicView.java
+index ffa7f55..b7c9490 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileMusicView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileMusicView.java
+@@ -77,6 +77,73 @@ public class ProfileMusicView extends View {
+ 
+     private final ButtonBounce bounce = new ButtonBounce(this);
+ 
++    // NebulaGram: плашка песни как в iOS — крупнее, вместо нот полоски, которые прыгают под звук,
++    // заливка прогресса; тап — пуск/пауза прямо в профиле, долгое нажатие — плеер.
++    private long nebulaDialogId;
++    private final Paint nebulaPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private final float[] nebulaBars = new float[4];
++    private long nebulaLastFrame;
++    private boolean nebulaLongPressed;
++    private final Runnable nebulaLongPress = () -> {
++        if (bounce.isPressed()) {
++            nebulaLongPressed = true;
++            bounce.setPressed(false);
++            performLongClick();
++        }
++    };
++
++    public void setNebulaDialog(long dialogId) {
++        nebulaDialogId = dialogId;
++        invalidate();
++    }
++
++    /** Песня этого профиля, если сейчас она в плеере (играет или на паузе). */
++    private org.telegram.messenger.MessageObject nebulaCurrent() {
++        if (nebulaDialogId == 0) return null;
++        final org.telegram.messenger.MediaController controller = org.telegram.messenger.MediaController.getInstance();
++        if (controller.currentSavedMusicList == null || controller.currentSavedMusicList.dialogId != nebulaDialogId) return null;
++        return controller.getPlayingMessageObject();
++    }
++
++    private boolean nebulaPlaying() {
++        return nebulaCurrent() != null && !org.telegram.messenger.MediaController.getInstance().isMessagePaused();
++    }
++
++    private void nebulaDrawBars(Canvas canvas, float cy, float alpha) {
++        final long now = android.os.SystemClock.uptimeMillis();
++        final float dt = nebulaLastFrame == 0 ? 16 : Math.min(100, now - nebulaLastFrame);
++        nebulaLastFrame = now;
++        final boolean playing = nebulaPlaying();
++        final float barW = dpf2(2.2f), gap = dpf2(1.4f), maxH = dpf2(12);
++        nebulaPaint.setColor(textColor);
++        nebulaPaint.setAlpha((int) (0xFF * alpha));
++        for (int i = 0; i < nebulaBars.length; i++) {
++            float target;
++            if (playing) {
++                // Спектр плеера; на тихих местах полоски всё равно чуть дышат.
++                final float idle = .3f + .18f * (float) Math.sin(now / 130.0 + i * 1.9);
++                target = Math.max(idle, .25f + .75f * app.nebulagram.ui.NebulaGiftOrbit.target(i, now));
++            } else {
++                target = i == 1 ? .8f : i == 2 ? .6f : i == 0 ? .45f : .35f;
++            }
++            nebulaBars[i] = app.nebulagram.ui.NebulaGiftOrbit.follow(nebulaBars[i], target, dt);
++            final float h = Math.max(barW, maxH * nebulaBars[i]);
++            final float x = i * (barW + gap);
++            AndroidUtilities.rectTmp.set(x, cy - h / 2f, x + barW, cy + h / 2f);
++            canvas.drawRoundRect(AndroidUtilities.rectTmp, barW / 2f, barW / 2f, nebulaPaint);
++        }
++    }
++
++    private void nebulaDrawProgress(Canvas canvas, float alpha) {
++        final org.telegram.messenger.MessageObject current = nebulaCurrent();
++        if (current == null) return;
++        final float progress = Utilities.clamp01(current.audioProgress);
++        if (progress <= 0) return;
++        nebulaPaint.setColor(textColor);
++        nebulaPaint.setAlpha((int) (0xFF * alpha * .16f));
++        canvas.drawRect(rect.left, rect.top, rect.left + rect.width() * progress, rect.bottom, nebulaPaint);
++    }
++
+     public ProfileMusicView(Context context, Theme.ResourcesProvider resourcesProvider) {
+         super(context);
+         this.resourcesProvider = resourcesProvider;
+@@ -214,9 +281,15 @@ public class ProfileMusicView extends View {
+         return null;
+     }
+ 
++    /** NebulaGram: плашка внутри вида — из неё вырастает плеер. */
++    public RectF nebulaPillRect() {
++        return new RectF(rect);
++    }
++
+     public void setText(CharSequence author, CharSequence title) {
+-        this.author = new Text(author, 11, AndroidUtilities.bold());
+-        this.title = new Text(title, 11);
++        final int nebulaSize = app.nebulagram.ui.NebulaProfileArt.iosProfile() ? 13 : 11;
++        this.author = new Text(author, nebulaSize, AndroidUtilities.bold());
++        this.title = new Text(title, nebulaSize);
+ 
+         setContentDescription(getString(R.string.AccDescrProfileMusic) + " " + author + " — " + title);
+     }
+@@ -259,14 +332,20 @@ public class ProfileMusicView extends View {
+         if (alpha <= 0) return false;
+         if (event.getAction() == MotionEvent.ACTION_DOWN) {
+             bounce.setPressed(rect.contains(event.getX(), event.getY()));
++            nebulaLongPressed = false;
++            removeCallbacks(nebulaLongPress);
++            if (bounce.isPressed()) postDelayed(nebulaLongPress, android.view.ViewConfiguration.getLongPressTimeout());
+         } else if (event.getAction() == MotionEvent.ACTION_MOVE && bounce.isPressed()) {
+             if (!rect.contains(event.getX(), event.getY())) {
+                 bounce.setPressed(false);
++                removeCallbacks(nebulaLongPress);
+             }
+         } else if (event.getAction() == MotionEvent.ACTION_CANCEL) {
+             bounce.setPressed(false);
++            removeCallbacks(nebulaLongPress);
+         } else if (event.getAction() == MotionEvent.ACTION_UP) {
+-            if (bounce.isPressed()) {
++            removeCallbacks(nebulaLongPress);
++            if (bounce.isPressed() && !nebulaLongPressed) {
+                 performClick();
+             }
+             bounce.setPressed(false);
+@@ -284,9 +363,13 @@ public class ProfileMusicView extends View {
+     protected void drawContent(Canvas canvas, float alpha) {
+         final float cy = getHeight() / 2f;
+ 
+-        final int iconSz = dp(13);
+-        icon.setBounds(0, (int) cy - iconSz / 2, iconSz, (int) cy + iconSz / 2);
+-        icon.draw(canvas);
++        if (nebulaDialogId != 0 && app.nebulagram.ui.NebulaProfileArt.iosProfile()) {
++            nebulaDrawBars(canvas, cy, alpha);
++        } else {
++            final int iconSz = dp(13);
++            icon.setBounds(0, (int) cy - iconSz / 2, iconSz, (int) cy + iconSz / 2);
++            icon.draw(canvas);
++        }
+ 
+         canvas.translate(dp(16.6f), 0);
+         this.author.draw(canvas, 0, cy, textColor, alpha);
+@@ -340,9 +423,15 @@ public class ProfileMusicView extends View {
+             left = (getWidth() - containerWidth) / 2f;
+         }
+ 
+-        rect.set(left, dp(10), left + containerWidth, dp(10) + dp(17) * alpha);
++        final boolean nebulaIos = app.nebulagram.ui.NebulaProfileArt.iosProfile();
++        // iOS: плашка отступает от подписей кнопок, а не жмётся к ним.
++        final float nebulaTop = nebulaIos ? dp(14) : dp(10);
++        rect.set(left, nebulaTop, left + containerWidth, nebulaTop + (nebulaIos ? dp(26) : dp(17)) * alpha);
++        final boolean nebulaPlaying = nebulaIos && nebulaPlaying();
++        // Под музыку плашка чуть дышит вместе с пузырями подарков.
++        final float nebulaPulse = nebulaPlaying ? 1f + .035f * app.nebulagram.ui.NebulaGiftOrbit.target(0, android.os.SystemClock.uptimeMillis()) : 1f;
+         canvas.save();
+-        canvas.scale(scale, scale, rect.centerX(), getHeight() / 2f);
++        canvas.scale(scale * nebulaPulse, scale * nebulaPulse, rect.centerX(), getHeight() / 2f);
+ 
+         if (glass != null) {
+             final float radius = rect.height() / 2f;
+@@ -382,11 +471,16 @@ public class ProfileMusicView extends View {
+ 
+         canvas.save();
+         canvas.clipPath(clipPath);
+-        canvas.translate(rect.left + dp(8), 0);
++        if (nebulaIos && nebulaDialogId != 0) nebulaDrawProgress(canvas, alpha);
++        // iOS: плашка опущена от кнопок, текст (и у баланса) — по её середине, а не по середине полосы.
++        canvas.translate(rect.left + dp(8), nebulaIos ? rect.centerY() - getHeight() / 2f : 0);
+         drawContent(canvas, alpha);
+ 
+         canvas.restore();
+ 
+         canvas.restore();
++        if (nebulaIos && nebulaDialogId != 0 && (nebulaPlaying || nebulaCurrent() != null)) {
++            postInvalidateOnAnimation();
++        }
+     }
+ }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
+index 36fccb4..055054f 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
+@@ -3537,7 +3537,13 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
+             fragmentContextView = new FragmentContextView(context, parent, this, false, resourcesProvider) {
+                 @Override
+                 public void setVisibility(int visibility) {
+-                    topPanelLayout.setViewVisible(fragmentContextViewWrapper, visibility == VISIBLE);
++                    // NebulaGram, профиль как в iOS: песня этого профиля играет из плашки в шапке,
++                    // отдельная полоса плеера над вкладками ей не нужна.
++                    final MediaController nebulaPlayer = MediaController.getInstance();
++                    final boolean nebulaOwnSong = app.nebulagram.ui.NebulaProfileArt.iosProfile()
++                            && nebulaPlayer.currentSavedMusicList != null && nebulaPlayer.currentSavedMusicList.dialogId == dialog_id
++                            && nebulaPlayer.getPlayingMessageObject() != null && nebulaPlayer.getPlayingMessageObject().isMusic();
++                    topPanelLayout.setViewVisible(fragmentContextViewWrapper, visibility == VISIBLE && !nebulaOwnSong);
+                 }
+             };
+             fragmentContextViewWrapper.addView(fragmentContextView);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+index c317662..6b3728e 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -402,6 +402,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+     private ProfileActionsView actionsView;
+     private MessagesController.SavedMusicList savedMusicList;
+     private ProfileMusicView musicView;
++    private boolean nebulaMusicSheet;
+     private ProfileBalanceView balanceView;
+     private AnimatedStatusView animatedStatusView;
+     private AvatarImageView avatarImage;
+@@ -3859,6 +3860,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+ //        sharedMediaLayout.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
+         if (userId == 0 || imageUpdater == null || myProfile) {
+             musicView = new ProfileMusicView(context, resourcesProvider);
++            musicView.setNebulaDialog(getDialogId());
++            musicView.setOnLongClickListener(v -> {
++                nebulaMusicSheet = true;
++                v.performClick();
++                return true;
++            });
+             balanceView = new ProfileBalanceView(context, resourcesProvider);
+             musicView.setTrailingView(balanceView);
+             if (buttonsGlass != null) {
+@@ -3901,17 +3908,34 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                     MediaController.getInstance().currentSavedMusicList = savedMusicList;
+                     MediaController.getInstance().getPlaylist().clear();
+                     MediaController.getInstance().getPlaylist().addAll(savedMusicList.list);
+-                    if (!sameList) MediaController.getInstance().playMessage(savedMusicList.list.get(0));
+-                    showDialog(new AudioPlayerAlert(getContext(), getResourceProvider()));
++                    final boolean nebulaSheet = nebulaMusicSheet;
++                    nebulaMusicSheet = false;
++                    if (app.nebulagram.ui.NebulaProfileArt.iosProfile() && !nebulaSheet) {
++                        // NebulaGram, как в iOS: тап по плашке — пуск и пауза прямо в профиле.
++                        final MessageObject nebulaNow = MediaController.getInstance().getPlayingMessageObject();
++                        if (!sameList) MediaController.getInstance().playMessage(savedMusicList.list.get(0));
++                        else if (nebulaNow != null && MediaController.getInstance().isMessagePaused()) MediaController.getInstance().playMessage(nebulaNow);
++                        else if (nebulaNow != null) MediaController.getInstance().pauseMessage(nebulaNow);
++                        musicView.invalidate();
++                    } else {
++                        if (!sameList) MediaController.getInstance().playMessage(savedMusicList.list.get(0));
++                        app.nebulagram.ui.NebulaSheetCollapse.target(app.nebulagram.ui.NebulaProfileArt.iosProfile() ? musicView : null, musicView::nebulaPillRect);
++                        showDialog(new AudioPlayerAlert(getContext(), getResourceProvider()));
++                    }
+                 }
+             });
+ 
+-            actionsView = app.nebulagram.ui.NebulaProfileStyle.actions(context, dp(74), resourcesProvider); // NebulaGram
++            actionsView = app.nebulagram.ui.NebulaProfileStyle.actions(context, app.nebulagram.ui.NebulaProfileArt.actionsHeight(), resourcesProvider); // NebulaGram
+             setActionsMode();
+             updateNotifications(false);
+ 
+             actionsView.setOnActionClickListener((key, x, y) -> {
+                 switch (key) {
++                    case ProfileActionsView.KEY_MORE:
++                        if (otherItem != null && !nebulaMoreMenu(x, y)) {
++                            otherItem.toggleSubMenu();
++                        }
++                        break;
+                     case ProfileActionsView.KEY_GIFT:
+                         onGiftPermiumClicked();
+                         break;
+@@ -5560,6 +5584,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+         avatarContainer2.addView(overlaysView);
+         if (actionsView != null) {
+             avatarContainer2.addView(actionsView, LayoutHelper.createFrame(-1, -1));
++            nebulaMoreAnchor = new View(context);
++            nebulaMoreAnchor.setClickable(false);
++            nebulaMoreAnchor.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
++            avatarContainer2.addView(nebulaMoreAnchor, LayoutHelper.createFrame(56, 56, Gravity.LEFT | Gravity.TOP));
+         }
+         if (musicView != null) {
+             avatarContainer2.addView(musicView, LayoutHelper.createFrame(-1, -1));
+@@ -5714,6 +5742,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+         avatarContainer2.addView(storyView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+         giftsView = new ProfileGiftsView(context, currentAccount, getDialogId(), avatarContainer, avatarImage, resourcesProvider);
+         avatarContainer2.addView(giftsView, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
++        avatarContainer2.addView(giftsView.nebulaFrontLayer(context), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+         updateProfileData(true);
+ 
+         writeButton = new RLottieImageView(context);
+@@ -6268,16 +6297,60 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+         if (getActionsExtraHeight() == 0) {
+             return dp(168f) + app.nebulagram.ui.NebulaProfileStyle.titleSpacing(isInLandscapeMode);
+         }
+-        return dp(152f) + app.nebulagram.ui.NebulaProfileStyle.titleSpacing(isInLandscapeMode);
++        return dp(152f) + app.nebulagram.ui.NebulaProfileStyle.titleSpacing(isInLandscapeMode) - app.nebulagram.ui.NebulaProfileArt.headerTrim();
+     }
+ 
+     private int getActionsExtraHeight() {
+         return getActionsExtraHeight(true);
+     }
++
++    /**
++     * NebulaGram, профиль как в iOS: «ещё» открывает меню у ряда кнопок, а не
++     * выращивает его из ⋮ в углу шапки. Пункты те же, что в меню ⋮, и ведут туда же.
++     */
++    private View nebulaMoreAnchor;
++
++    private boolean nebulaMoreMenu(float cellLeft, float cellTop) {
++        if (actionsView == null || otherItem == null || !otherItem.hasSubMenu() || actionBar == null) return false;
++        final ActionBarPopupWindow.ActionBarPopupWindowLayout nebulaLayout = otherItem.getPopupLayout();
++        if (nebulaLayout == null || nebulaMoreAnchor == null || nebulaMoreAnchor.getWidth() <= 0) return false;
++        // Меню растёт из круга «ещё» и сворачивается в него: якорь — невидимый круг над кнопкой.
++        final float nebulaCell = actionsView.getMeasuredWidth() > 0 ? (cellLeft >= 0 ? cellLeft : 0) : 0;
++        final float nebulaWidth = nebulaMoreAnchor.getWidth();
++        final float nebulaItem = nebulaCellWidth();
++        nebulaMoreAnchor.setTranslationX(actionsView.getX() + nebulaCell + nebulaItem / 2f - nebulaWidth / 2f);
++        nebulaMoreAnchor.setTranslationY(actionsView.getY() + cellTop);
++        final ItemOptions nebulaOptions = ItemOptions.makeOptions(this, nebulaMoreAnchor)
++                .setGravity(Gravity.RIGHT)
++                .setDrawScrim(false);
++        int nebulaCount = 0;
++        for (int i = 0; i < nebulaLayout.getItemsCount(); ++i) {
++            final View child = nebulaLayout.getItemAt(i);
++            if (!(child instanceof ActionBarMenuSubItem) || child.getVisibility() != View.VISIBLE || !(child.getTag() instanceof Integer)) continue;
++            final ActionBarMenuSubItem sub = (ActionBarMenuSubItem) child;
++            final int id = (Integer) sub.getTag();
++            nebulaOptions.add(sub.getIconResId(), sub.getTextView().getText(), () -> {
++                if (actionBar.getActionBarMenuOnItemClick() != null) {
++                    actionBar.getActionBarMenuOnItemClick().onItemClick(id);
++                }
++            });
++            nebulaCount++;
++        }
++        if (nebulaCount == 0) return false;
++        nebulaOptions.show();
++        return true;
++    }
++
++    /** Ширина ячейки кнопки в ряду: как getItemWidth у ProfileActionsView. */
++    private float nebulaCellWidth() {
++        final int count = Math.max(1, actionsView.getActiveCount());
++        final float padding = AndroidUtilities.dpf2(14);
++        return (actionsView.getMeasuredWidth() - padding / 2f * (count - 1) - padding * 2f) / count;
++    }
+     private int getActionsExtraHeight(boolean withPills) {
+         if (userId != 0 && imageUpdater != null && !myProfile)
+             return 0;
+-        return dp(74 + (withPills && (hasMusic || hasBalance) ? 25 : 0));
++        return app.nebulagram.ui.NebulaProfileArt.actionsHeight() + (withPills && (hasMusic || hasBalance) ? app.nebulagram.ui.NebulaProfileArt.pillsHeight() : 0);
+     }
+ 
+     private int getHeaderExtraHeight() {
+@@ -8060,6 +8133,16 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                 super.onFactorChanged(id, factor, fraction, callee);
+                 updateHeaderBar();
+             }
++
++            @Override
++            public boolean onTouchEvent(MotionEvent event) {
++                // NebulaGram: шапка лежит поверх верхней половины орбиты подарков и забирает касания;
++                // пузырь под пальцем (вне кнопок шапки) получает жест сам.
++                if (giftsView != null && giftsView.nebulaForwardTouch(this, event)) {
++                    return true;
++                }
++                return super.onTouchEvent(event);
++            }
+         };
+         simpleActionBar.setTitlesAlpha(0f);
+         if (!fragmentOpened && !hasMainTabs && playProfileAnimation != 0 && allowProfileAnimation && !disableProfileAnimation) {
+@@ -11667,7 +11750,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+ 
+     private Drawable getEmojiStatusDrawable(TLRPC.EmojiStatus emojiStatus, boolean switchable, boolean animated) {
+         if (emojiStatusDrawable == null) {
+-            emojiStatusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(nameTextView, AndroidUtilities.dp(24), AnimatedEmojiDrawable.CACHE_TYPE_KEYBOARD);
++            // NebulaGram: имя в профиле крупнее (×1.42), статус-эмодзи меньше, чтобы не перерастать текст.
++            emojiStatusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(nameTextView, AndroidUtilities.dp(app.nebulagram.ui.NebulaAppearance.profileStyle() ? 19 : 24), AnimatedEmojiDrawable.CACHE_TYPE_KEYBOARD);
+             if (fragmentViewAttached) {
+                 emojiStatusDrawable.attach();
+             }
+@@ -11748,11 +11832,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+             float vh = avatarContainer.getHeight() * avatarContainer.getScaleY();
+             actionsView.clipHeight = avatarContainer.getY() + vh;
+             actionsView.setAlpha(avatarAnimationProgress);
+-            actionsView.updatePosition(listView.getMeasuredWidth(), dp(74));
++            actionsView.updatePosition(listView.getMeasuredWidth(), app.nebulagram.ui.NebulaProfileArt.actionsHeight());
+         } else {
+             actionsView.clipHeight = -1;
+-            float bottom = extraHeight + newTop - dp(hasMusic || hasBalance ? 25 : 0);
+-            float height = Math.min(dp(74), bottom - newTop);
++            // NebulaGram: ряд кнопок кончается над полосой плашек; в iOS она 44 dp, а не 25.
++            float bottom = extraHeight + newTop - (hasMusic || hasBalance ? app.nebulagram.ui.NebulaProfileArt.pillsHeight() : 0);
++            float height = Math.min(app.nebulagram.ui.NebulaProfileArt.actionsHeight(), bottom - newTop);
+             actionsView.updatePosition(bottom - height, height);
+         }
+ 
+@@ -11778,16 +11863,16 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+ //            float vh = avatarContainer.getHeight() * avatarContainer.getScaleY();
+ //            musicView.clipHeight = avatarContainer.getY() + vh;
+             musicView.setAlpha(avatarAnimationProgress);
+-            musicView.updatePosition(listView.getMeasuredWidth() + dp(74), getActionsExtraHeight() - dp(74));
++            musicView.updatePosition(listView.getMeasuredWidth() + app.nebulagram.ui.NebulaProfileArt.actionsHeight(), getActionsExtraHeight() - app.nebulagram.ui.NebulaProfileArt.actionsHeight());
+         } else {
+             if (openAnimationInProgress) {
+                 musicView.setAlpha(avatarAnimationProgress);
+             }
+ 
+ //            musicView.clipHeight = -1;
+-            float bottom = extraHeight + newTop + dp(74);
++            float bottom = extraHeight + newTop + app.nebulagram.ui.NebulaProfileArt.actionsHeight();
+             float height = Math.min(getActionsExtraHeight(), bottom - newTop);
+-            musicView.updatePosition(bottom - height, height - dp(74));
++            musicView.updatePosition(bottom - height, height - app.nebulagram.ui.NebulaProfileArt.actionsHeight());
+         }
+     }
+ 
+@@ -12606,6 +12691,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                     if (getMessagesController().config.walletAvailable.get() && !MessagesController.isSupportUser(user) && !UserObject.isService(user.id)) {
+                         otherItem.addSubItem(send_money, R.drawable.ic_gram, LocaleController.getString(R.string.WalletSendMoney));
+                     }
++                    if (app.nebulagram.ui.NebulaProfileArt.iosProfile() && userInfo != null && userInfo.video_calls_available) {
++                        // Профиль как в iOS: кнопки видео в ряду нет, она в меню «ещё».
++                        otherItem.addSubItem(video_call_item, R.drawable.msg_videocall, LocaleController.getString(R.string.VideoCall));
++                    }
+                     otherItem.addSubItem(start_secret_chat, R.drawable.msg_secret, LocaleController.getString(R.string.StartEncryptedChat));
+                     otherItem.setSubItemShown(start_secret_chat, DialogObject.isEmpty(getMessagesController().isUserContactBlocked(userId)));
+ 
+@@ -16187,7 +16276,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+     private float getOnlineTextViewTranslationXWithOffsets(float onlineX, float ratingPadding) {
+         lastOnlineTextViewX = onlineX;
+         lastOnlineTextRatingPadding = ratingPadding;
+-        final float expanded = Utilities.clamp01(playProfileAnimation == 2 ? 1 : avatarAnimationProgress >= 1 || playProfileAnimation == 0 ? currentExpandAnimatorValue : 0);
++        final float expanded = nebulaOnlineExpanded();
+         final float ratingVisibility = ratingView != null ? ratingView.getVisibilityFactor() : 0;
+         return onlineX + ratingPadding * ratingVisibility * (1f - expanded) + Math.max(0, (customPhotoOffset + getRatingViewTranslationXOffset()) * expanded);
+     }
+@@ -16195,10 +16284,20 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+     // centered subtitle with star rating keeps its position as it was before accounting for padding
+     private float onlineTextRatingPadding, lastOnlineTextRatingPadding;
+ 
++    /**
++     * NebulaGram: насколько раскрыто фото для сдвигов строки статуса. У Telegram при
++     * открытии профиля с раскрытым фото здесь навсегда 1, и «в сети» в свёрнутой шапке
++     * стоял правее центра; после открытия берётся настоящее раскрытие.
++     */
++    private float nebulaOnlineExpanded() {
++        if (playProfileAnimation == 2 && (!fragmentOpened || openAnimationInProgress)) return 1f;
++        return Utilities.clamp01(avatarAnimationProgress >= 1 || playProfileAnimation == 0 || playProfileAnimation == 2 ? currentExpandAnimatorValue : 0);
++    }
++
+     private float lastOnlineTextViewY;
+     private float getOnlineTextViewTranslationYWithOffsets(float onlineY) {
+         lastOnlineTextViewY = onlineY;
+-        final float expanded = Utilities.clamp01(playProfileAnimation == 2 ? 1 : avatarAnimationProgress >= 1 || playProfileAnimation == 0 ? currentExpandAnimatorValue : 0);
++        final float expanded = nebulaOnlineExpanded();
+         return onlineY + getRatingViewTranslationYOffset() * (1.0f - expanded);
+     }
+ 
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java
+index a253fee..70d1444 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java
+@@ -132,6 +132,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
+         super.onAttachedToWindow();
+ 
+         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.starUserGiftsLoaded);
++        app.nebulagram.ui.NebulaGiftOrbit.attach();
+ 
+         for (Gift gift : gifts) {
+             gift.emojiDrawable.addView(this);
+@@ -145,6 +146,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
+         super.onDetachedFromWindow();
+ 
+         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.starUserGiftsLoaded);
++        app.nebulagram.ui.NebulaGiftOrbit.detach();
+ 
+         for (Gift gift : gifts) {
+             gift.emojiDrawable.removeView(this);
+@@ -205,6 +207,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
+         public Paint gradientPaint;
+         public AnimatedEmojiDrawable emojiDrawable;
+         public AnimatedFloat animatedFloat;
++        public app.nebulagram.ui.NebulaGiftOrbit.Bubble nebulaBubble;
+ 
+         public final RectF bounds = new RectF();
+         public final ButtonBounce bounce = new ButtonBounce(ProfileGiftsView.this);
+@@ -216,6 +219,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
+             animatedFloat = b.animatedFloat;
+             particles = b.particles;
+             position = b.position;
++            nebulaBubble = b.nebulaBubble;
+         }
+ 
+         public void draw(
+@@ -324,6 +328,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
+                     g.emojiDrawable = AnimatedEmojiDrawable.make(currentAccount, AnimatedEmojiDrawable.CACHE_TYPE_MESSAGES, g.documentId);
+                 }
+                 g.animatedFloat = new AnimatedFloat(this, 0, 320, null);
++                g.nebulaBubble = new app.nebulagram.ui.NebulaGiftOrbit.Bubble(g.color, (int) (g.id % 97));
+                 g.animatedFloat.force(0.0f);
+                 if (isAttachedToWindow()) {
+                     g.emojiDrawable.addView(this);
+@@ -373,6 +378,21 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
+ 
+     @Override
+     protected void dispatchDraw(@NonNull Canvas canvas) {
++        nebulaFrameValid = false;
++        if (nebulaFront != null) nebulaFront.invalidate();
++        nebulaPrepareRing();
++        if (nebulaRingAlpha > 0f) {
++            canvas.save();
++            canvas.clipRect(0, 0, getWidth(), expandY);
++            // На ударах песни вспыхивает весь фон шапки, затем ореол и пузыри.
++            nebulaRing.drawBackdrop(canvas, getWidth(), expandY, nebulaRingX, nebulaRingY, nebulaRingAlpha, nebulaRingPulse);
++            nebulaRing.drawHalo(canvas, nebulaRingX, nebulaRingY, nebulaRingR, nebulaRingAlpha, nebulaRingPulse);
++            // Ореол дышит под песню профиля, даже без подарков.
++            if (nebulaRingPulse > .005f || app.nebulagram.ui.NebulaGiftOrbit.target(0, android.os.SystemClock.uptimeMillis()) > 0f) {
++                postInvalidateOnAnimation();
++            }
++            canvas.restore();
++        }
+         if (gifts.isEmpty() || expandProgress >= 1.0f || collapseProgress <= 0f) return;
+ 
+         final float realX = avatarContainer.getX();
+@@ -399,6 +419,13 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
+         float expandScale = expandY / maxExpandY;
+         float closedAlpha = Utilities.clamp01((expandY - (AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight())) / dp(50));
+ 
++        if (app.nebulagram.ui.NebulaGiftOrbit.enabled()) {
++            canvas.restore();
++            nebulaPrepareOrbit(acx, acy, aw, ah, realCX, realCY, expandScale, closedAlpha);
++            nebulaDrawLayer(canvas, false);
++            return;
++        }
++
+         for (int i = 0; i < gifts.size(); ++i) {
+             final Gift gift = gifts.get(i);
+             final float enter = gift.animatedFloat.set(1.0f);
+@@ -467,6 +494,286 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
+         canvas.restore();
+     }
+ 
++    // NebulaGram: подарки в стеклянных пузырях летают по орбите, пульсируют под песню профиля,
++    // их можно хватать и бросать. Дальняя половина орбиты рисуется за аватаркой, ближняя и
++    // схваченный пузырь — отдельным слоем поверх неё (nebulaFrontLayer).
++    private final float[] nebulaOrbitPoint = new float[3];
++    private final app.nebulagram.ui.NebulaGiftOrbit.Field nebulaField = new app.nebulagram.ui.NebulaGiftOrbit.Field();
++    private float[] nebulaTx = new float[0], nebulaTy = new float[0], nebulaX = new float[0], nebulaY = new float[0],
++            nebulaScale = new float[0], nebulaAlpha = new float[0], nebulaPulse = new float[0], nebulaDepthOf = new float[0],
++            nebulaStretch = new float[0], nebulaAngle = new float[0];
++    private int[] nebulaOrder = new int[0];
++    private Gift[] nebulaGift = new Gift[0];
++    private int nebulaCount;
++    private boolean nebulaFrameValid;
++    private double nebulaSeconds;
++    private long nebulaLastFrame;
++    private float nebulaClipBottom;
++    private View nebulaFront;
++
++    /** Слой поверх аватарки: ближние пузыри и схваченный; касания уходят в этот view. */
++    public View nebulaFrontLayer(android.content.Context context) {
++        if (nebulaFront == null) {
++            nebulaFront = new View(context) {
++                @Override
++                protected void onDraw(@NonNull Canvas canvas) {
++                    if (nebulaRingAlpha > 0f) {
++                        canvas.save();
++                        canvas.clipRect(0, 0, getWidth(), expandY);
++                        nebulaRing.drawRim(canvas, nebulaRingX, nebulaRingY, nebulaRingR, dp(2.5f), nebulaRingAlpha);
++                        canvas.restore();
++                    }
++                    nebulaDrawLayer(canvas, true);
++                }
++
++                @Override
++                public boolean onTouchEvent(MotionEvent event) {
++                    return ProfileGiftsView.this.onTouchEvent(event);
++                }
++            };
++        }
++        return nebulaFront;
++    }
++
++    // NebulaGram: стеклянный ободок аватарки (профиль как в iOS): ореол за ней, край линзы поверх.
++    private final app.nebulagram.ui.NebulaGiftOrbit.Ring nebulaRing = new app.nebulagram.ui.NebulaGiftOrbit.Ring();
++    private float nebulaRingX, nebulaRingY, nebulaRingR, nebulaRingAlpha, nebulaRingPulse;
++    private long nebulaRingFrame, nebulaTintCheck;
++
++    private void nebulaPrepareRing() {
++        nebulaRingAlpha = 0f;
++        if (dialogId <= 0 || !app.nebulagram.ui.NebulaProfileArt.iosProfile() || avatarContainer.getWidth() <= 0) return;
++        final float w = avatarContainer.getWidth() * avatarContainer.getScaleX();
++        final float h = avatarContainer.getHeight() * avatarContainer.getScaleY();
++        nebulaRingX = avatarContainer.getX() + w / 2f;
++        nebulaRingY = avatarContainer.getY() + h / 2f;
++        nebulaRingR = Math.min(w, h) / 2f;
++        final float closed = Utilities.clamp01((expandY - (AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight())) / dp(50));
++        // Ободок нужен крупной аватарке: у маленькой в шапке и у раскрытого фото его нет.
++        final float size = Utilities.clamp01((nebulaRingR - dp(24)) / dp(16));
++        nebulaRingAlpha = (1f - expandProgress) * (1f - actionBarProgress) * closed * size;
++        if (nebulaRingAlpha > 0f && android.os.SystemClock.uptimeMillis() - nebulaTintCheck > 500) {
++            // Цвет ободка — цвет страницы профиля, без него — первого подарка, иначе белый.
++            nebulaTintCheck = android.os.SystemClock.uptimeMillis();
++            int tint = app.nebulagram.ui.NebulaProfileStyle.pageColorAround(this);
++            if (tint == 0 && !gifts.isEmpty()) tint = gifts.get(0).color;
++            nebulaRing.setColor(tint == 0 ? 0xFFFFFFFF : tint);
++        }
++        final long now = android.os.SystemClock.uptimeMillis();
++        final float dt = nebulaRingFrame == 0 ? 16 : Math.min(100, now - nebulaRingFrame);
++        nebulaRingFrame = now;
++        nebulaRingPulse = app.nebulagram.ui.NebulaGiftOrbit.follow(nebulaRingPulse, app.nebulagram.ui.NebulaGiftOrbit.target(0, now), dt);
++    }
++
++    private float nebulaBubbleRadius() {
++        return dp(24);
++    }
++
++    private void nebulaEnsure(int n) {
++        if (nebulaTx.length < n) {
++            nebulaTx = new float[n]; nebulaTy = new float[n]; nebulaX = new float[n]; nebulaY = new float[n];
++            nebulaScale = new float[n]; nebulaAlpha = new float[n]; nebulaPulse = new float[n]; nebulaDepthOf = new float[n];
++            nebulaStretch = new float[n]; nebulaAngle = new float[n]; nebulaOrder = new int[n]; nebulaGift = new Gift[n];
++        }
++    }
++
++    private void nebulaPrepareOrbit(float acx, float acy, float aw, float ah, float realCX, float realCY, float expandScale, float closedAlpha) {
++        final long now = android.os.SystemClock.uptimeMillis();
++        final float dt = nebulaLastFrame == 0 ? 1f / 60f : (now - nebulaLastFrame) / 1000f;
++        nebulaLastFrame = now;
++        nebulaSeconds = now / 1000.0;
++        nebulaClipBottom = expandY;
++        final float bubble = nebulaBubbleRadius();
++        final float rx = Math.min(aw / 2f + dp(70) * Math.max(.6f, expandScale), getWidth() / 2f - bubble - dp(4));
++        final float ry = ah / 2f + dp(34) * Math.max(.6f, expandScale);
++        final int count = gifts.size();
++        nebulaEnsure(count);
++        nebulaField.ensure(count);
++        // Пузыри плавают по всей шапке: от строки состояния до кнопок под именем.
++        nebulaField.bounds(bubble, AndroidUtilities.statusBarHeight + bubble * .6f,
++                getWidth() - bubble, Math.min(expandY - bubble * .5f, acy + ah / 2f + dp(74)));
++        for (int i = 0; i < count; ++i) {
++            final Gift gift = gifts.get(i);
++            nebulaGift[i] = gift;
++            app.nebulagram.ui.NebulaGiftOrbit.wander(i, count, nebulaSeconds, acx, acy, rx, ry, dp(28), nebulaOrbitPoint);
++            final float pulse = gift.nebulaBubble != null ? gift.nebulaBubble.step(i) : 0f;
++            nebulaPulse[i] = pulse;
++            // На ударах пузыри отскакивают от аватарки, пружины возвращают их назад.
++            nebulaTx[i] = acx + (nebulaOrbitPoint[0] - acx) * (1f + .14f * pulse);
++            nebulaTy[i] = acy + (nebulaOrbitPoint[1] - acy) * (1f + .14f * pulse);
++            nebulaDepthOf[i] = nebulaOrbitPoint[2];
++            nebulaField.bind(i, gift.id, nebulaTx[i], nebulaTy[i]);
++        }
++        nebulaField.step(dt, nebulaTx, nebulaTy, bubble);
++        boolean moving = false;
++        for (int i = 0; i < count; ++i) {
++            final Gift gift = nebulaGift[i];
++            final float enter = gift.animatedFloat.set(1.0f);
++            final float depth = nebulaDepthOf[i];
++            final float grab = nebulaField.grab[i];
++            float gx = nebulaField.x[i], gy = nebulaField.y[i];
++            float scale = lerp(0.5f, 1.0f, enter) * lerp(lerp(.84f, 1.06f, depth), 1.45f, grab);
++            final float collapseProgressWithEnter = isOpening || enter >= 1f ? collapseProgress : Math.min(enter, collapseProgress);
++            final float collapse = Utilities.clamp01((collapseProgressWithEnter - i * .06f) / (1f - Math.min(.4f, count * .06f)));
++            if (collapse < 1f) {
++                gx = lerp(realCX, gx, giftCollapseXInterpolator.getInterpolation(collapse));
++                gy = lerp(realCY, gy, giftCollapseYInterpolator.getInterpolation(collapse));
++                scale = lerp(scale / 2f, scale, collapse);
++            }
++            nebulaX[i] = gx;
++            nebulaY[i] = gy;
++            nebulaScale[i] = scale;
++            nebulaAlpha[i] = enter * (1.0f - expandProgress) * (1.0f - actionBarProgress) * closedAlpha * lerp(lerp(.78f, 1f, depth), 1f, grab);
++            nebulaStretch[i] = nebulaField.stretch(i, bubble);
++            nebulaAngle[i] = nebulaField.angle(i);
++            // Схваченный всегда сверху, остальные — от дальних к ближним.
++            nebulaDepthOf[i] = i == nebulaField.dragged ? 2f + grab : Math.max(depth, grab * 2f);
++            nebulaOrder[i] = i;
++            moving |= nebulaAlpha[i] > 0f;
++        }
++        for (int a = 1; a < count; ++a) {
++            final int v = nebulaOrder[a];
++            int b = a - 1;
++            while (b >= 0 && nebulaDepthOf[nebulaOrder[b]] > nebulaDepthOf[v]) {
++                nebulaOrder[b + 1] = nebulaOrder[b];
++                b--;
++            }
++            nebulaOrder[b + 1] = v;
++        }
++        nebulaCount = count;
++        nebulaFrameValid = true;
++        if (moving) {
++            postInvalidateOnAnimation();
++        }
++    }
++
++    private void nebulaDrawLayer(Canvas canvas, boolean front) {
++        if (!nebulaFrameValid) return;
++        final float bubble = nebulaBubbleRadius();
++        canvas.save();
++        canvas.clipRect(0, 0, getWidth(), nebulaClipBottom);
++        for (int k = 0; k < nebulaCount; ++k) {
++            final int i = nebulaOrder[k];
++            if ((nebulaDepthOf[i] >= .5f) != front) continue;
++            final float alpha = nebulaAlpha[i];
++            if (alpha <= 0f) continue;
++            final Gift gift = nebulaGift[i];
++            final float x = nebulaX[i], y = nebulaY[i], pulse = nebulaPulse[i], scale = nebulaScale[i];
++            canvas.save();
++            final float stretch = nebulaStretch[i];
++            if (stretch > 1.002f) {
++                // Пузырь вытягивается вдоль движения и сплющивается поперёк, объём сохраняется.
++                canvas.translate(x, y);
++                canvas.rotate(nebulaAngle[i]);
++                canvas.scale(stretch, 1f / stretch);
++                canvas.rotate(-nebulaAngle[i]);
++                canvas.translate(-x, -y);
++            }
++            if (gift.nebulaBubble != null) {
++                gift.nebulaBubble.draw(canvas, x, y, bubble * scale * (1f + .16f * pulse) * gift.bounce.getScale(0.1f), nebulaSeconds + i * 3.1, alpha);
++            }
++            gift.draw(canvas, x, y, scale * (1f + .12f * pulse), 0, alpha, 0f);
++            canvas.restore();
++        }
++        canvas.restore();
++    }
++
++    private final int[] nebulaFromPosition = new int[2], nebulaToPosition = new int[2];
++    private boolean nebulaForwarding;
++    private View nebulaTouchSource;
++
++    /** Касание из вида поверх (шапки профиля): если под пальцем пузырь, жест его. */
++    public boolean nebulaForwardTouch(View from, MotionEvent event) {
++        final int action = event.getActionMasked();
++        if (action == MotionEvent.ACTION_DOWN) nebulaForwarding = false;
++        else if (!nebulaForwarding) return false;
++        from.getLocationOnScreen(nebulaFromPosition);
++        getLocationOnScreen(nebulaToPosition);
++        final MotionEvent local = MotionEvent.obtain(event);
++        local.offsetLocation(nebulaFromPosition[0] - nebulaToPosition[0], nebulaFromPosition[1] - nebulaToPosition[1]);
++        nebulaTouchSource = from;
++        final boolean handled;
++        try {
++            handled = onTouchEvent(local) || nebulaForwarding;
++        } finally {
++            nebulaTouchSource = null;
++            local.recycle();
++        }
++        if (action == MotionEvent.ACTION_DOWN) nebulaForwarding = handled;
++        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) nebulaForwarding = false;
++        return handled;
++    }
++
++    private android.view.VelocityTracker nebulaVelocity;
++    private boolean nebulaDragging;
++    private float nebulaDownX, nebulaDownY, nebulaGrabDx, nebulaGrabDy;
++
++    /** Тап открывает подарок, движение пальцем хватает пузырь, отпускание бросает его. */
++    private boolean nebulaTouch(MotionEvent event) {
++        final float x = event.getX(), y = event.getY();
++        final int action = event.getActionMasked();
++        if (action == MotionEvent.ACTION_DOWN) {
++            if (pressedGift != null) pressedGift.bounce.setPressed(false);
++            pressedGift = getGiftUnder(x, y);
++            nebulaDragging = false;
++            // Границы обновляются только у видимых пузырей: погасший при сворачивании не ловит касания.
++            final int hit = pressedGift == null ? -1 : gifts.indexOf(pressedGift);
++            if (hit < 0 || hit >= nebulaCount || nebulaAlpha[hit] < .3f) pressedGift = null;
++            if (pressedGift == null) return false;
++            pressedGift.bounce.setPressed(true);
++            nebulaDownX = x;
++            nebulaDownY = y;
++            if (nebulaVelocity == null) nebulaVelocity = android.view.VelocityTracker.obtain();
++            nebulaVelocity.clear();
++            nebulaVelocity.addMovement(event);
++            return true;
++        }
++        if (pressedGift == null) return false;
++        if (nebulaVelocity != null) nebulaVelocity.addMovement(event);
++        final int index = gifts.indexOf(pressedGift);
++        if (action == MotionEvent.ACTION_MOVE) {
++            if (!nebulaDragging && index >= 0 && index < nebulaField.count
++                    && Math.hypot(x - nebulaDownX, y - nebulaDownY) > android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop()) {
++                nebulaDragging = true;
++                pressedGift.bounce.setPressed(false);
++                nebulaGrabDx = nebulaField.x[index] - nebulaDownX;
++                nebulaGrabDy = nebulaField.y[index] - nebulaDownY;
++                nebulaField.drag(index, x + nebulaGrabDx, y + nebulaGrabDy);
++                final View source = nebulaTouchSource != null ? nebulaTouchSource : this;
++                if (source.getParent() != null) source.getParent().requestDisallowInterceptTouchEvent(true);
++                performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
++            }
++            if (nebulaDragging) {
++                nebulaField.move(x + nebulaGrabDx, y + nebulaGrabDy);
++                invalidate();
++            }
++            return true;
++        }
++        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
++            if (nebulaDragging) {
++                float vx = 0, vy = 0;
++                if (action == MotionEvent.ACTION_UP && nebulaVelocity != null) {
++                    nebulaVelocity.computeCurrentVelocity(1000);
++                    vx = nebulaVelocity.getXVelocity();
++                    vy = nebulaVelocity.getYVelocity();
++                }
++                nebulaField.release(vx, vy, dp(3200));
++            } else if (action == MotionEvent.ACTION_UP) {
++                onGiftClick(pressedGift);
++            }
++            pressedGift.bounce.setPressed(false);
++            pressedGift = null;
++            nebulaDragging = false;
++            if (nebulaVelocity != null) {
++                nebulaVelocity.recycle();
++                nebulaVelocity = null;
++            }
++            invalidate();
++            return true;
++        }
++        return true;
++    }
++
+     public Gift getGiftUnder(float x, float y) {
+         for (int i = 0; i < gifts.size(); ++i) {
+             if (gifts.get(i).bounds.contains(x, y))
+@@ -480,6 +787,9 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
+     @Override
+     public boolean onTouchEvent(MotionEvent event) {
+         if (!active) return false;
++        if (app.nebulagram.ui.NebulaGiftOrbit.enabled() && nebulaFrameValid) {
++            return nebulaTouch(event);
++        }
+         final Gift hit = getGiftUnder(event.getX(), event.getY());
+         if (event.getAction() == MotionEvent.ACTION_DOWN) {
+             pressedGift = hit;

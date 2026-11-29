@@ -166,6 +166,7 @@ jobs:
           python3 scripts/check-navigation.py
           python3 scripts/check-settings-tab-icon.py vendor/telegram-android
           python3 scripts/check-launcher-icons.py vendor/telegram-android
+          python3 scripts/check-about-icon-screens.py vendor/telegram-android
           python3 scripts/check-render-hot-path.py vendor/telegram-android
           python3 scripts/check-shape.py vendor/telegram-android
           python3 scripts/check-motion-style.py vendor/telegram-android
@@ -216,6 +217,9 @@ jobs:
           python3 scripts/check-local-chat-pins.py
           python3 scripts/check-presentation-privacy.py
           python3 scripts/check-wide-posts.py vendor/telegram-android
+          python3 scripts/check-editor-page-background.py vendor/telegram-android
+          python3 scripts/check-sections-page-background.py vendor/telegram-android
+          python3 scripts/check-chat-settings-app-icon.py vendor/telegram-android
           python3 scripts/check-menu-feedback.py vendor/telegram-android
           python3 scripts/check-tab-lens-motion.py
           python3 scripts/check-liquid-popup.py
@@ -237,10 +241,22 @@ jobs:
           python3 scripts/check-browser-adblock.py
           python3 scripts/check-extera-preferences.py vendor/telegram-android
           python3 scripts/check-inline-results.py vendor/telegram-android
+          python3 scripts/check-round-lens-stops.py vendor/telegram-android
+          python3 scripts/check-profile-default-tab.py vendor/telegram-android
+          python3 scripts/check-svg-viewer.py vendor/telegram-android
+          python3 scripts/check-quick-send.py vendor/telegram-android
+          python3 scripts/check-photo-counter.py vendor/telegram-android
+          python3 scripts/check-tablet-mode.py vendor/telegram-android
+          python3 scripts/check-menu-cascade.py
+          python3 scripts/check-lyrics-sync.py
+          python3 scripts/check-message-image.py vendor/telegram-android
+          python3 scripts/check-pill-stack.py vendor/telegram-android
+          python3 scripts/check-data-export.py
           python3 scripts/check-ai-protocol.py
           python3 scripts/check-audio-protocol.py
           python3 scripts/check-draft-voice.py
           python3 scripts/check-draft-voice-api.py
+          python3 scripts/check-gift-orbit.py
           python3 scripts/check-recording-taps.py vendor/telegram-android
           python3 scripts/check-audio-setup.py vendor/telegram-android
           python3 scripts/check-local-audio.py
@@ -306,6 +322,7 @@ jobs:
           python3 scripts/check-translation-lift.py vendor/telegram-android
           python3 scripts/check-feature-policy.py
           python3 scripts/check-chat-native.py vendor/telegram-android
+          python3 scripts/check-header-center-selection.py vendor/telegram-android
           python3 scripts/check-style-layout.py vendor/telegram-android
           python3 scripts/check-home-title.py vendor/telegram-android
           python3 scripts/check-home-header-controls.py vendor/telegram-android
