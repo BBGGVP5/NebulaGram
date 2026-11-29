@@ -54,9 +54,14 @@ if len(sys.argv) > 1:
     chat = (Path(sys.argv[1]) / 'TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java').read_text(encoding='utf-8')
     hook = chat.index('private final app.nebulagram.ui.NebulaProgressiveBlur nebulaHeaderBlur = new app.nebulagram.ui.NebulaProgressiveBlur();')
     assert chat.index('chatListView = new ChatListRecyclerView(context, themeDelegate) {') < hook
-    body = chat[hook:hook + 900]
-    for part in ['Canvas recording = isInPreviewMode() ? null : nebulaHeaderBlur.begin(this, canvas);', 'super.dispatchDraw(canvas);\n                    return;',
-                 'super.dispatchDraw(recording);', 'nebulaHeaderBlur.end(this, canvas, chatListViewPaddingTop);']:
+    # 13.2.2 already draws the list in its own dispatchDraw: the hook must wrap that
+    # method instead of declaring a second one next to it.
+    start = chat.index('protected void dispatchDraw(Canvas canvas) {', hook)
+    body = chat[start:start + 2400]
+    for part in ['final Canvas nebulaRecording = isInPreviewMode() ? null : nebulaHeaderBlur.begin(this, canvas);',
+                 'if (nebulaRecording != null) canvas = nebulaRecording;',
+                 'if (nebulaRecording != null) nebulaHeaderBlur.end(this, nebulaCanvas, chatListViewPaddingTop);']:
         assert part in body, part
+    assert body.count('protected void dispatchDraw(Canvas canvas) {') == 1
     assert 'public float chatListViewPaddingTop;' in chat
-print('Header blur: drawing path, setting and 0381 hook verified')
+print('Header blur: drawing path, setting and 0383 hook verified')
