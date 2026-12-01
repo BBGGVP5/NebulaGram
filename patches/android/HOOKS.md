@@ -2043,4 +2043,8 @@ FileProvider).
 показывает выбранную иконку. Список и текущая иконка берутся из `LauncherIconController`
 NebulaGram (`NebulaBrandPalette.current()`), как в карусели.
 
+Строка меряется на всю ширину, которую дал список (`onMeasure` с `EXACTLY`): её кладут без своих
+`LayoutParams`, `LinearLayoutManager` даёт `WRAP_CONTENT`, а карточка секции рисуется по границам
+ячейки — без этого выходила короткая пилюля.
+
 Проверка: `check-chat-settings-app-icon.py` сверяет хуки и компилирует строку против `android.jar`.

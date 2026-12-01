@@ -98,6 +98,11 @@ public final class NebulaAppIconRow extends FrameLayout {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(56), MeasureSpec.EXACTLY));
+        // RecyclerView кладёт строку без своих LayoutParams, и LinearLayoutManager
+        // даёт WRAP_CONTENT: строка сжималась по содержимому, а карточка секции
+        // рисуется по границам ячейки — выходила короткая пилюля. Ширина всегда
+        // вся, что дал список, как у ячеек Telegram.
+        super.onMeasure(MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(56), MeasureSpec.EXACTLY));
     }
 }
