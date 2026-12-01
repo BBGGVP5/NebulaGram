@@ -55,8 +55,13 @@ if len(sys.argv) > 1:
     hook = chat.index('private final app.nebulagram.ui.NebulaProgressiveBlur nebulaHeaderBlur = new app.nebulagram.ui.NebulaProgressiveBlur();')
     assert chat.index('chatListView = new ChatListRecyclerView(context, themeDelegate) {') < hook
     body = chat[hook:hook + 900]
-    for part in ['Canvas recording = isInPreviewMode() ? null : nebulaHeaderBlur.begin(this, canvas);', 'super.dispatchDraw(canvas);\n                    return;',
-                 'super.dispatchDraw(recording);', 'nebulaHeaderBlur.end(this, canvas, chatListViewPaddingTop);']:
+    for part in ['Canvas recording = isInPreviewMode() ? null : nebulaHeaderBlur.begin(this, canvas);', 'nebulaDispatchDraw(canvas);\n                    return;',
+                 'nebulaDispatchDraw(recording);', 'nebulaHeaderBlur.end(this, canvas, chatListViewPaddingTop);']:
         assert part in body, part
     assert 'public float chatListViewPaddingTop;' in chat
+    # The anonymous list already had a dispatchDraw; 0381 wraps it, so there must be exactly one.
+    start = chat.index('chatListView = new ChatListRecyclerView(context, themeDelegate) {')
+    region = chat[start:chat.index('private void nebulaDispatchDraw(Canvas canvas) {') + 200]
+    assert region.count('protected void dispatchDraw(Canvas canvas) {') == 1
+    assert chat.count('private void nebulaDispatchDraw(Canvas canvas) {') == 1
 print('Header blur: drawing path, setting and 0381 hook verified')

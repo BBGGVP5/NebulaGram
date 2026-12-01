@@ -2043,8 +2043,9 @@ JSON и в `other.html`. Форматирование текста в HTML не 
 
 ### 0381 — прогрессивное размытие под шапкой чата
 
-`0381-chat-header-progressive-blur.patch`, `ChatActivity`, анонимный `chatListView`: новый
-`dispatchDraw`. Если выбран стиль в «Чаты → Размытие под шапкой» (`header_blur_style` в
+`0381-chat-header-progressive-blur.patch`, `ChatActivity`, анонимный `chatListView`: его прежний
+`dispatchDraw` переименован в `nebulaDispatchDraw`, а новый `dispatchDraw` вызывает его один раз:
+либо в обычный холст, либо в запись. Если выбран стиль в «Чаты → Размытие под шапкой» (`header_blur_style` в
 `nebulagram`: «Выключено» по умолчанию, «Мягкое», «Сильное»; пункт виден только на
 Android 12+), `NebulaProgressiveBlur.begin` даёт `RecordingCanvas`. Список один раз
 записывается в `RenderNode` и рисуется как обычно. Затем на полосе от верха до
@@ -2052,6 +2053,6 @@ Android 12+), `NebulaProgressiveBlur.begin` даёт `RecordingCanvas`. Спис
 (`RenderEffect.createBlurEffect`, 9 или 18 dp; эффект пересоздаётся только при смене
 радиуса) через `saveLayer` с маской `DST_IN`. Под шапкой размытие полное и к низу полосы
 плавно сходит на нет. В режиме предпросмотра, без аппаратного ускорения или со стилем
-«Выключено» вызывается прежний `super.dispatchDraw` без изменений.
+«Выключено» `nebulaDispatchDraw` рисует прямо в холст, как раньше.
 
 Проверка: `check-header-blur.py`.
