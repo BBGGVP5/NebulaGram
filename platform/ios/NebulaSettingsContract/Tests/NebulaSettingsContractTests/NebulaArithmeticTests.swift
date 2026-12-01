@@ -29,6 +29,19 @@ final class NebulaArithmeticTests: XCTestCase {
         XCTAssertEqual(NebulaSwipeActions.action(order: order, verticalOffset: 5000), .translate)
         XCTAssertEqual(NebulaSwipeActions.action(order: order, verticalOffset: .nan), .reply)
     }
+    func testSuperscriptPowersOnlyWhenEnabled() {
+        XCTAssertNil(NebulaArithmetic.result("2³"))
+        XCTAssertNil(NebulaArithmetic.result("2^3"))
+        for (source, result) in [("2³", "8"), ("2^3", "8"), ("(1+1)²", "4"), ("10⁻²", "0.01"), ("2^3^2", "512"), ("-2²", "-4"), ("3²+4²=", "25"), ("2^-1", "0.5")] {
+            XCTAssertEqual(NebulaArithmetic.result(source, superscript: true), result, source)
+        }
+        XCTAssertEqual(NebulaArithmetic.result("2^100", superscript: true), "1.26765060023×10³⁰")
+        XCTAssertEqual(NebulaArithmetic.result("2+3*4", superscript: true), "14")
+        XCTAssertNil(NebulaArithmetic.result("2^0.5", superscript: true))
+        XCTAssertNil(NebulaArithmetic.result("2^1000", superscript: true))
+        XCTAssertNil(NebulaArithmetic.result("²", superscript: true))
+        XCTAssertEqual(NebulaArithmetic.raised("-12"), "⁻¹²")
+    }
     func testCalendarDatesDoNotBecomeDivisionHints() {
         XCTAssertNil(NebulaArithmetic.result("09/10/2026"))
         XCTAssertNil(NebulaArithmetic.result("9/10/26"))

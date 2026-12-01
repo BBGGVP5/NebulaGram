@@ -50,6 +50,22 @@ final class NebulaInlineConversionTests: XCTestCase {
         XCTAssertNil(NebulaInlineTime.convert("hello", now: noon, local: moscow))
     }
 
+    func testWorldZonesOnlyWhenEnabled() {
+        let moscow = TimeZone(identifier: "Europe/Moscow")!
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = moscow
+        let noon = calendar.date(from: DateComponents(year: 2026, month: 1, day: 15, hour: 12))!
+        XCTAssertNil(NebulaInlineTime.convert("reykjavik", now: noon, local: moscow))
+        XCTAssertEqual(NebulaInlineTime.convert("reykjavik", now: noon, local: moscow, worldZones: true), "09:00")
+        XCTAssertEqual(NebulaInlineTime.convert("ho chi minh", now: noon, local: moscow, worldZones: true), "16:00")
+        XCTAssertEqual(NebulaInlineTime.convert("Япония", now: noon, local: moscow, worldZones: true), "18:00")
+        XCTAssertEqual(NebulaInlineTime.convert("15:00 msk in japan", now: noon, local: moscow, worldZones: true), "21:00")
+        XCTAssertEqual(NebulaInlineTime.convert("сша", now: noon, local: moscow, worldZones: true), "04:00")
+        XCTAssertEqual(NebulaWorldZones.find("Germany"), "Europe/Berlin")
+        XCTAssertNil(NebulaWorldZones.find("x"))
+        XCTAssertNil(NebulaWorldZones.find("atlantis"))
+    }
+
     func testUnitsKeepTheirSplit() {
         XCTAssertEqual(NebulaInlineUnits.question("note\n5 km ="), "5 km")
         XCTAssertEqual(NebulaInlineUnits.explicit("5 km to m", russian: false), "5000 m")

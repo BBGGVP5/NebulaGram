@@ -20,6 +20,7 @@ from check_story_header import check as check_story_header
 from check_draft_voice import check as check_draft_voice
 from check_formatting_placement import check as check_formatting_placement
 from check_formatting_selection import check as check_formatting_selection
+from check_extera import check as check_extera
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -486,6 +487,7 @@ def main():
         assert 'func move(_ gesture:' not in glass_preview
         print('OK: iOS chat lifecycle, Markdown, live local readiness and scoped home shortcut hooks', flush=True)
 
+        check_extera(temp)
         print(f'OK: {len(patches)} ordered iOS patch(es), {len(paths)} upstream paths, overlay/hooks, pin {revision}', flush=True)
         if args.swift:
             for source in sorted(temp.rglob('*.swift')):

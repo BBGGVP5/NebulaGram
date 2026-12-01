@@ -552,3 +552,23 @@ the "A" grows leftwards to the full row with a spring) and folds it back into th
 right end stays under the "A" and `trailingReserve` keeps its last tiles clear of it. Reduce Motion
 keeps the plain fade. `check_formatting_placement.py` now expects the row for both the folded and
 the open state.
+
+## exteraGram features (0160–0169)
+
+Ports of the Android `claude/extera-small-features` items. Every hook is behind its own setting,
+off by default (or Telegram's behaviour). `platform/ios/tools/check_extera.py` runs inside
+`check-bootstrap.py` and checks each hook.
+
+### Superscript powers and any city or country (no patch)
+
+Chats → Messages and gestures gains "Superscript powers" (`inline_superscript`) and "Any city or
+country" (`inline_world_zones`), both catalog keys shared with Android and off by default.
+With the first, `NebulaArithmetic.result(_:superscript:)` reads raised digits after a number or
+")" as a power ("2³", "10⁻²", "(1+1)²"), accepts "^" with whole exponents up to 999
+(right-associative, "-2²" is -4), and prints a result too long for 24 characters as twelve
+rounded significant digits and "×10ⁿ". Off keeps the old grammar, where "^" and raised digits are
+not an expression. The second lets `NebulaInlineTime` resolve, after the built-in names and UTC
+offsets, any city of `TimeZone.knownTimeZoneIdentifiers` and country names in English and Russian
+(`Locale.localizedString(forRegionCode:)`; a country maps to its capital's or main city's zone,
+`NebulaWorldZones`). Android also rewrites "2^3=" in the draft to "2³=" when Space inserts the
+result; the iOS hint never writes to the draft (`NebulaArithmeticHint`), so that part is not ported.

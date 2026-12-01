@@ -34,7 +34,7 @@ final class NebulaArithmeticHint: UILabel {
     /// Android `NebulaInlineResults.compute` order: arithmetic, units with a named target,
     /// currency, time zones, then units moved to the other measurement system.
     private static func result(_ source: String, store: NebulaSettingsStore) -> String? {
-        if store.inlineArithmetic, let value = NebulaArithmetic.result(source) { return value }
+        if store.inlineArithmetic, let value = NebulaArithmetic.result(source, superscript: store.inlineSuperscript) { return value }
         guard let body = NebulaInlineUnits.question(source) else { return nil }
         let russian = Locale.preferredLanguages.first?.hasPrefix("ru") == true
         if store.inlineUnits, let value = NebulaInlineUnits.explicit(body, russian: russian) { return value }
@@ -44,7 +44,7 @@ final class NebulaArithmeticHint: UILabel {
             if let value = NebulaInlineCurrency.convert(body, rates: NebulaInlineRates.shared.current(), defaultCurrency: target, ratesWanted: &wanted) { return value }
             if wanted { NebulaInlineRates.shared.load(nil) }
         }
-        if store.inlineTimezones, let value = NebulaInlineTime.convert(body) { return value }
+        if store.inlineTimezones, let value = NebulaInlineTime.convert(body, worldZones: store.inlineWorldZones) { return value }
         if store.inlineUnits {
             let metric = (Locale.current as NSLocale).object(forKey: .usesMetricSystem) as? Bool ?? true
             return NebulaInlineUnits.implicit(body, russian: russian, imperial: !metric)

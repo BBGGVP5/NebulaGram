@@ -71,13 +71,16 @@ public enum NebulaInlineTime {
     private static let timePattern = try! NSRegularExpression(pattern: #"^(?:(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)|(\d{1,2}):(\d{2})|now|сейчас|time|время)(?:\s+|$)"#, options: [.caseInsensitive])
     private static let offsetPattern = try! NSRegularExpression(pattern: #"^(?:utc|gmt)?\s*([+-])\s*(\d{1,2})(?::?(\d{2}))?$"#)
 
-    static func find(_ token: String) -> TimeZone? {
+    static func find(_ token: String, worldZones: Bool = false) -> TimeZone? {
         let text = token.trimmingCharacters(in: .whitespaces).lowercased()
             .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
         guard !text.isEmpty else { return nil }
         if let id = zones[text] { return TimeZone(identifier: id) }
         let ns = text as NSString
-        guard let match = offsetPattern.firstMatch(in: text, range: NSRange(location: 0, length: ns.length)) else { return nil }
+        guard let match = offsetPattern.firstMatch(in: text, range: NSRange(location: 0, length: ns.length)) else {
+            guard worldZones, let id = NebulaWorldZones.find(text) else { return nil }
+            return TimeZone(identifier: id)
+        }
         let hours = Int(ns.substring(with: match.range(at: 2))) ?? 99
         let minutes = match.range(at: 3).location == NSNotFound ? 0 : Int(ns.substring(with: match.range(at: 3))) ?? 99
         guard hours <= 14, minutes <= 59 else { return nil }
@@ -86,18 +89,19 @@ public enum NebulaInlineTime {
     }
 
     /// The converted time for an expression without its "=", or nil.
-    public static func convert(_ body: String, now: Date = Date(), local: TimeZone = .current) -> String? {
+    /// `worldZones` (Android `inline_world_zones`) adds every IANA city and country names.
+    public static func convert(_ body: String, now: Date = Date(), local: TimeZone = .current, worldZones: Bool = false) -> String? {
         for split in NebulaInlineUnits.splits(body) {
-            guard let target = find(split.right) else { continue }
-            if let result = convert(split.left, to: target, now: now, local: local, explicit: true) { return result }
+            guard let target = find(split.right, worldZones: worldZones) else { continue }
+            if let result = convert(split.left, to: target, now: now, local: local, explicit: true, worldZones: worldZones) { return result }
         }
         // "15:00 msk" converts to the phone's zone; a bare city shows its current time.
-        if let result = convert(body, to: local, now: now, local: local, explicit: false) { return result }
-        guard let city = find(body) else { return nil }
+        if let result = convert(body, to: local, now: now, local: local, explicit: false, worldZones: worldZones) { return result }
+        guard let city = find(body, worldZones: worldZones) else { return nil }
         return show(now, in: city, from: local)
     }
 
-    private static func convert(_ source: String, to target: TimeZone, now: Date, local: TimeZone, explicit: Bool) -> String? {
+    private static func convert(_ source: String, to target: TimeZone, now: Date, local: TimeZone, explicit: Bool, worldZones: Bool) -> String? {
         let trimmed = source.trimmingCharacters(in: .whitespaces)
         let ns = trimmed as NSString
         var hour = -1, minute = 0, rest = trimmed
@@ -122,7 +126,7 @@ public enum NebulaInlineTime {
         }
         // "15:00 in tokyo" starts from the phone's zone; "15:00 =" alone is not a question.
         if rest.isEmpty && (!explicit || match == nil) { return nil }
-        guard let zone = rest.isEmpty ? local : find(rest) else { return nil }
+        guard let zone = rest.isEmpty ? local : find(rest, worldZones: worldZones) else { return nil }
         if hour < 0 { return show(now, in: target, from: zone) }
         if !explicit && zone.secondsFromGMT(for: now) == target.secondsFromGMT(for: now) { return nil }
         var calendar = Calendar(identifier: .gregorian)
