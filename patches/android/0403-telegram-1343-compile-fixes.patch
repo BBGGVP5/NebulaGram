@@ -255,7 +255,7 @@ index b22de0f..11dcd5a 100644
          formatter.clear();
          formatter.add(address);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Wallet/GramWalletStaking.java b/TMessagesProj/src/main/java/org/telegram/ui/Wallet/GramWalletStaking.java
-index be3d469..cf2f425 100644
+index be3d469..c4e951e 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Wallet/GramWalletStaking.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Wallet/GramWalletStaking.java
 @@ -51,19 +51,10 @@ public class GramWalletStaking {
@@ -280,6 +280,15 @@ index be3d469..cf2f425 100644
      }
  
      public final int currentAccount;
+@@ -143,7 +134,7 @@ public class GramWalletStaking {
+     }
+ 
+     public static void cleanup(int account) {
+-        final GramWalletStaking instance = instances[account];
++        final GramWalletStaking instance = instances.peek(account);
+         if (instance != null) instance.reset();
+     }
+ 
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/WidgetConformanceActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/WidgetConformanceActivity.java
 index 1a25dbd..f8c9aa8 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/WidgetConformanceActivity.java

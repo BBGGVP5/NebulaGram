@@ -86,6 +86,7 @@ func |> <A,B>(value:A,body:(A)->B)->B{body(value)}
 func mapToSignal<A,B,E>(_ body:@escaping(A)->Signal<B,E>)->(Signal<A,E>)->Signal<B,E>{ { body($0.value) } }
 func distinctUntilChanged<A:Equatable,E>(_ signal:Signal<A,E>)->Signal<A,E>{signal}
 struct ChatListMessageTagSummaryResultCalculation{}
+struct MessageCounterKind{}
 struct Peer{let id:PeerId;let associatedPeerId:PeerId?=nil;let associatedPeerOverridesIdentity=false}
 extension PeerGroupId{func _asGroup()->PeerGroupId{self}}
 enum ChatListControllerLocation{case chatList(PeerGroupId);case forum(PeerId)}
@@ -94,7 +95,7 @@ enum ChatListFilter{case filter(Int32,String,String?,ChatListFilterData)}
 struct ChatListNodeLocation{let filter:ChatListFilter?}
 struct ChatListNodeViewUpdate{let predicate:ChatListFilterPredicate?}
 func chatListFilterPredicate(filter:ChatListFilterData,accountPeerId:PeerId)->ChatListFilterPredicate{filter.predicate}
-func nebulaNativeChatListViewForLocation(chatListLocation:ChatListControllerLocation,location:ChatListNodeLocation,account:Account,shouldLoadCanMessagePeer:Bool,predicateOverride:ChatListFilterPredicate?=nil)->Signal<ChatListNodeViewUpdate,NoError>{Signal(value:ChatListNodeViewUpdate(predicate:predicateOverride))}
+func nebulaNativeChatListViewForLocation(chatListLocation:ChatListControllerLocation,location:ChatListNodeLocation,account:Account,shouldLoadCanMessagePeer:Bool,unreadOnly:Bool=false,navigationCount:Int=80,predicateOverride:ChatListFilterPredicate?=nil)->Signal<ChatListNodeViewUpdate,NoError>{Signal(value:ChatListNodeViewUpdate(predicate:predicateOverride))}
 '''
         wrapper_checks = r'''
  account.postbox.state.groups=transaction.groups;account.postbox.state.remote=transaction.remote
@@ -105,10 +106,10 @@ func nebulaNativeChatListViewForLocation(chatListLocation:ChatListControllerLoca
  precondition(projectedView.nebulaKeepsRootItems && projectedView.nebulaGroupOnly == .root)
  precondition(projectedView.pinnedPeerIds.map{$0.raw} == [8,10,12,13])
  let unpinned=Peer(id:PeerId(90))
- precondition(projectedView.includes(peer:unpinned,groupId:.root,isRemovedFromTotalUnreadCount:false,isUnread:false,isContact:false,messageTagSummaryResult:nil))
- precondition(!projectedView.includes(peer:unpinned,groupId:PeerGroupId(rawValue:1),isRemovedFromTotalUnreadCount:false,isUnread:false,isContact:false,messageTagSummaryResult:nil))
- precondition(!projectedView.includes(peer:Peer(id:PeerId(12)),groupId:.root,isRemovedFromTotalUnreadCount:false,isUnread:false,isContact:false,messageTagSummaryResult:nil))
- let folder=ChatListFilterPredicate(includePeerIds:[],excludePeerIds:[PeerId(12)],pinnedPeerIds:[PeerId(8)],messageTagSummary:nil,includeAdditionalPeerGroupIds:[],include:{_,_,_,_,_ in true})
+ precondition(projectedView.includes(peer:unpinned,groupId:.root,isRemovedFromTotalUnreadCount:false,isUnread:false,isContact:false,messageCounterResult:nil))
+ precondition(!projectedView.includes(peer:unpinned,groupId:PeerGroupId(rawValue:1),isRemovedFromTotalUnreadCount:false,isUnread:false,isContact:false,messageCounterResult:nil))
+ precondition(!projectedView.includes(peer:Peer(id:PeerId(12)),groupId:.root,isRemovedFromTotalUnreadCount:false,isUnread:false,isContact:false,messageCounterResult:nil))
+ let folder=ChatListFilterPredicate(includePeerIds:[],excludePeerIds:[PeerId(12)],pinnedPeerIds:[PeerId(8)],messageCounterKind:nil,includeAdditionalPeerGroupIds:[],include:{_,_,_,_,_ in true})
  precondition(NebulaLocalPins.toggle(account:account,location:.filter(25),peer:PeerId(12)))
  precondition(NebulaLocalPins.toggle(account:account,location:.filter(25),peer:PeerId(11)))
  let filtered=chatListViewForLocation(chatListLocation:.chatList(.root),location:ChatListNodeLocation(filter:.filter(25,"folder",nil,ChatListFilterData(predicate:folder))),account:account,shouldLoadCanMessagePeer:false).value.predicate!
