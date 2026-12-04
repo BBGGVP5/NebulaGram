@@ -56,7 +56,7 @@ public class NebulaTabsEditor extends FrameLayout {
         tabs.setClipChildren(false);
         int padding = AndroidUtilities.dp(DialogsActivity.MAIN_TABS_MARGIN + 4);
         tabs.setPadding(padding, padding, padding, padding);
-        tabs.setMaxWidth(AndroidUtilities.dp(328 + DialogsActivity.MAIN_TABS_MARGIN * 2));
+        tabs.setMaxWidth(AndroidUtilities.dp(344 + DialogsActivity.MAIN_TABS_MARGIN * 2));
         GlassSourceColor source = new GlassSourceColor();
         source.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
         BlurredBackgroundDrawable background = new BlurredBackgroundDrawableViewFactory(source)
@@ -101,11 +101,17 @@ public class NebulaTabsEditor extends FrameLayout {
         if (NebulaBottomBar.TAB_PROFILE.equals(key)) {
             return GlassTabView.createAvatar(getContext(), null, UserConfig.selectedAccount, R.string.MainTabsProfile);
         }
-        GlassTabView.TabAnimation animation = NebulaBottomBar.TAB_CONTACTS.equals(key)
-                ? GlassTabView.TabAnimation.CONTACTS : NebulaBottomBar.TAB_SETTINGS.equals(key)
-                ? GlassTabView.TabAnimation.SETTINGS : GlassTabView.TabAnimation.CHATS;
-        int label = NebulaBottomBar.TAB_CONTACTS.equals(key) ? R.string.MainTabsContacts
-                : NebulaBottomBar.TAB_SETTINGS.equals(key) ? R.string.Settings : R.string.MainTabsChats;
+        GlassTabView.TabAnimation animation = NebulaBottomBar.TAB_NEWS.equals(key)
+                ? GlassTabView.TabAnimation.NEWS
+                : NebulaBottomBar.TAB_CONTACTS.equals(key)
+                ? GlassTabView.TabAnimation.CONTACTS
+                : NebulaBottomBar.TAB_SETTINGS.equals(key)
+                ? GlassTabView.TabAnimation.SETTINGS
+                : GlassTabView.TabAnimation.CHATS;
+        int label = NebulaBottomBar.TAB_NEWS.equals(key) ? R.string.NewsTitle
+                : NebulaBottomBar.TAB_CONTACTS.equals(key) ? R.string.MainTabsContacts
+                : NebulaBottomBar.TAB_SETTINGS.equals(key) ? R.string.Settings
+                : R.string.MainTabsChats;
         return GlassTabView.createMainTab(getContext(), null, animation, label, false);
     }
 

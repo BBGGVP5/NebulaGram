@@ -34,8 +34,8 @@ public void getValueForDensity(int id,int d,android.util.TypedValue out,boolean 
 'android/view/View.java': '''package android.view; public class View {public static int VISIBLE=0,GONE=8; public Object getLayoutParams(){return null;}public void setLayoutParams(Object p){}public void setVisibility(int v){}}''',
 'android/view/Gravity.java': '''package android.view; public class Gravity {public static int CENTER_HORIZONTAL=1,TOP=2,CENTER=3;}''',
 'android/widget/FrameLayout.java': '''package android.widget; public class FrameLayout {public static class LayoutParams {public int gravity,topMargin;}}''',
-'org/telegram/ui/MainTabsLayout.java': '''package org.telegram.ui; public class MainTabsLayout {public void bringChildToFront(Object v){} public void setViewVisible(Object v,boolean b,boolean a){} public void requestLayout(){}}''',
-'org/telegram/ui/Components/glass/GlassTabView.java': '''package org.telegram.ui.Components.glass; public class GlassTabView {public void nebulaApplyLabel(){}}''',
+'org/telegram/ui/MainTabsLayout.java': '''package org.telegram.ui; public class MainTabsLayout {public final java.util.List<Object> order=new java.util.ArrayList<>(); public final java.util.Map<Object,Boolean> visible=new java.util.HashMap<>(); public void bringChildToFront(Object v){order.remove(v);order.add(v);} public void setViewVisible(Object v,boolean b,boolean a){visible.put(v,b);} public void requestLayout(){}}''',
+'org/telegram/ui/Components/glass/GlassTabView.java': '''package org.telegram.ui.Components.glass; public class GlassTabView {public final String tag; public GlassTabView(){this("");} public GlassTabView(String t){tag=t;} public void nebulaApplyLabel(){}}''',
 'org/telegram/messenger/R.java': 'package org.telegram.messenger; public class R {public static class drawable {'+''.join(f'public static int {n}={i+1};' for i,n in enumerate(names))+'}}',
 'CheckNavigation.java': '''import app.nebulagram.ui.*; import org.telegram.messenger.*;
 public class CheckNavigation {
@@ -57,6 +57,33 @@ for(int mask=0;mask<8;mask++){
  int pos=0,steps=0;while((pos=NebulaBottomBar.nextEnabledPosition(pos,true))<4){check(NebulaBottomBar.positionEnabled(pos),"swipe visited hidden page");check(++steps<=3,"swipe loop");}
  pos=4;while((pos=NebulaBottomBar.nextEnabledPosition(pos,false))>=0)check(NebulaBottomBar.positionEnabled(pos),"reverse swipe visited hidden page");
 }
+// 13.4.3 News tab: Chats moves to position 1; Contacts hidden must NEVER redirect away from Chats.
+prefs.values.clear();
+NebulaBottomBar.setTabEnabled("contacts",false);NebulaBottomBar.setTabEnabled("settings",false);
+check(NebulaBottomBar.positionEnabled(1,true),"Chats at position 1 rejected when newsTabShown=true");
+check(NebulaBottomBar.redirectPosition(1,true)==-1,"Chats at position 1 redirected when newsTabShown=true");
+check(NebulaBottomBar.positionEnabled(0,true),"Enabled News at position 0 rejected");
+NebulaBottomBar.setTabEnabled("news",false);
+check(!NebulaBottomBar.positionEnabled(0,true),"Hidden News at position 0 still enabled");
+check(NebulaBottomBar.redirectPosition(0,true)==1,"Hidden News did not redirect to Chats at position 1");
+// Legacy 4-tab order migrates cleanly to 5-tab order with News prepended.
+prefs.edit().putString("bottom_bar_order","profile,chats,settings,contacts").apply();
+String[] migrated=NebulaBottomBar.tabOrder();
+check(migrated.length==5&&"news".equals(migrated[0])&&"profile".equals(migrated[1])&&"chats".equals(migrated[2]),"legacy 4-tab order migration failed");
+// 6-tab 13.4.3 applyTabs uses exact indices: 0=chats,1=news,2=contacts,3=settings,4=calls,5=profile.
+prefs.values.clear();NebulaBottomBar.setTabEnabled("contacts",false);NebulaBottomBar.setTabEnabled("settings",false);
+org.telegram.ui.MainTabsLayout layout=new org.telegram.ui.MainTabsLayout();
+org.telegram.ui.Components.glass.GlassTabView[] tabs6={
+ new org.telegram.ui.Components.glass.GlassTabView("chats"),
+ new org.telegram.ui.Components.glass.GlassTabView("news"),
+ new org.telegram.ui.Components.glass.GlassTabView("contacts"),
+ new org.telegram.ui.Components.glass.GlassTabView("settings"),
+ new org.telegram.ui.Components.glass.GlassTabView("calls"),
+ new org.telegram.ui.Components.glass.GlassTabView("profile")
+};
+NebulaBottomBar.applyTabs(layout,tabs6,true,false,false);
+check(Boolean.TRUE.equals(layout.visible.get(tabs6[0]))&&Boolean.TRUE.equals(layout.visible.get(tabs6[1]))&&Boolean.FALSE.equals(layout.visible.get(tabs6[2]))&&Boolean.FALSE.equals(layout.visible.get(tabs6[3]))&&Boolean.FALSE.equals(layout.visible.get(tabs6[4]))&&Boolean.TRUE.equals(layout.visible.get(tabs6[5])),"13.4.3 6-tab visibility mismatch with newsTabShown=true");
+check(layout.order.get(0)==tabs6[1]&&layout.order.get(1)==tabs6[0]&&layout.order.get(layout.order.size()-1)==tabs6[5],"13.4.3 6-tab order mismatch");
 NebulaBottomBar.setCompact(true);check(NebulaBottomBar.minimumTabsWidth(2)==144,"two-tab bar did not shrink");
 for(int count=1;count<=4;count++)check(NebulaBottomBar.minimumTabsWidth(count)>=72*count,"compact hit target too small");
 NebulaBottomBar.setCompact(false);check(NebulaBottomBar.minimumTabsWidth(2)==320,"wide panel not restored");

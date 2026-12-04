@@ -528,7 +528,6 @@ public class NebulaSectionFragment extends BaseFragment {
         content.addView(NebulaCard.header(context,
                 LocaleController.getString(R.string.NebulaAppearanceTitle)));
         NebulaTabsEditor editor = new NebulaTabsEditor(context);
-        editor.setOnChanged(editor::refresh);
         NebulaCard appearance = new NebulaCard(context);
         appearance.add(editor);
         appearance.add(toggle(context, R.drawable.msg_customize,
@@ -550,6 +549,48 @@ public class NebulaSectionFragment extends BaseFragment {
                     editor.refresh();
                 }));
         content.addView(appearance, cardParams());
+        content.addView(NebulaFormUi.note(context, LocaleController.getString(R.string.NebulaTabsEditorHint)));
+
+        content.addView(NebulaCard.header(context, NebulaText.text("Видимые вкладки", "Visible tabs")));
+        NebulaCard visibleTabs = new NebulaCard(context);
+        NebulaRow newsRow = new NebulaRow(context)
+                .icon(R.drawable.msg_channel)
+                .title(NebulaText.text("Лента", "Feed"))
+                .subtitle(NebulaText.text("Новости и рекомендации; при скрытии возвращаются контакты", "News feed; restores Contacts when hidden"), false)
+                .trailing(NebulaRow.TRAIL_SWITCH)
+                .checked(NebulaBottomBar.tabEnabled(NebulaBottomBar.TAB_NEWS));
+        NebulaRow contactsRow = tabToggle(context, NebulaBottomBar.TAB_CONTACTS, R.drawable.msg_contacts, R.string.MainTabsContacts);
+        NebulaRow settingsRow = tabToggle(context, NebulaBottomBar.TAB_SETTINGS, R.drawable.msg_settings, R.string.Settings);
+        NebulaRow profileRow = tabToggle(context, NebulaBottomBar.TAB_PROFILE, R.drawable.msg_openprofile, R.string.MainTabsProfile);
+        Runnable syncTabRows = () -> {
+            newsRow.checked(NebulaBottomBar.tabEnabled(NebulaBottomBar.TAB_NEWS));
+            contactsRow.checked(NebulaBottomBar.tabEnabled(NebulaBottomBar.TAB_CONTACTS));
+            settingsRow.checked(NebulaBottomBar.tabEnabled(NebulaBottomBar.TAB_SETTINGS));
+            profileRow.checked(NebulaBottomBar.tabEnabled(NebulaBottomBar.TAB_PROFILE));
+            editor.refresh();
+        };
+        newsRow.setOnClickListener(v -> {
+            NebulaBottomBar.setTabEnabled(NebulaBottomBar.TAB_NEWS, newsRow.toggleChecked());
+            editor.refresh();
+        });
+        contactsRow.setOnClickListener(v -> {
+            NebulaBottomBar.setTabEnabled(NebulaBottomBar.TAB_CONTACTS, contactsRow.toggleChecked());
+            editor.refresh();
+        });
+        settingsRow.setOnClickListener(v -> {
+            NebulaBottomBar.setTabEnabled(NebulaBottomBar.TAB_SETTINGS, settingsRow.toggleChecked());
+            editor.refresh();
+        });
+        profileRow.setOnClickListener(v -> {
+            NebulaBottomBar.setTabEnabled(NebulaBottomBar.TAB_PROFILE, profileRow.toggleChecked());
+            editor.refresh();
+        });
+        editor.setOnChanged(syncTabRows);
+        visibleTabs.add(newsRow);
+        visibleTabs.add(contactsRow);
+        visibleTabs.add(settingsRow);
+        visibleTabs.add(profileRow);
+        content.addView(visibleTabs, cardParams());
     }
 
     private NebulaRow link(Context context, int icon, int title, int subtitle, int target) {

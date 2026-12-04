@@ -2115,3 +2115,13 @@ Android 12+), `NebulaProgressiveBlur.begin` даёт `RecordingCanvas`. Спис
 - `ChatAttachAlertPhotoLayout.java`: убрана ветка удалённого `Camera2Session`.
 - `FeedReports.java`, `GramWalletStaking.java`, `GramEarningsWithdraw.java`, `SpeechSettingsActivity.java`, `WidgetConformanceActivity.java`: новые классы 13.4.3 переведены с удалённого `UserConfig.MAX_ACCOUNT_COUNT` на `AccountDirectory.ids()`, `AccountInstanceRegistry` и `SparseArray`/`SparseBooleanArray`.
 - Оверлей: удалён неиспользуемый `NebulaCameraXSession.java` (наследовал удалённый `Camera2Session`), `NebulaQuickSend.java` переведён на `GalleryStore`/`GalleryPhotoPool`, `NebulaCameraFragment.java` адаптирован под постоянный Camera2-движок кружков 13.4.3.
+
+### 0404 — вкладка «Лента» (News) в нижней панели и органайзере
+
+`0404-main-tabs-news-organizer-fixes.patch` + оверлей (`NebulaBottomBar`, `NebulaTabsEditor`, `NebulaSectionFragment`):
+- Исправлена адресация 6-элементного массива `tabs[]` из Telegram 13.4.3 (`INDEX_CHATS=0, INDEX_NEWS=1, INDEX_CONTACTS=2, INDEX_SETTINGS=3, INDEX_CALLS=4, INDEX_PROFILE=5`) в `NebulaBottomBar.applyTabs(...)` — у Ленты теперь отображается её собственная иконка `TabAnimation.NEWS` (`R.raw.tab_news`), а не иконка Контактов, а порядок всех вкладок включая Профиль соблюдается корректно.
+- `NebulaBottomBar.positionEnabled/nextEnabledPosition/redirectPosition` учитывают `newsTabShown` (когда Лента на позиции 0, а Чаты на позиции 1 — свайпы и открытие Чатов больше не перебрасывают на скрытые Контакты/Настройки).
+- `MainTabsActivity.onViewPagerTabAnimationUpdate` пропускает неактивные слоты (`INDEX_NEWS`/`INDEX_CONTACTS` и `INDEX_SETTINGS`/`INDEX_CALLS`), чтобы линза выделения не перепрыгивала на скрытую вкладку.
+- В `NebulaBottomBar`, `NebulaTabsEditor` (превью) и `NebulaSectionFragment` (органайзер нижних вкладок) добавлена вкладка `TAB_NEWS` («Лента»): возможность скрыть (с автоматическим возвратом классической раскладки через `checkOptionalTabs()`), переставить в превью и скрыть по долгому нажатию на саму вкладку (`openNewsSelector`).
+
+Проверка: `check-navigation.py`, `check-settings-tab-icon.py`, `check-tab-release.py`.

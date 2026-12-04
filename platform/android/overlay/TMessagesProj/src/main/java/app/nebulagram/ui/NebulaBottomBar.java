@@ -13,11 +13,15 @@ import java.util.Arrays;
 public final class NebulaBottomBar {
     private static final String KEY_ENABLED = "bottom_bar";
     private static final String KEY_TAB_ORDER = "bottom_bar_order";
+    public static final String TAB_NEWS = "news";
     public static final String TAB_CHATS = "chats";
     public static final String TAB_CONTACTS = "contacts";
     public static final String TAB_SETTINGS = "settings";
     public static final String TAB_PROFILE = "profile";
     private static final String[] DEFAULT_TAB_ORDER = {
+            TAB_NEWS, TAB_CHATS, TAB_CONTACTS, TAB_SETTINGS, TAB_PROFILE
+    };
+    private static final String[] LEGACY_TAB_ORDER = {
             TAB_CHATS, TAB_CONTACTS, TAB_SETTINGS, TAB_PROFILE
     };
 
@@ -46,20 +50,34 @@ public final class NebulaBottomBar {
     }
 
     public static boolean tabEnabled(String tab) {
+        if (TAB_CHATS.equals(tab)) {
+            return true;
+        }
         return prefs().getBoolean("bottom_bar_" + tab, true);
     }
 
     public static void setTabEnabled(String tab, boolean value) {
+        if (TAB_CHATS.equals(tab)) {
+            return;
+        }
         prefs().edit().putBoolean("bottom_bar_" + tab, value).apply();
     }
 
-    /** Ordered logical tabs. Settings and Calls share the same pager slot. */
+    /** Ordered logical tabs. News/Contacts and Settings/Calls share their pager slots. */
     public static String[] tabOrder() {
-        String[] order = prefs().getString(KEY_TAB_ORDER, "").split(",");
-        if (!validOrder(order)) {
-            return DEFAULT_TAB_ORDER.clone();
+        String raw = prefs().getString(KEY_TAB_ORDER, "");
+        String[] order = raw.isEmpty() ? new String[0] : raw.split(",");
+        if (validOrder(order)) {
+            return order;
         }
-        return order;
+        // Migrate pre-13.4.3 4-tab orders by prepending News without losing the user's order.
+        if (validOrderFor(order, LEGACY_TAB_ORDER)) {
+            String[] migrated = new String[DEFAULT_TAB_ORDER.length];
+            migrated[0] = TAB_NEWS;
+            System.arraycopy(order, 0, migrated, 1, order.length);
+            return migrated;
+        }
+        return DEFAULT_TAB_ORDER.clone();
     }
 
     public static void setTabOrder(String[] order) {
@@ -85,11 +103,15 @@ public final class NebulaBottomBar {
     }
 
     private static boolean validOrder(String[] order) {
-        if (order == null || order.length != DEFAULT_TAB_ORDER.length) {
+        return validOrderFor(order, DEFAULT_TAB_ORDER);
+    }
+
+    private static boolean validOrderFor(String[] order, String[] expectedOrder) {
+        if (order == null || order.length != expectedOrder.length) {
             return false;
         }
         String[] sorted = order.clone();
-        String[] expected = DEFAULT_TAB_ORDER.clone();
+        String[] expected = expectedOrder.clone();
         Arrays.sort(sorted);
         Arrays.sort(expected);
         return Arrays.equals(sorted, expected);
@@ -155,10 +177,30 @@ public final class NebulaBottomBar {
 
     /** Доступна ли страница пейджера: у скрытой вкладки нет кнопки. */
     public static boolean positionEnabled(int position) {
+        return positionEnabled(position, false);
+    }
+
+    public static boolean positionEnabled(int position, boolean newsTabShown) {
         if (!enabled()) {
             return true; // без панели скрывать нечего
         }
+        if (newsTabShown) {
+            switch (position) {
+                case 0:
+                    return tabEnabled(TAB_NEWS);
+                case 1:
+                    return true; // Чаты
+                case 2:
+                    return tabEnabled(TAB_SETTINGS);
+                case 3:
+                    return tabEnabled(TAB_PROFILE);
+                default:
+                    return true;
+            }
+        }
         switch (position) {
+            case 0:
+                return true; // Чаты
             case 1:
                 return tabEnabled(TAB_CONTACTS);
             case 2:
@@ -172,10 +214,14 @@ public final class NebulaBottomBar {
 
     /** Target for a swipe, skipping pages whose bottom tabs are hidden. */
     public static int nextEnabledPosition(int current, boolean forward) {
+        return nextEnabledPosition(current, forward, false);
+    }
+
+    public static int nextEnabledPosition(int current, boolean forward, boolean newsTabShown) {
         int direction = forward ? 1 : -1;
         for (int position = current + direction; position >= 0 && position <= 3;
              position += direction) {
-            if (positionEnabled(position)) {
+            if (positionEnabled(position, newsTabShown)) {
                 return position;
             }
         }
@@ -188,23 +234,29 @@ public final class NebulaBottomBar {
      * <p>Запрещать свайп нельзя: скрытые «Контакты» стоят посередине и
      * отрезали бы всё, что за ними. Поэтому пропускаем страницу — едем дальше
      * в ту же сторону до первой включённой, а если её нет, возвращаемся туда,
-     * откуда пришли.
+     * откуда пришли (или в Чаты, если прежняя позиция тоже скрыта).
      *
      * @return позиция, на которую нужно доехать, или -1, если всё в порядке
      */
     public static int redirectPosition(int landed) {
-        if (positionEnabled(landed)) {
+        return redirectPosition(landed, false);
+    }
+
+    public static int redirectPosition(int landed, boolean newsTabShown) {
+        if (positionEnabled(landed, newsTabShown)) {
             lastPosition = landed;
             return -1;
         }
         int direction = landed >= lastPosition ? 1 : -1;
         for (int position = landed + direction; position >= 0 && position <= 3; position += direction) {
-            if (positionEnabled(position)) {
+            if (positionEnabled(position, newsTabShown)) {
                 lastPosition = position;
                 return position;
             }
         }
-        return lastPosition;
+        int fallback = positionEnabled(lastPosition, newsTabShown) ? lastPosition : (newsTabShown ? 1 : 0);
+        lastPosition = fallback;
+        return fallback;
     }
 
     // Ограничение свайпов убрано намеренно.
@@ -215,39 +267,65 @@ public final class NebulaBottomBar {
     // целиком. Свободный свайп с кнопкой-невидимкой честнее запрета,
     // который ломает жест до соседних экранов.
 
-    /** Native indices: chats, contacts, settings, calls, profile. */
+    /** Legacy 5-tab entry point; delegates to the 13.4.3 6-tab layout. */
     public static void applyTabs(MainTabsLayout layout, GlassTabView[] tabs,
                                  boolean callsVisible, boolean animated) {
+        applyTabs(layout, tabs, false, callsVisible, animated);
+    }
+
+    /**
+     * Native 13.4.3 indices:
+     * 0 = INDEX_CHATS, 1 = INDEX_NEWS, 2 = INDEX_CONTACTS,
+     * 3 = INDEX_SETTINGS, 4 = INDEX_CALLS, 5 = INDEX_PROFILE.
+     */
+    public static void applyTabs(MainTabsLayout layout, GlassTabView[] tabs,
+                                 boolean newsTabShown, boolean callsVisible, boolean animated) {
         if (layout == null || tabs == null || tabs.length < 5) {
             return;
         }
+        final boolean hasNewsSlot = tabs.length >= 6;
+        final int idxChats = 0;
+        final int idxNews = hasNewsSlot ? 1 : -1;
+        final int idxContacts = hasNewsSlot ? 2 : 1;
+        final int idxSettings = hasNewsSlot ? 3 : 2;
+        final int idxCalls = hasNewsSlot ? 4 : 3;
+        final int idxProfile = hasNewsSlot ? 5 : 4;
 
         // Reorder the real native views. Their click handlers keep the pager
         // destinations intact, while the bar follows the organizer.
         for (String tab : tabOrder()) {
-            if (TAB_CHATS.equals(tab)) {
-                layout.bringChildToFront(tabs[0]);
+            if (TAB_NEWS.equals(tab) && idxNews >= 0) {
+                layout.bringChildToFront(tabs[idxNews]);
+            } else if (TAB_CHATS.equals(tab)) {
+                layout.bringChildToFront(tabs[idxChats]);
             } else if (TAB_CONTACTS.equals(tab)) {
-                layout.bringChildToFront(tabs[1]);
+                layout.bringChildToFront(tabs[idxContacts]);
             } else if (TAB_SETTINGS.equals(tab)) {
-                layout.bringChildToFront(tabs[2]);
-                layout.bringChildToFront(tabs[3]);
+                layout.bringChildToFront(tabs[idxSettings]);
+                layout.bringChildToFront(tabs[idxCalls]);
             } else if (TAB_PROFILE.equals(tab)) {
-                layout.bringChildToFront(tabs[4]);
+                layout.bringChildToFront(tabs[idxProfile]);
             }
         }
-                // Подписи применяем здесь же: экран настроек вызывает обновление при
+        // Подписи применяем здесь же: экран настроек вызывает обновление при
         // возврате в чаты, и перезапуск приложения не нужен.
         for (GlassTabView tab : tabs) {
             if (tab != null) {
                 tab.nebulaApplyLabel();
             }
         }
-        layout.setViewVisible(tabs[0], true, animated);
-        layout.setViewVisible(tabs[1], tabEnabled(TAB_CONTACTS), animated);
-        layout.setViewVisible(tabs[2], tabEnabled(TAB_SETTINGS) && !callsVisible, animated);
-        layout.setViewVisible(tabs[3], tabEnabled(TAB_SETTINGS) && callsVisible, animated);
-        layout.setViewVisible(tabs[4], tabEnabled(TAB_PROFILE), animated);
+        final boolean showNews = hasNewsSlot && newsTabShown && tabEnabled(TAB_NEWS);
+        final boolean showContacts = !showNews && !newsTabShown && tabEnabled(TAB_CONTACTS);
+        final boolean effectiveCalls = !newsTabShown && callsVisible;
+
+        layout.setViewVisible(tabs[idxChats], true, animated);
+        if (idxNews >= 0) {
+            layout.setViewVisible(tabs[idxNews], showNews, animated);
+        }
+        layout.setViewVisible(tabs[idxContacts], showContacts, animated);
+        layout.setViewVisible(tabs[idxSettings], tabEnabled(TAB_SETTINGS) && !effectiveCalls, animated);
+        layout.setViewVisible(tabs[idxCalls], tabEnabled(TAB_SETTINGS) && effectiveCalls, animated);
+        layout.setViewVisible(tabs[idxProfile], tabEnabled(TAB_PROFILE), animated);
         layout.requestLayout();
     }
 }
