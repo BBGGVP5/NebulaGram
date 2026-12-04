@@ -103,8 +103,13 @@ public final class NebulaSettingsStyle {
 
     /** Rounded themed card background honoring NebulaShape. */
     public static GradientDrawable cardBackground(Context context, float radiusDp) {
+        return cardBackgroundPx(context, NebulaShape.radius(radiusDp));
+    }
+
+    /** Rounded themed card background with an already-computed pixel radius. */
+    public static GradientDrawable cardBackgroundPx(Context context, int radiusPx) {
         GradientDrawable background = new GradientDrawable();
-        background.setCornerRadius(NebulaShape.radius(radiusDp));
+        background.setCornerRadius(radiusPx);
         background.setColor(cardFillColor(context));
         int stroke = cardStrokeColor(context);
         if (Color.alpha(stroke) > 0) {

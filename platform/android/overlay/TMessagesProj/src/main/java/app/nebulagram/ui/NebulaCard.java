@@ -33,7 +33,7 @@ public class NebulaCard extends LinearLayout {
             // проступал бы в промежутках между ними.
             setClipToOutline(false);
         } else {
-            setBackground(NebulaSettingsStyle.cardBackground(context, 22));
+            setBackground(NebulaSettingsStyle.cardBackgroundPx(context, NebulaShape.radius(20)));
             // Rows draw ripples that must be clipped to the rounded shape.
             setClipToOutline(true);
         }
@@ -70,7 +70,7 @@ public class NebulaCard extends LinearLayout {
      * промежуток, а рисовать и то и другое значит разделять дважды.
      */
     private NebulaCard addSeparate(View row) {
-        row.setBackground(NebulaSettingsStyle.cardBackground(getContext(), 18));
+        row.setBackground(NebulaSettingsStyle.cardBackgroundPx(getContext(), NebulaShape.radius(18)));
         row.setClipToOutline(true);
         LayoutParams params = new LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
