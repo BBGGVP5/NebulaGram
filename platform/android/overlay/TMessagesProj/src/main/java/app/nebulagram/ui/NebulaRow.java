@@ -43,6 +43,7 @@ public class NebulaRow extends FrameLayout {
     private android.widget.RadioButton radio;
     private TextView badge;
     private boolean valueMode;
+    private boolean artworkLeading;
     private NebulaSwitch toggle;
 
     private View.OnLongClickListener featureLongClick, settingsLinkLongClick;
@@ -63,7 +64,7 @@ public class NebulaRow extends FrameLayout {
                 AndroidUtilities.dp(16), AndroidUtilities.dp(13));
         setMinimumHeight(AndroidUtilities.dp(58));
         setForeground(new RippleDrawable(
-                ColorStateList.valueOf(NebulaTheme.stateLayer(theme.onSurface(), 0.08f)), null, null));
+                ColorStateList.valueOf(NebulaTheme.stateLayer(theme.primary(), 0.10f)), null, null));
 
         icon = new ImageView(context);
         icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
@@ -109,8 +110,12 @@ public class NebulaRow extends FrameLayout {
 
     /** Отступ текста под значок — только когда значок действительно есть. */
     private void indent(boolean leading) {
+        indentDp(leading ? 48 : 0);
+    }
+
+    private void indentDp(int dp) {
         LayoutParams params = (LayoutParams) text.getLayoutParams();
-        params.setMarginStart(leading ? AndroidUtilities.dp(48) : 0);
+        params.setMarginStart(dp > 0 ? AndroidUtilities.dp(dp) : 0);
         text.setLayoutParams(params);
     }
 
@@ -118,6 +123,12 @@ public class NebulaRow extends FrameLayout {
     public boolean hasLeadingIcon() {
         return icon.getVisibility() == VISIBLE || (emojiIcon != null && emojiIcon.getVisibility() == VISIBLE)
                 || (animatedEmoji != null && animatedEmoji.getVisibility() == VISIBLE);
+    }
+
+    /** Leading divider inset in dp matching the text start of this row. */
+    public int dividerInsetDp() {
+        if (icon.getVisibility() == VISIBLE && artworkLeading) return 70;
+        return hasLeadingIcon() ? 64 : 16;
     }
 
     private android.animation.ValueAnimator highlightAnimation;
@@ -167,6 +178,7 @@ public class NebulaRow extends FrameLayout {
             TILE_TEAL = 0xFF17A6A6, TILE_GREY = 0xFF8A8F98, TILE_PINK = 0xFFE4588A;
 
     public NebulaRow icon(int resource) {
+        artworkLeading = false;
         if (animatedEmoji != null) animatedEmoji.setVisibility(GONE);
         if (emojiIcon != null) {
             emojiIcon.setVisibility(GONE);
@@ -174,6 +186,14 @@ public class NebulaRow extends FrameLayout {
         if (resource == 0) {
             icon.setVisibility(GONE);
         } else {
+            LayoutParams ip = (LayoutParams) icon.getLayoutParams();
+            int size = AndroidUtilities.dp(32);
+            if (ip.width != size || ip.height != size) {
+                ip.width = size;
+                ip.height = size;
+                icon.setLayoutParams(ip);
+            }
+            icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
             icon.setVisibility(VISIBLE);
             icon.setImageResource(NebulaSettingsIcons.resource(resource));
             icon.setColorFilter(theme.onSurfaceVariant(), PorterDuff.Mode.SRC_IN);
@@ -187,10 +207,29 @@ public class NebulaRow extends FrameLayout {
 
     /** Preserve the original colors of Nebula's bundled artwork. */
     public NebulaRow artwork(int resource) {
-        icon(resource);
+        if (animatedEmoji != null) animatedEmoji.setVisibility(GONE);
+        if (emojiIcon != null) emojiIcon.setVisibility(GONE);
+        if (resource == 0) {
+            artworkLeading = false;
+            icon.setVisibility(GONE);
+            indent(false);
+            return this;
+        }
+        artworkLeading = true;
+        LayoutParams ip = (LayoutParams) icon.getLayoutParams();
+        int size = AndroidUtilities.dp(38);
+        if (ip.width != size || ip.height != size) {
+            ip.width = size;
+            ip.height = size;
+            icon.setLayoutParams(ip);
+        }
+        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        icon.setVisibility(VISIBLE);
+        icon.setImageResource(resource);
         icon.clearColorFilter();
         icon.setBackground(null);
         icon.setPadding(0, 0, 0, 0);
+        indentDp(54);
         return this;
     }
 

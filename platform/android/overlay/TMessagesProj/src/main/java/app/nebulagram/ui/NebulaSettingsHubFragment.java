@@ -31,7 +31,7 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(true);
         actionBar.setTitle(title());
-        actionBar.setBackgroundColor(theme.surface());
+        actionBar.setBackgroundColor(NebulaSettingsStyle.topPageColor(context));
         actionBar.setTitleColor(theme.onSurface());
         actionBar.setItemsColor(theme.onSurface(), false);
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
@@ -41,7 +41,7 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
         ScrollView scroll = new ScrollView(context);
         scroll.setFillViewport(true);
         scroll.setVerticalScrollBarEnabled(false);
-        scroll.setBackgroundColor(theme.surface());
+        NebulaSettingsStyle.applyPageBackground(scroll);
         LinearLayout content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(12),
@@ -125,6 +125,16 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
             NebulaFormUi.group(content, NebulaText.text("Инструменты сообщений", "Message tools"), tools);
         }
         return fragmentView = NebulaSettingsLayout.wrap(context, actionBar, scroll, -1);
+    }
+
+    @Override
+    public boolean isLightStatusBar() {
+        return !NebulaTheme.of(getContext()).isDark();
+    }
+
+    @Override
+    public int getNavigationBarColor() {
+        return NebulaSettingsStyle.bottomPageColor(getContext());
     }
 
     private CharSequence title() {

@@ -14,16 +14,20 @@ import org.telegram.utils.glass.source.GlassSourceRenderNode;
 final class NebulaSettingsBackdrop {
     private final GlassSourceRenderNode source;
     private final BlurredBackgroundDrawable drawable;
+    private int tint;
     NebulaSettingsBackdrop(int surface){
+        this.tint=androidx.core.graphics.ColorUtils.setAlphaComponent(surface,195);
         GlassSourceColor fallback=new GlassSourceColor();fallback.setColor(surface);
         source=new GlassSourceRenderNode(fallback);
         BlurredBackgroundDrawableViewFactory factory=new BlurredBackgroundDrawableViewFactory(source);
         factory.setLiquidGlassEffectAllowed(false);
         drawable=factory.create().setColorProvider(new NebulaMenuStyle.Material(null)
-            .setBackgroundColor((r,dark)->androidx.core.graphics.ColorUtils.setAlphaComponent(surface,195))
+            .setBackgroundColor((r,dark)->tint)
             .setStrokeColorTop(0,0).setStrokeColorBottom(0,0).setStrokeWidth(0,0).setShadowColor(0,0).build());
     }
     void draw(Canvas canvas,View body,int width,int height){
+        int next=NebulaSettingsStyle.headerBackdropTint(body.getContext());
+        if(next!=tint){tint=next;drawable.updateColors();}
         source.setBlur(AndroidUtilities.dpf2(NebulaGlass.blur()));
         Canvas recording=source.beginRecording(width,height);body.draw(recording);source.endRecording();
         drawable.setRadius(0);drawable.setIntensity(0);drawable.setBounds(0,0,width,height);drawable.draw(canvas);

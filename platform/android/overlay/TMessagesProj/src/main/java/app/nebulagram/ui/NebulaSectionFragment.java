@@ -79,6 +79,7 @@ public class NebulaSectionFragment extends BaseFragment {
     private FrameLayout root;
     private ScrollView scroll;
     private int paletteSurface, palettePrimary;
+    private long styleSignature;
     /** Превью раздела: их перерисовываем после каждого переключателя. */
     private final List<NebulaPreview> previews = new ArrayList<>();
     private final List<NebulaWallpaperPreview> wallpaperPreviews = new ArrayList<>();
@@ -98,7 +99,7 @@ public class NebulaSectionFragment extends BaseFragment {
         actionBar.setTitle(section == SECTION_GLASS ? NebulaText.text("Стекло", "Glass")
                 : section == SECTION_NAVIGATION ? NebulaText.text("Навигация", "Navigation")
                 : LocaleController.getString(titleKey()));
-        actionBar.setBackgroundColor(theme.surface());
+        actionBar.setBackgroundColor(NebulaSettingsStyle.topPageColor(context));
         actionBar.setTitleColor(theme.onSurface());
         actionBar.setItemsColor(theme.onSurface(), false);
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
@@ -111,10 +112,12 @@ public class NebulaSectionFragment extends BaseFragment {
         });
 
         root = new FrameLayout(context);
-        root.setBackgroundColor(theme.surface());
+        styleSignature = NebulaSettingsStyle.signature(context);
+        NebulaSettingsStyle.applyPageBackground(root);
 
         scroll = new ScrollView(context);
         scroll.setVerticalScrollBarEnabled(false);
+        scroll.setFillViewport(true);
         root.addView(scroll, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
@@ -1197,20 +1200,30 @@ public class NebulaSectionFragment extends BaseFragment {
     private void refreshPalette() {
         if (root == null || content == null) return;
         int y = scroll.getScrollY();
-        NebulaTheme theme = NebulaTheme.of(root.getContext());
+        Context context = root.getContext();
+        NebulaTheme theme = NebulaTheme.of(context);
         paletteSurface = theme.surface();
         palettePrimary = theme.primary();
-        root.setBackgroundColor(theme.surface());
-        actionBar.setBackgroundColor(theme.surface());
+        styleSignature = NebulaSettingsStyle.signature(context);
+        NebulaSettingsStyle.applyPageBackground(root);
+        if (fragmentView != null) NebulaSettingsStyle.applyPageBackground(fragmentView);
+        if (!NebulaProfileGlass.supported()) {
+            actionBar.setBackgroundColor(NebulaSettingsStyle.topPageColor(context));
+        }
         actionBar.setTitleColor(theme.onSurface());
         actionBar.setItemsColor(theme.onSurface(), false);
-        build(root.getContext(), theme);
+        build(context, theme);
         scroll.post(() -> scroll.scrollTo(0, y));
     }
 
     @Override
     public boolean isLightStatusBar() {
         return !NebulaTheme.of(getContext()).isDark();
+    }
+
+    @Override
+    public int getNavigationBarColor() {
+        return NebulaSettingsStyle.bottomPageColor(getContext());
     }
 
     private final java.util.Map<String, Boolean> expandedPreviews = new java.util.HashMap<>();
@@ -1255,7 +1268,8 @@ public class NebulaSectionFragment extends BaseFragment {
         super.onResume();
         if (root == null) return;
         NebulaTheme theme = NebulaTheme.of(root.getContext());
-        if (paletteSurface != theme.surface() || palettePrimary != theme.primary()) refreshPalette();
+        long nextSignature = NebulaSettingsStyle.signature(root.getContext());
+        if (paletteSurface != theme.surface() || palettePrimary != theme.primary() || styleSignature != nextSignature) refreshPalette();
         else refreshPreviews();
     }
 

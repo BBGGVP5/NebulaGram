@@ -33,10 +33,7 @@ public class NebulaCard extends LinearLayout {
             // проступал бы в промежутках между ними.
             setClipToOutline(false);
         } else {
-            GradientDrawable background = new GradientDrawable();
-            background.setCornerRadius(NebulaShape.radius(20));
-            background.setColor(theme.surfaceContainer());
-            setBackground(background);
+            setBackground(NebulaSettingsStyle.cardBackground(context, 22));
             // Rows draw ripples that must be clipped to the rounded shape.
             setClipToOutline(true);
         }
@@ -48,8 +45,8 @@ public class NebulaCard extends LinearLayout {
         if (hasRows) {
             View divider = NebulaRow.divider(getContext());
             LayoutParams dividerParams = (LayoutParams) divider.getLayoutParams();
-            dividerParams.setMarginStart(AndroidUtilities.dp(row instanceof NebulaRow
-                    && ((NebulaRow) row).hasLeadingIcon() ? 64 : 16));
+            int insetDp = row instanceof NebulaRow ? ((NebulaRow) row).dividerInsetDp() : 16;
+            dividerParams.setMarginStart(AndroidUtilities.dp(insetDp));
             dividerParams.setMarginEnd(0);
             divider.setLayoutParams(dividerParams);
             divider.setTag("nebula-divider");
@@ -73,10 +70,7 @@ public class NebulaCard extends LinearLayout {
      * промежуток, а рисовать и то и другое значит разделять дважды.
      */
     private NebulaCard addSeparate(View row) {
-        GradientDrawable background = new GradientDrawable();
-        background.setCornerRadius(NebulaShape.radius(18));
-        background.setColor(theme.surfaceContainer());
-        row.setBackground(background);
+        row.setBackground(NebulaSettingsStyle.cardBackground(getContext(), 18));
         row.setClipToOutline(true);
         LayoutParams params = new LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -108,15 +102,14 @@ public class NebulaCard extends LinearLayout {
      * colour at label-small size, which is also how they read in the mockup.
      */
     public static View header(Context context, CharSequence text) {
-        NebulaTheme theme = NebulaTheme.of(context);
         TextView view = new Header(context);
         view.setText(text);
-        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        view.setTextColor(theme.onSurfaceVariant());
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        view.setTextColor(NebulaSettingsStyle.headerTextColor(context));
         view.setTypeface(AndroidUtilities.bold());
         view.setAllCaps(false);
-        view.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(18),
-                AndroidUtilities.dp(16), AndroidUtilities.dp(8));
+        view.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(18),
+                AndroidUtilities.dp(18), AndroidUtilities.dp(8));
         return view;
     }
 

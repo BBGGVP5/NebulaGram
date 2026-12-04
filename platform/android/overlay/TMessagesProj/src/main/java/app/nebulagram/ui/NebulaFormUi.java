@@ -24,7 +24,7 @@ public final class NebulaFormUi {
         if (host.getParentLayout() != null && host.getParentLayout().isSheet()) bar.setOccupyStatusBar(false);
         bar.setTitle(title);
         bar.setBackButtonImage(R.drawable.ic_ab_back);
-        bar.setBackgroundColor(theme.surface());
+        bar.setBackgroundColor(NebulaSettingsStyle.topPageColor(c));
         bar.setTitleColor(theme.onSurface());
         bar.setItemsColor(theme.onSurface(), false);
         bar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
@@ -39,7 +39,7 @@ public final class NebulaFormUi {
     }
     public static ScrollView scroll(Context c, LinearLayout column) {
         ScrollView view = new ScrollView(c);
-        view.setBackgroundColor(NebulaTheme.of(c).surface());
+        NebulaSettingsStyle.applyPageBackground(view);
         view.setFillViewport(true);
         view.setClipToPadding(false);
         view.addView(column);

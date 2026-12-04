@@ -9,7 +9,8 @@ body=home[home.index('private void buildSections('):home.index('private NebulaRo
 groups=['"Интерфейс"','"Функции"','"Аккаунты и безопасность"','"NebulaGram"']
 positions=[body.index(g) for g in groups]
 assert positions==sorted(positions),positions
-assert body.index('icon(R.drawable.msg_info)') > positions[-1] and 'sections.addView(about,' in body
+assert body.index('artwork(R.drawable.nebula_set_about)') > positions[-1] and 'sections.addView(about,' in body
+assert 'NebulaFeedFragment' not in body and 'Лента каналов' not in body
 assert 'NebulaSupportFragment' not in body and 'NebulaMessageToolsFragment' not in body
 assert '"Чаты", "Chats"' in body and 'Браузер и блокировка рекламы' not in body
 hub=(ui/'NebulaSettingsHubFragment.java').read_text(encoding='utf-8')
