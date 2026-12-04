@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java
-index bc66ff21..0e611552 100644
+index 839281c..5066078 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java
-@@ -1815,7 +1815,11 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
+@@ -1816,7 +1816,11 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
          }
      }
  
@@ -14,7 +14,7 @@ index bc66ff21..0e611552 100644
          onCloseAnimationEnd();
          onOpenAnimationEnd();
          if (waitingForKeyboardCloseRunnable != null) {
-@@ -1833,6 +1837,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
+@@ -1834,6 +1838,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
              animationRunnable = null;
          }
          setAlpha(1.0f);
@@ -22,7 +22,7 @@ index bc66ff21..0e611552 100644
          containerView.setAlpha(1.0f);
          containerView.setScaleX(1.0f);
          containerView.setScaleY(1.0f);
-@@ -1922,6 +1927,46 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
+@@ -1923,6 +1928,46 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
      }
  
      private void startLayoutAnimation(final boolean open, final boolean first, final boolean preview) {

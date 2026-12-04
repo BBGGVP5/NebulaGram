@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index e6478ee8..53b5065d 100644
+index 088c5dd..455728f 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -2897,8 +2897,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -2905,8 +2905,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
          }
  
          BirthdayController.getInstance(currentAccount).check();
@@ -13,10 +13,10 @@ index e6478ee8..53b5065d 100644
  
          return true;
      }
-@@ -6944,6 +6944,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
-     @Override
+@@ -7023,6 +7023,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
      public void onResume() {
          super.onResume();
+         listViewTick();
 +        checkUi_menuItems();
 +        additionNavigationBarHeight = hasMainTabs && app.nebulagram.ui.NebulaBottomBar.enabled() ? dp(MAIN_TABS_HEIGHT_WITH_MARGINS) : 0;
 +        additionFloatingButtonOffset = hasMainTabs && app.nebulagram.ui.NebulaBottomBar.enabled() ? dp(MAIN_TABS_HEIGHT + MAIN_TABS_MARGIN) : 0;
@@ -26,7 +26,7 @@ index e6478ee8..53b5065d 100644
          if (dialogStoriesCell != null) {
              dialogStoriesCell.onResume();
          }
-@@ -13734,6 +13740,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -14002,6 +14008,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
      }
  
      private void checkUi_menuItems() {
@@ -35,13 +35,13 @@ index e6478ee8..53b5065d 100644
          checkUi_itemOptionsVisibility();
          checkUi_itemDownloadsVisibility();
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
-index d1ac1176..42022034 100644
+index 83f2f72..e4038bd 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
-@@ -290,6 +290,12 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
-         blur3_updateColors();
-         checkContactsTabBadge();
+@@ -332,6 +332,12 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
          checkUnreadCount(true);
+         checkOptionalTabs();
+         checkReplacedFragments(false);
 +        checkUi_callTabVisible(getUserConfig().showCallsTab, false);
 +        checkUi_tabsPosition();
 +        checkUi_fadeView();
@@ -51,7 +51,7 @@ index d1ac1176..42022034 100644
  
          showAccountChangeHint();
      }
-@@ -412,6 +418,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -462,6 +468,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
  
          updateLayout();
          checkUnreadCount(false);
@@ -59,7 +59,7 @@ index d1ac1176..42022034 100644
          return contentView;
      }
  
-@@ -1083,7 +1090,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -1222,7 +1229,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
          final float isProfile = 1f - MathUtils.clamp(Math.abs(POSITION_PROFILE - animatedPosition), 0, 1);
          final float hide = 1f - AndroidUtilities.getNavigationBarThirdButtonsFactor(0, 1f, navigationBarHeight);
          float alpha = (1f - isProfile * hide) * animatorTabsVisible.getFloatValue();
@@ -68,7 +68,7 @@ index d1ac1176..42022034 100644
              alpha = 0.0f;
          }
  
-@@ -1098,10 +1105,11 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -1237,16 +1244,22 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
          final int normalY = -(updateLayoutHeight);
          final int hiddenY = normalY + dp(40);
  
@@ -81,13 +81,14 @@ index d1ac1176..42022034 100644
          tabsView.setClickable(factor > 1);
          tabsView.setEnabled(factor > 1);
          tabsView.setAlpha(factor);
-@@ -1110,8 +1118,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
- 
-     private void checkUi_callTabVisible(boolean callTabsVisible, boolean animated) {
-         if (tabsView != null) {
--            tabsView.setViewVisible(tabs[INDEX_SETTINGS], !callTabsVisible, animated);
--            tabsView.setViewVisible(tabs[INDEX_CALLS], callTabsVisible, animated);
-+            app.nebulagram.ui.NebulaBottomBar.applyTabs(tabsView, tabs, callTabsVisible, animated);
-         }
+         tabsView.setVisibility(factor > 0 ? View.VISIBLE : View.GONE);
      }
  
++    private void checkUi_callTabVisible(boolean callTabsVisible, boolean animated) {
++        if (tabsView != null) {
++            app.nebulagram.ui.NebulaBottomBar.applyTabs(tabsView, tabs, callTabsVisible, animated);
++        }
++    }
+     @Override
+     public ArrayList<ThemeDescription> getThemeDescriptions() {
+         ArrayList<ThemeDescription> themeDescriptions = super.getThemeDescriptions();

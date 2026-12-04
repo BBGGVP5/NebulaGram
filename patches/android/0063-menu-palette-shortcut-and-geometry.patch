@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-index 0f7baef1..7c2fd220 100644
+index f845402..f04fb4a 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-@@ -2633,6 +2633,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -2662,6 +2662,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
          final int s = dp(46);
  
          final float actionModeFactor = getActionModeFactor();
@@ -13,7 +13,7 @@ index 0f7baef1..7c2fd220 100644
          final int menuWidthA = hasForcedMenuWidth ? forcedMenuWidth : (int) animatorMenuItemsWidth.getFactor();
          final int menuWidth = hasForcedMenuMinWidth ? Math.max((int) (forcedMenuMinWidth * (1f - searchFactor)), menuWidthA) : menuWidthA;
  
-@@ -2653,7 +2657,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -2682,7 +2686,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                  final int menuWidthWithPadding = menuWidth + ((hasForcedMenuWidth || hasForcedMenuMinWidth) ? (menuWidth > 0 ? p : 0) : (int) (p * animatorHasMenuItems.getFloatValue()));
                  final int rightOffset = lerp(menuWidthWithPadding, Math.max(menuWidthWithPadding, p + s), chatAvatarContainer == null ? 0f : 1f - animatorAvatarContainerHasAvatar.getFloatValue());
  
@@ -22,7 +22,7 @@ index 0f7baef1..7c2fd220 100644
                  final int rightDefault = getWidth() - rightOffset;
                  final int widthDefault = rightDefault - leftDefault;
                  final int left, right;
-@@ -2694,7 +2698,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -2723,7 +2727,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
              }
          }
          if (glassDrawableBack != null && hasBackButton) {
@@ -32,7 +32,7 @@ index 0f7baef1..7c2fd220 100644
          }
          final boolean separateAvatar = nebulaFloatingChatHeader && nebulaChatMenuHidden
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
-index 091763f1..4d434649 100644
+index 091763f..4d43464 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
 @@ -461,6 +461,7 @@ public class ActionBarPopupWindow extends PopupWindow {
@@ -44,10 +44,10 @@ index 091763f1..4d434649 100644
              if (swipeBackGravityRight) {
                  setTranslationX(getMeasuredWidth() * (1f - backScaleX));
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index da642b77..b7d5eec0 100644
+index fe8dab6..027a1cf 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -439,6 +439,11 @@ public class ChatActivity extends BaseFragment implements
+@@ -440,6 +440,11 @@ public class ChatActivity extends BaseFragment implements
      private final @Nullable GlassSourceRenderNode glassBackgroundSourceFrostedRenderNode;
      private @NonNull BlurredBackgroundDrawableViewFactory glassBackgroundDrawableFactory;
      private @NonNull BlurredBackgroundDrawableViewFactory glassBackgroundDrawableFactoryFrosted;
@@ -60,7 +60,7 @@ index da642b77..b7d5eec0 100644
      private final @NonNull GlassSourceWrapped navbarContentSourceWallpaper;
      private @NonNull BlurredBackgroundDrawableViewFactory navbarContentDrawableFactory;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/EmojiView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/EmojiView.java
-index 19defc88..92c69bca 100644
+index 19defc8..92c69bc 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/EmojiView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/EmojiView.java
 @@ -2873,6 +2873,12 @@ public class EmojiView extends FrameLayout implements
@@ -130,10 +130,10 @@ index 19defc88..92c69bca 100644
 \ No newline at end of file
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
-index 1a728677..669ed807 100644
+index 7651ae7..d0a4572 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
-@@ -1129,6 +1129,7 @@ public class FilterTabsView extends FrameLayout {
+@@ -1142,6 +1142,7 @@ public class FilterTabsView extends FrameLayout {
                  delegate.onSamePageSelected();
                  return;
              }
@@ -141,7 +141,7 @@ index 1a728677..669ed807 100644
              scrollToTab(tabView.currentTab, position);
          });
          listView.setOnItemLongClickListener((view, position) -> {
-@@ -1136,6 +1137,7 @@ public class FilterTabsView extends FrameLayout {
+@@ -1149,6 +1150,7 @@ public class FilterTabsView extends FrameLayout {
                  return false;
              }
              listView.hideSelector(true);
@@ -149,7 +149,7 @@ index 1a728677..669ed807 100644
              return true;
          });
          listView.setOnScrollListener(new RecyclerView.OnScrollListener() {
-@@ -1578,9 +1580,13 @@ public class FilterTabsView extends FrameLayout {
+@@ -1717,9 +1719,13 @@ public class FilterTabsView extends FrameLayout {
                  outline.setStyle(Paint.Style.STROKE);
                  outline.setStrokeWidth(dp(1.5f));
                  outline.setColor(Theme.getColor(activeTextColorKey));
@@ -167,10 +167,10 @@ index 1a728677..669ed807 100644
              canvas.restore();
          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index 2df2caaf..129c1f96 100644
+index a739931..6b196e7 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -3366,6 +3366,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -3376,6 +3376,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
          fragmentSearchFieldWatcher.setDoNotCloseAfterFieldEmpty();
  
          if (initialDialogsType == DIALOGS_TYPE_DEFAULT) {
@@ -178,7 +178,7 @@ index 2df2caaf..129c1f96 100644
              optionsItem = menu.addItem(4, R.drawable.ic_ab_other);
              optionsItem.setContentDescription(LocaleController.getString(R.string.AccDescrMoreOptions));
              optionsItem.setOnClickListener(v -> {
-@@ -14457,4 +14458,4 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -14725,4 +14726,4 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
          keys.add(Theme.key_actionBarDefaultSubmenuItem);
          keys.add(Theme.key_actionBarDefaultSubmenuBackground);
      }
@@ -186,10 +186,10 @@ index 2df2caaf..129c1f96 100644
 \ No newline at end of file
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
-index 24eb903b..76755d10 100644
+index 1a39ed7..e95b05d 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
-@@ -366,6 +366,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -416,6 +416,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                      return;
                  }
  

@@ -1,8 +1,8 @@
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoProfileItems.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoProfileItems.swift
-index e9ed2a682b..3adab98414 100644
+index b014462..f22a96f 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoProfileItems.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoProfileItems.swift
-@@ -178,7 +178,8 @@ func infoItems(
+@@ -181,7 +181,8 @@ func infoItems(
              ))
          }
          
@@ -12,7 +12,7 @@ index e9ed2a682b..3adab98414 100644
              let formattedPhone = formatPhoneNumber(context: context, number: phone)
              let label: String
              if formattedPhone.hasPrefix("+888 ") {
-@@ -186,7 +187,8 @@ func infoItems(
+@@ -189,7 +190,8 @@ func infoItems(
              } else {
                  label = presentationData.strings.ContactInfo_PhoneLabelMobile
              }

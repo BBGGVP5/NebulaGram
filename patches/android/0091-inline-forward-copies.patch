@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
-index fec396d3..53fc4598 100644
+index 6626889..918e0da 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
 @@ -2247,7 +2247,8 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
@@ -44,10 +44,10 @@ index fec396d3..53fc4598 100644
              LongSparseArray<Long> groupsMap = new LongSparseArray<>();
              ArrayList<MessageObject> objArr = new ArrayList<>();
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index d4c85781..c89f2a61 100644
+index b9e7f6f..667979d 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -8278,6 +8278,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -8385,6 +8385,7 @@ public class ChatActivity extends BaseFragment implements
  
          boolean[] byButtonPress = new boolean[1];
          replyLayout.setOnClickListener(v -> {
@@ -55,7 +55,7 @@ index d4c85781..c89f2a61 100644
              if (replyingMessageObject != null && replyingMessageObject.isEphemeral()) {
                  return;
              }
-@@ -8347,6 +8348,11 @@ public class ChatActivity extends BaseFragment implements
+@@ -8454,6 +8455,11 @@ public class ChatActivity extends BaseFragment implements
          chatActivityEnterTopView.addView(replyCloseImageView, LayoutHelper.createFrame(52, 46, Gravity.RIGHT | Gravity.TOP, 0, 0.5f, 0, 0));
          chatActivityEnterView.nebulaComposerStyle.setPreview(replyLayout, replyCloseImageView);
          replyCloseImageView.setOnClickListener(v -> {
@@ -67,7 +67,7 @@ index d4c85781..c89f2a61 100644
              messageSuggestionParams = null;
              if (fieldPanelShown == 2) {
                  replyingQuote = null;
-@@ -11661,17 +11667,36 @@ public class ChatActivity extends BaseFragment implements
+@@ -11816,17 +11822,36 @@ public class ChatActivity extends BaseFragment implements
              @Override
              protected boolean canEditForward() {
                  return !DialogObject.isEncryptedDialog(dialog_id) && editingMessageObject == null
@@ -107,23 +107,22 @@ index d4c85781..c89f2a61 100644
                      showFieldPanelForForward(true, copies);
                      messagePreviewParams.hideForwardSendersName = true;
                      messagePreviewParams.hideCaption = false;
-@@ -35994,6 +36019,11 @@ public class ChatActivity extends BaseFragment implements
-             if (invoked) topicsPanel.close();
+@@ -36666,6 +36691,10 @@ public class ChatActivity extends BaseFragment implements
+             if (invoked) channelMembershipMenu.dismiss();
              return false;
          }
 +        if (chatActivityEnterView != null && chatActivityEnterView.isNebulaForwardEditing() && !chatActivityEnterView.isKeyboardVisible()) {
 +            if (invoked) chatActivityEnterView.setEditingMessageObject(null, null, false);
 +            return false;
 +        }
-+
          final Bulletin bulletin = Bulletin.getVisibleBulletin();
          if (bulletin != null && bulletin.getLayout() instanceof Bulletin.LottieLayoutWithReactions) {
              if (invoked) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-index 9c1a0ade..866c83bf 100644
+index 03b8e08..e9b6eef 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-@@ -7740,6 +7740,25 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -12133,6 +12133,25 @@ public class ChatActivityEnterView extends FrameLayout implements
          });
      }
  
@@ -149,7 +148,7 @@ index 9c1a0ade..866c83bf 100644
      public void doneEditingMessage() {
          if (editingMessageObject == null) {
              return;
-@@ -7795,6 +7814,21 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -12188,6 +12207,21 @@ public class ChatActivityEnterView extends FrameLayout implements
              return;
          }
          ArrayList<TLRPC.MessageEntity> entities = MediaDataController.getInstance(currentAccount).getEntities(message, supportsSendingNewEntities());
@@ -171,7 +170,7 @@ index 9c1a0ade..866c83bf 100644
          if (!TextUtils.equals(message[0], editingMessageObject.messageText) || entities != null && !entities.isEmpty() || !editingMessageObject.messageOwner.entities.isEmpty() || editingMessageObject.messageOwner.media instanceof TLRPC.TL_messageMediaWebPage) {
              editingMessageObject.editingMessage = message[0];
              editingMessageObject.editingMessageEntities = entities;
-@@ -10039,6 +10073,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -14529,6 +14563,7 @@ public class ChatActivityEnterView extends FrameLayout implements
          if (audioToSend != null || videoToSendMessageObject != null || editingMessageObject == messageObject) {
              return;
          }
@@ -179,7 +178,7 @@ index 9c1a0ade..866c83bf 100644
          createMessageEditText();
          boolean hadEditingMessage = editingMessageObject != null;
          editingMessageObject = messageObject;
-@@ -13325,7 +13360,8 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -17921,7 +17956,8 @@ public class ChatActivityEnterView extends FrameLayout implements
      }
  
      public MessageObject getEditingMessageObject() {
@@ -190,10 +189,10 @@ index 9c1a0ade..866c83bf 100644
  
      public boolean isEditingCaption() {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/MessagePreviewView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/MessagePreviewView.java
-index 5c8e8d7a..0824732a 100644
+index 6e3dc9a..7b6f6e0 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/MessagePreviewView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/MessagePreviewView.java
-@@ -1039,7 +1039,8 @@ public class MessagePreviewView extends FrameLayout {
+@@ -1040,7 +1040,8 @@ public class MessagePreviewView extends FrameLayout {
  
                  if (canEditForward()) {
                      ActionBarMenuSubItem editCopy = new ActionBarMenuSubItem(context, true, false, resourcesProvider);
@@ -203,7 +202,7 @@ index 5c8e8d7a..0824732a 100644
                      editCopy.setOnClickListener(v -> editForward());
                      menu.addView(editCopy, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
                  }
-@@ -1308,6 +1309,14 @@ public class MessagePreviewView extends FrameLayout {
+@@ -1309,6 +1310,14 @@ public class MessagePreviewView extends FrameLayout {
                          }
                      }
                  }

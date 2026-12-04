@@ -10,8 +10,8 @@ public final class NebulaBuildInfoController: UITableViewController {
     private let theme: PresentationTheme
     private lazy var hero = NebulaSettingsHero(symbol: "info.circle", title: russian ? "Обновления" : "Updates",
         summary: russian ? "Версия приложения и новости выпусков" : "Installed version and release news", context: context, theme: theme)
-    private let sourceVersion = "13.2"
-    private let sourceRevision = "24638bc69bd083981b178dd1e7f921eebbf7fc46"
+    private let sourceVersion = "13.5"
+    private let sourceRevision = "4334a025cfdfcbf10ed5d98d5f07914797e7c19f"
 
     public init(context: AccountContext, russian: Bool) {
         self.context = context

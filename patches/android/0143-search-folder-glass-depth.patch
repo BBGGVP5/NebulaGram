@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
-index 8a4f0a51..529adfef 100644
+index ab7f064..ecbbc09 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
-@@ -327,7 +327,9 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
+@@ -331,7 +331,9 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
          }
  
          backgroundColor = colorProvider.getBackgroundColor();
@@ -13,7 +13,7 @@ index 8a4f0a51..529adfef 100644
          strokeColorTop = app.nebulagram.ui.NebulaAppearance.glassHighlights() ? colorProvider.getStrokeColorTop() : 0;
          strokeColorBottom = app.nebulagram.ui.NebulaAppearance.glassHighlights() ? colorProvider.getStrokeColorBottom() : 0;
          // the outline and the shadow may follow the theme too (e.g. compact mode's glass)
-@@ -818,6 +820,8 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
+@@ -822,6 +824,8 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
      public void draw(@NonNull Canvas canvas) {
          checkThemeColors();
          checkGlassSettings();
@@ -23,18 +23,18 @@ index 8a4f0a51..529adfef 100644
              return;
          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index 449025c0..746f9b25 100644
+index 1364eb5..8df8e79 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -1562,7 +1562,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -1566,7 +1566,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                                      viewPages[0] = viewPages[1];
                                      viewPages[1] = tempPage;
                                      filterTabsView.selectTabWithId(viewPages[0].selectedType, 1.0f);
 -                                    updateNebulaFolderTitle();
                                      updateCounters(false);
+                                     updateUnreadOnlyBanner(true);
                                      viewPages[0].dialogsAdapter.resume();
-                                     viewPages[1].dialogsAdapter.pause();
-@@ -3607,8 +3606,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -3617,8 +3616,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                      if (!tab.isDefault && (tab.id < 0 || tab.id >= dialogFilters.size())) {
                          return;
                      }
@@ -43,7 +43,7 @@ index 449025c0..746f9b25 100644
                      viewPages[1].selectedType = tab.id;
                      viewPages[1].setVisibility(View.VISIBLE);
                      viewPages[1].setTranslationX(viewPages[0].getMeasuredWidth());
-@@ -6837,9 +6834,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -6873,9 +6870,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
              return;
          }
          MessagesController.DialogFilter filter = getMessagesController().getDialogFilters().get(viewPages[a].selectedType);
@@ -53,7 +53,7 @@ index 449025c0..746f9b25 100644
          if (filter.isDefault()) {
              viewPages[a].dialogsType = initialDialogsType;
              viewPages[a].listView.updatePullState();
-@@ -14002,7 +13996,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -14263,7 +14257,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
      }
  
      private int nebulaSearchSlotHeight() {

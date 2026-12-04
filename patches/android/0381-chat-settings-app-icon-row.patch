@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ThemeActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ThemeActivity.java
-index 3d2e21d..127c2d9 100644
+index 8bf6910..32b2423 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ThemeActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ThemeActivity.java
-@@ -778,7 +778,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
+@@ -781,7 +781,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
              chatListRow = rowCount++;
              chatListInfoRow = rowCount++;
  
@@ -11,7 +11,7 @@ index 3d2e21d..127c2d9 100644
              appIconSelectorRow = rowCount++;
              appIconShadowRow = rowCount++;
  
-@@ -1220,7 +1220,9 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
+@@ -1224,7 +1224,9 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
          ((DefaultItemAnimator) listView.getItemAnimator()).setDelayAnimations(false);
          frameLayout.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
          listView.setOnItemClickListener((view, position, x, y) -> {
@@ -22,7 +22,7 @@ index 3d2e21d..127c2d9 100644
                  SharedPreferences preferences = MessagesController.getGlobalMainSettings();
                  boolean animations = preferences.getBoolean("view_animations", true);
                  SharedPreferences.Editor editor = preferences.edit();
-@@ -2574,7 +2576,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
+@@ -2576,7 +2578,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                      view = new RadioButtonCell(mContext);
                      break;
                  case TYPE_APP_ICON:
@@ -31,7 +31,7 @@ index 3d2e21d..127c2d9 100644
                      break;
                  case TYPE_CHOOSE_COLOR:
                      view = new PeerColorActivity.ChangeNameColorCell(currentAccount, 0, mContext, getResourceProvider());
-@@ -2828,6 +2830,10 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
+@@ -2838,6 +2840,10 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
  
                      break;
                  }

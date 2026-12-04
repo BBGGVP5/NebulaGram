@@ -1,5 +1,5 @@
 diff --git a/submodules/ChatListUI/Sources/Node/ChatListItem.swift b/submodules/ChatListUI/Sources/Node/ChatListItem.swift
-index 6ef509ece1..92a6f5c3a5 100644
+index fda06c0..ee95ada 100644
 --- a/submodules/ChatListUI/Sources/Node/ChatListItem.swift
 +++ b/submodules/ChatListUI/Sources/Node/ChatListItem.swift
 @@ -29,6 +29,7 @@ import MultilineTextComponent
@@ -10,7 +10,7 @@ index 6ef509ece1..92a6f5c3a5 100644
  
  public enum ChatListItemContent {
      public final class ThreadInfo: Equatable {
-@@ -1502,6 +1503,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -1632,6 +1633,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
      var dateStatusIconNode: ASImageNode?
      var dateDisclosureIconView: UIImageView?
      public let separatorNode: ASDisplayNode
@@ -19,7 +19,7 @@ index 6ef509ece1..92a6f5c3a5 100644
      let statusNode: ChatListStatusNode
      let badgeNode: ChatListBadgeNode
      let mentionBadgeNode: ChatListBadgeNode
-@@ -1883,6 +1886,10 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -2013,6 +2016,10 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
          
          self.addSubnode(self.backgroundNode)
          self.addSubnode(self.separatorNode)
@@ -30,7 +30,7 @@ index 6ef509ece1..92a6f5c3a5 100644
          
          self.addSubnode(self.contextContainer)
          self.contextContainer.addSubnode(self.mainContentContainerNode)
-@@ -5645,6 +5652,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -5943,6 +5950,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                          // The side list ends without a closing separator.
                          strongSelf.separatorNode.isHidden = true
                      }

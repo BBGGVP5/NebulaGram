@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java
-index 184b0c66..396ae722 100644
+index b564034..fefbfb2 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java
-@@ -8936,6 +8936,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+@@ -8941,6 +8941,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
          private FrameLayout popupLayout;
  
          private boolean dismissed;
@@ -10,7 +10,7 @@ index 184b0c66..396ae722 100644
  
          private PhoneNumberConfirmView(@NonNull Context context, ViewGroup fragmentView, View fabContainer, String numberText, IConfirmDialogCallback callback) {
              super(context);
-@@ -9011,6 +9012,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+@@ -9016,6 +9017,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
  
          private final PointF pointF = new PointF();
          private void updateFabPosition() {
@@ -18,7 +18,7 @@ index 184b0c66..396ae722 100644
              ViewPositionWatcher.computeCoordinatesInParent(fabContainer, fragmentView, pointF);
              fabButton.setTranslationX(pointF.x + (LocaleController.isRTL ? 0 : Math.max(0, fabContainer.getWidth() - dp(56))));
              fabButton.setTranslationY(pointF.y);
-@@ -9037,16 +9039,33 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+@@ -9042,16 +9044,33 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
              fabButton.updateColors();
          }
  

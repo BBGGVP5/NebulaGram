@@ -1,9 +1,9 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.java
-index 5b2b19bf..379afc2b 100644
+index ffae0c4..97eaacc 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.java
-@@ -1102,6 +1102,13 @@ public class ItemOptions {
-         return this;
+@@ -1214,6 +1214,12 @@ public class ItemOptions {
+         }
      }
  
 +    // A lifted preview whose original is hidden must stay visible until handoff.
@@ -12,16 +12,15 @@ index 5b2b19bf..379afc2b 100644
 +        keepScrimOpaque = true;
 +        return this;
 +    }
-+
      private boolean hideScrimUnder;
      public ItemOptions hideScrimUnder() {
          hideScrimUnder = true;
-@@ -2317,7 +2324,7 @@ public class ItemOptions {
+@@ -2605,7 +2611,7 @@ public class ItemOptions {
                          canvas.restore();
                      }
                  } else {
--                    if (allowMoveScrim) {
-+                    if (allowMoveScrim && !keepScrimOpaque) {
+-                    if (allowMoveScrim && !moveScrimOpaque) {
++                    if (allowMoveScrim && !moveScrimOpaque && !keepScrimOpaque) {
                          canvas.saveLayerAlpha(0, 0, scrimView.getWidth(), scrimView.getHeight(), (int) (0xFF * dimProgress), Canvas.ALL_SAVE_FLAG);
                      } else {
                          canvas.save();

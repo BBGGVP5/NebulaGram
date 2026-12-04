@@ -1,8 +1,8 @@
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
-index 829d59bf45..8c629f2009 100644
+index aade1b4..28cb747 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
-@@ -8132,7 +8132,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -8226,7 +8226,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                  self.currentSwipeToReplyTranslation = 0.0
                  if self.swipeToReplyFeedback == nil {
                      self.swipeToReplyFeedback = HapticFeedback()
@@ -11,7 +11,7 @@ index 829d59bf45..8c629f2009 100644
                  }
                  self.item?.controllerInteraction.cancelInteractiveKeyboardGestures()
                  // The swipe takes the touch from the long press, as a scroll does (`willBeginDragging` cancels the
-@@ -8197,7 +8197,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -8291,7 +8291,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                      
                      if progress > 1.0 - .ulpOfOne && !self.playedSwipeToReplyHaptic {
                          self.playedSwipeToReplyHaptic = true
@@ -21,10 +21,10 @@ index 829d59bf45..8c629f2009 100644
                  }
              case .cancelled, .ended:
 diff --git a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
-index 5c75b2da6f..53ca1e3b62 100644
+index 8342a81..de0425a 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
-@@ -6127,7 +6127,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -6663,7 +6663,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
  
              if remainingCount < 0 {
                  richTextInputNode.inputView.layer.addShakeAnimation()
@@ -33,7 +33,7 @@ index 5c75b2da6f..53ca1e3b62 100644
                  return
              }
          }
-@@ -6145,7 +6145,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -6712,7 +6712,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
      }
      
      @objc func menuButtonPressed() {
@@ -43,10 +43,10 @@ index 5c75b2da6f..53ca1e3b62 100644
              return
          }
 diff --git a/submodules/TelegramUI/Sources/ChatController.swift b/submodules/TelegramUI/Sources/ChatController.swift
-index 85dec79c98..dafd51ce2e 100644
+index 967b742..4dfb608 100644
 --- a/submodules/TelegramUI/Sources/ChatController.swift
 +++ b/submodules/TelegramUI/Sources/ChatController.swift
-@@ -2025,7 +2025,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -2139,7 +2139,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                          if strongSelf.selectPollOptionFeedback == nil {
                              strongSelf.selectPollOptionFeedback = HapticFeedback()
                          }
@@ -55,7 +55,7 @@ index 85dec79c98..dafd51ce2e 100644
                          
                          itemNode.awaitingAppliedReaction = (chosenReaction, { [weak itemNode] in
                              guard let strongSelf = self else {
-@@ -2223,7 +2223,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -2337,7 +2337,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                              if strongSelf.selectPollOptionFeedback == nil {
                                  strongSelf.selectPollOptionFeedback = HapticFeedback()
                              }
@@ -64,7 +64,7 @@ index 85dec79c98..dafd51ce2e 100644
                              
                              itemNode.awaitingAppliedReaction = (chosenReaction, { [weak itemNode] in
                                  guard let strongSelf = self else {
-@@ -4238,7 +4238,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -4374,7 +4374,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                          if strongSelf.selectPollOptionFeedback == nil {
                              strongSelf.selectPollOptionFeedback = HapticFeedback()
                          }
@@ -73,7 +73,7 @@ index 85dec79c98..dafd51ce2e 100644
                      case .quiz:
                          if let voters = resultPoll.results.voters {
                              var selectedCount = 0
-@@ -4261,7 +4261,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -4397,7 +4397,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                                  if strongSelf.selectPollOptionFeedback == nil {
                                      strongSelf.selectPollOptionFeedback = HapticFeedback()
                                  }
@@ -82,7 +82,7 @@ index 85dec79c98..dafd51ce2e 100644
                                  
                                  strongSelf.chatDisplayNode.playConfettiAnimation()
                              } else {
-@@ -4272,7 +4272,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -4408,7 +4408,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                                          if strongSelf.selectPollOptionFeedback == nil {
                                              strongSelf.selectPollOptionFeedback = HapticFeedback()
                                          }
@@ -91,7 +91,7 @@ index 85dec79c98..dafd51ce2e 100644
                                          
                                          itemNode.animateQuizInvalidOptionSelected()
                                          
-@@ -4359,7 +4359,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -4495,7 +4495,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                      if strongSelf.selectPollOptionFeedback == nil {
                          strongSelf.selectPollOptionFeedback = HapticFeedback()
                      }
@@ -100,7 +100,7 @@ index 85dec79c98..dafd51ce2e 100644
                      
                      if controllerInteraction.pollActionState.pollMessageIdsInProgress.removeValue(forKey: id) != nil {
                          Queue.mainQueue().after(1.0, {
-@@ -4815,7 +4815,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -4867,7 +4867,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                  strongSelf.selectPollOptionFeedback = HapticFeedback()
              }
              if haptic {
@@ -109,16 +109,7 @@ index 85dec79c98..dafd51ce2e 100644
              }
              if confetti {
                  strongSelf.chatDisplayNode.playConfettiAnimation()
-@@ -5289,7 +5289,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
-                     guard let controller else {
-                         return
-                     }
--                    HapticFeedback().error()
-+                    if !UserDefaults.standard.bool(forKey: "nebula.chat.disableHaptics") { HapticFeedback().error() }
-                     controller.present(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: presentationData.strings.RequestPeer_ReachedMaximum(limit), timeout: nil, customUndoText: nil), elevatedLayout: true, position: .bottom, animateInAsReplacement: false, action: { _ in return false }), in: .current)
-                 }
-                 
-@@ -5943,14 +5943,14 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -5841,14 +5841,14 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                  if self.selectPollOptionFeedback == nil {
                      self.selectPollOptionFeedback = HapticFeedback()
                  }
@@ -135,7 +126,7 @@ index 85dec79c98..dafd51ce2e 100644
              }
              let signal = self.context.engine.messages.requestUpdateTodoMessageItems(messageId: messageId, completedIds: completedIds, incompletedIds: incompletedIds)
              disposables.set((signal
-@@ -6042,9 +6042,9 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -5940,9 +5940,9 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                  self.selectPollOptionFeedback = HapticFeedback()
              }
              if value {
@@ -147,7 +138,7 @@ index 85dec79c98..dafd51ce2e 100644
              }
  
              // Debounce: coalesce a rapid burst of taps into one edit once tapping quiesces.
-@@ -11363,7 +11363,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -11240,7 +11240,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
          if self.shakeFeedback == nil {
              self.shakeFeedback = HapticFeedback()
          }

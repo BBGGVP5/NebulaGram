@@ -1,8 +1,8 @@
 diff --git a/buildSrc/src/main/kotlin/org/telegram/plugin/TelegramBuildAppPlugin.kt b/buildSrc/src/main/kotlin/org/telegram/plugin/TelegramBuildAppPlugin.kt
-index 50078453..d5532b9a 100644
+index 3a211e4..ff500dc 100644
 --- a/buildSrc/src/main/kotlin/org/telegram/plugin/TelegramBuildAppPlugin.kt
 +++ b/buildSrc/src/main/kotlin/org/telegram/plugin/TelegramBuildAppPlugin.kt
-@@ -26,19 +26,19 @@ class TelegramBuildAppPlugin : Plugin<Project> {
+@@ -65,19 +65,19 @@ class TelegramBuildAppPlugin : Plugin<Project> {
              ) {
                  stringsXml.from(
                      telegramModule.fileTree("src/main/res/values") {
@@ -27,7 +27,7 @@ index 50078453..d5532b9a 100644
                  )
  
 diff --git a/buildSrc/src/main/kotlin/org/telegram/plugin/TelegramBuildPlugin.kt b/buildSrc/src/main/kotlin/org/telegram/plugin/TelegramBuildPlugin.kt
-index 9782c531..2b3a609c 100644
+index 9782c53..2b3a609 100644
 --- a/buildSrc/src/main/kotlin/org/telegram/plugin/TelegramBuildPlugin.kt
 +++ b/buildSrc/src/main/kotlin/org/telegram/plugin/TelegramBuildPlugin.kt
 @@ -21,7 +21,7 @@ class TelegramBuildPlugin : Plugin<Project> {

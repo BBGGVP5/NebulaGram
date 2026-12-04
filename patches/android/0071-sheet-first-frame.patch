@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
-index 82a3fa5a..adf50fd7 100644
+index c2ef0a9..b90a146 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
-@@ -1155,6 +1155,7 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
+@@ -1552,6 +1552,7 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
      private app.nebulagram.ui.NebulaSheetSurface nebulaSheetSurface;
  
      public boolean drawNebulaSection(View view, Canvas canvas, RectF bounds, float topRadius, float bottomRadius, float alpha) {

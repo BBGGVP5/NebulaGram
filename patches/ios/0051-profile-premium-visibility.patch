@@ -1,8 +1,8 @@
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
-index 7c554332c1..0164d55256 100644
+index 606df98..f45f860 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
-@@ -135,6 +135,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -137,6 +137,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
      private let nebulaBadgeView = UIImageView()
      private let nebulaExpandedBadgeView = UIImageView()
      private var nebulaBadgeUserId: Int64?
@@ -10,7 +10,7 @@ index 7c554332c1..0164d55256 100644
      private var nebulaBadge: NebulaBadge?
      
      let titleCredibilityIconView: ComponentHostView<Empty>
-@@ -396,6 +397,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -399,6 +400,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
          self.animationRenderer = context.animationRenderer
          
          super.init()
@@ -20,7 +20,7 @@ index 7c554332c1..0164d55256 100644
          for view in [self.nebulaBadgeView, self.nebulaExpandedBadgeView] {
              view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(self.nebulaBadgeTapped)))
          }
-@@ -829,9 +833,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -832,9 +836,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                  credibilityIcon = .fake
              } else if peer.isScam {
                  credibilityIcon = .scam

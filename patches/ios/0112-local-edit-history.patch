@@ -1,8 +1,8 @@
 diff --git a/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift b/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift
-index 8c0c704e30..30df23d2b1 100644
+index 507523c..0f7058a 100644
 --- a/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift
 +++ b/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift
-@@ -310,6 +310,7 @@ extension ReplayContext {
+@@ -366,6 +366,7 @@ extension ReplayContext {
      }
      
      func applyEditMessage(_ id: MessageId, _ message: StoreMessage) {

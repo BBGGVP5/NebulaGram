@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
-index bad74ed2..ca1b9149 100644
+index 2647883..71d9dd9 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
-@@ -12782,6 +12782,7 @@ public class MessagesStorage extends BaseController {
+@@ -13546,6 +13546,7 @@ public class MessagesStorage extends BaseController {
                      if (message == null) {
                          continue;
                      }

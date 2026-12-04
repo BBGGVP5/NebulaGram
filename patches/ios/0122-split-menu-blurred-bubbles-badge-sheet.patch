@@ -1,8 +1,8 @@
 diff --git a/submodules/TelegramUI/Components/ContextControllerImpl/Sources/ContextControllerExtractedPresentationNode.swift b/submodules/TelegramUI/Components/ContextControllerImpl/Sources/ContextControllerExtractedPresentationNode.swift
-index 0560634413..3fa2c2fbc1 100644
+index 7811cdc..df95532 100644
 --- a/submodules/TelegramUI/Components/ContextControllerImpl/Sources/ContextControllerExtractedPresentationNode.swift
 +++ b/submodules/TelegramUI/Components/ContextControllerImpl/Sources/ContextControllerExtractedPresentationNode.swift
-@@ -1776,15 +1776,22 @@ final class ContextControllerExtractedPresentationNode: ASDisplayNode, ContextCo
+@@ -1852,15 +1852,22 @@ final class ContextControllerExtractedPresentationNode: ASDisplayNode, ContextCo
                      self?.additionalActionsStackNode.alpha = 1.0
                  })
              } else {
@@ -28,7 +28,7 @@ index 0560634413..3fa2c2fbc1 100644
                      additive: false
                  )
                  
-@@ -1811,9 +1818,9 @@ final class ContextControllerExtractedPresentationNode: ASDisplayNode, ContextCo
+@@ -1887,9 +1894,9 @@ final class ContextControllerExtractedPresentationNode: ASDisplayNode, ContextCo
                          actionsVerticalTransitionDirection = 1.0
                      }
                  }
@@ -41,10 +41,10 @@ index 0560634413..3fa2c2fbc1 100644
                      keyPath: "position",
                      duration: duration,
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
-index 64c7d1aed7..bbf7fc0f90 100644
+index 7a6ffe6..db6a744 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
-@@ -659,49 +659,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -662,49 +662,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
      @objc private func nebulaBadgeTapped() {
          guard let badge = self.nebulaBadge, let controller = self.controller,
                let presentationData = self.presentationData else { return }
@@ -96,10 +96,10 @@ index 64c7d1aed7..bbf7fc0f90 100644
  
      private var currentPanelStatusData: PeerInfoStatusData?
 diff --git a/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift b/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
-index 1d114bc582..06c9f4eb65 100644
+index 03ca86d..165cef0 100644
 --- a/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
 +++ b/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
-@@ -1706,7 +1706,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
+@@ -1732,7 +1732,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
          }
          
          if data.canEdit && !isPinnedMessages && !isMigrated {
@@ -108,7 +108,7 @@ index 1d114bc582..06c9f4eb65 100644
                  return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Edit"), color: theme.actionSheet.primaryTextColor)
              }, action: { c, f in
                  if let _ = activeTodo {
-@@ -2522,7 +2522,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
+@@ -2548,7 +2548,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                  
                  if message.id.namespace == Namespaces.Message.QuickReplyCloud || message.id.namespace == Namespaces.Message.WelcomeMessageCloud {
                      if data.canEdit {
@@ -118,10 +118,10 @@ index 1d114bc582..06c9f4eb65 100644
                          }, action: { c, f in
                              interfaceInteraction.setupEditMessage(messages[0].id, { transition in
 diff --git a/submodules/WallpaperBackgroundNode/Sources/WallpaperBackgroundNode.swift b/submodules/WallpaperBackgroundNode/Sources/WallpaperBackgroundNode.swift
-index 53ff04ca5f..c4b9cc8131 100644
+index 32043f2..88c7456 100644
 --- a/submodules/WallpaperBackgroundNode/Sources/WallpaperBackgroundNode.swift
 +++ b/submodules/WallpaperBackgroundNode/Sources/WallpaperBackgroundNode.swift
-@@ -691,7 +691,19 @@ public final class WallpaperBackgroundNodeImpl: ASDisplayNode, WallpaperBackgrou
+@@ -697,7 +697,19 @@ public final class WallpaperBackgroundNodeImpl: ASDisplayNode, WallpaperBackgrou
                  let graphics = PresentationResourcesChat.principalGraphics(theme: bubbleTheme, wallpaper: wallpaper, bubbleCorners: bubbleCorners)
                  
                  var needsCleanBackground = false
@@ -141,7 +141,7 @@ index 53ff04ca5f..c4b9cc8131 100644
                  case .incoming:
                      self.contentNode.image = graphics.incomingBubbleGradientImage
                      if graphics.incomingBubbleGradientImage == nil {
-@@ -760,7 +772,7 @@ public final class WallpaperBackgroundNodeImpl: ASDisplayNode, WallpaperBackgrou
+@@ -766,7 +778,7 @@ public final class WallpaperBackgroundNodeImpl: ASDisplayNode, WallpaperBackgrou
  
                  var gradientBackgroundSource: GradientBackgroundNode? = backgroundNode.gradientBackgroundNode
  
@@ -150,7 +150,7 @@ index 53ff04ca5f..c4b9cc8131 100644
                      if let outgoingBubbleGradientBackgroundNode = backgroundNode.outgoingBubbleGradientBackgroundNode {
                          gradientBackgroundSource = outgoingBubbleGradientBackgroundNode
                          needsWallpaperBackground = false
-@@ -1964,6 +1976,9 @@ public final class WallpaperBackgroundNodeImpl: ASDisplayNode, WallpaperBackgrou
+@@ -2012,6 +2024,9 @@ public final class WallpaperBackgroundNodeImpl: ASDisplayNode, WallpaperBackgrou
          let graphics = PresentationResourcesChat.principalGraphics(theme: bubbleTheme, wallpaper: graphicsWallpaper, bubbleCorners: bubbleCorners)
          switch type {
          case .incoming:
@@ -160,7 +160,7 @@ index 53ff04ca5f..c4b9cc8131 100644
              if graphics.incomingBubbleGradientImage != nil {
                  return true
              }
-@@ -1971,6 +1986,9 @@ public final class WallpaperBackgroundNodeImpl: ASDisplayNode, WallpaperBackgrou
+@@ -2019,6 +2034,9 @@ public final class WallpaperBackgroundNodeImpl: ASDisplayNode, WallpaperBackgrou
                  return !hasPlainWallpaper
              }
          case .outgoing:
@@ -170,7 +170,7 @@ index 53ff04ca5f..c4b9cc8131 100644
              if graphics.outgoingBubbleGradientImage != nil {
                  return true
              }
-@@ -2082,3 +2100,18 @@ private extension StarGift {
+@@ -2130,3 +2148,18 @@ private extension StarGift {
          }
      }
  }

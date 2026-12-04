@@ -46,6 +46,7 @@ def run(*args, **kwargs):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--tree', type=Path, default=ROOT / 'vendor/telegram-ios')
+    parser.add_argument('--ref', default=None)
     parser.add_argument('--swift', action='store_true')
     args = parser.parse_args()
     tree = args.tree.resolve()
@@ -56,10 +57,11 @@ def main():
     entry = run('git', '-C', str(ROOT), 'ls-files', '--stage', '--', 'vendor/telegram-ios', text=True).split()
     if not entry or entry[0] != '160000':
         raise SystemExit('Missing pinned iOS gitlink')
-    revision = entry[1]
-    actual = run('git', '-C', str(tree), 'rev-parse', 'HEAD', text=True).strip()
-    if actual != revision:
-        raise SystemExit(f'Upstream revision mismatch: expected {revision}, found {actual}')
+    revision = args.ref or entry[1]
+    if args.ref is None:
+        actual = run('git', '-C', str(tree), 'rev-parse', 'HEAD', text=True).strip()
+        if actual != revision:
+            raise SystemExit(f'Upstream revision mismatch: expected {revision}, found {actual}')
     subprocess.run([sys.executable, str(ROOT / 'scripts/generate-settings-icons.py'), '--check'], check=True)
     subprocess.run([sys.executable, str(ROOT / 'scripts/generate-role-badges.py'), '--check'], check=True)
     subprocess.run([sys.executable, str(ROOT / 'scripts/generate-ios-icon-packs.py'), '--check'], check=True)
@@ -266,7 +268,8 @@ def main():
         assert 'setAlternateIconName(name)' in (temp / 'submodules/SettingsUI/Sources/NebulaIconController.swift').read_text(encoding='utf-8')
         build_info = (temp / 'submodules/SettingsUI/Sources/NebulaBuildInfoController.swift').read_text(encoding='utf-8')
         assert revision in build_info and 'CFBundleShortVersionString' in build_info and 'CFBundleVersion' in build_info
-        upstream_version = json.loads((tree / 'versions.json').read_text(encoding='utf-8'))['app']
+        versions_raw = run('git', '-C', str(tree), 'show', revision + ':versions.json').decode('utf-8') if args.ref is not None else (tree / 'versions.json').read_text(encoding='utf-8')
+        upstream_version = json.loads(versions_raw)['app']
         assert 'sourceVersion = "' + upstream_version + '"' in build_info
         assert 'arguments.openBuildInfo' in controller and 'arguments.openIcons' in controller
         swipe = (temp / 'submodules/TelegramUI/Sources/Chat/NebulaSwipeMessageActions.swift').read_text(encoding='utf-8')
@@ -381,7 +384,7 @@ def main():
         tab_controller = (temp / 'submodules/TabBarUI/Sources/TabBarController.swift').read_text(encoding='utf-8')
         assert 'self.nebulaRefreshControllers?()' in tab_controller
         profile_source = (peer / 'PeerInfoScreen.swift').read_text(encoding='utf-8')
-        assert 'isMyProfileTab || !primaryAndOther.1.isEmpty' in profile_source
+        assert 'isMyProfileTab || !other.isEmpty' in profile_source or 'isMyProfileTab || !primaryAndOther.1.isEmpty' in profile_source
         assert 'animationName = isMyProfileTab || isAvatar || reduceMotion ? nil : "TabSettings"' in profile_source
         assert 'UIImage.SymbolConfiguration(pointSize: 28.0, weight: .regular)' in profile_source
         assert 'let selectedProfileIcon = accountTabBarAvatar?.1 ?? person?.withTintColor(presentationData.theme.rootController.tabBar.selectedTextColor, renderingMode: .alwaysOriginal)' in profile_source
@@ -395,7 +398,7 @@ def main():
         input_panel = (temp / 'submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift').read_text(encoding='utf-8')
         check_formatting_placement(input_panel, args.swift)
         check_formatting_selection(args.swift)
-        assert 'let isExpandInputEnabled = self.enableRichTextInput\n' in input_panel
+        assert 'let isExpandInputEnabled = self.enableRichTextInput' in input_panel
         assert 'let isTallPanel = actualTextFieldFrame.height >= 70.0' in input_panel
         assert input_panel.count('if !NebulaSettingsStore.shared.hideSendAs, let sendAsPeers = interfaceState.sendAsPeers') == 3
         assert 'self?.requestLayout()' in input_panel

@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java
-index 7b3d8538..d469961f 100644
+index 6295e10..6bb7635 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java
-@@ -1944,7 +1944,9 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
+@@ -1945,7 +1945,9 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                      dt = 18;
                  }
                  lastFrameTime = newTime;
@@ -13,7 +13,7 @@ index 7b3d8538..d469961f 100644
                  animationProgress += dt / duration;
                  if (animationProgress > 1.0f) {
                      animationProgress = 1.0f;
-@@ -1987,7 +1989,10 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
+@@ -1988,7 +1990,10 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                          interpolated = CubicBezierInterpolator.EASE_OUT_QUINT.getInterpolation(animationProgress);
                      }
                  } else {
@@ -25,7 +25,7 @@ index 7b3d8538..d469961f 100644
                  }
                  if (open) {
                      float clampedInterpolated = MathUtils.clamp(interpolated, 0, 1);
-@@ -2006,7 +2011,10 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
+@@ -2007,7 +2012,10 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                          containerView.invalidate();
                          invalidate();
                      } else {
@@ -37,7 +37,7 @@ index 7b3d8538..d469961f 100644
                      }
                  } else {
                      float clampedReverseInterpolated = MathUtils.clamp(1f - interpolated, 0, 1);
-@@ -2021,7 +2029,10 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
+@@ -2022,7 +2030,10 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                          containerView.invalidate();
                          invalidate();
                      } else {

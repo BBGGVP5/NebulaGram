@@ -1,8 +1,8 @@
 diff --git a/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift b/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
-index 7d5db54a5d..384fbf4b71 100644
+index 568a0bb..5a04a33 100644
 --- a/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
 +++ b/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
-@@ -662,6 +662,7 @@ public class GlassBackgroundView: UIView {
+@@ -726,6 +726,7 @@ public class GlassBackgroundView: UIView {
          
          super.init(frame: frame)
          nebulaFallback.isUserInteractionEnabled = false
@@ -10,7 +10,7 @@ index 7d5db54a5d..384fbf4b71 100644
          insertSubview(nebulaFallback, at: 0)
          nebulaObservation = NebulaSettingsStore.shared.observe { [weak self] in self?.nebulaRefreshGlass() }
          for name in [Notification.Name.NSProcessInfoPowerStateDidChange, ProcessInfo.thermalStateDidChangeNotification, UIAccessibility.reduceTransparencyStatusDidChangeNotification, UIApplication.didBecomeActiveNotification] {
-@@ -722,6 +723,17 @@ public class GlassBackgroundView: UIView {
+@@ -808,6 +809,17 @@ public class GlassBackgroundView: UIView {
          return nil
      }
      
@@ -28,7 +28,7 @@ index 7d5db54a5d..384fbf4b71 100644
      @objc private func nebulaRefreshGlass() {
          guard Thread.isMainThread else { DispatchQueue.main.async { [weak self] in self?.nebulaRefreshGlass() }; return }
          guard let params = self.params else { return }
-@@ -741,7 +753,7 @@ public class GlassBackgroundView: UIView {
+@@ -827,7 +839,7 @@ public class GlassBackgroundView: UIView {
  
      func update(size: CGSize, shape: Shape, isDark: Bool, tintColor: TintColor, isInteractive: Bool = false, isVisible: Bool = true, transition: ComponentTransition) {
          nebulaSize = size
@@ -37,7 +37,7 @@ index 7d5db54a5d..384fbf4b71 100644
              lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
              hot: ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue,
              reduceTransparency: UIAccessibility.isReduceTransparencyEnabled)
-@@ -988,6 +1000,10 @@ public class GlassBackgroundView: UIView {
+@@ -1086,6 +1098,10 @@ public class GlassBackgroundView: UIView {
  }
  
  public final class GlassBackgroundContainerView: UIView {
@@ -49,10 +49,10 @@ index 7d5db54a5d..384fbf4b71 100644
      }
      
 diff --git a/submodules/TelegramUI/Components/TabBarComponent/Sources/TabBarComponent.swift b/submodules/TelegramUI/Components/TabBarComponent/Sources/TabBarComponent.swift
-index 523cfcd00c..53f1f70daf 100644
+index 82ac96d..fa17246 100644
 --- a/submodules/TelegramUI/Components/TabBarComponent/Sources/TabBarComponent.swift
 +++ b/submodules/TelegramUI/Components/TabBarComponent/Sources/TabBarComponent.swift
-@@ -608,6 +608,7 @@ public final class TabBarComponent: Component {
+@@ -622,6 +622,7 @@ public final class TabBarComponent: Component {
              self.accessibilityTraits = .tabBar
              
              self.addSubview(self.backgroundContainer)

@@ -1,5 +1,5 @@
 diff --git a/submodules/SettingsUI/BUILD b/submodules/SettingsUI/BUILD
-index 40742e6e2a..879ebb7beb 100644
+index 026ef03..f29c79a 100644
 --- a/submodules/SettingsUI/BUILD
 +++ b/submodules/SettingsUI/BUILD
 @@ -12,6 +12,7 @@ swift_library(
@@ -11,7 +11,7 @@ index 40742e6e2a..879ebb7beb 100644
          "//submodules/AsyncDisplayKit:AsyncDisplayKit",
          "//submodules/Display:Display",
 diff --git a/submodules/TelegramUI/Components/ChatList/ChatListFilterTabContainerNode/BUILD b/submodules/TelegramUI/Components/ChatList/ChatListFilterTabContainerNode/BUILD
-index d5a4562416..35265b3ac9 100644
+index d5a4562..35265b3 100644
 --- a/submodules/TelegramUI/Components/ChatList/ChatListFilterTabContainerNode/BUILD
 +++ b/submodules/TelegramUI/Components/ChatList/ChatListFilterTabContainerNode/BUILD
 @@ -10,6 +10,7 @@ swift_library(
@@ -23,7 +23,7 @@ index d5a4562416..35265b3ac9 100644
          "//submodules/Display",
          "//submodules/TelegramCore",
 diff --git a/submodules/TelegramUI/Components/ChatList/ChatListFilterTabContainerNode/Sources/ChatListFilterTabContainerNode.swift b/submodules/TelegramUI/Components/ChatList/ChatListFilterTabContainerNode/Sources/ChatListFilterTabContainerNode.swift
-index 859cc937b3..3826a38810 100644
+index 859cc93..3826a38 100644
 --- a/submodules/TelegramUI/Components/ChatList/ChatListFilterTabContainerNode/Sources/ChatListFilterTabContainerNode.swift
 +++ b/submodules/TelegramUI/Components/ChatList/ChatListFilterTabContainerNode/Sources/ChatListFilterTabContainerNode.swift
 @@ -1,4 +1,5 @@
@@ -70,10 +70,10 @@ index 859cc937b3..3826a38810 100644
      private var previousSelectedFrame: CGRect?
      
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
-index 463ab663de..84c08adbf7 100644
+index 939eafa..503ddf4 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
-@@ -176,6 +176,7 @@ enum PeerInfoSettingsSection {
+@@ -179,6 +179,7 @@ enum PeerInfoSettingsSection {
      case passwordSetup
      case dataAndStorage
      case appearance
@@ -82,10 +82,10 @@ index 463ab663de..84c08adbf7 100644
      case stickers
      case premium
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift
-index bb41361862..22bb333063 100644
+index fc2a50f..55830e4 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift
-@@ -151,6 +151,8 @@ extension PeerInfoScreenNode {
+@@ -154,6 +154,8 @@ extension PeerInfoScreenNode {
              push(controller)
          case .dataAndStorage:
              push(dataAndStorageController(context: self.context))
@@ -95,10 +95,10 @@ index bb41361862..22bb333063 100644
              push(themeSettingsController(context: self.context))
          case .language:
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift
-index 8e3f9d250d..5e1e18979c 100644
+index db6637d..3bc07cd 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift
-@@ -275,6 +275,10 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
+@@ -284,6 +284,10 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
          interaction.openSettings(.powerSaving)
      }))
      

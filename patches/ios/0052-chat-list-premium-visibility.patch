@@ -1,8 +1,8 @@
 diff --git a/submodules/ChatListUI/Sources/Node/ChatListItem.swift b/submodules/ChatListUI/Sources/Node/ChatListItem.swift
-index 92a6f5c3a5..68ffe7eb26 100644
+index ee95ada..76bfc82 100644
 --- a/submodules/ChatListUI/Sources/Node/ChatListItem.swift
 +++ b/submodules/ChatListUI/Sources/Node/ChatListItem.swift
-@@ -1505,6 +1505,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -1635,6 +1635,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
      public let separatorNode: ASDisplayNode
      private var nebulaSeparatorBaseHidden = false
      private var nebulaSettingsObservation: SettingsObservation?
@@ -10,7 +10,7 @@ index 92a6f5c3a5..68ffe7eb26 100644
      let statusNode: ChatListStatusNode
      let badgeNode: ChatListBadgeNode
      let mentionBadgeNode: ChatListBadgeNode
-@@ -1889,6 +1890,14 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -2019,6 +2020,14 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
          self.nebulaSettingsObservation = NebulaSettingsStore.shared.observe { [weak self] in
              guard let self else { return }
              self.separatorNode.isHidden = self.nebulaSeparatorBaseHidden || NebulaSettingsStore.shared.hideDividers
@@ -25,7 +25,7 @@ index 92a6f5c3a5..68ffe7eb26 100644
          }
          
          self.addSubnode(self.contextContainer)
-@@ -3789,12 +3798,12 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -3955,12 +3964,12 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                                  currentCredibilityIconContent = .text(color: item.presentationData.theme.chat.message.incoming.scamColor, string: item.presentationData.strings.Message_ScamAccount.uppercased())
                              } else if peer.isFake {
                                  currentCredibilityIconContent = .text(color: item.presentationData.theme.chat.message.incoming.scamColor, string: item.presentationData.strings.Message_FakeAccount.uppercased())
@@ -40,7 +40,7 @@ index 92a6f5c3a5..68ffe7eb26 100644
                                  currentCredibilityIconContent = .premium(color: item.presentationData.theme.list.itemAccentColor)
                              }
                              
-@@ -3820,12 +3829,12 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -3988,12 +3997,12 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                          currentCredibilityIconContent = .text(color: item.presentationData.theme.chat.message.incoming.scamColor, string: item.presentationData.strings.Message_ScamAccount.uppercased())
                      } else if peer.isFake {
                          currentCredibilityIconContent = .text(color: item.presentationData.theme.chat.message.incoming.scamColor, string: item.presentationData.strings.Message_FakeAccount.uppercased())

@@ -1,5 +1,5 @@
 diff --git a/submodules/AuthorizationUI/BUILD b/submodules/AuthorizationUI/BUILD
-index d7dbfe8e0d..9fc49188db 100644
+index ee8dcde..3c4e0b8 100644
 --- a/submodules/AuthorizationUI/BUILD
 +++ b/submodules/AuthorizationUI/BUILD
 @@ -10,6 +10,7 @@ swift_library(
@@ -11,7 +11,7 @@ index d7dbfe8e0d..9fc49188db 100644
          "//submodules/AsyncDisplayKit:AsyncDisplayKit",
          "//submodules/TelegramCore:TelegramCore",
 diff --git a/submodules/AuthorizationUI/Sources/AuthorizationSequenceCodeEntryControllerNode.swift b/submodules/AuthorizationUI/Sources/AuthorizationSequenceCodeEntryControllerNode.swift
-index 0aa536283e..6800bdd019 100644
+index e8905be..133bcf9 100644
 --- a/submodules/AuthorizationUI/Sources/AuthorizationSequenceCodeEntryControllerNode.swift
 +++ b/submodules/AuthorizationUI/Sources/AuthorizationSequenceCodeEntryControllerNode.swift
 @@ -1,4 +1,5 @@
@@ -129,7 +129,7 @@ index 0aa536283e..6800bdd019 100644
          let _ = layoutAuthorizationItems(bounds: CGRect(origin: CGPoint(x: bandMinX, y: insets.top), size: CGSize(width: bandWidth, height: layout.size.height - insets.top - insets.bottom - additionalBottomInset)), items: items, transition: transition, failIfDoesNotFit: false)
          
 diff --git a/submodules/AuthorizationUI/Sources/AuthorizationSequencePasswordEntryControllerNode.swift b/submodules/AuthorizationUI/Sources/AuthorizationSequencePasswordEntryControllerNode.swift
-index 6c4054ea4d..310d86ce32 100644
+index 6c4054e..310d86c 100644
 --- a/submodules/AuthorizationUI/Sources/AuthorizationSequencePasswordEntryControllerNode.swift
 +++ b/submodules/AuthorizationUI/Sources/AuthorizationSequencePasswordEntryControllerNode.swift
 @@ -1,4 +1,5 @@
@@ -204,7 +204,7 @@ index 6c4054ea4d..310d86ce32 100644
          transition.updateFrame(node: self.proceedNode, frame: CGRect(origin: CGPoint(x: bottomBandMinX + floorToScreenPixels((bottomBandWidth - proceedSize.width) / 2.0), y: layout.size.height - insets.bottom - proceedSize.height - inset), size: proceedSize))
          
 diff --git a/submodules/AuthorizationUI/Sources/AuthorizationSequencePhoneEntryControllerNode.swift b/submodules/AuthorizationUI/Sources/AuthorizationSequencePhoneEntryControllerNode.swift
-index ff92be57cb..06984a7ba4 100644
+index ff92be5..06984a7 100644
 --- a/submodules/AuthorizationUI/Sources/AuthorizationSequencePhoneEntryControllerNode.swift
 +++ b/submodules/AuthorizationUI/Sources/AuthorizationSequencePhoneEntryControllerNode.swift
 @@ -1,4 +1,5 @@
@@ -301,7 +301,7 @@ index ff92be57cb..06984a7ba4 100644
          let buttonFrame: CGRect
          if let forcedButtonFrame = self.forcedButtonFrame, (layout.inputHeight ?? 0.0).isZero {
 diff --git a/submodules/Display/Source/ActionSheetSwitchItem.swift b/submodules/Display/Source/ActionSheetSwitchItem.swift
-index 75d0651a30..d19adde7ab 100644
+index 75d0651..d19adde 100644
 --- a/submodules/Display/Source/ActionSheetSwitchItem.swift
 +++ b/submodules/Display/Source/ActionSheetSwitchItem.swift
 @@ -111,7 +111,7 @@ public class ActionSheetSwitchNode: ActionSheetItemNode {
@@ -314,7 +314,7 @@ index 75d0651a30..d19adde7ab 100644
                  switchView.sizeToFit()
              }
 diff --git a/submodules/Display/Source/SwitchNode.swift b/submodules/Display/Source/SwitchNode.swift
-index 1204a3a585..ac8f714655 100644
+index 1204a3a..ac8f714 100644
 --- a/submodules/Display/Source/SwitchNode.swift
 +++ b/submodules/Display/Source/SwitchNode.swift
 @@ -1,22 +1,8 @@
@@ -428,7 +428,7 @@ index 1204a3a585..ac8f714655 100644
          self.valueUpdated?(view.isOn)
      }
 diff --git a/submodules/InstantPageUI/Sources/InstantPageSettingsSwitchItemNode.swift b/submodules/InstantPageUI/Sources/InstantPageSettingsSwitchItemNode.swift
-index e6fa38d5f1..6d8a22ee16 100644
+index e6fa38d..6d8a22e 100644
 --- a/submodules/InstantPageUI/Sources/InstantPageSettingsSwitchItemNode.swift
 +++ b/submodules/InstantPageUI/Sources/InstantPageSettingsSwitchItemNode.swift
 @@ -74,7 +74,7 @@ final class InstantPageSettingsSwitchNode: InstantPageSettingsItemNode {
@@ -441,10 +441,10 @@ index e6fa38d5f1..6d8a22ee16 100644
                  switchView.sizeToFit()
              }
 diff --git a/submodules/ItemListPeerItem/Sources/ItemListPeerItem.swift b/submodules/ItemListPeerItem/Sources/ItemListPeerItem.swift
-index 9723400556..be614c4ef8 100644
+index 598a996..aa47921 100644
 --- a/submodules/ItemListPeerItem/Sources/ItemListPeerItem.swift
 +++ b/submodules/ItemListPeerItem/Sources/ItemListPeerItem.swift
-@@ -1090,7 +1090,7 @@ public class ItemListPeerItemNode: ItemListRevealOptionsItemNode, ItemListItemNo
+@@ -1115,7 +1115,7 @@ public class ItemListPeerItemNode: ItemListRevealOptionsItemNode, ItemListItemNo
                  currentCheckNode = nil
              }
              
@@ -454,7 +454,7 @@ index 9723400556..be614c4ef8 100644
                      switchView.sizeToFit()
                  }
 diff --git a/submodules/ItemListUI/Sources/Items/ItemListExpandableSwitchItem.swift b/submodules/ItemListUI/Sources/Items/ItemListExpandableSwitchItem.swift
-index d3985fdf55..72269ca062 100644
+index d3985fd..72269ca 100644
 --- a/submodules/ItemListUI/Sources/Items/ItemListExpandableSwitchItem.swift
 +++ b/submodules/ItemListUI/Sources/Items/ItemListExpandableSwitchItem.swift
 @@ -304,7 +304,7 @@ public class ItemListExpandableSwitchItemNode: ListViewItemNode, ItemListItemNod
@@ -494,7 +494,7 @@ index d3985fdf55..72269ca062 100644
                  let value = switchView.isOn
                  item.updated(!value)
 diff --git a/submodules/ItemListUI/Sources/Items/ItemListSwitchItem.swift b/submodules/ItemListUI/Sources/Items/ItemListSwitchItem.swift
-index a43101e4d1..972a8c4536 100644
+index a43101e..972a8c4 100644
 --- a/submodules/ItemListUI/Sources/Items/ItemListSwitchItem.swift
 +++ b/submodules/ItemListUI/Sources/Items/ItemListSwitchItem.swift
 @@ -243,7 +243,7 @@ public class ItemListSwitchItemNode: ListViewItemNode, ItemListItemNode {
@@ -534,7 +534,7 @@ index a43101e4d1..972a8c4536 100644
                  let value = switchView.isOn
                  item.updated(!value)
 diff --git a/submodules/PeerInfoUI/Sources/ItemListReactionItem.swift b/submodules/PeerInfoUI/Sources/ItemListReactionItem.swift
-index b55866bad1..8893fc6671 100644
+index b55866b..8893fc6 100644
 --- a/submodules/PeerInfoUI/Sources/ItemListReactionItem.swift
 +++ b/submodules/PeerInfoUI/Sources/ItemListReactionItem.swift
 @@ -189,7 +189,7 @@ public class ItemListReactionItemNode: ListViewItemNode, ItemListItemNode {
@@ -574,10 +574,10 @@ index b55866bad1..8893fc6671 100644
                  let value = switchView.isOn
                  item.updated(!value)
 diff --git a/submodules/TelegramUI/Components/ListActionItemComponent/Sources/ListActionItemComponent.swift b/submodules/TelegramUI/Components/ListActionItemComponent/Sources/ListActionItemComponent.swift
-index 9c452c4904..e7fce3c235 100644
+index 0787e77..87b2fb4 100644
 --- a/submodules/TelegramUI/Components/ListActionItemComponent/Sources/ListActionItemComponent.swift
 +++ b/submodules/TelegramUI/Components/ListActionItemComponent/Sources/ListActionItemComponent.swift
-@@ -1029,7 +1029,7 @@ public final class ListActionItemComponent: Component {
+@@ -1036,7 +1036,7 @@ public final class ListActionItemComponent: Component {
                      }
                      
                      var switchSize = CGSize(width: 51.0, height: 31.0)
@@ -586,7 +586,7 @@ index 9c452c4904..e7fce3c235 100644
                          if switchNode.bounds.size.width.isZero {
                              switchView.sizeToFit()
                          }
-@@ -1135,7 +1135,7 @@ public final class ListActionItemComponent: Component {
+@@ -1142,7 +1142,7 @@ public final class ListActionItemComponent: Component {
                      }
                      
                      var switchSize = CGSize(width: 51.0, height: 31.0)
@@ -596,7 +596,7 @@ index 9c452c4904..e7fce3c235 100644
                              switchView.sizeToFit()
                          }
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/ListItems/PeerInfoScreenSwitchItem.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/ListItems/PeerInfoScreenSwitchItem.swift
-index cbfc383cb2..5aa78bd354 100644
+index cbfc383..5aa78bd 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/ListItems/PeerInfoScreenSwitchItem.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/ListItems/PeerInfoScreenSwitchItem.swift
 @@ -196,7 +196,7 @@ private final class PeerInfoScreenSwitchItemNode: PeerInfoScreenItemNode {
@@ -609,7 +609,7 @@ index cbfc383cb2..5aa78bd354 100644
                  switchView.sizeToFit()
              }
 diff --git a/submodules/TelegramUI/Components/SwitchComponent/Sources/SwitchComponent.swift b/submodules/TelegramUI/Components/SwitchComponent/Sources/SwitchComponent.swift
-index 8858bdaecd..92134a9e84 100644
+index 8858bda..92134a9 100644
 --- a/submodules/TelegramUI/Components/SwitchComponent/Sources/SwitchComponent.swift
 +++ b/submodules/TelegramUI/Components/SwitchComponent/Sources/SwitchComponent.swift
 @@ -33,12 +33,12 @@ public final class SwitchComponent: Component {

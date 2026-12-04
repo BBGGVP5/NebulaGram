@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
-index 055054fe..fdf23780 100644
+index 124e2af..c77e6e9 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
-@@ -1703,6 +1703,9 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
+@@ -1708,6 +1708,9 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                  }
              }
          }

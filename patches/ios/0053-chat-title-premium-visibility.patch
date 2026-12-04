@@ -1,5 +1,5 @@
 diff --git a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleComponent.swift b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleComponent.swift
-index 3bba777e18..1f3ff555b1 100644
+index 0688111..bd3905c 100644
 --- a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleComponent.swift
 +++ b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleComponent.swift
 @@ -1,4 +1,5 @@
@@ -73,7 +73,7 @@ index 3bba777e18..1f3ff555b1 100644
          return true
      }
      
-@@ -759,9 +776,9 @@ public final class ChatTitleComponent: Component {
+@@ -766,9 +783,9 @@ public final class ChatTitleComponent: Component {
                                  titleCredibilityIcon = .fake
                              } else if peer.isScam {
                                  titleCredibilityIcon = .scam
@@ -86,10 +86,10 @@ index 3bba777e18..1f3ff555b1 100644
                              }
                              
 diff --git a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift
-index c7ff011517..e1cf9fcf9c 100644
+index aa11d5a..1a01f30 100644
 --- a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift
 +++ b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift
-@@ -219,6 +219,7 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
+@@ -222,6 +222,7 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
      var manualLayout: Bool = false
      private var validLayout: CGSize?
      private var nebulaAlignmentObservation: SettingsObservation?
@@ -97,7 +97,7 @@ index c7ff011517..e1cf9fcf9c 100644
      private var nebulaWasCentered = NebulaSettingsStore.shared.centeredChatHeader
      
      public var requestUpdate: ((ContainedViewLayoutTransition) -> Void)?
-@@ -315,9 +316,9 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
+@@ -320,9 +321,9 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
                                          titleCredibilityIcon = .fake
                                      } else if peer.isScam {
                                          titleCredibilityIcon = .scam
@@ -109,7 +109,7 @@ index c7ff011517..e1cf9fcf9c 100644
                                          titleCredibilityIcon = .premium
                                      }
                                      
-@@ -834,8 +835,14 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
+@@ -844,8 +845,14 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
          self.nebulaAlignmentObservation = NebulaSettingsStore.shared.observe { [weak self] in
              guard let self else { return }
              let centered = NebulaSettingsStore.shared.centeredChatHeader

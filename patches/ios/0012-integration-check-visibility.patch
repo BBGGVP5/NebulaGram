@@ -1,8 +1,8 @@
 diff --git a/Telegram/BUILD b/Telegram/BUILD
-index e1e633f63f..0aeec37797 100644
+index bf5b9ab..32d749e 100644
 --- a/Telegram/BUILD
 +++ b/Telegram/BUILD
-@@ -405,6 +405,7 @@ swift_library(
+@@ -407,6 +407,7 @@ swift_library(
          "//third-party/boringssl:crypto",
          "//submodules/BuildConfig:BuildConfig",
      ],
@@ -10,9 +10,9 @@ index e1e633f63f..0aeec37797 100644
  )
  
  plist_fragment(
-@@ -1301,6 +1302,7 @@ swift_library(
-         "//submodules/OpenSSLEncryptionProvider:OpenSSLEncryptionProvider",
-         "//Telegram:GeneratedSources",
+@@ -1405,6 +1406,7 @@ ios_unit_test(
+     visibility = [
+         "//visibility:public",
      ],
 +    visibility = ["//submodules/NebulaIntegrationChecks:__pkg__"],
  )

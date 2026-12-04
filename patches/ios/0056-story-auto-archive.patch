@@ -1,8 +1,8 @@
 diff --git a/submodules/ChatListUI/Sources/ChatListController.swift b/submodules/ChatListUI/Sources/ChatListController.swift
-index 57c726e8ab..c1285fb2ca 100644
+index 71d9bef..918f005 100644
 --- a/submodules/ChatListUI/Sources/ChatListController.swift
 +++ b/submodules/ChatListUI/Sources/ChatListController.swift
-@@ -272,6 +272,28 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController
+@@ -298,6 +298,28 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
      private var shouldFixStorySubscriptionOrder: Bool = false
      private var fixedStorySubscriptionOrder: [EnginePeer.Id] = []
      private(set) var orderedStorySubscriptions: EngineStorySubscriptions?
@@ -31,7 +31,7 @@ index 57c726e8ab..c1285fb2ca 100644
      private var displayedStoriesTooltip: Bool = false
      
      public var hasStorySubscriptions: Bool {
-@@ -343,6 +365,9 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController
+@@ -369,6 +391,9 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
          )
                  
          super.init(context: context, navigationBarPresentationData: nil)
@@ -40,16 +40,16 @@ index 57c726e8ab..c1285fb2ca 100644
 +        }
          
          self.accessoryPanelContainer = ASDisplayNode()
-         
-@@ -852,6 +877,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController
+         self.updateSideListTopicIcons()
+@@ -668,6 +693,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
      }
      
      deinit {
 +        if let observer = self.nebulaStoryArchiveObserver { NotificationCenter.default.removeObserver(observer) }
          self.openMessageFromSearchDisposable.dispose()
+         self.sideListTopicIconsDisposable?.dispose()
          self.badgeDisposable?.dispose()
-         self.badgeIconDisposable?.dispose()
-@@ -2281,6 +2307,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController
+@@ -2084,6 +2110,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
                          items: items,
                          hasMoreToken: rawStorySubscriptions.hasMoreToken
                      )

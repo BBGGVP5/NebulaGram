@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
-index 6c76394b..fac463a5 100644
+index c2111fd..2843a9e 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
-@@ -174,6 +174,7 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -175,6 +175,7 @@ public class NotificationsController extends BaseController implements Notificat
          if (Build.VERSION.SDK_INT >= 26 && ApplicationLoader.applicationContext != null) {
              notificationManager = NotificationManagerCompat.from(ApplicationLoader.applicationContext);
              systemNotificationManager = (NotificationManager) ApplicationLoader.applicationContext.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -10,7 +10,7 @@ index 6c76394b..fac463a5 100644
              checkOtherNotificationsChannel();
          }
          audioManager = (AudioManager) ApplicationLoader.applicationContext.getSystemService(Context.AUDIO_SERVICE);
-@@ -188,7 +189,7 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -189,7 +190,7 @@ public class NotificationsController extends BaseController implements Notificat
  
      public NotificationsController(int instance) {
          super(instance);
@@ -19,7 +19,7 @@ index 6c76394b..fac463a5 100644
          notificationGroup = "messages" + (currentAccount == 0 ? "" : currentAccount);
          SharedPreferences preferences = getAccountInstance().getNotificationsSettings();
          inChatSoundEnabled = preferences.getBoolean("EnableInChatSound", true);
-@@ -388,7 +389,7 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -389,7 +390,7 @@ public class NotificationsController extends BaseController implements Notificat
                  intent.putExtra("currentAccount", currentAccount);
                  intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
                  PendingIntent contentIntent = PendingIntent.getActivity(ApplicationLoader.applicationContext,
@@ -28,7 +28,7 @@ index 6c76394b..fac463a5 100644
                  NotificationCompat.Builder builder = new NotificationCompat.Builder(ApplicationLoader.applicationContext, channelId)
                          .setSmallIcon(R.drawable.notification)
                          .setContentTitle(LocaleController.getString(R.string.AppName))
-@@ -3303,7 +3304,7 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -3311,7 +3312,7 @@ public class NotificationsController extends BaseController implements Notificat
          try {
              Intent intent = new Intent(ApplicationLoader.applicationContext, NotificationRepeat.class);
              intent.putExtra("currentAccount", currentAccount);
@@ -37,7 +37,7 @@ index 6c76394b..fac463a5 100644
              SharedPreferences preferences = getAccountInstance().getNotificationsSettings();
              int minutes = preferences.getInt("repeat_messages", 60);
              if (minutes > 0 && personalCount > 0) {
-@@ -3341,10 +3342,10 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -3349,10 +3350,10 @@ public class NotificationsController extends BaseController implements Notificat
  
      public void hideNotifications() {
          notificationsQueue.postRunnable(() -> {
@@ -50,7 +50,7 @@ index 6c76394b..fac463a5 100644
              }
              wearNotificationsIds.clear();
          });
-@@ -3353,7 +3354,7 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -3361,7 +3362,7 @@ public class NotificationsController extends BaseController implements Notificat
      private void dismissNotification() {
          FileLog.d("NotificationsController dismissNotification");
          try {
@@ -59,7 +59,7 @@ index 6c76394b..fac463a5 100644
              pushMessages.clear();
              pushMessagesDict.clear();
              lastWearNotifiedMessageId.clear();
-@@ -3362,7 +3363,7 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -3370,7 +3371,7 @@ public class NotificationsController extends BaseController implements Notificat
                  if (openedInBubbleDialogs.contains(did)) {
                      continue;
                  }
@@ -68,7 +68,7 @@ index 6c76394b..fac463a5 100644
              }
              wearNotificationsIds.clear();
              AndroidUtilities.runOnUIThread(() -> NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.pushMessagesUpdated));
-@@ -3465,7 +3466,7 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -3473,7 +3474,7 @@ public class NotificationsController extends BaseController implements Notificat
          notificationsQueue.postRunnable(() -> {
              int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
              if (hour >= 11 && hour <= 22) {
@@ -77,7 +77,7 @@ index 6c76394b..fac463a5 100644
                  showOrUpdateNotification(true);
              } else {
                  scheduleNotificationRepeat();
-@@ -3720,7 +3721,7 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -3728,7 +3729,7 @@ public class NotificationsController extends BaseController implements Notificat
              if (supportsBubble) {
                  NotificationCompat.BubbleMetadata.Builder bubbleBuilder =
                          new NotificationCompat.BubbleMetadata.Builder(
@@ -86,7 +86,7 @@ index 6c76394b..fac463a5 100644
                                  icon);
                  bubbleBuilder.setSuppressNotification(openedDialogId == did);
                  bubbleBuilder.setAutoExpandBubble(false);
-@@ -4653,7 +4654,7 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -4661,7 +4662,7 @@ public class NotificationsController extends BaseController implements Notificat
                  }
              }
              intent.putExtra("currentAccount", currentAccount);
@@ -95,7 +95,7 @@ index 6c76394b..fac463a5 100644
  
              mBuilder.setContentTitle(name)
                      .setSmallIcon(R.drawable.notification)
-@@ -4684,7 +4685,7 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -4692,7 +4693,7 @@ public class NotificationsController extends BaseController implements Notificat
                  if (lastMessageObject.isStoryReactionPush) {
                      dismissIntent.putExtra("storyReaction", true);
                  }
@@ -104,7 +104,7 @@ index 6c76394b..fac463a5 100644
              } catch (Throwable e) {
                  FileLog.e(e);
              }
-@@ -4813,7 +4814,7 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -4821,7 +4822,7 @@ public class NotificationsController extends BaseController implements Notificat
                                      callbackIntent.putExtra("data", buttonTypeCallback.data);
                                  }
                                  callbackIntent.putExtra("mid", lastMessageObject.getId());
@@ -113,7 +113,7 @@ index 6c76394b..fac463a5 100644
                                  hasCallback = true;
                              }
                          }
-@@ -4825,9 +4826,9 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -4833,9 +4834,9 @@ public class NotificationsController extends BaseController implements Notificat
                  Intent replyIntent = new Intent(ApplicationLoader.applicationContext, PopupReplyReceiver.class);
                  replyIntent.putExtra("currentAccount", currentAccount);
                  if (Build.VERSION.SDK_INT <= 19) {
@@ -125,7 +125,7 @@ index 6c76394b..fac463a5 100644
                  }
              }
              showExtraNotifications(mBuilder, detailText, dialog_id, topicId, chatName, vibrationPattern, ledColor, sound, configImportance, isDefault, isInApp, notifyDisabled, chatType);
-@@ -4891,7 +4892,7 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -4899,7 +4900,7 @@ public class NotificationsController extends BaseController implements Notificat
              editor.commit();
              sound = Settings.System.DEFAULT_RINGTONE_URI;
              notificationBuilder.setChannelId(validateChannelId(dialogId, topicId, chatName, vibrationPattern, ledColor, sound, importance, isDefault, isInApp, isSilent, chatType));
@@ -134,7 +134,7 @@ index 6c76394b..fac463a5 100644
          }
      }
  
-@@ -4904,7 +4905,7 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -4912,7 +4913,7 @@ public class NotificationsController extends BaseController implements Notificat
          notificationBuilder.setOnlyAlertOnce(isSilent);
          Notification mainNotification = notificationBuilder.build();
          if (Build.VERSION.SDK_INT <= 19) {
@@ -143,7 +143,7 @@ index 6c76394b..fac463a5 100644
              if (BuildVars.LOGS_ENABLED) {
                  FileLog.d("show summary notification by SDK check");
              }
-@@ -4970,7 +4971,7 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -4978,7 +4979,7 @@ public class NotificationsController extends BaseController implements Notificat
                      FileLog.w("show dialog notification with id " + id + " " + dialogId +  " user=" + user + " chat=" + chat);
                  }
                  try {
@@ -152,7 +152,7 @@ index 6c76394b..fac463a5 100644
                  } catch (SecurityException e) {
                      FileLog.e(e);
                      resetNotificationSound(notification, dialogId, lastTopicId, chatName, vibrationPattern, ledColor, sound, importance, isDefault, isInApp, isSilent, chatType);
-@@ -5028,6 +5029,7 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -5036,6 +5037,7 @@ public class NotificationsController extends BaseController implements Notificat
                  internalId = Integer.MAX_VALUE - 1;
              } else if (internalId == null) {
                  internalId = (int) dialogKey.dialogId + (int) (dialogKey.dialogId >> 32);
@@ -160,7 +160,7 @@ index 6c76394b..fac463a5 100644
              } else {
                  oldIdsWear.remove(dialogKey.dialogId);
              }
-@@ -5236,7 +5238,7 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -5244,7 +5246,7 @@ public class NotificationsController extends BaseController implements Notificat
                          replyIntent.putExtra("voice_msg_ids", voiceIds);
                      }
                  }
@@ -169,7 +169,7 @@ index 6c76394b..fac463a5 100644
                  RemoteInput remoteInputWear = new RemoteInput.Builder(EXTRA_VOICE_REPLY).setLabel(LocaleController.getString(R.string.Reply)).build();
                  String replyToString;
                  if (DialogObject.isChatDialog(dialogId)) {
-@@ -5615,7 +5617,7 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -5623,7 +5625,7 @@ public class NotificationsController extends BaseController implements Notificat
                  intent.putExtra("topicId", topicId);
              }
              intent.putExtra("currentAccount", currentAccount);
@@ -178,7 +178,7 @@ index 6c76394b..fac463a5 100644
  
              NotificationCompat.WearableExtender wearableExtender = new NotificationCompat.WearableExtender();
              if (wearReplyAction != null) {
-@@ -5627,7 +5629,7 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -5635,7 +5637,7 @@ public class NotificationsController extends BaseController implements Notificat
              msgHeardIntent.putExtra("dialog_id", dialogId);
              msgHeardIntent.putExtra("max_id", maxId);
              msgHeardIntent.putExtra("currentAccount", currentAccount);
@@ -187,7 +187,7 @@ index 6c76394b..fac463a5 100644
              NotificationCompat.Action readAction = new NotificationCompat.Action.Builder(R.drawable.msg_markread, LocaleController.getString(R.string.MarkAsRead), readPendingIntent)
                      .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ)
                      .setShowsUserInterface(false)
-@@ -5692,7 +5694,7 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -5700,7 +5702,7 @@ public class NotificationsController extends BaseController implements Notificat
                  if (lastMessageObject != null && lastMessageObject.isStoryReactionPush) {
                      dismissIntent.putExtra("storyReaction", true);
                  }
@@ -196,7 +196,7 @@ index 6c76394b..fac463a5 100644
              } catch (Exception e) {
                  FileLog.e(e);
              }
-@@ -5723,7 +5725,9 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -5731,7 +5733,9 @@ public class NotificationsController extends BaseController implements Notificat
                  copyIntent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
                  copyIntent.setAction("org.telegram.messenger.ACTION_COPY_CODE");
                  copyIntent.putExtra("text", copyButtonType.copy_text);
@@ -207,7 +207,7 @@ index 6c76394b..fac463a5 100644
                  NotificationCompat.Action copyAction = new NotificationCompat.Action.Builder(R.drawable.msg_copy, copybutton.text, copyPendingIntent)
                          .setShowsUserInterface(false)
                          .build();
-@@ -5762,7 +5766,7 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -5770,7 +5774,7 @@ public class NotificationsController extends BaseController implements Notificat
                                      callbackIntent.putExtra("data", buttonTypeCallback.data);
                                  }
                                  callbackIntent.putExtra("mid", rowsMid);
@@ -216,7 +216,7 @@ index 6c76394b..fac463a5 100644
                              }
                          }
                      }
-@@ -5786,7 +5790,7 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -5794,7 +5798,7 @@ public class NotificationsController extends BaseController implements Notificat
                  FileLog.d("show summary with id " + notificationId);
              }
              try {
@@ -225,7 +225,7 @@ index 6c76394b..fac463a5 100644
              } catch (SecurityException e) {
                  FileLog.e(e);
                  resetNotificationSound(notificationBuilder, lastDialogId, lastTopicId, chatName, vibrationPattern, ledColor, sound, importance, isDefault, isInApp, isSilent, chatType);
-@@ -5796,7 +5800,7 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -5804,7 +5808,7 @@ public class NotificationsController extends BaseController implements Notificat
                  if (BuildVars.LOGS_ENABLED) {
                      FileLog.d("cancel summary with id " + notificationId);
                  }
@@ -234,7 +234,7 @@ index 6c76394b..fac463a5 100644
              }
          }
  
-@@ -5809,7 +5813,7 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -5817,7 +5821,7 @@ public class NotificationsController extends BaseController implements Notificat
              if (BuildVars.LOGS_ENABLED) {
                  FileLog.d("cancel notification id " + id);
              }

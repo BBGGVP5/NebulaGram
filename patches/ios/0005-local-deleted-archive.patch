@@ -1,28 +1,31 @@
 diff --git a/submodules/TelegramCore/BUILD b/submodules/TelegramCore/BUILD
-index 23e4e285e7..81b2ec093d 100644
+index 35c6c76..c95d853 100644
 --- a/submodules/TelegramCore/BUILD
 +++ b/submodules/TelegramCore/BUILD
-@@ -12,6 +12,7 @@ swift_library(
-         "-warnings-as-errors",
+@@ -18,6 +18,7 @@ swift_library(
      ],
      deps = [
+         "//submodules/TelegramCore/SyncCore:LeanSyncCoreC",
 +        "//submodules/NebulaSettingsContract:NebulaSettingsContract",
          "//submodules/TelegramApi:TelegramApi",
          "//submodules/MtProtoKit:MtProtoKit",
          "//submodules/MediaPreuploadRegistry:MediaPreuploadRegistry",
 diff --git a/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift b/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift
-index cf1ab15d9c..5cb395c9bc 100644
+index 5244f7b..ddf2c3f 100644
 --- a/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift
 +++ b/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift
-@@ -274,6 +274,7 @@ extension ReplayContext {
-     }
+@@ -326,7 +326,9 @@ extension ReplayContext {
      
      func applyDeleteMessagesWithGlobalIds(_ ids: [Int32]) {
-+        NebulaDeletedCapture.capture(transaction: transaction, accountPeerId: accountPeerId, ids: transaction.messageIdsForGlobalIds(ids))
+         // An id that names no stored message names no chat: the counters that could count it are forgotten.
+-        let attributed = transaction.messageIdsForGlobalIds(ids).count
++        let globalMessageIds = transaction.messageIdsForGlobalIds(ids)
++        let attributed = globalMessageIds.count
++        NebulaDeletedCapture.capture(transaction: transaction, accountPeerId: accountPeerId, ids: globalMessageIds)
          var resourceIds: [MediaResourceId] = []
          transaction.deleteMessagesWithGlobalIds(ids, forEachMedia: { media in
              addMessageMediaResourceIdsToRemove(media: media, resourceIds: &resourceIds)
-@@ -285,6 +286,7 @@ extension ReplayContext {
+@@ -341,6 +343,7 @@ extension ReplayContext {
      }
      
      func applyDeleteMessages(_ ids: [MessageId]) {

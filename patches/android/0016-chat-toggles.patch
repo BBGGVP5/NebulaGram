@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index 28bb95ab..92e199bd 100644
+index 5ceb72f..cbf76e2 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -5167,7 +5167,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -5266,7 +5266,7 @@ public class ChatActivity extends BaseFragment implements
                  }
                  if (pullingDownOffset != 0 && (e.getAction() == MotionEvent.ACTION_UP || e.getAction() == MotionEvent.ACTION_CANCEL)) {
                      float progress = Math.min(1f, pullingDownOffset / AndroidUtilities.dp(110));
@@ -12,10 +12,10 @@ index 28bb95ab..92e199bd 100644
                              ValueAnimator animator = ValueAnimator.ofFloat(pullingDownOffset, pullingDownOffset + AndroidUtilities.dp(8));
                              pullingDownBackAnimator = animator;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-index cef00c45..8646850a 100644
+index 94dac59..8574497 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-@@ -11342,7 +11342,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -15926,7 +15926,7 @@ public class ChatActivityEnterView extends FrameLayout implements
          if (defPeer == null && delegate.getSendAsPeers() != null && !delegate.getSendAsPeers().peers.isEmpty()) {
              defPeer = delegate.getSendAsPeers().peers.get(0).peer;
          }
@@ -23,4 +23,4 @@ index cef00c45..8646850a 100644
 +        final boolean isVisible = !forceHide && !app.nebulagram.ui.NebulaAppearance.hideSendAs() && defPeer != null
              && (delegate.getSendAsPeers() == null || delegate.getSendAsPeers().peers.size() > 1)
              && !isEditingMessage() && !isRecordingAudioVideo()
-             && (recordedAudioPanel == null || recordedAudioPanel.getVisibility() != View.VISIBLE)
+             && (runningAnimationAudio == null || !runningAnimationAudio.isRunning() || vtSendAsBack) // the trash animation plays where the avatar is

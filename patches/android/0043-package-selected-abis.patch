@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj_AppStandalone/build.gradle b/TMessagesProj_AppStandalone/build.gradle
-index 74aaa3e7..348b49d6 100644
+index 8586c93..2221f59 100644
 --- a/TMessagesProj_AppStandalone/build.gradle
 +++ b/TMessagesProj_AppStandalone/build.gradle
-@@ -107,7 +107,9 @@ android {
+@@ -105,7 +105,9 @@ android {
      productFlavors {
          afat {
              ndk {
@@ -11,5 +11,5 @@ index 74aaa3e7..348b49d6 100644
 +                abiFilters(*((project.findProperty("nebulaAbis")
 +                        ?: "armeabi-v7a,arm64-v8a,x86,x86_64").toString().split(",")))
              }
-             ext {
-                 abiVersionCode = 9
+             sourceSets.standalone {
+                 manifest.srcFile '../TMessagesProj/config/release/AndroidManifest_standalone.xml'

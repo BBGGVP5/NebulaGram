@@ -2085,3 +2085,21 @@ Android 12+), `NebulaProgressiveBlur.begin` даёт `RecordingCanvas`. Спис
 «Выключено» запись не начинается, и список рисуется в исходный canvas без изменений.
 
 Проверка: `check-header-blur.py`.
+
+### Обновление до Telegram Android 13.4.3 (7403) (`ac44f6f26`)
+
+- Удалены три патча, затрагивавшие исключительно удалённый в 13.4.3 устаревший `InstantCameraView.java`: `0123-round-video-zoom-slider.patch`, `0140-round-zoom-ruler-follows-pinch.patch`, `0159-active-camera-theme-and-smooth-zoom.patch`. Современный движок кружков (`InstantCameraView2.java`, `RoundVideoCameraController.java`, `RoundVideoSession.java`) сохранён.
+- `0055-in-app-updates.patch` адаптирован под AGP 9 (`androidComponents.onVariants`) для проброса `-PnebulaVersionCode`.
+- `NebulaAttachmentButton` больше не `final`, чтобы анонимный подкласс диктовки 13.4.3 в `ChatActivityEnterView` мог наследовать `attachButton`.
+- Встроенный оверлей живой транскрибации Telegram 13.4.3 (`VoiceLive` / `VoiceFieldOverlay`) сохранён нативно, а `NebulaDraftVoiceInlineHost` + `NebulaVoiceReveal.Pill` приведены к тому же визуальному стилю (тёмная стеклянная карточка с неоновой рамкой, верхним затуханием, подсветкой последних слов с курсором и верхним рядом пилюль: настройки, язык, отправка).
+
+### 0402 — защита от повторных уведомлений
+
+`0402-deduplicate-repeated-notifications.patch` + оверлей `org.telegram.messenger.AccountNotificationDedupe`:
+- `NotificationsController.processNewMessages()`: после проверки обновления существующего `oldMessageObject` пропускает уже прочитанные (`dialog.read_inbox_max_id >= mid`), ранее смахнутые (`date <= max(dismissDate, dismissDate<dialogId>)`) и уже показанные/виденные в открытом чате сообщения через потокобезопасный пер-аккаунтный LRU-кэш `AccountNotificationDedupe` (ключ `(did, mid)` и `randomId`, до 512 записей на аккаунт).
+- `NotificationsController.scheduleNotificationRepeat()` и `NotificationsSettingsActivity.java`: значение `repeat_messages` по умолчанию изменено с `60` минут на `0` («Никогда»), чтобы Telegram не переотправлял непрочитанные уведомления повторно каждый час без явного выбора пользователя.
+- `NotificationsController.dismissNotification()`, `processDismissed(long dialogId, int maxDate)` и `NotificationDismissReceiver.java`: при смахивании уведомления очищают соответствующие сообщения из `pushMessages`/`pushMessagesDict`/`delayedPushMessages`, помечают их в `AccountNotificationDedupe`, обновляют `personalCount` и отменяют/перепланируют повтор.
+- `NotificationsController.showExtraNotifications()`: исправляет баг с `oldIdsWear` для сторис (`oldIdsWear.remove(dialogId)` при `dialogKey.story`), чтобы уведомления сторис не отменялись и не перепубликовывались повторно с новым звуком/вибрацией.
+- `NotificationsController.cleanup()`: очищает кэш дедупликации аккаунта при выходе/сбросе.
+
+Проверка: `check-account-notifications.py`.

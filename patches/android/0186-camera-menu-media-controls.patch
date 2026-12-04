@@ -1,21 +1,21 @@
 diff --git a/TMessagesProj/build.gradle b/TMessagesProj/build.gradle
-index 0dcd2c63..f70ed71e 100644
+index 932bc63..1023544 100644
 --- a/TMessagesProj/build.gradle
 +++ b/TMessagesProj/build.gradle
-@@ -42,6 +42,8 @@ configurations.all {
- }
+@@ -44,6 +44,8 @@ configurations.all {
  
  dependencies {
+     testImplementation 'junit:junit:4.13.2'
 +    implementation 'androidx.camera:camera-camera2:1.4.2'
 +    implementation 'androidx.camera:camera-lifecycle:1.4.2'
      implementation files('libs/nebulalink.aar')  // NebulaGram: NebulaLink core
      implementation 'androidx.core:core:1.16.0'
-     implementation 'androidx.palette:palette:1.0.0'
+     // Used directly (MutableIntList etc.). Since AGP 9 the compile classpath is no longer aligned
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
-index dc9c7b53..ee473ea9 100644
+index 4ebaad7..8bb7c61 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
-@@ -2647,7 +2647,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
+@@ -2593,7 +2593,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                  hasAudioFocus = 0;
                  int index = -1;
                  if (voiceMessagesPlaylist != null) {
@@ -24,7 +24,7 @@ index dc9c7b53..ee473ea9 100644
                          voiceMessagesPlaylist.remove(index);
                          voiceMessagesPlaylistMap.remove(lastFile.getId());
                          if (voiceMessagesPlaylist.isEmpty()) {
-@@ -4558,8 +4558,8 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
+@@ -4497,8 +4497,8 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
  
      public void requestRecordAudioFocus(boolean request) {
          if (request) {
@@ -35,24 +35,11 @@ index dc9c7b53..ee473ea9 100644
                  if (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
                      hasRecordAudioFocus = true;
                  }
-diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SharedConfig.java b/TMessagesProj/src/main/java/org/telegram/messenger/SharedConfig.java
-index f61eb88e..8b0e71a4 100644
---- a/TMessagesProj/src/main/java/org/telegram/messenger/SharedConfig.java
-+++ b/TMessagesProj/src/main/java/org/telegram/messenger/SharedConfig.java
-@@ -1831,6 +1831,8 @@ public class SharedConfig {
-     }
- 
-     public static boolean isUsingCamera2(int currentAccount) {
-+        if (app.nebulagram.ui.NebulaCameraSettings.backend() == 1) return false;
-+        if (app.nebulagram.ui.NebulaCameraSettings.backend() == 2 || app.nebulagram.ui.NebulaCameraSettings.backend() == 3) return true;
-         return useCamera2Force == null ? !MessagesController.getInstance(currentAccount).androidDisableRoundCamera2 : useCamera2Force;
-     }
- 
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/browser/Browser.java b/TMessagesProj/src/main/java/org/telegram/messenger/browser/Browser.java
-index 3f2f990f..a24affe5 100644
+index 8270208..1262a27 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/browser/Browser.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/browser/Browser.java
-@@ -378,7 +378,7 @@ public class Browser {
+@@ -380,7 +380,7 @@ public class Browser {
              _allowCustom = false;
          }
          final boolean allowCustom = _allowCustom;
@@ -61,117 +48,8 @@ index 3f2f990f..a24affe5 100644
              try {
                  String host = AndroidUtilities.getHostAuthority(uri);
                  if (UserConfig.getInstance(UserConfig.selectedAccount).getCurrentUser() != null && (isTelegraphUrl(host, true) || "telegram.org".equalsIgnoreCase(host) && (uri.toString().toLowerCase().contains("telegram.org/faq") || uri.toString().toLowerCase().contains("telegram.org/privacy") || uri.toString().toLowerCase().contains("telegram.org/blog")))) {
-diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/camera/Camera2Session.java b/TMessagesProj/src/main/java/org/telegram/messenger/camera/Camera2Session.java
-index 26bf509d..de3f972c 100644
---- a/TMessagesProj/src/main/java/org/telegram/messenger/camera/Camera2Session.java
-+++ b/TMessagesProj/src/main/java/org/telegram/messenger/camera/Camera2Session.java
-@@ -111,7 +111,7 @@ public class Camera2Session {
-                     cameraAspectRatio = 1f / cameraAspectRatio;
-                 }
-                 if (bestAspectRatio <= 0 || Math.abs((float) viewWidth / viewHeight - bestAspectRatio) > Math.abs((float) viewWidth / viewHeight - cameraAspectRatio)) {
--                    if (confMap != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-+                    if (confMap != null) {
-                         Size size = chooseOptimalSize(confMap.getOutputSizes(SurfaceTexture.class), viewWidth, viewHeight, false);
-                         if (size != null) {
-                             bestAspectRatio = cameraAspectRatio;
-@@ -130,9 +130,55 @@ public class Camera2Session {
-         if (cameraId == null || bestSize == null) {
-             return null;
-         }
-+        try {
-+            StreamConfigurationMap streams = cameraManager.getCameraCharacteristics(cameraId).get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
-+            if (streams != null) bestSize = app.nebulagram.ui.NebulaCameraCapture.size(streams.getOutputSizes(SurfaceTexture.class), bestSize, viewWidth != viewHeight);
-+        } catch (Exception e) { FileLog.e(e); }
-+        if (app.nebulagram.ui.NebulaCameraSettings.backend() == 3)
-+            return new app.nebulagram.ui.NebulaCameraXSession(front, cameraId, bestSize);
-         return new Camera2Session(context, front, cameraId, bestSize);
-     }
- 
-+    /** Used by the CameraX adapter without opening a second Camera2 device. */
-+    protected Camera2Session(boolean front, String id, Size size) {
-+        isFront = front; cameraId = id; previewSize = size;
-+        cameraManager = (CameraManager) ApplicationLoader.applicationContext.getSystemService(Context.CAMERA_SERVICE);
-+        cameraStateCallback = null; captureStateCallback = null;
-+        try { cameraCharacteristics = cameraManager.getCameraCharacteristics(id); }
-+        catch (Exception e) { FileLog.e(e); }
-+    }
-+    private app.nebulagram.ui.NebulaCameraCapabilities.Options nebulaOptions;
-+    private volatile float nebulaExposure;
-+    public boolean hasFlash() {
-+        return cameraCharacteristics != null && Boolean.TRUE.equals(cameraCharacteristics.get(CameraCharacteristics.FLASH_INFO_AVAILABLE));
-+    }
-+    public void focusToRect(Rect focus, Rect metering) {
-+        if (isClosed || handler == null || focus == null) return;
-+        final Rect area = new Rect(focus);
-+        handler.post(() -> {
-+            if (isClosed || captureSession == null || captureRequestBuilder == null) return;
-+            try {
-+                Integer count = cameraCharacteristics.get(CameraCharacteristics.CONTROL_MAX_REGIONS_AF);
-+                int[] modes = cameraCharacteristics.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES);
-+                if (count == null || count == 0 || !app.nebulagram.ui.NebulaCameraCapabilities.contains(modes, CaptureRequest.CONTROL_AF_MODE_AUTO)) return;
-+                Rect crop = captureRequestBuilder.get(CaptureRequest.SCALER_CROP_REGION);
-+                if (crop == null) crop = cameraCharacteristics.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE);
-+                if (crop == null) return;
-+                int x = crop.left + Math.round(Math.max(0f, Math.min(1f, (area.exactCenterX() + 1000f) / 2000f)) * (crop.width() - 1));
-+                int y = crop.top + Math.round(Math.max(0f, Math.min(1f, (area.exactCenterY() + 1000f) / 2000f)) * (crop.height() - 1));
-+                int w = Math.max(1, Math.min(crop.width() / 8, crop.right - x));
-+                int h = Math.max(1, Math.min(crop.height() / 8, crop.bottom - y));
-+                captureRequestBuilder.set(CaptureRequest.CONTROL_AF_REGIONS, new android.hardware.camera2.params.MeteringRectangle[]{new android.hardware.camera2.params.MeteringRectangle(x,y,w,h,1000)});
-+                captureRequestBuilder.set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_AUTO);
-+                captureRequestBuilder.set(CaptureRequest.CONTROL_AF_TRIGGER, CaptureRequest.CONTROL_AF_TRIGGER_START);
-+                captureSession.capture(captureRequestBuilder.build(), null, handler);
-+                captureRequestBuilder.set(CaptureRequest.CONTROL_AF_TRIGGER, CaptureRequest.CONTROL_AF_TRIGGER_IDLE);
-+                captureSession.setRepeatingRequest(captureRequestBuilder.build(), null, handler);
-+            } catch (Exception error) { FileLog.e(error); }
-+        });
-+    }
-+    public void setExposure(float progress) { nebulaExposure = Math.max(-1f, Math.min(1f, progress)); updateCaptureRequest(); }
-+
-     private Camera2Session(Context context, boolean isFront, String cameraId, Size size) {
-         thread = new HandlerThread("tg_camera2");
-         thread.start();
-@@ -201,6 +247,7 @@ public class Camera2Session {
-         cameraManager = (CameraManager) context.getSystemService(Context.CAMERA_SERVICE);
-         try {
-             cameraCharacteristics = cameraManager.getCameraCharacteristics(cameraId);
-+            nebulaOptions = new app.nebulagram.ui.NebulaCameraCapabilities.Options(cameraCharacteristics, size);
-             sensorSize = cameraCharacteristics.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE);
-             final Float value = cameraCharacteristics.get(CameraCharacteristics.SCALER_AVAILABLE_MAX_DIGITAL_ZOOM);
-             maxZoom = (value == null || value < 1f) ? 1f : value;
-@@ -576,6 +623,10 @@ public class Camera2Session {
-             }
- 
-             applyZoomToRequest();
-+            if (nebulaOptions != null) nebulaOptions.apply(captureRequestBuilder);
-+            Range<Integer> exposure = cameraCharacteristics.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_RANGE);
-+            if (exposure != null) captureRequestBuilder.set(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION,
-+                Math.round(nebulaExposure * (nebulaExposure < 0 ? -exposure.getLower() : exposure.getUpper())));
- 
-             captureRequestBuilder.addTarget(surface);
-             captureSession.setRepeatingRequest(captureRequestBuilder.build(), null, handler);
-@@ -588,8 +639,10 @@ public class Camera2Session {
-         if (cameraDevice == null || captureSession == null) return false;
-         try {
-             CaptureRequest.Builder captureRequestBuilder = cameraDevice.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE);
--            final int orientation = getJpegOrientation();
-+            final int orientation = app.nebulagram.ui.NebulaCameraPolicy.stillOrientation(getJpegOrientation(), isFront);
-             captureRequestBuilder.set(CaptureRequest.JPEG_ORIENTATION, orientation);
-+            if (nebulaOptions != null) nebulaOptions.apply(captureRequestBuilder);
-+            if (hasFlash()) captureRequestBuilder.set(CaptureRequest.FLASH_MODE, flashing ? CaptureRequest.FLASH_MODE_SINGLE : CaptureRequest.FLASH_MODE_OFF);
-             imageReader.setOnImageAvailableListener(new ImageReader.OnImageAvailableListener() {
-                 @Override
-                 public void onImageAvailable(ImageReader reader) {
-@@ -617,7 +670,7 @@ public class Camera2Session {
- 
-                     AndroidUtilities.runOnUIThread(() -> {
-                         if (whenDone != null) {
--                            whenDone.run(orientation);
-+                            whenDone.run(AndroidUtilities.getImageOrientation(file).first);
-                         }
-                     });
-                 }
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/camera/CameraSession.java b/TMessagesProj/src/main/java/org/telegram/messenger/camera/CameraSession.java
-index f6237b4f..d2a5ada9 100644
+index f6237b4..d2a5ada 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/camera/CameraSession.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/camera/CameraSession.java
 @@ -222,6 +222,12 @@ public class CameraSession {
@@ -203,72 +81,11 @@ index f6237b4f..d2a5ada9 100644
                          camera.setParameters(params);
                      } catch (Exception e) {
                          //
-diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/camera/CameraSessionWrapper.java b/TMessagesProj/src/main/java/org/telegram/messenger/camera/CameraSessionWrapper.java
-index 0a990f25..62b0fdbe 100644
---- a/TMessagesProj/src/main/java/org/telegram/messenger/camera/CameraSessionWrapper.java
-+++ b/TMessagesProj/src/main/java/org/telegram/messenger/camera/CameraSessionWrapper.java
-@@ -82,7 +82,7 @@ public class CameraSessionWrapper {
- 
-     public void setCurrentFlashMode(String flashMode) {
-         if (camera2Session != null) {
--            // TODO
-+            camera2Session.setFlash(Camera.Parameters.FLASH_MODE_ON.equals(flashMode));
-         } else if (camera1Session != null) {
-             camera1Session.setCurrentFlashMode(flashMode);
-         }
-@@ -90,8 +90,7 @@ public class CameraSessionWrapper {
- 
-     public String getCurrentFlashMode() {
-         if (camera2Session != null) {
--            // TODO
--            return Camera.Parameters.FLASH_MODE_OFF;
-+            return camera2Session.getFlash() ? Camera.Parameters.FLASH_MODE_ON : Camera.Parameters.FLASH_MODE_OFF;
-         } else if (camera1Session != null) {
-             return camera1Session.getCurrentFlashMode();
-         }
-@@ -100,8 +99,7 @@ public class CameraSessionWrapper {
- 
-     public String getNextFlashMode() {
-         if (camera2Session != null) {
--            // TODO
--            return Camera.Parameters.FLASH_MODE_OFF;
-+            return camera2Session.hasFlash() && !camera2Session.getFlash() ? Camera.Parameters.FLASH_MODE_ON : Camera.Parameters.FLASH_MODE_OFF;
-         } else if (camera1Session != null) {
-             return camera1Session.getNextFlashMode();
-         }
-@@ -110,8 +108,7 @@ public class CameraSessionWrapper {
- 
-     public boolean hasFlashModes() {
-         if (camera2Session != null) {
--            // TODO
--            return false;
-+            return camera2Session.hasFlash();
-         } else if (camera1Session != null) {
-             return !camera1Session.availableFlashModes.isEmpty();
-         }
-@@ -153,7 +150,7 @@ public class CameraSessionWrapper {
- 
-     public void focusToRect(android.graphics.Rect focusRect, android.graphics.Rect meteringRect) {
-         if (camera2Session != null) {
--            // TODO
-+            camera2Session.focusToRect(focusRect, meteringRect);
-         } else if (camera1Session != null) {
-             camera1Session.focusToRect(focusRect, meteringRect);
-         }
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/camera/CameraView.java b/TMessagesProj/src/main/java/org/telegram/messenger/camera/CameraView.java
-index 07e769e5..a9fc1787 100644
+index 52f9ef5..9e8c22b 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/camera/CameraView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/camera/CameraView.java
-@@ -122,7 +122,7 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
-     private int focusAreaSize;
-     private Drawable thumbDrawable;
- 
--    private final boolean useCamera2 = false && SharedConfig.isUsingCamera2(UserConfig.selectedAccount);
-+    private final boolean useCamera2 = app.nebulagram.ui.NebulaCameraSettings.backend() == 2 || app.nebulagram.ui.NebulaCameraSettings.backend() == 3;
-     private final CameraSessionWrapper[] cameraSession = new CameraSessionWrapper[2];
-     private CameraSessionWrapper cameraSessionRecording;
- 
-@@ -779,6 +779,12 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
+@@ -777,6 +777,12 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
              }
          }
  
@@ -281,15 +98,7 @@ index 07e769e5..a9fc1787 100644
          previewSize[i] = CameraController.chooseOptimalSize(info[i].getPreviewSizes(), wantedWidth, wantedHeight, aspectRatio, isStory);
          pictureSize[i] = CameraController.chooseOptimalSize(info[i].getPictureSizes(), photoMaxWidth, photoMaxHeight, aspectRatio, false);
  
-@@ -2296,6 +2302,7 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
-                 previewSize[i] = new Size(session.getPreviewWidth(), session.getPreviewHeight());
-                 cameraThread.setCurrentSession(cameraSession[i], i);
-                 session.whenDone(() -> {
-+                    previewSize[i] = new Size(session.getPreviewWidth(), session.getPreviewHeight());
-                     requestLayout();
-                     if (dual && i == 1 && initFirstCameraAfterSecond) {
-                         initFirstCameraAfterSecond = false;
-@@ -3021,6 +3028,12 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
+@@ -3016,6 +3022,12 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
                  }
                  firstEncode = true;
  
@@ -303,18 +112,18 @@ index 07e769e5..a9fc1787 100644
  
                  format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
-index 9c5e3c25..26a6bd5c 100644
+index 17b265e..8d420d6 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
-@@ -11227,6 +11227,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+@@ -11309,6 +11309,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                  UserConfig.getInstance(currentAccount).isPremium()
                  ||
                  TranscribeButton.isFreeTranscribeInChat(currentMessageObject)
 +                || app.nebulagram.ui.NebulaTranscription.selected()
                  ||
-                 MessagesController.getInstance(currentAccount).transcribeAudioTrialWeeklyNumber > 0 &&
-                 currentMessageObject.getDuration() <= MessagesController.getInstance(currentAccount).transcribeAudioTrialDurationMax && (
-@@ -15627,7 +15628,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+                 TranscribeButton.useLocal(currentMessageObject) // [DICTATION]
+                 ||
+@@ -15732,7 +15733,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                  }
                  return LocaleController.formatPmEditedDate(editDate);
              }
@@ -323,7 +132,7 @@ index 9c5e3c25..26a6bd5c 100644
          } else if (current.isSaved && current.messageOwner.fwd_from != null && (current.messageOwner.fwd_from.date != 0 || current.messageOwner.fwd_from.saved_date != 0)
                  // A widget keeps its time alone in Saved Messages: the pill over its corner stays short.
                  && !(MessageObject.getMedia(current.messageOwner) instanceof TLRPC.TL_messageMediaWidget)) {
-@@ -15707,6 +15708,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+@@ -15812,6 +15813,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
              }
          }
          timeString = timeString(currentMessageObject, messageObject, edited, currentMessagesGroup != null ? currentMessagesGroup.getMaxEditDate() : messageObject.messageOwner.edit_date);
@@ -334,7 +143,7 @@ index 9c5e3c25..26a6bd5c 100644
          if (currentMessageObject.messageOwner.video_processing_pending) {
              timeString = formatString(R.string.ScheduledTimeApprox, timeString);
          }
-@@ -15884,6 +15889,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+@@ -15989,6 +15994,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
      }
  
      protected boolean checkNeedDrawShareButton(MessageObject messageObject) {
@@ -343,10 +152,10 @@ index 9c5e3c25..26a6bd5c 100644
          if (currentMessageObject.deleted && !currentMessageObject.deletedByThanos) return false;
          if (currentMessageObject.isSponsored()) return false;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index c2b800e9..ab6fe2c2 100644
+index b2dfda3..8623714 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -6983,8 +6983,16 @@ public class ChatActivity extends BaseFragment implements
+@@ -7084,8 +7084,16 @@ public class ChatActivity extends BaseFragment implements
                  }
              }
  
@@ -363,7 +172,7 @@ index c2b800e9..ab6fe2c2 100644
                  final ChatActivity chatToUpdate = parentChatActivity != null ? parentChatActivity : ChatActivity.this;
  
                  chatListView.invalidate();
-@@ -7783,8 +7791,16 @@ public class ChatActivity extends BaseFragment implements
+@@ -7888,8 +7896,16 @@ public class ChatActivity extends BaseFragment implements
              }
          });
          messagesSearchListView.setOnScrollListener(new RecyclerView.OnScrollListener() {
@@ -380,7 +189,7 @@ index c2b800e9..ab6fe2c2 100644
                  if (recyclerView.getScrollState() == RecyclerView.SCROLL_STATE_DRAGGING) {
                      AndroidUtilities.hideKeyboard(contentView);
                  }
-@@ -17064,7 +17080,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -17253,7 +17269,7 @@ public class ChatActivity extends BaseFragment implements
                  }
                  getDownloadController().checkUnviewedDownloads(messageCell.getId(), dialog_id);
                  boolean allowPlayEffect = messageObject.getEffect() != null || ((messageObject.messageOwner.media != null && !messageObject.messageOwner.media.nopremium) || (messageObject.isAnimatedEmojiStickerSingle() && dialog_id > 0));
@@ -389,7 +198,7 @@ index c2b800e9..ab6fe2c2 100644
                      emojiAnimationsOverlay.onTapItem(messageCell, ChatActivity.this, false);
                  } else if (messageObject.isAnimatedAnimatedEmoji()) {
                      emojiAnimationsOverlay.preloadAnimation(messageCell);
-@@ -32873,7 +32889,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -33526,7 +33542,7 @@ public class ChatActivity extends BaseFragment implements
                  }
                  boolean showRateTranscription = selectedObject != null && selectedObject.isVoice() && selectedObject.messageOwner != null && getUserConfig().isPremium() && !TextUtils.isEmpty(selectedObject.messageOwner.voiceTranscription) && selectedObject.messageOwner != null && !selectedObject.messageOwner.voiceTranscriptionRated && selectedObject.messageOwner.voiceTranscriptionId != 0 && selectedObject.messageOwner.voiceTranscriptionOpen;
  
@@ -398,7 +207,7 @@ index c2b800e9..ab6fe2c2 100644
                      ActionBarMenuSubItem cell = new ActionBarMenuSubItem(getParentActivity(), !showPrivateMessageSeen && !showPrivateMessageEdit && !showPrivateMessageFwdOriginal, false, themeDelegate);
                      cell.setMinimumWidth(AndroidUtilities.dp(200));
                      cell.setTextAndIcon(getString(R.string.SaveForNotifications), R.drawable.msg_tone_add);
-@@ -33164,6 +33180,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -33817,6 +33833,7 @@ public class ChatActivity extends BaseFragment implements
                          popupLayout.addView(new ActionBarPopupWindow.GapView(contentView.getContext(), themeDelegate), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
                      }
                  }
@@ -406,7 +215,7 @@ index c2b800e9..ab6fe2c2 100644
                  scrimPopupWindowItems = new ActionBarMenuSubItem[items.size()];
                  scrimPopupRedItem = null;
                  for (int a = 0, N = items.size(); a < N; a++) {
-@@ -33175,6 +33192,9 @@ public class ChatActivity extends BaseFragment implements
+@@ -33828,6 +33845,9 @@ public class ChatActivity extends BaseFragment implements
                      ActionBarMenuSubItem cell = new ActionBarMenuSubItem(getParentActivity(), a == 0, a == N - 1, themeDelegate);
                      cell.setMinimumWidth(AndroidUtilities.dp(200));
                      cell.setTextAndIcon(items.get(a), icons.get(a));
@@ -416,7 +225,7 @@ index c2b800e9..ab6fe2c2 100644
  
  
                      if (option == OPTION_WELCOME_REVERT) {
-@@ -33855,7 +33875,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -34508,7 +34528,7 @@ public class ChatActivity extends BaseFragment implements
              app.nebulagram.ui.NebulaMenuStyle.styleRows(popupLayout, resourceProvider);
              final int finalPopupX = scrimPopupX = popupX;
              final int finalPopupY = scrimPopupY = popupY;
@@ -425,7 +234,7 @@ index c2b800e9..ab6fe2c2 100644
              ReactionsContainerLayout finalReactionsLayout = reactionsLayout;
              Runnable showMenu = () -> {
                  if (scrimPopupWindow == null || fragmentView == null || scrimPopupWindow.isShowing() || !AndroidUtilities.isActivityRunning(getParentActivity())) {
-@@ -47002,8 +47022,10 @@ public class ChatActivity extends BaseFragment implements
+@@ -47722,8 +47742,10 @@ public class ChatActivity extends BaseFragment implements
          boolean noforwards = isPeerNoForwards() || message.messageOwner.noforwards || getDialogId() == UserObject.VERIFY;
          if (!noforwards && !isEphemeral && message.type != MessageObject.TYPE_PAID_MEDIA
                  && (!TextUtils.isEmpty(message.messageOwner.message) || message.isVoice() || message.isRoundVideo() || message.isVideo())) {
@@ -439,10 +248,10 @@ index c2b800e9..ab6fe2c2 100644
              icons.add(R.drawable.msg_saved); options.add(7913);
          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/AlertsCreator.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/AlertsCreator.java
-index 328478de..75823c38 100644
+index 5eb648a..14c4b4a 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/AlertsCreator.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/AlertsCreator.java
-@@ -8030,13 +8030,14 @@ public class AlertsCreator {
+@@ -7975,13 +7975,14 @@ public class AlertsCreator {
                  return;
              } else if (!hasNotOut && myMessagesCount > 0 && hasNonDiceMessages) {
                  hasDeleteForAllCheck = true;
@@ -459,7 +268,7 @@ index 328478de..75823c38 100644
                  }
                  cell.setPadding(LocaleController.isRTL ? dp(16) : dp(8), 0, LocaleController.isRTL ? dp(8) : dp(16), 0);
                  frameLayout.addView(cell, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.TOP | Gravity.LEFT, 0, 0, 0, 0));
-@@ -8087,15 +8088,16 @@ public class AlertsCreator {
+@@ -8032,15 +8033,16 @@ public class AlertsCreator {
              }
              if (myMessagesCount > 0 && hasNonDiceMessages && (user == null || !UserObject.isDeleted(user))) {
                  hasDeleteForAllCheck = true;
@@ -479,10 +288,10 @@ index 328478de..75823c38 100644
                  cell.setPadding(LocaleController.isRTL ? dp(16) : dp(8), 0, LocaleController.isRTL ? dp(8) : dp(16), 0);
                  frameLayout.addView(cell, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.TOP | Gravity.LEFT, 0, 0, 0, 0));
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlertPhotoLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlertPhotoLayout.java
-index f8bcbbfb..cf17b12d 100644
+index ace0927..e2abe73 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlertPhotoLayout.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlertPhotoLayout.java
-@@ -1215,6 +1215,10 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+@@ -1279,6 +1279,10 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
                      cy3 = cy2 = getMeasuredHeight() / 2 - dp(13);
                  }
  
@@ -493,7 +302,7 @@ index f8bcbbfb..cf17b12d 100644
                  int y = getMeasuredHeight() - tooltipTextView.getMeasuredHeight() - dp(12);
                  if (getMeasuredWidth() == dp(126)) {
                      tooltipTextView.layout(cx - tooltipTextView.getMeasuredWidth() / 2, getMeasuredHeight(), cx + tooltipTextView.getMeasuredWidth() / 2, getMeasuredHeight() + tooltipTextView.getMeasuredHeight());
-@@ -1550,7 +1554,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+@@ -1614,7 +1618,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
      }
  
      private void openCameraByClick() {
@@ -502,7 +311,7 @@ index f8bcbbfb..cf17b12d 100644
              openCamera(true);
          } else {
              if (parentAlert.delegate != null) {
-@@ -4911,6 +4915,16 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+@@ -5524,6 +5528,16 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
  
          public CameraViewInternal(Context context, boolean frontface, boolean lazy) {
              super(context, frontface, lazy);
@@ -519,227 +328,8 @@ index f8bcbbfb..cf17b12d 100644
          }
  
          public boolean drawInDecoration;
-diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView.java
-index 91cf3ddc..6466bc1a 100644
---- a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView.java
-+++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView.java
-@@ -336,6 +336,10 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
-         addView(nebulaZoomSlider, zoomParams);
- 
- 
-+        app.nebulagram.ui.NebulaExposureControl.attach(this, value -> {
-+            if (useCamera2 && camera2SessionCurrent != null) camera2SessionCurrent.setExposure(value);
-+            else if (cameraSession != null) cameraSession.setExposure(value);
-+        });
-         buttonsLayout = new LinearLayout(context);
-         buttonsLayout.setPadding(dp(6), dp(6), dp(6), dp(6));
- 
-@@ -798,7 +802,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
-         }
- 
-         if (useCamera2) {
--            bothCameras = DualCameraView.roundDualAvailableStatic(getContext());
-+            bothCameras = app.nebulagram.ui.NebulaCameraSettings.enabled("dual") && app.nebulagram.ui.NebulaCameraSettings.backend() != 3 && DualCameraView.roundDualAvailableStatic(getContext());
-             app.nebulagram.ui.NebulaZoomCapabilities rearZoom = nebulaCameraCatalog(false);
-             if (rearZoom != null && rearZoom.needsReopen()) bothCameras = false;
-             if (bothCameras) {
-@@ -1108,6 +1112,9 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
-             return;
-         }
-         cancelled = true;
-+        // Story replies clear ownership after sending, then close the camera via cancel().
-+        // Their already handed-off upload must still receive the final encoder bytes.
-+        if (videoEncoder != null && cameraFile != null) videoEncoder.discarded = true;
-         recording = false;
-         nebulaZoomSlider.setVisibility(View.GONE);
-         flashing = false;
-@@ -2270,6 +2277,8 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
-         private int textureMatrixHandle;
-         private int positionHandle;
-         private int textureHandle;
-+        private int nebulaBlurHandle, nebulaTexelHandle;
-+        private final boolean nebulaSwitchBlur = app.nebulagram.ui.NebulaCameraSettings.enabled("switch_blur");
-         private int resolutionHandle;
-         private int previewSizeHandle;
-         private int texelSizeHandle;
-@@ -2279,6 +2288,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
-         private InstantCameraVideoEncoderOverlayHelper overlayHelper;
- 
-         private AudioRecord audioRecorder;
-+        private int nebulaAudioChannels = 1;
- 
-         private ArrayBlockingQueue<AudioBufferInfo> buffers = new ArrayBlockingQueue<>(10);
-         private ArrayList<Bitmap> keyframeThumbs = new ArrayList<>();
-@@ -2365,7 +2375,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
-                         buffer.offset[a] = timestamp;
- 
-                         buffer.read[a] = readResult;
--                        int bufferDurationUs = 1000000 * readResult / audioSampleRate / 2;
-+                        int bufferDurationUs = (int) app.nebulagram.ui.NebulaRecordingAudio.durationUs(readResult, audioSampleRate, nebulaAudioChannels);
-                         if (!shouldUseTimestamp) {
-                             audioPresentationTimeUs += bufferDurationUs;
-                         }
-@@ -2408,6 +2418,8 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
- 
-             started = true;
-             int resolution = MessagesController.getInstance(currentAccount).roundVideoSize;
-+            int nebulaSize = app.nebulagram.ui.NebulaCameraSettings.number("round_size", 0, 0, 2);
-+            if (nebulaSize != 0) resolution = nebulaSize == 1 ? 360 : 480;
-             int bitrate = MessagesController.getInstance(currentAccount).roundVideoBitrate * 1024;
-             AndroidUtilities.runOnUIThread(() -> {
-                 NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.stopAllHeavyOperations, 512);
-@@ -2722,6 +2734,9 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
-             GLES20.glUniformMatrix4fv(vertexMatrixHandle, 1, false, mMVPMatrix, 0);
- 
-             GLES20.glUniform2f(resolutionHandle, videoWidth, videoHeight);
-+            GLES20.glUniform1f(nebulaBlurHandle, app.nebulagram.ui.NebulaCameraPolicy.switchBlur(
-+                nebulaSwitchBlur && oldCameraTexture[0] != 0 && !bothCameras, cameraTextureAlpha));
-+            GLES20.glUniform2f(nebulaTexelHandle, 1f / Math.max(1, videoWidth), 1f / Math.max(1, videoHeight));
- 
-             if (oldCameraTexture[0] != 0 && oldTextureBuffer != null && !bothCameras) {
-                 if (!blendEnabled) {
-@@ -2876,7 +2891,9 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
-                 }
-             }
- //            FileLoader.getInstance(currentAccount).cancelFileUpload(videoFile.getAbsolutePath(), false);
-+            final File pausedFile = previewFile;
-             AndroidUtilities.runOnUIThread(() -> {
-+                if (!canDeliverRecording() || pausedFile == null || pausedFile != previewFile || !pauseRecorder) return;
-                 videoEditedInfo = new VideoEditedInfo();
-                 videoEditedInfo.roundVideo = true;
-                 videoEditedInfo.startTime = -1;
-@@ -2889,10 +2906,10 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
-                 videoEditedInfo.framerate = 25;
-                 videoEditedInfo.resultWidth = videoEditedInfo.originalWidth = 360;
-                 videoEditedInfo.resultHeight = videoEditedInfo.originalHeight = 360;
--                videoEditedInfo.originalPath = previewFile.getAbsolutePath();
--                setupVideoPlayer(previewFile);
-+                videoEditedInfo.originalPath = pausedFile.getAbsolutePath();
-+                setupVideoPlayer(pausedFile);
-                 videoEditedInfo.estimatedDuration = recordedTime;
--                NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.audioDidSent, recordingGuid, videoEditedInfo, previewFile.getAbsolutePath(), keyframeThumbs);
-+                NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.audioDidSent, recordingGuid, videoEditedInfo, pausedFile.getAbsolutePath(), keyframeThumbs);
-             });
-         }
- 
-@@ -2965,6 +2982,12 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
-         public static final int ENCODER_SEND_PLAYER = 2;
- 
-         private boolean sentMedia;
-+        private volatile boolean discarded;
-+
-+        // Encoder completion is posted to the UI queue: cancel or a new recording can win the race.
-+        private boolean canDeliverRecording() {
-+            return !discarded && !cancelled && videoFile != null && videoFile.equals(cameraFile);
-+        }
- 
-         private void handleStopRecording(final int send, final SendOptions sendOptions) {
-             final boolean runDone;
-@@ -2973,6 +2996,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
-                 if (!sentMedia) {
-                     sentMedia = true;
-                     AndroidUtilities.runOnUIThread(() -> {
-+                        if (!canDeliverRecording()) return;
-                         videoEditedInfo = new VideoEditedInfo();
-                         videoEditedInfo.startTime = -1;
-                         videoEditedInfo.endTime = -1;
-@@ -3103,6 +3127,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
-                 if (runDone && (send != ENCODER_SEND_SEND || !sentMedia)) {
-                     sentMedia = true;
-                     AndroidUtilities.runOnUIThread(() -> {
-+                        if (!canDeliverRecording()) return;
-                         if (videoEditedInfo == null) {
-                             videoEditedInfo = new VideoEditedInfo();
-                             videoEditedInfo.startTime = -1;
-@@ -3125,7 +3150,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
-                             if (videoEditedInfo.endTime > 0) {
-                                 videoEditedInfo.endTime *= 1000;
-                             }
--                            FileLoader.getInstance(currentAccount).cancelFileUpload(cameraFile.getAbsolutePath(), false);
-+                            FileLoader.getInstance(currentAccount).cancelFileUpload(videoFile.getAbsolutePath(), false);
-                         } else {
-                             videoEditedInfo.estimatedSize = Math.max(1, size);
-                         }
-@@ -3169,11 +3194,14 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
-                     });
-                 }
-                 AndroidUtilities.runOnUIThread(() -> {
-+                    if (discarded) return;
-                     if (sentMedia && videoEditedInfo != null) {
-                         videoEditedInfo.notReadyYet = false;
-                     }
-                     didWriteData(videoFile, 0, true);
--                    MediaController.getInstance().requestRecordAudioFocus(false);
-+                    if (cameraFile == null || videoFile.equals(cameraFile)) {
-+                        MediaController.getInstance().requestRecordAudioFocus(false);
-+                    }
-                 });
-             }
-             EGL14.eglDestroySurface(eglDisplay, eglSurface);
-@@ -3197,7 +3225,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
-                 overlayHelper = null;
-             }
-             AndroidUtilities.runOnUIThread(() -> {
--                InstantCameraView.this.videoEncoder = null;
-+                if (InstantCameraView.this.videoEncoder == this) InstantCameraView.this.videoEncoder = null;
-             });
-         }
- 
-@@ -3269,7 +3297,9 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
-                 skippedFirst = false;
-                 skippedTime = 0;
- 
--                audioRecorder = new AudioRecord(MediaRecorder.AudioSource.DEFAULT, audioSampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, bufferSize);
-+                audioRecorder = app.nebulagram.ui.NebulaRecordingAudio.open(audioSampleRate, bufferSize,
-+                    fromPause ? nebulaAudioChannels == 2 : app.nebulagram.ui.NebulaMessagePreferences.enabled("stereo_round", false));
-+                nebulaAudioChannels = audioRecorder.getChannelCount();
-                 audioRecorder.startRecording();
-                 if (BuildVars.LOGS_ENABLED) {
-                     FileLog.d("InstantCamera initied audio record with channels " + audioRecorder.getChannelCount() + " sample rate = " + audioRecorder.getSampleRate() + " bufferSize = " + bufferSize);
-@@ -3285,7 +3315,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
-                 MediaFormat audioFormat = new MediaFormat();
-                 audioFormat.setString(MediaFormat.KEY_MIME, AUDIO_MIME_TYPE);
-                 audioFormat.setInteger(MediaFormat.KEY_SAMPLE_RATE, audioSampleRate);
--                audioFormat.setInteger(MediaFormat.KEY_CHANNEL_COUNT, 1);
-+                audioFormat.setInteger(MediaFormat.KEY_CHANNEL_COUNT, nebulaAudioChannels);
-                 audioFormat.setInteger(MediaFormat.KEY_BIT_RATE, MessagesController.getInstance(currentAccount).roundAudioBitrate * 1024);
-                 audioFormat.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 2048 * AudioBufferInfo.MAX_SAMPLES);
- 
-@@ -3432,6 +3462,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
-                 fragmentShaderSource = createFragmentShader(previewSize[0]);
-             }
-             int vertexShader = loadShader(GLES20.GL_VERTEX_SHADER, vertexShaderSource);
-+            fragmentShaderSource = app.nebulagram.ui.NebulaCameraSwitch.shader(fragmentShaderSource);
-             int fragmentShader = loadShader(GLES20.GL_FRAGMENT_SHADER, fragmentShaderSource);
-             if (vertexShader != 0 && fragmentShader != 0) {
-                 drawProgram = GLES20.glCreateProgram();
-@@ -3448,6 +3479,8 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
-                     textureHandle = GLES20.glGetAttribLocation(drawProgram, "aTextureCoord");
-                     previewSizeHandle = GLES20.glGetUniformLocation(drawProgram, "preview");
-                     resolutionHandle = GLES20.glGetUniformLocation(drawProgram, "resolution");
-+                    nebulaBlurHandle = GLES20.glGetUniformLocation(drawProgram, "nebulaBlur");
-+                    nebulaTexelHandle = GLES20.glGetUniformLocation(drawProgram, "nebulaTexel");
-                     alphaHandle = GLES20.glGetUniformLocation(drawProgram, "alpha");
-                     vertexMatrixHandle = GLES20.glGetUniformLocation(drawProgram, "uMVPMatrix");
-                     textureMatrixHandle = GLES20.glGetUniformLocation(drawProgram, "uSTMatrix");
-@@ -3837,7 +3870,14 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
-     private Camera2Session createNebulaCamera(boolean front) {
-         app.nebulagram.ui.NebulaZoomCapabilities catalog = nebulaCameraCatalog(front);
-         int size = MessagesController.getInstance(currentAccount).roundVideoSize;
--        return Camera2Session.create(front, size, size, catalog == null ? null : catalog.primary.id);
-+        app.nebulagram.ui.NebulaZoomCapabilities.Module initial = catalog == null ? null : catalog.primary;
-+        if (!front && catalog != null && app.nebulagram.ui.NebulaCameraSettings.enabled("ultrawide")) initial = catalog.select(catalog.minimum);
-+        Camera2Session session = Camera2Session.create(front, size, size, initial == null ? null : initial.id);
-+        if (session != null && !front && catalog != null && app.nebulagram.ui.NebulaCameraSettings.enabled("ultrawide")) {
-+            float start = initial.local(catalog.minimum);
-+            session.whenDone(() -> session.setZoom(start));
-+        }
-+        return session;
-     }
- 
-     private float nebulaCurrentZoom() {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
-index 9fb09d84..e5783ffd 100644
+index 3b0224c..cc7eb63 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
 @@ -232,6 +232,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
@@ -768,7 +358,7 @@ index 9fb09d84..e5783ffd 100644
              updateButtons();
          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/Reactions/ReactionsEffectOverlay.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/Reactions/ReactionsEffectOverlay.java
-index e7a19331..1df7650c 100644
+index e7a1933..1df7650 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/Reactions/ReactionsEffectOverlay.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/Reactions/ReactionsEffectOverlay.java
 @@ -754,7 +754,7 @@ public class ReactionsEffectOverlay {
@@ -781,7 +371,7 @@ index e7a19331..1df7650c 100644
              return;
          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/TranscribeButton.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/TranscribeButton.java
-index 0849d5d5..e0bee6c5 100644
+index 456376c..874e263 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/TranscribeButton.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/TranscribeButton.java
 @@ -205,6 +205,7 @@ public class TranscribeButton {
@@ -792,7 +382,7 @@ index 0849d5d5..e0bee6c5 100644
          clickedToOpen = false;
          boolean processClick, toOpen = !shouldBeOpen;
          if (!shouldBeOpen) {
-@@ -854,6 +855,7 @@ public class TranscribeButton {
+@@ -1211,6 +1212,7 @@ public class TranscribeButton {
      }
  
      public static boolean showTranscribeLock(MessageObject messageObject) {
@@ -801,7 +391,7 @@ index 0849d5d5..e0bee6c5 100644
              return false;
          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/EmojiAnimationsOverlay.java b/TMessagesProj/src/main/java/org/telegram/ui/EmojiAnimationsOverlay.java
-index 47c0db1a..ce0cca94 100644
+index 47c0db1..ce0cca9 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/EmojiAnimationsOverlay.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/EmojiAnimationsOverlay.java
 @@ -424,6 +424,7 @@ public class EmojiAnimationsOverlay implements NotificationCenter.NotificationCe
@@ -813,10 +403,10 @@ index 47c0db1a..ce0cca94 100644
              return false;
          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
-index b48952d5..bfe3a0cb 100644
+index bc56426..c10550e 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
-@@ -18828,6 +18828,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+@@ -18964,6 +18964,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
      public void onConfigurationChanged(Configuration newConfig) {}
  
      public void onPause() {
@@ -824,7 +414,7 @@ index b48952d5..bfe3a0cb 100644
          if (currentAnimation != null) {
              closePhoto(false, false);
              return;
-@@ -20995,7 +20996,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+@@ -21132,7 +21133,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
          boolean forward = x >= width / 3 * 2;
          long current = getCurrentVideoPosition();
          long total = getVideoDuration();
@@ -833,7 +423,7 @@ index b48952d5..bfe3a0cb 100644
      }
  
      long totalRewinding;
-@@ -21011,16 +21012,16 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+@@ -21148,16 +21149,16 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
              if (canDoubleTapSeekVideo(e)) {
                  long old = current;
                  if (x >= width / 3 * 2) {
@@ -853,7 +443,7 @@ index b48952d5..bfe3a0cb 100644
                              apply = false;
                          }
                          current = 0;
-@@ -21028,7 +21029,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+@@ -21165,7 +21166,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                      if (apply) {
                          videoForwardDrawable.setOneShootAnimation(true);
                          videoForwardDrawable.setLeftSide(x < width / 3);
@@ -862,7 +452,7 @@ index b48952d5..bfe3a0cb 100644
                          seekVideoOrWebTo(current);
                          containerView.invalidate();
                          videoPlayerSeekbar.setProgress(current / (float) total, true);
-@@ -23925,6 +23926,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+@@ -24123,6 +24124,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
              int keyCode = event.getKeyCode();
              if (!muteVideo && sendPhotoType != SELECT_TYPE_AVATAR && isCurrentVideo && videoPlayer != null && event.getRepeatCount() == 0 && event.getAction() == KeyEvent.ACTION_DOWN && (event.getKeyCode() == KeyEvent.KEYCODE_VOLUME_UP || event.getKeyCode() == KeyEvent.KEYCODE_VOLUME_DOWN)) {
                  videoPlayer.setVolume(1.0f);
@@ -871,10 +461,10 @@ index b48952d5..bfe3a0cb 100644
              return super.dispatchKeyEvent(event);
          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-index 1f33ad7c..852c8d9a 100644
+index 8184d3e..cd6f21d 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-@@ -11068,7 +11068,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -11091,7 +11091,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                      setAvatarSectionRow = rowCount++;
                  }
                  numberSectionRow = rowCount++;
@@ -883,7 +473,7 @@ index 1f33ad7c..852c8d9a 100644
                  nebulaIdRow = rowCount++;
                  setUsernameRow = rowCount++;
                  bioRow = rowCount++;
-@@ -11155,7 +11155,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -11178,7 +11178,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                      }
                  }
                  infoStartRow = rowCount;
@@ -892,7 +482,7 @@ index 1f33ad7c..852c8d9a 100644
                      phoneRow = rowCount++;
                  }
                  if (userInfo != null && !TextUtils.isEmpty(userInfo.about)) {
-@@ -13791,6 +13791,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -13820,6 +13820,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                                  : idChat != null && ChatObject.isChannel(idChat) && !idChat.megagroup
                                  ? app.nebulagram.ui.NebulaText.text("ID канала", "Channel ID")
                                  : app.nebulagram.ui.NebulaText.text("ID группы", "Group ID");
@@ -906,10 +496,10 @@ index 1f33ad7c..852c8d9a 100644
                      } else if (position == noteRow) {
                          final TLRPC.UserFull userInfo = getMessagesController().getUserFull(userId);
 diff --git a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoCameraController.java b/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoCameraController.java
-index e79d8c9f..4c3af748 100644
+index 98c4c87..d411920 100644
 --- a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoCameraController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoCameraController.java
-@@ -157,6 +157,7 @@ final class RoundVideoCameraController {
+@@ -159,6 +159,7 @@ final class RoundVideoCameraController {
      private Handler cameraHandler;
      private String cameraId;
      private CameraCharacteristics characteristics;
@@ -917,7 +507,7 @@ index e79d8c9f..4c3af748 100644
      private volatile Size recordingSize;
      private volatile int sourceCropSize;
      private Surface previewSurface;
-@@ -344,6 +345,13 @@ final class RoundVideoCameraController {
+@@ -346,6 +347,13 @@ final class RoundVideoCameraController {
          return true;
      }
  
@@ -931,7 +521,7 @@ index e79d8c9f..4c3af748 100644
      boolean setZoom(float progress) {
          zoomProgress = clamp(progress, 0f, 1f);
          Handler handler = cameraHandler;
-@@ -1660,6 +1668,11 @@ final class RoundVideoCameraController {
+@@ -1693,6 +1701,11 @@ final class RoundVideoCameraController {
              }
              builder.set(CaptureRequest.FLASH_MODE, CaptureRequest.FLASH_MODE_OFF);
          }
@@ -943,22 +533,23 @@ index e79d8c9f..4c3af748 100644
          requestGeneration++;
          builder.setTag(requestGeneration);
          if (torchVerificationPending) torchVerificationGeneration = requestGeneration;
-@@ -1852,7 +1865,13 @@ final class RoundVideoCameraController {
+@@ -1885,8 +1898,14 @@ final class RoundVideoCameraController {
      }
  
      private void applyZoom(@NonNull CaptureRequest.Builder builder) {
--        float ratio = 1f + zoomProgress * (maximumZoomRatio - 1f);
 +        float minimum = 1f;
 +        if (android.os.Build.VERSION.SDK_INT >= 30 && characteristics != null && app.nebulagram.ui.NebulaCameraSettings.enabled("ultrawide")
 +                && Integer.valueOf(CameraCharacteristics.LENS_FACING_BACK).equals(characteristics.get(CameraCharacteristics.LENS_FACING))) {
 +            Range<Float> range = characteristics.get(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE);
 +            if (range != null) minimum = app.nebulagram.ui.NebulaCameraPolicy.startZoom(true, false, range.getLower(), range.getUpper());
 +        }
-+        float ratio = minimum + zoomProgress * (maximumZoomRatio - minimum);
+         // Zoom is applied only after dual-active ended, see applyZoomRequest().
+-        float ratio = dualActiveMode ? 1f : 1f + zoomProgress * (maximumZoomRatio - 1f);
++        float ratio = dualActiveMode ? 1f : minimum + zoomProgress * (maximumZoomRatio - minimum);
          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
              Range<Float> range = characteristics == null
                      ? null
-@@ -1995,6 +2014,7 @@ final class RoundVideoCameraController {
+@@ -2029,6 +2048,7 @@ final class RoundVideoCameraController {
          cameraId = selectedId;
          selectedFacing = facing;
          characteristics = selectedCharacteristics;
@@ -966,7 +557,7 @@ index e79d8c9f..4c3af748 100644
          activeFrameRate = frameRatePlan.frameRate;
          activeFpsRange = frameRatePlan.fpsRange;
          frameRateFallbackAttempted = false;
-@@ -2062,6 +2082,7 @@ final class RoundVideoCameraController {
+@@ -2096,6 +2116,7 @@ final class RoundVideoCameraController {
          cameraId = selection.id;
          selectedFacing = selection.facing;
          characteristics = selection.characteristics;
@@ -975,7 +566,7 @@ index e79d8c9f..4c3af748 100644
          sourceCropSize = selection.sourceCropSize;
          activeCameraResolution = selection.cameraResolution;
 diff --git a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoCodecRecorder.java b/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoCodecRecorder.java
-index f5d72731..fd57aaa3 100644
+index f5d7273..fd57aaa 100644
 --- a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoCodecRecorder.java
 +++ b/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoCodecRecorder.java
 @@ -26,10 +26,9 @@ final class RoundVideoCodecRecorder implements RoundVideoGlProcessor.FrameTiming
@@ -1041,10 +632,10 @@ index f5d72731..fd57aaa3 100644
                  notifyAudioReady();
              }
 diff --git a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoSession.java b/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoSession.java
-index cfe727ae..111af715 100644
+index 7e70282..42b07dd 100644
 --- a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoSession.java
 +++ b/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoSession.java
-@@ -745,6 +745,10 @@ public final class RoundVideoSession {
+@@ -761,6 +761,10 @@ public final class RoundVideoSession {
  
      /** Applies normalized camera zoom in the inclusive range from zero to one. */
      @MainThread

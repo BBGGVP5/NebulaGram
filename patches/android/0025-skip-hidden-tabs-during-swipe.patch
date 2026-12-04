@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ViewPagerFixed.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ViewPagerFixed.java
-index 2507ae35..2c6b0f07 100644
+index 2507ae3..2c6b0f0 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ViewPagerFixed.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ViewPagerFixed.java
 @@ -559,8 +559,14 @@ public class ViewPagerFixed extends FrameLayout {
@@ -37,11 +37,11 @@ index 2507ae35..2c6b0f07 100644
          if (viewPages[1] != null) {
              if (forward) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
-index d1189fdb..9142b532 100644
+index 2963c82..4d06f66 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
-@@ -781,15 +781,29 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
- 
+@@ -824,15 +824,29 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+         }
      }
  
 +    @Override
@@ -74,10 +74,10 @@ index d1189fdb..9142b532 100644
          }
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ViewPagerActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ViewPagerActivity.java
-index ad848695..fd237eab 100644
+index c81a913..1b7bfb1 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ViewPagerActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ViewPagerActivity.java
-@@ -143,6 +143,10 @@ public abstract class ViewPagerActivity extends BaseFragment {
+@@ -167,6 +167,10 @@ public abstract class ViewPagerActivity extends BaseFragment {
          return true;
      }
  
@@ -88,7 +88,7 @@ index ad848695..fd237eab 100644
      @Override
      public ActionBar createActionBar(Context context) {
          return null;
-@@ -520,6 +524,11 @@ public abstract class ViewPagerActivity extends BaseFragment {
+@@ -549,6 +553,11 @@ public abstract class ViewPagerActivity extends BaseFragment {
              return ViewPagerActivity.this.canScrollForward(e);
          }
  

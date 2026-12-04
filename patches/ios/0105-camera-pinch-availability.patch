@@ -1,8 +1,8 @@
 diff --git a/submodules/TelegramUI/Components/VideoMessageCameraScreen/Sources/VideoMessageCameraScreen.swift b/submodules/TelegramUI/Components/VideoMessageCameraScreen/Sources/VideoMessageCameraScreen.swift
-index fb241ce1c7..ec30cfb036 100644
+index 5f69bac..17340b9 100644
 --- a/submodules/TelegramUI/Components/VideoMessageCameraScreen/Sources/VideoMessageCameraScreen.swift
 +++ b/submodules/TelegramUI/Components/VideoMessageCameraScreen/Sources/VideoMessageCameraScreen.swift
-@@ -1189,9 +1189,7 @@ public class VideoMessageCameraScreen: ViewController {
+@@ -1292,9 +1292,7 @@ public class VideoMessageCameraScreen: ViewController {
              case .began:
                  self.pinchStartTimestamp = CACurrentMediaTime()
              case .changed:

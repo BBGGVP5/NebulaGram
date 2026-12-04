@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-index b6a2b28f..96153c69 100644
+index 79602d5..b3e1793 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 @@ -202,6 +202,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
@@ -46,7 +46,7 @@ index b6a2b28f..96153c69 100644
 @@ -1845,6 +1863,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
      @Override
      protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
-         int additionalTop = occupyStatusBar ? AndroidUtilities.statusBarHeight : 0;
+         int additionalTop = occupyStatusBar ? getStatusBarInset() : 0;
 +        layoutNebulaHomeLeadingView(additionalTop);
          if (prevWidth != getMeasuredWidth()) {
              prevWidth = getMeasuredWidth();
@@ -61,10 +61,10 @@ index b6a2b28f..96153c69 100644
              }
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index 44117763..50169c9d 100644
+index 899c4cf..0b38c07 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -3144,8 +3144,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -3154,8 +3154,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
              nebulaHomeEditButton.setOnClickListener(v -> presentFragment(new FiltersSetupActivity()));
              FrameLayout.LayoutParams editLayout = new FrameLayout.LayoutParams(dp(58), dp(44), Gravity.LEFT | Gravity.TOP);
              editLayout.leftMargin = dp(8);
@@ -74,7 +74,7 @@ index 44117763..50169c9d 100644
          }
          actionBar.createAdditionalSubTitleOverlayContainer();
          actionBar.getAdditionalSubTitleOverlayContainer().setTranslationX(dp(4));
-@@ -13473,7 +13473,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -13734,7 +13734,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                      presentFragment(new CommunityEditActivity(bundle));
                  });
                  if (CommunityUtils.COLLAPSED_SUPPORT) {
@@ -83,16 +83,23 @@ index 44117763..50169c9d 100644
                  }
              }
  
-@@ -13545,7 +13545,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -13806,14 +13806,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                  presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_NIGHT));
              });
          });
+-        io.addGap();
+-        io.add(R.drawable.msg_contacts, getString(R.string.Contacts), () -> {
+-            presentFragment(new ContactsActivity(null));
+-        });
+-        io.add(R.drawable.msg_calls, getString(R.string.Calls), () -> {
+-            presentFragment(new CallLogActivity());
+-        });
 -        io.addGap();
 +        app.nebulagram.ui.NebulaMenuDivider.add(io, getContext(), getResourceProvider());
          io.add(R.drawable.outline_groups_24, getString(R.string.NewGroup), () -> {
              Bundle args = new Bundle();
              presentFragment(new GroupCreateActivity(args));
-@@ -13612,13 +13612,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -13880,13 +13873,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                      || getMessagesController().blockedCountry && !SharedConfig.proxyList.isEmpty();
  
              if (proxyVisible) {

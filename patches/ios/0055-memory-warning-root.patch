@@ -1,5 +1,5 @@
 diff --git a/submodules/TelegramUI/Sources/TelegramRootController.swift b/submodules/TelegramUI/Sources/TelegramRootController.swift
-index 96c9b024ab..8c77ff39a4 100644
+index 6e8b41e..3425e63 100644
 --- a/submodules/TelegramUI/Sources/TelegramRootController.swift
 +++ b/submodules/TelegramUI/Sources/TelegramRootController.swift
 @@ -115,6 +115,7 @@ public final class TelegramRootController: NavigationController, TelegramRootCon

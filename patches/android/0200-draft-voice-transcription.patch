@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-index 59bd15aa..1df658d5 100644
+index 73acf79..e443159 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-@@ -1150,6 +1150,73 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -1531,6 +1531,73 @@ public class ChatActivityEnterView extends FrameLayout implements
      private Drawable cameraDrawable;
      private Drawable sendDrawable;
      private RectF pauseRect = new RectF();
@@ -76,7 +76,7 @@ index 59bd15aa..1df658d5 100644
      private android.graphics.Rect sendRect = new Rect();
      private android.graphics.Rect rect = new Rect();
  
-@@ -1747,6 +1814,23 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -2168,6 +2235,23 @@ public class ChatActivityEnterView extends FrameLayout implements
                  periodDrawable.draw(canvas);
                  canvas.restore();
              }
@@ -97,10 +97,10 @@ index 59bd15aa..1df658d5 100644
 +                float baseline = nebulaAaRect.centerY() - (nebulaAaText.ascent() + nebulaAaText.descent()) / 2;
 +                canvas.drawText(nebulaVoicePending ? "…" : "Aa", nebulaAaRect.centerX(), baseline, nebulaAaText);
 +            }
+             drawNewVoiceOverlay(canvas);
          }
  
-         @Override
-@@ -1835,12 +1919,24 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -2724,12 +2808,24 @@ public class ChatActivityEnterView extends FrameLayout implements
          }
  
          private boolean oncePressed;
@@ -123,9 +123,9 @@ index 59bd15aa..1df658d5 100644
 +                return true;
 +            }
  
-             if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                 if (sendButtonVisible) {
-@@ -1934,6 +2030,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+             // [DICTATION] while locked, tapping the "→A" target switches the recording to dictation
+             // [DICTATION] (disabled by design: locking a recording hides the A pill — no tap-to-dictate while locked)
+@@ -2887,6 +2983,7 @@ public class ChatActivityEnterView extends FrameLayout implements
  
              @Override
              protected int getVirtualViewAt(float x, float y) {
@@ -133,7 +133,7 @@ index 59bd15aa..1df658d5 100644
                  if (sendButtonVisible && recordCircle != null && pauseRect.contains(x, y)) {
                      return 2;
                  }
-@@ -1945,6 +2042,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -2898,6 +2995,7 @@ public class ChatActivityEnterView extends FrameLayout implements
  
              @Override
              protected void getVisibleVirtualViews(List<Integer> list) {
@@ -141,7 +141,7 @@ index 59bd15aa..1df658d5 100644
                  if (sendButtonVisible) {
                      list.add(2);
                  }
-@@ -1955,7 +2053,14 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -2908,7 +3006,14 @@ public class ChatActivityEnterView extends FrameLayout implements
  
              @Override
              protected void onPopulateNodeForVirtualView(int id, @NonNull AccessibilityNodeInfoCompat info) {
@@ -157,7 +157,7 @@ index 59bd15aa..1df658d5 100644
                      rect.set((int) pauseRect.left, (int) pauseRect.top, (int) pauseRect.right, (int) pauseRect.bottom);
                      info.setBoundsInParent(rect);
                      info.setText(getString(transformToSeekbar > .5f ? R.string.AccActionResume : R.string.AccActionPause));
-@@ -1968,6 +2073,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -2921,6 +3026,7 @@ public class ChatActivityEnterView extends FrameLayout implements
  
              @Override
              protected boolean onPerformActionForVirtualView(int id, int action, @Nullable Bundle args) {
@@ -165,7 +165,7 @@ index 59bd15aa..1df658d5 100644
                  return true;
              }
          }
-@@ -4182,6 +4288,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -5586,6 +5692,7 @@ public class ChatActivityEnterView extends FrameLayout implements
      }
  
      private void resetRecordedState() {
@@ -173,39 +173,39 @@ index 59bd15aa..1df658d5 100644
          if (audioTimelineView != null) {
              audioTimelineView.setPlaying(false);
          }
-@@ -6679,6 +6786,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -10960,6 +11067,7 @@ public class ChatActivityEnterView extends FrameLayout implements
      }
  
      public void onDestroy() {
 +        nebulaCancelVoiceTranscription();
-         if (nebulaDraftTranslation != null) nebulaDraftTranslation.stop();
-         if (audioTimelineView != null) {
-             audioTimelineView.destroy();
-@@ -6806,6 +6914,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+         aiAlwaysCancel(false); // [AI-ALWAYS]
+         if (voiceLive != null) { // [VOICE-LIVE]
+             voiceLive.onDestroy();
+@@ -11124,6 +11232,7 @@ public class ChatActivityEnterView extends FrameLayout implements
      private Runnable hideKeyboardRunnable;
  
      public void onPause() {
 +        nebulaCancelVoiceTranscription();
          if (nebulaDraftTranslation != null) nebulaDraftTranslation.stop();
          isPaused = true;
-         if (senderSelectPopupWindow != null) {
-@@ -6862,6 +6971,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+         if (voiceLive != null) voiceLive.dispose("chat paused"); // [VOICE-LIVE]
+@@ -11204,6 +11313,7 @@ public class ChatActivityEnterView extends FrameLayout implements
      }
  
      public void setDialogId(long id, int account) {
 +        nebulaCancelVoiceTranscription();
          if (nebulaDraftTranslation != null) nebulaDraftTranslation.stop();
          dialog_id = id;
-         if (currentAccount != account) {
-@@ -13733,6 +13843,7 @@ public class ChatActivityEnterView extends FrameLayout implements
-             if (guid != recordingGuid) {
+         AndroidUtilities.runOnUIThread(this::updateAiAlways); // [AI-ALWAYS] after the account switch below
+@@ -18336,6 +18446,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                  return;
              }
+             pausePreviewPendingUntil = 0; // [VOICE-PAUSE-FLICKER]
 +            nebulaCancelVoiceTranscription();
              if (recordingAudioVideo) {
                  recordingAudioVideo = false;
                  if (id == NotificationCenter.recordStopped) {
-@@ -13763,6 +13874,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -18366,6 +18477,7 @@ public class ChatActivityEnterView extends FrameLayout implements
              if (guid != recordingGuid) {
                  return;
              }
@@ -213,18 +213,18 @@ index 59bd15aa..1df658d5 100644
              boolean audio = (Boolean) args[1];
              isInVideoMode = !audio;
              if (audioVideoSendButton != null) {
-@@ -13785,6 +13897,7 @@ public class ChatActivityEnterView extends FrameLayout implements
-             audioToSend = null;
-             videoToSendMessageObject = null;
+@@ -18396,6 +18508,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+             }
          } else if (id == NotificationCenter.recordResumed) {
+             pausePreviewPendingUntil = 0; // [VOICE-PAUSE-FLICKER]
 +            nebulaCancelVoiceTranscription();
              audioToSend = null;
              videoToSendMessageObject = null;
              if (recordTimerView != null) {
-@@ -13890,6 +14003,10 @@ public class ChatActivityEnterView extends FrameLayout implements
-                         }
+@@ -18509,6 +18622,10 @@ public class ChatActivityEnterView extends FrameLayout implements
+                         // the field and its islands are simply there, on the same frame
+                         if (!destroyed && audioToSend != null) ensureVoiceLive().sync();
                      }
-                     updateRecordInterface(RECORD_STATE_PREPARING, !fromDraft);
 +                    if (nebulaVoicePending) {
 +                        nebulaVoicePending = false;
 +                        AndroidUtilities.runOnUIThread(this::nebulaRequestVoiceTranscription);

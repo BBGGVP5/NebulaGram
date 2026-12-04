@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java b/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java
-index 854c5c5f..4a897c2a 100644
+index 8761835..f7abd9b 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java
 @@ -3001,7 +3001,7 @@ public class AndroidUtilities {
@@ -12,7 +12,7 @@ index 854c5c5f..4a897c2a 100644
                  return i;
          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java b/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
-index 4eb37f25..949410a8 100644
+index 4e3b75f..6fe3ab0 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
 @@ -221,7 +221,7 @@ public class ApplicationLoader extends Application {
@@ -34,7 +34,7 @@ index 4eb37f25..949410a8 100644
              UserConfig.getInstance(a).loadConfig();
              MessagesController.getInstance(a);
              if (a == 0) {
-@@ -278,7 +279,7 @@ public class ApplicationLoader extends Application {
+@@ -279,7 +280,7 @@ public class ApplicationLoader extends Application {
          }
  
          MediaController.getInstance();
@@ -44,7 +44,7 @@ index 4eb37f25..949410a8 100644
              DownloadController.getInstance(a);
          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/AutoDeleteMediaTask.java b/TMessagesProj/src/main/java/org/telegram/messenger/AutoDeleteMediaTask.java
-index f63e6a8d..a545808f 100644
+index f63e6a8..a545808 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/AutoDeleteMediaTask.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/AutoDeleteMediaTask.java
 @@ -31,7 +31,7 @@ public class AutoDeleteMediaTask {
@@ -57,7 +57,7 @@ index f63e6a8d..a545808f 100644
                      CacheByChatsController cacheByChatsController = UserConfig.getInstance(account).getMessagesController().getCacheByChatsController();
                      cacheByChatsControllers.add(cacheByChatsController);
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ContactsController.java b/TMessagesProj/src/main/java/org/telegram/messenger/ContactsController.java
-index ed092adb..21fc7f86 100644
+index ed092ad..21fc7f8 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/ContactsController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/ContactsController.java
 @@ -110,7 +110,7 @@ public class ContactsController extends BaseController {
@@ -97,10 +97,10 @@ index ed092adb..21fc7f86 100644
                                  if (user != null) {
                                      if (acc.name.equals("" + user.id)) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ImageLoader.java b/TMessagesProj/src/main/java/org/telegram/messenger/ImageLoader.java
-index 1194a0b0..63bf2bb9 100644
+index 9707b5e..02474a7 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/ImageLoader.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/ImageLoader.java
-@@ -2191,7 +2191,7 @@ public class ImageLoader {
+@@ -2225,7 +2225,7 @@ public class ImageLoader {
          AndroidUtilities.createEmptyFile(new File(cachePath, ".nomedia"));
          mediaDirs.put(FileLoader.MEDIA_DIR_CACHE, cachePath);
  
@@ -109,7 +109,7 @@ index 1194a0b0..63bf2bb9 100644
              final int currentAccount = a;
              FileLoader.getInstance(a).setDelegate(new FileLoader.FileLoaderDelegate() {
                  @Override
-@@ -2322,7 +2322,7 @@ public class ImageLoader {
+@@ -2356,7 +2356,7 @@ public class ImageLoader {
                      }
                  }
              });
@@ -119,7 +119,7 @@ index 1194a0b0..63bf2bb9 100644
  
          BroadcastReceiver receiver = new BroadcastReceiver() {
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ImportingService.java b/TMessagesProj/src/main/java/org/telegram/messenger/ImportingService.java
-index 343618ac..92e41740 100644
+index 343618a..92e4174 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/ImportingService.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/ImportingService.java
 @@ -16,15 +16,20 @@ import androidx.core.app.NotificationCompat;
@@ -177,7 +177,7 @@ index 343618ac..92e41740 100644
                  return true;
              }
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/LocaleController.java b/TMessagesProj/src/main/java/org/telegram/messenger/LocaleController.java
-index c5f634c7..3ca8b19d 100644
+index 372a3c5..35a19ac 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/LocaleController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/LocaleController.java
 @@ -3603,7 +3603,7 @@ public class LocaleController {
@@ -190,7 +190,7 @@ index c5f634c7..3ca8b19d 100644
                      }
                      FileLog.d("applyRemoteLanguage getLangPack");
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/LocationController.java b/TMessagesProj/src/main/java/org/telegram/messenger/LocationController.java
-index 72271d04..94ddb12e 100644
+index 72271d0..94ddb12 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/LocationController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/LocationController.java
 @@ -961,7 +961,7 @@ public class LocationController extends BaseController implements NotificationCe
@@ -203,7 +203,7 @@ index 72271d04..94ddb12e 100644
          }
          return count;
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/LocationSharingService.java b/TMessagesProj/src/main/java/org/telegram/messenger/LocationSharingService.java
-index 67142a4a..61ca6869 100644
+index 67142a4..61ca686 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/LocationSharingService.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/LocationSharingService.java
 @@ -44,7 +44,7 @@ public class LocationSharingService extends Service implements NotificationCente
@@ -225,10 +225,10 @@ index 67142a4a..61ca6869 100644
              if (!arrayList.isEmpty()) {
                  infos.addAll(arrayList);
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
-index ee473ea9..0c6cb9df 100644
+index 8bb7c61..1d98ce3 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
-@@ -1579,7 +1579,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
+@@ -1544,7 +1544,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
          fileBuffer = ByteBuffer.allocateDirect(1920);
  
          AndroidUtilities.runOnUIThread(() -> {
@@ -237,7 +237,7 @@ index ee473ea9..0c6cb9df 100644
                  NotificationCenter.getInstance(a).addObserver(MediaController.this, NotificationCenter.fileLoaded);
                  NotificationCenter.getInstance(a).addObserver(MediaController.this, NotificationCenter.httpFileDidLoad);
                  NotificationCenter.getInstance(a).addObserver(MediaController.this, NotificationCenter.didReceiveNewMessages);
-@@ -1589,7 +1589,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
+@@ -1554,7 +1554,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                  NotificationCenter.getInstance(a).addObserver(MediaController.this, NotificationCenter.mediaDidLoad);
                  NotificationCenter.getInstance(a).addObserver(MediaController.this, NotificationCenter.musicListLoaded);
                  NotificationCenter.getGlobalInstance().addObserver(MediaController.this, NotificationCenter.playerDidStartPlaying);
@@ -246,7 +246,7 @@ index ee473ea9..0c6cb9df 100644
          });
  
          mediaProjections = new String[]{
-@@ -1764,7 +1764,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
+@@ -1709,7 +1709,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
          cleanupPlayer(true, true);
          audioInfo = null;
          playMusicAgain = false;
@@ -256,10 +256,10 @@ index ee473ea9..0c6cb9df 100644
          }
          videoConvertQueue.clear();
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-index d50b4ec9..7d7d53ce 100644
+index 47ce3be..6678bdf 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-@@ -16171,7 +16171,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -14240,7 +14240,7 @@ public class MessagesController extends BaseController implements NotificationCe
              TL_account.unregisterDevice req = new TL_account.unregisterDevice();
              req.token = SharedConfig.pushString;
              req.token_type = SharedConfig.pushType;
@@ -268,15 +268,15 @@ index d50b4ec9..7d7d53ce 100644
                  UserConfig userConfig = UserConfig.getInstance(a);
                  if (a != currentAccount && userConfig.isClientActivated()) {
                      req.other_uids.add(userConfig.getClientUserId());
-@@ -16202,6 +16202,7 @@ public class MessagesController extends BaseController implements NotificationCe
-             getConnectionsManager().cleanup(type == 2);
+@@ -14272,6 +14272,7 @@ public class MessagesController extends BaseController implements NotificationCe
          }
          getUserConfig().clearConfig();
+         FeedReports.loggedOut(currentAccount);
 +        AccountDirectory.retire(currentAccount);
          SharedPrefsHelper.cleanupAccount(currentAccount);
  
          boolean shouldHandle = true;
-@@ -16217,7 +16218,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -14287,7 +14288,7 @@ public class MessagesController extends BaseController implements NotificationCe
          if (shouldHandle) {
              if (UserConfig.selectedAccount == currentAccount) {
                  int account = -1;
@@ -285,7 +285,7 @@ index d50b4ec9..7d7d53ce 100644
                      if (UserConfig.getInstance(a).isClientActivated()) {
                          account = a;
                          break;
-@@ -16257,7 +16258,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -14327,7 +14328,7 @@ public class MessagesController extends BaseController implements NotificationCe
          req.token = regid;
          req.no_muted = false;
          req.secret = SharedConfig.pushAuthKey;
@@ -295,7 +295,7 @@ index d50b4ec9..7d7d53ce 100644
              if (a != currentAccount && userConfig.isClientActivated()) {
                  long uid = userConfig.getClientUserId();
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MusicPlayerService.java b/TMessagesProj/src/main/java/org/telegram/messenger/MusicPlayerService.java
-index 7437ba88..42a5e676 100644
+index e80bc44..54190e4 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MusicPlayerService.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MusicPlayerService.java
 @@ -50,6 +50,8 @@ import org.telegram.ui.LaunchActivity;
@@ -307,7 +307,7 @@ index 7437ba88..42a5e676 100644
  
      public static final String NOTIFY_PREVIOUS = "org.telegram.android.musicplayer.previous";
      public static final String NOTIFY_CLOSE = "org.telegram.android.musicplayer.close";
-@@ -94,12 +96,17 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
+@@ -96,12 +98,17 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
      @Override
      public void onCreate() {
          audioManager = (AudioManager) getSystemService(AUDIO_SERVICE);
@@ -327,9 +327,9 @@ index 7437ba88..42a5e676 100644
          imageReceiver = new ImageReceiver(null);
          imageReceiver.setDelegate((imageReceiver, set, thumb, memCache) -> {
              if (set && !TextUtils.isEmpty(loadingFilePath)) {
-@@ -822,11 +829,9 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
-         if (mediaSession != null) {
-             mediaSession.release();
+@@ -827,11 +834,9 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
+             mediaSession.setCallback(null);
+             mediaSession.setActive(false);
          }
 -        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
 -            NotificationCenter.getInstance(a).removeObserver(this, NotificationCenter.messagePlayingDidSeek);
@@ -343,10 +343,10 @@ index 7437ba88..42a5e676 100644
      }
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
-index 8b407517..6c76394b 100644
+index 2dad311..c2111fd 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
-@@ -1775,7 +1775,7 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -1780,7 +1780,7 @@ public class NotificationsController extends BaseController implements Notificat
  
      private int getTotalAllUnreadCount() {
          int count = 0;
@@ -356,7 +356,7 @@ index 8b407517..6c76394b 100644
                  continue;
              }
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsDisabledReceiver.java b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsDisabledReceiver.java
-index 86d4cd3a..65b0e7d8 100644
+index 86d4cd3..65b0e7d 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsDisabledReceiver.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsDisabledReceiver.java
 @@ -38,7 +38,7 @@ public class NotificationsDisabledReceiver extends BroadcastReceiver {
@@ -369,7 +369,7 @@ index 86d4cd3a..65b0e7d8 100644
          }
          if (BuildVars.LOGS_ENABLED) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ProxyRotationController.java b/TMessagesProj/src/main/java/org/telegram/messenger/ProxyRotationController.java
-index e43cdc9a..a86d6527 100644
+index e43cdc9..a86d652 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/ProxyRotationController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/ProxyRotationController.java
 @@ -84,9 +84,9 @@ public class ProxyRotationController implements NotificationCenter.NotificationC
@@ -385,7 +385,7 @@ index e43cdc9a..a86d6527 100644
          NotificationCenter.getGlobalInstance().addObserver(this, NotificationCenter.proxySettingsChanged);
      }
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/PushListenerController.java b/TMessagesProj/src/main/java/org/telegram/messenger/PushListenerController.java
-index d63cdf50..839e1d3f 100644
+index d63cdf5..839e1d3 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/PushListenerController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/PushListenerController.java
 @@ -59,7 +59,7 @@ public class PushListenerController {
@@ -416,7 +416,7 @@ index d63cdf50..839e1d3f 100644
                  ConnectionsManager.onInternalPushReceived(a);
                  ConnectionsManager.getInstance(a).resumeNetworkMaybe();
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/StopLiveLocationReceiver.java b/TMessagesProj/src/main/java/org/telegram/messenger/StopLiveLocationReceiver.java
-index 1901d86b..96171571 100644
+index 1901d86..9617157 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/StopLiveLocationReceiver.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/StopLiveLocationReceiver.java
 @@ -16,7 +16,7 @@ public class StopLiveLocationReceiver extends BroadcastReceiver {
@@ -429,7 +429,7 @@ index 1901d86b..96171571 100644
          }
      }
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/UserConfig.java b/TMessagesProj/src/main/java/org/telegram/messenger/UserConfig.java
-index 66ca1a16..a2b1d912 100644
+index 66ca1a1..a2b1d91 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/UserConfig.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/UserConfig.java
 @@ -25,8 +25,23 @@ import java.util.Arrays;
@@ -520,7 +520,7 @@ index 66ca1a16..a2b1d912 100644
              if (getInstance(account).isClientActivated() && !ConnectionsManager.getInstance(account).isTestBackend())
                  return account;
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/utils/BillingUtilities.java b/TMessagesProj/src/main/java/org/telegram/messenger/utils/BillingUtilities.java
-index 8929f573..2159dccd 100644
+index 8929f57..2159dcc 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/utils/BillingUtilities.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/utils/BillingUtilities.java
 @@ -256,7 +256,7 @@ public class BillingUtilities {
@@ -533,7 +533,7 @@ index 8929f573..2159dccd 100644
              if (acc.getUserConfig().getClientUserId() == accountId) {
                  result = acc;
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPPreNotificationService.java b/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPPreNotificationService.java
-index a09c4d4d..f31f1901 100644
+index a09c4d4..f31f190 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPPreNotificationService.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPPreNotificationService.java
 @@ -590,7 +590,7 @@ public class VoIPPreNotificationService { // } extends Service implements AudioM
@@ -546,10 +546,10 @@ index a09c4d4d..f31f1901 100644
              }
              AndroidUtilities.runOnUIThread(() -> {
 diff --git a/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java b/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
-index c8ef73b7..89b984c9 100644
+index cee8b95..0922432 100644
 --- a/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
 +++ b/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
-@@ -709,7 +709,7 @@ public class ConnectionsManager extends BaseController {
+@@ -713,7 +713,7 @@ public class ConnectionsManager extends BaseController {
  
      public static void setLangCode(String langCode) {
          langCode = langCode.replace('_', '-').toLowerCase();
@@ -558,7 +558,7 @@ index c8ef73b7..89b984c9 100644
              native_setLangCode(a, langCode);
          }
      }
-@@ -726,14 +726,14 @@ public class ConnectionsManager extends BaseController {
+@@ -730,14 +730,14 @@ public class ConnectionsManager extends BaseController {
              String tag = type == PushListenerController.PUSH_TYPE_FIREBASE ? "FIREBASE" : "HUAWEI";
              pushString = SharedConfig.pushStringStatus = "__" + tag + "_GENERATING_SINCE_" + getInstance(0).getCurrentTime() + "__";
          }
@@ -575,7 +575,7 @@ index c8ef73b7..89b984c9 100644
              native_setSystemLangCode(a, langCode);
          }
      }
-@@ -1000,7 +1000,7 @@ public class ConnectionsManager extends BaseController {
+@@ -1005,7 +1005,7 @@ public class ConnectionsManager extends BaseController {
              WebProxyTransport.stop();
          }
  
@@ -585,7 +585,7 @@ index c8ef73b7..89b984c9 100644
                  native_setProxySettings(a, address, port, username, password, secret);
              } else {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/CacheControlActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/CacheControlActivity.java
-index 344eb36e..b29e1454 100644
+index 344eb36..b29e145 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/CacheControlActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/CacheControlActivity.java
 @@ -621,7 +621,7 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
@@ -598,10 +598,10 @@ index 344eb36e..b29e1454 100644
  //                        FileLoader.getInstance(currentAccount).getFileDatabase().getFileDialogId(fileEntry);
  //                    }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ThemesHorizontalListCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ThemesHorizontalListCell.java
-index 7c1a3721..227dd613 100644
+index 0ff4d68..4912aff 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ThemesHorizontalListCell.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ThemesHorizontalListCell.java
-@@ -66,6 +66,8 @@ import java.util.ArrayList;
+@@ -67,6 +67,8 @@ import java.util.ArrayList;
  import java.util.HashMap;
  
  public class ThemesHorizontalListCell extends RecyclerListView implements NotificationCenter.NotificationCenterDelegate {
@@ -610,7 +610,7 @@ index 7c1a3721..227dd613 100644
  
      public static byte[] bytes = new byte[1024];
  
-@@ -817,18 +819,21 @@ public class ThemesHorizontalListCell extends RecyclerListView implements Notifi
+@@ -815,18 +817,21 @@ public class ThemesHorizontalListCell extends RecyclerListView implements Notifi
      @Override
      protected void onAttachedToWindow() {
          super.onAttachedToWindow();
@@ -640,10 +640,10 @@ index 7c1a3721..227dd613 100644
      }
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/AIEditorAlert.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/AIEditorAlert.java
-index b2726299..7af5ca29 100644
+index 16c8d06..1faa8e9 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/AIEditorAlert.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/AIEditorAlert.java
-@@ -1876,7 +1876,7 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
+@@ -2367,7 +2367,7 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
  
                  int accountForEmoji = currentAccount;
                  if (ConnectionsManager.getInstance(accountForEmoji).isTestBackend()) {
@@ -653,10 +653,10 @@ index b2726299..7af5ca29 100644
                              accountForEmoji = i;
                              break;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/AlertsCreator.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/AlertsCreator.java
-index 75823c38..6b3eff79 100644
+index 14c4b4a..c2a6335 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/AlertsCreator.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/AlertsCreator.java
-@@ -7696,7 +7696,7 @@ public class AlertsCreator {
+@@ -7641,7 +7641,7 @@ public class AlertsCreator {
  
          final LinearLayout linearLayout = new LinearLayout(parentActivity);
          linearLayout.setOrientation(LinearLayout.VERTICAL);
@@ -666,7 +666,7 @@ index 75823c38..6b3eff79 100644
              if (u != null) {
                  AccountSelectCell cell = new AccountSelectCell(parentActivity, false);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentContextView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentContextView.java
-index 2b60ce65..88b21f10 100644
+index 2b60ce6..88b21f1 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentContextView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentContextView.java
 @@ -720,7 +720,7 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
@@ -745,12 +745,12 @@ index 2b60ce65..88b21f10 100644
                  }
                  if (infos.size() == 1) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/Premium/DoubledLimitsBottomSheet.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/Premium/DoubledLimitsBottomSheet.java
-index 234498c4..349962ca 100644
+index d327b08..2a7684a 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/Premium/DoubledLimitsBottomSheet.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/Premium/DoubledLimitsBottomSheet.java
 @@ -320,11 +320,6 @@ public class DoubledLimitsBottomSheet extends BottomSheetWithRecyclerListView im
-                     LocaleController.formatString(R.string.ChatPerFolderLimitSubtitle, messagesController.dialogFiltersChatsLimitPremium),
-                     messagesController.dialogFiltersChatsLimitDefault, messagesController.dialogFiltersChatsLimitPremium
+                     LocaleController.formatString(R.string.ChatPerFolderLimitSubtitle, messagesController.config.dialogFiltersChatsLimitPremium.get()),
+                     messagesController.config.dialogFiltersChatsLimitDefault.get(), messagesController.config.dialogFiltersChatsLimitPremium.get()
              ));
 -            limits.add(new Limit(
 -                    LocaleController.getString(R.string.ConnectedAccountsLimitTitle),
@@ -759,9 +759,9 @@ index 234498c4..349962ca 100644
 -            ));
              limits.add(new Limit(
                      LocaleController.getString(R.string.SimilarChannelsLimitTitle),
-                     LocaleController.formatString(R.string.SimilarChannelsLimitSubtitle, messagesController.recommendedChannelsLimitPremium),
+                     LocaleController.formatString(R.string.SimilarChannelsLimitSubtitle, messagesController.config.recommendedChannelsLimitPremium.get()),
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/SharingLocationsAlert.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/SharingLocationsAlert.java
-index 79f14688..8c839819 100644
+index 79f1468..8c83981 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/SharingLocationsAlert.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/SharingLocationsAlert.java
 @@ -183,7 +183,7 @@ public class SharingLocationsAlert extends BottomSheet implements NotificationCe
@@ -783,10 +783,10 @@ index 79f14688..8c839819 100644
              if (position >= infos.size()) {
                  position -= infos.size();
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index ee7aa85f..a7bb5130 100644
+index 9c98cda..b5a60a4 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -14363,7 +14363,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -14624,7 +14624,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
          final ArrayList<Integer> accountNumbers = new ArrayList<>();
  
          accountNumbers.clear();
@@ -796,7 +796,7 @@ index ee7aa85f..a7bb5130 100644
                  accountNumbers.add(a);
              }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LanguageSelectActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LanguageSelectActivity.java
-index c1f80c14..e9f19b31 100644
+index c1f80c1..e9f19b3 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/LanguageSelectActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/LanguageSelectActivity.java
 @@ -277,7 +277,7 @@ public class LanguageSelectActivity extends BaseFragment implements Notification
@@ -809,10 +809,10 @@ index c1f80c14..e9f19b31 100644
  //                                        }
  //                                        BaseFragment lastFragment = LaunchActivity.getSafeLastFragment();
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
-index 2d64d398..fc48839c 100644
+index 3de59c5..ad2dd70 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
-@@ -1294,7 +1294,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+@@ -1293,7 +1293,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
  
      private void switchToAvailableAccountOrLogout() {
          int account = -1;
@@ -821,7 +821,7 @@ index 2d64d398..fc48839c 100644
              if (UserConfig.getInstance(a).isClientActivated()) {
                  account = a;
                  break;
-@@ -2647,7 +2647,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+@@ -2646,7 +2646,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                                          if (accountUserID != null) {
                                              try {
                                                  long wantUserId = Long.parseLong(accountUserID);
@@ -830,7 +830,7 @@ index 2d64d398..fc48839c 100644
                                                      UserConfig cfg = UserConfig.getInstance(a);
                                                      if (cfg.isClientActivated() && cfg.getClientUserId() == wantUserId) {
                                                          intentAccount[0] = a;
-@@ -2937,7 +2937,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+@@ -2941,7 +2941,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                                          if (cursor.moveToFirst()) {
                                              long userId = cursor.getLong(cursor.getColumnIndex(ContactsContract.Data.DATA4));
                                              int accountId = Utilities.parseInt(cursor.getString(cursor.getColumnIndex(ContactsContract.RawContacts.ACCOUNT_NAME)));
@@ -839,7 +839,7 @@ index 2d64d398..fc48839c 100644
                                                  int i = a == -1 ? intentAccount[0] : a;
                                                  if ((a == -1 && MessagesStorage.getInstance(i).containsLocalDialog(userId)) || UserConfig.getInstance(i).getClientUserId() == accountId) {
                                                      intentAccount[0] = i;
-@@ -8830,7 +8830,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+@@ -8847,7 +8847,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                  layersActionBarLayout.getView().setVisibility(View.VISIBLE);
  
                  int account = -1;
@@ -848,7 +848,7 @@ index 2d64d398..fc48839c 100644
                      if (UserConfig.getInstance(a).isClientActivated()) {
                          account = a;
                          break;
-@@ -8903,7 +8903,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+@@ -8920,7 +8920,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                  layersActionBarLayout.getView().setVisibility(View.VISIBLE);
  
                  int account = -1;
@@ -858,7 +858,7 @@ index 2d64d398..fc48839c 100644
                          account = a;
                          break;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java
-index 396ae722..cb930bbd 100644
+index fefbfb2..a5bdeef 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java
 @@ -550,10 +550,22 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
@@ -884,7 +884,7 @@ index 396ae722..cb930bbd 100644
          getNotificationCenter().addWeakObserver(this, NotificationCenter.didUpdateConnectionState);
          getNotificationCenter().addWeakObserver(this, NotificationCenter.newSuggestionsAvailable);
          return super.onFragmentCreate();
-@@ -3126,7 +3138,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+@@ -3131,7 +3143,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
              String phone = PhoneFormat.stripExceptNumbers("" + codeField.getText() + phoneField.getText());
              if (activityMode == MODE_LOGIN) {
                  if (getParentActivity() instanceof LaunchActivity) {
@@ -893,7 +893,7 @@ index 396ae722..cb930bbd 100644
                          UserConfig userConfig = UserConfig.getInstance(a);
                          if (!userConfig.isClientActivated()) {
                              continue;
-@@ -3675,7 +3687,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+@@ -3680,7 +3692,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                      return;
                  }
                  if (userId != 0 && getParentActivity() instanceof LaunchActivity) {
@@ -903,7 +903,7 @@ index 396ae722..cb930bbd 100644
                          if (!userConfig.isClientActivated()) {
                              continue;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LogoutActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LogoutActivity.java
-index 89793ffd..8bbc6084 100644
+index 89793ff..8bbc608 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/LogoutActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/LogoutActivity.java
 @@ -78,7 +78,7 @@ public class LogoutActivity extends BaseFragment {
@@ -941,10 +941,10 @@ index 89793ffd..8bbc6084 100644
                      showDialog(limitReachedBottomSheet);
                  }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
-index a3bdfb4e..28dad7ac 100644
+index 2c8bc0d..06ffc7e 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
-@@ -663,7 +663,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -713,7 +713,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
          final ArrayList<Integer> accountNumbers = new ArrayList<>();
  
          accountNumbers.clear();
@@ -954,7 +954,7 @@ index a3bdfb4e..28dad7ac 100644
                  accountNumbers.add(a);
              }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/NotificationPermissionDialog.java b/TMessagesProj/src/main/java/org/telegram/ui/NotificationPermissionDialog.java
-index 5edc7160..e8dcf263 100644
+index 5edc716..e8dcf26 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/NotificationPermissionDialog.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/NotificationPermissionDialog.java
 @@ -43,6 +43,8 @@ import org.telegram.ui.Components.LayoutHelper;
@@ -1008,7 +1008,7 @@ index 5edc7160..e8dcf263 100644
      }
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/NotificationsSettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/NotificationsSettingsActivity.java
-index f1aee781..1fd0a543 100644
+index f1e253a..b7313d7 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/NotificationsSettingsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/NotificationsSettingsActivity.java
 @@ -749,7 +749,7 @@ public class NotificationsSettingsActivity extends BaseFragment implements Notif
@@ -1021,7 +1021,7 @@ index f1aee781..1fd0a543 100644
                          NotificationsController.getInstance(a).showNotifications();
                      } else {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/OAuthSheet.java b/TMessagesProj/src/main/java/org/telegram/ui/OAuthSheet.java
-index b102601b..19ed98fe 100644
+index b102601..19ed98f 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/OAuthSheet.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/OAuthSheet.java
 @@ -153,7 +153,7 @@ public class OAuthSheet {
@@ -1043,7 +1043,7 @@ index b102601b..19ed98fe 100644
                      accountForEmoji = i;
                      break;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/PopupNotificationActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/PopupNotificationActivity.java
-index 19f49650..1a29c675 100644
+index 19f4965..1a29c67 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/PopupNotificationActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/PopupNotificationActivity.java
 @@ -85,6 +85,8 @@ import java.io.File;
@@ -1121,10 +1121,10 @@ index 19f49650..1a29c675 100644
          NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.pushMessagesUpdated);
          NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.emojiLoaded);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-index 5b2ceb6f..281f967d 100644
+index ee2c85d..8f87fb9 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-@@ -14873,16 +14873,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -14932,16 +14932,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                      new SearchResult(500, getString(R.string.EditName), 0, () -> f.presentFragment(new ChangeNameActivity(resourcesProvider))),
                      new SearchResult(501, getString(R.string.ChangePhoneNumber), 0, () -> f.presentFragment(new ActionIntroActivity(ActionIntroActivity.ACTION_TYPE_CHANGE_PHONE_NUMBER))).withLink("tg://settings/edit/change-number"),
                      new SearchResult(502, getString(R.string.AddAnotherAccount), 0, () -> {
@@ -1142,7 +1142,7 @@ index 5b2ceb6f..281f967d 100644
                      }).withLink("tg://settings/edit/add-account"),
                      // TODO:
  //                    new SearchResult(503, getString(R.string.UserBio), 0, () -> {
-@@ -15456,7 +15447,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -15515,7 +15506,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                          if (stringBuilder != null && i == searchArgs.length - 1) {
                              if (result.guid == 502) {
                                  int freeAccount = -1;
@@ -1152,7 +1152,7 @@ index 5b2ceb6f..281f967d 100644
                                          freeAccount = b;
                                          break;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/RestrictedLanguagesSelectActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/RestrictedLanguagesSelectActivity.java
-index fc7b94da..6bb16113 100644
+index fc7b94d..6bb1611 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/RestrictedLanguagesSelectActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/RestrictedLanguagesSelectActivity.java
 @@ -546,7 +546,7 @@ public class RestrictedLanguagesSelectActivity extends BaseFragment implements N
@@ -1165,7 +1165,7 @@ index fc7b94da..6bb16113 100644
                      try {
                          MessagesController.getInstance(account).getTranslateController().checkRestrictedLanguagesUpdate();
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SessionsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SessionsActivity.java
-index add1d601..5cd0159b 100644
+index b24af06..482d1ca 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/SessionsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/SessionsActivity.java
 @@ -373,7 +373,7 @@ public class SessionsActivity extends BaseFragment implements NotificationCenter
@@ -1187,7 +1187,7 @@ index add1d601..5cd0159b 100644
                                  if (!userConfig.isClientActivated()) {
                                      continue;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
-index 65d4908f..7be92d45 100644
+index 551fed0..bb08441 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
 @@ -721,7 +721,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
@@ -1200,7 +1200,7 @@ index 65d4908f..7be92d45 100644
                  accountNumbers.add(a);
              }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/UserInfoActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/UserInfoActivity.java
-index 3985d89a..90773bc5 100644
+index 3985d89..90773bc 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/UserInfoActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/UserInfoActivity.java
 @@ -301,7 +301,7 @@ public class UserInfoActivity extends UniversalFragment implements NotificationC
@@ -1268,7 +1268,7 @@ index 3985d89a..90773bc5 100644
              }
          } else if (item.instanceOf(SettingsActivity.AccountCell.Factory.class)) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/WearAuthSheet.java b/TMessagesProj/src/main/java/org/telegram/ui/WearAuthSheet.java
-index 57062156..d8342ce8 100644
+index 5706215..d8342ce 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/WearAuthSheet.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/WearAuthSheet.java
 @@ -218,7 +218,7 @@ public class WearAuthSheet {
@@ -1281,7 +1281,7 @@ index 57062156..d8342ce8 100644
                  if (!ConnectionsManager.getInstance(a).isTestBackend()) {
                      nonTestAccount = a;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/bots/BotBiometry.java b/TMessagesProj/src/main/java/org/telegram/ui/bots/BotBiometry.java
-index 5f8cd514..2610e703 100644
+index 5f8cd51..2610e70 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/bots/BotBiometry.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/bots/BotBiometry.java
 @@ -491,7 +491,7 @@ public class BotBiometry {
@@ -1294,7 +1294,7 @@ index 5f8cd514..2610e703 100644
              prefs.edit().clear().apply();
          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/bots/BotDownloads.java b/TMessagesProj/src/main/java/org/telegram/ui/bots/BotDownloads.java
-index 07eb2ecc..824142b1 100644
+index 07eb2ec..824142b 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/bots/BotDownloads.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/bots/BotDownloads.java
 @@ -881,7 +881,7 @@ public class BotDownloads {
@@ -1307,7 +1307,7 @@ index 07eb2ecc..824142b1 100644
              prefs.edit().clear().apply();
          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/bots/BotLocation.java b/TMessagesProj/src/main/java/org/telegram/ui/bots/BotLocation.java
-index 4ad12e23..d540ef4d 100644
+index 4ad12e2..d540ef4 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/bots/BotLocation.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/bots/BotLocation.java
 @@ -563,7 +563,7 @@ public class BotLocation {
@@ -1320,7 +1320,7 @@ index 4ad12e23..d540ef4d 100644
              prefs.edit().clear().apply();
          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/bots/BotStorage.java b/TMessagesProj/src/main/java/org/telegram/ui/bots/BotStorage.java
-index 3f4b1206..54395aa3 100644
+index 3f4b120..54395aa 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/bots/BotStorage.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/bots/BotStorage.java
 @@ -303,7 +303,7 @@ public class BotStorage {
@@ -1351,7 +1351,7 @@ index 3f4b1206..54395aa3 100644
              if (userConfig.isClientActivated()) {
                  activeUsers.add(userConfig.getClientUserId());
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/bots/SetupEmojiStatusSheet.java b/TMessagesProj/src/main/java/org/telegram/ui/bots/SetupEmojiStatusSheet.java
-index 85726159..3d712366 100644
+index 8572615..3d71236 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/bots/SetupEmojiStatusSheet.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/bots/SetupEmojiStatusSheet.java
 @@ -506,7 +506,7 @@ public class SetupEmojiStatusSheet {

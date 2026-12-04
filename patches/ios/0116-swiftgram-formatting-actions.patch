@@ -1,8 +1,8 @@
 diff --git a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
-index 418590ca5f..173d3388dd 100644
+index c9c46ce..fff6ca7 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
-@@ -4202,7 +4202,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -4701,7 +4701,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
              }
              toolbar.update(color: interfaceState.theme.chat.inputPanel.actionControlForegroundColor,
                  russian: interfaceState.strings.baseLanguageCode.lowercased().hasPrefix("ru"),
@@ -11,7 +11,7 @@ index 418590ca5f..173d3388dd 100644
              transition.updateFrame(view: toolbar, frame: CGRect(x: leftInset + 8, y: 4,
                  width: max(0, width - leftInset - rightInset - 16), height: 44))
          } else if let toolbar = self.nebulaFormattingToolbar {
-@@ -5722,7 +5722,21 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -6252,7 +6252,21 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
      }
      
      private func nebulaFormatSelection(_ index: Int) {
@@ -34,7 +34,7 @@ index 418590ca5f..173d3388dd 100644
          switch index {
          case 0: self.formatAttributesBold(self)
          case 1: self.formatAttributesItalic(self)
-@@ -5730,6 +5744,9 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -6260,6 +6274,9 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
          case 3: self.formatAttributesQuote(self)
          case 4: self.formatAttributesSpoiler(self)
          case 5: self.formatAttributesLink(self)

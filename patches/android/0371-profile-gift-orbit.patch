@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
-index 0c6cb9d..6a499cc 100644
+index 1d98ce3..52c2742 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
-@@ -4022,12 +4022,13 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
+@@ -3961,12 +3961,13 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                  audioPlayer.setAudioVisualizerDelegate(new VideoPlayer.AudioVisualizerDelegate() {
                      @Override
                      public void onVisualizerUpdate(boolean playing, boolean animate, float[] values) {
@@ -317,10 +317,10 @@ index ffa7f55..b7c9490 100644
      }
  }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
-index 36fccb4..055054f 100644
+index a5d8bb4..124e2af 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
-@@ -3537,7 +3537,13 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
+@@ -3542,7 +3542,13 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
              fragmentContextView = new FragmentContextView(context, parent, this, false, resourcesProvider) {
                  @Override
                  public void setVisibility(int visibility) {
@@ -336,7 +336,7 @@ index 36fccb4..055054f 100644
              };
              fragmentContextViewWrapper.addView(fragmentContextView);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-index c317662..6b3728e 100644
+index 80a8b34..54cdcfd 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 @@ -402,6 +402,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
@@ -347,7 +347,7 @@ index c317662..6b3728e 100644
      private ProfileBalanceView balanceView;
      private AnimatedStatusView animatedStatusView;
      private AvatarImageView avatarImage;
-@@ -3859,6 +3860,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -3862,6 +3863,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
  //        sharedMediaLayout.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
          if (userId == 0 || imageUpdater == null || myProfile) {
              musicView = new ProfileMusicView(context, resourcesProvider);
@@ -360,7 +360,7 @@ index c317662..6b3728e 100644
              balanceView = new ProfileBalanceView(context, resourcesProvider);
              musicView.setTrailingView(balanceView);
              if (buttonsGlass != null) {
-@@ -3901,17 +3908,34 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -3904,17 +3911,34 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                      MediaController.getInstance().currentSavedMusicList = savedMusicList;
                      MediaController.getInstance().getPlaylist().clear();
                      MediaController.getInstance().getPlaylist().addAll(savedMusicList.list);
@@ -398,7 +398,7 @@ index c317662..6b3728e 100644
                      case ProfileActionsView.KEY_GIFT:
                          onGiftPermiumClicked();
                          break;
-@@ -5560,6 +5584,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -5572,6 +5596,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
          avatarContainer2.addView(overlaysView);
          if (actionsView != null) {
              avatarContainer2.addView(actionsView, LayoutHelper.createFrame(-1, -1));
@@ -409,7 +409,7 @@ index c317662..6b3728e 100644
          }
          if (musicView != null) {
              avatarContainer2.addView(musicView, LayoutHelper.createFrame(-1, -1));
-@@ -5714,6 +5742,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -5726,6 +5754,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
          avatarContainer2.addView(storyView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
          giftsView = new ProfileGiftsView(context, currentAccount, getDialogId(), avatarContainer, avatarImage, resourcesProvider);
          avatarContainer2.addView(giftsView, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
@@ -417,7 +417,7 @@ index c317662..6b3728e 100644
          updateProfileData(true);
  
          writeButton = new RLottieImageView(context);
-@@ -6268,16 +6297,60 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -6280,16 +6309,60 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
          if (getActionsExtraHeight() == 0) {
              return dp(168f) + app.nebulagram.ui.NebulaProfileStyle.titleSpacing(isInLandscapeMode);
          }
@@ -480,7 +480,7 @@ index c317662..6b3728e 100644
      }
  
      private int getHeaderExtraHeight() {
-@@ -8060,6 +8133,16 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -8072,6 +8145,16 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                  super.onFactorChanged(id, factor, fraction, callee);
                  updateHeaderBar();
              }
@@ -497,7 +497,7 @@ index c317662..6b3728e 100644
          };
          simpleActionBar.setTitlesAlpha(0f);
          if (!fragmentOpened && !hasMainTabs && playProfileAnimation != 0 && allowProfileAnimation && !disableProfileAnimation) {
-@@ -11667,7 +11750,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -11695,7 +11778,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
  
      private Drawable getEmojiStatusDrawable(TLRPC.EmojiStatus emojiStatus, boolean switchable, boolean animated) {
          if (emojiStatusDrawable == null) {
@@ -507,7 +507,7 @@ index c317662..6b3728e 100644
              if (fragmentViewAttached) {
                  emojiStatusDrawable.attach();
              }
-@@ -11748,11 +11832,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -11776,11 +11860,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
              float vh = avatarContainer.getHeight() * avatarContainer.getScaleY();
              actionsView.clipHeight = avatarContainer.getY() + vh;
              actionsView.setAlpha(avatarAnimationProgress);
@@ -523,7 +523,7 @@ index c317662..6b3728e 100644
              actionsView.updatePosition(bottom - height, height);
          }
  
-@@ -11778,16 +11863,16 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -11806,16 +11891,16 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
  //            float vh = avatarContainer.getHeight() * avatarContainer.getScaleY();
  //            musicView.clipHeight = avatarContainer.getY() + vh;
              musicView.setAlpha(avatarAnimationProgress);
@@ -543,7 +543,7 @@ index c317662..6b3728e 100644
          }
      }
  
-@@ -12606,6 +12691,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -12635,6 +12720,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                      if (getMessagesController().config.walletAvailable.get() && !MessagesController.isSupportUser(user) && !UserObject.isService(user.id)) {
                          otherItem.addSubItem(send_money, R.drawable.ic_gram, LocaleController.getString(R.string.WalletSendMoney));
                      }
@@ -554,7 +554,7 @@ index c317662..6b3728e 100644
                      otherItem.addSubItem(start_secret_chat, R.drawable.msg_secret, LocaleController.getString(R.string.StartEncryptedChat));
                      otherItem.setSubItemShown(start_secret_chat, DialogObject.isEmpty(getMessagesController().isUserContactBlocked(userId)));
  
-@@ -16187,7 +16276,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -16248,7 +16337,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
      private float getOnlineTextViewTranslationXWithOffsets(float onlineX, float ratingPadding) {
          lastOnlineTextViewX = onlineX;
          lastOnlineTextRatingPadding = ratingPadding;
@@ -563,7 +563,7 @@ index c317662..6b3728e 100644
          final float ratingVisibility = ratingView != null ? ratingView.getVisibilityFactor() : 0;
          return onlineX + ratingPadding * ratingVisibility * (1f - expanded) + Math.max(0, (customPhotoOffset + getRatingViewTranslationXOffset()) * expanded);
      }
-@@ -16195,10 +16284,20 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -16256,10 +16345,20 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
      // centered subtitle with star rating keeps its position as it was before accounting for padding
      private float onlineTextRatingPadding, lastOnlineTextRatingPadding;
  
@@ -586,7 +586,7 @@ index c317662..6b3728e 100644
      }
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java
-index a253fee..70d1444 100644
+index 49a482b..94d71c6 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java
 @@ -132,6 +132,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific

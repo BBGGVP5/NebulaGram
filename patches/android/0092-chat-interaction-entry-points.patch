@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index c89f2a61..f61159aa 100644
+index 667979d..f5858b9 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -1967,29 +1967,24 @@ public class ChatActivity extends BaseFragment implements
+@@ -1971,29 +1971,24 @@ public class ChatActivity extends BaseFragment implements
              createMenu(view, true, false, x, y, false);
          }
  
@@ -40,7 +40,7 @@ index c89f2a61..f61159aa 100644
              MessageObject messageObject;
              if (view instanceof ChatMessageCell) {
                  messageObject = ((ChatMessageCell) view).getPrimaryMessageObject();
-@@ -1998,7 +1993,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -2002,7 +1997,7 @@ public class ChatActivity extends BaseFragment implements
              } else {
                  return false;
              }
@@ -49,7 +49,7 @@ index c89f2a61..f61159aa 100644
          }
  
          @Override
-@@ -2017,9 +2012,10 @@ public class ChatActivity extends BaseFragment implements
+@@ -2021,9 +2016,10 @@ public class ChatActivity extends BaseFragment implements
              } else {
                  return;
              }
@@ -63,7 +63,7 @@ index c89f2a61..f61159aa 100644
                  else if (action == 2) showFieldPanelForReply(messageObject);
                  else if (action == 3) AndroidUtilities.addToClipboard(messageObject.messageOwner.message);
                  return;
-@@ -2031,14 +2027,24 @@ public class ChatActivity extends BaseFragment implements
+@@ -2035,14 +2031,24 @@ public class ChatActivity extends BaseFragment implements
                  return;
              }
  
@@ -93,7 +93,7 @@ index c89f2a61..f61159aa 100644
                      return;
                  }
                  selectReaction(view, messageObject, null, null, x, y, ReactionsLayoutInBubble.VisibleReaction.fromEmojicon(reactionString), true, false, false, false);
-@@ -2047,11 +2053,11 @@ public class ChatActivity extends BaseFragment implements
+@@ -2051,11 +2057,11 @@ public class ChatActivity extends BaseFragment implements
                  if (reaction == null || messageObject.isSponsored()) {
                      return;
                  }
@@ -110,10 +110,10 @@ index c89f2a61..f61159aa 100644
                  }
                  selectReaction(view, messageObject, null, null, x, y, ReactionsLayoutInBubble.VisibleReaction.fromEmojicon(reaction), true, false, false, false);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
-index adf50fd7..a2301141 100644
+index b90a146..1fcfadb 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
-@@ -6933,6 +6933,11 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
+@@ -8695,6 +8695,11 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
                  if (app.nebulagram.ui.NebulaAppearance.hideAttachCamera() && (photosEnabled || videosEnabled)) {
                      cameraButton = buttonsCount++;
                  }
@@ -125,7 +125,7 @@ index adf50fd7..a2301141 100644
                  documentButton = buttonsCount++;
                  if (MessagesController.getInstance(currentAccount).config.walletAvailable.get() && ((ChatActivity) baseFragment).getChatMode() == ChatActivity.MODE_DEFAULT && isMoneyTabRecipient(user)) {
                      moneyButton = buttonsCount++;
-@@ -6941,9 +6946,6 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
+@@ -8703,9 +8708,6 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
                  if (plainTextEnabled) {
                      locationButton = buttonsCount++;
                  }

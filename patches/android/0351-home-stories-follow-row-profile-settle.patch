@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-index cc4db85a..c3176624 100644
+index 5c8b105..80a8b34 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-@@ -6250,10 +6250,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -6262,10 +6262,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
              }
          } else {
              final boolean hasActions = getActionsExtraHeight() > 0;
@@ -18,7 +18,7 @@ index cc4db85a..c3176624 100644
                  listView.smoothScrollBy(0, (int) extraHeight, CubicBezierInterpolator.EASE_OUT_QUINT);
              } else if (extraHeight > 0) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java
-index 6fc47079..3e887928 100644
+index 6fc4707..3e88792 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java
 @@ -878,8 +878,18 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter

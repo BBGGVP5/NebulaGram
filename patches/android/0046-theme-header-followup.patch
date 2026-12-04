@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-index 8acddcb5..c3dc7038 100644
+index 25ecdac..74055b8 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-@@ -2596,7 +2596,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -2625,7 +2625,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                      // compact real glass capsule stays centred, while the avatar
                      // remains a reachable round control at the trailing edge.
                      final int width = centeredNebulaAvatar.getNebulaCenteredHeaderWidth();
@@ -11,7 +11,7 @@ index 8acddcb5..c3dc7038 100644
                      right = left + width;
                      centeredNebulaAvatar.setTranslationX(0);
                      centeredNebulaAvatar.setPivotX(centeredNebulaAvatar.getMeasuredWidth() / 2f);
-@@ -2606,9 +2606,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -2635,9 +2635,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                      right = left + width;
  
                      final float translationX = left
@@ -25,10 +25,10 @@ index 8acddcb5..c3dc7038 100644
                      chatAvatarContainer.setPivotX((chatAvatarContainer.getMeasuredWidth()) / 2f - translationX );
                  } else {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index f54df573..c9b92436 100644
+index dedc09b..320b59b 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -4564,11 +4564,11 @@ public class ChatActivity extends BaseFragment implements
+@@ -4646,11 +4646,11 @@ public class ChatActivity extends BaseFragment implements
              BlurredBackgroundProviderImpl.topPanelChatActivity(themeDelegate),
              ChatObject.isForum(currentChat));
          setupHeaderMenuOverlay(parentView);
@@ -42,7 +42,7 @@ index f54df573..c9b92436 100644
                  UserObject.isUserSelf(currentUser));
  
          if (chatMode == MODE_PINNED) {
-@@ -30697,7 +30697,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -31333,7 +31333,7 @@ public class ChatActivity extends BaseFragment implements
      public void onResume() {
          super.onResume();
          app.nebulagram.ui.NebulaChatStyle.header(actionBar,
@@ -52,10 +52,10 @@ index f54df573..c9b92436 100644
          if (chatActivityEnterView != null) chatActivityEnterView.requestLayout();
          checkShowBlur(false);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
-index 9e262889..9c5dbe09 100644
+index e37bc69..ec769d9 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
-@@ -462,7 +462,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+@@ -463,7 +463,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
              float x = ev.getX();
              float y = ev.getY();
              int capsuleWidth = getNebulaCenteredHeaderWidth() - dp(12);
@@ -64,7 +64,7 @@ index 9e262889..9c5dbe09 100644
              boolean inTitle = x >= capsuleLeft && x <= capsuleLeft + capsuleWidth
                      && y >= titleTextView.getTop() - dp(6)
                      && y <= titleTextView.getTop() + dp(46);
-@@ -869,10 +869,10 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+@@ -878,10 +878,10 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
              avatarRight = Math.max(avatarImageView.getMeasuredWidth(), avatarRight);
              final int avatarLeft = avatarRight - avatarImageView.getMeasuredWidth();
              final int titleWidth = titleTextView.getMeasuredWidth();
@@ -78,7 +78,7 @@ index 9e262889..9c5dbe09 100644
                      1 + viewTop + avatarImageView.getMeasuredHeight());
              if (subtitle != null && subtitle.getVisibility() != GONE) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java
-index 2a4474f2..2798a1c2 100644
+index 2a4474f..2798a1c 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java
 @@ -159,7 +159,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter

@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
-index 8b91aab5..82a3fa5a 100644
+index 38f5c5a..c2ef0a9 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
-@@ -1154,6 +1154,10 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
+@@ -1551,6 +1551,10 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
  
      private app.nebulagram.ui.NebulaSheetSurface nebulaSheetSurface;
  
@@ -14,10 +14,10 @@ index 8b91aab5..82a3fa5a 100644
          return nebulaSheetSurface != null && nebulaSheetSurface.isReady()
                  && currentAttachLayout != null && !currentAttachLayout.hasCustomBackground()
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
-index 62fd384d..38021d75 100644
+index e944122..9116b42 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
-@@ -402,10 +402,11 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+@@ -403,10 +403,11 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
              if (pressed) {
                  bounce.setPressed(false);
                  pressed = false;
@@ -30,7 +30,7 @@ index 62fd384d..38021d75 100644
              }
          }
          return super.onTouchEvent(ev);
-@@ -421,13 +422,24 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+@@ -422,13 +423,24 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
      protected void dispatchDraw(Canvas canvas) {
          canvas.save();
          final float s = bounce.getScale(.02f);
@@ -57,7 +57,7 @@ index 62fd384d..38021d75 100644
              final boolean hasTimer = timeItem != null && timeItem.getVisibility() == VISIBLE;
              final boolean hasCommunity = communityItem != null && communityItem.getVisibility() == VISIBLE;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/EmojiView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/EmojiView.java
-index 969b0558..00573b52 100644
+index 969b055..00573b5 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/EmojiView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/EmojiView.java
 @@ -2875,6 +2875,7 @@ public class EmojiView extends FrameLayout implements
@@ -79,7 +79,7 @@ index 969b0558..00573b52 100644
                  if (!shouldDrawBackground && shouldLightenBackground) {
                      canvas.drawColor(ColorUtils.setAlphaComponent(Color.WHITE, 25));
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/PagerSlidingTabStrip.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/PagerSlidingTabStrip.java
-index c7650ada..36a5f681 100644
+index c7650ad..36a5f68 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/PagerSlidingTabStrip.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/PagerSlidingTabStrip.java
 @@ -74,7 +74,7 @@ public class PagerSlidingTabStrip extends HorizontalScrollView implements Theme.
@@ -112,10 +112,10 @@ index c7650ada..36a5f681 100644
                  delegatePageListener.onPageSelected(position);
              }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
-index 57293d46..16b5939c 100644
+index 5a547e4..6663344 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
-@@ -3830,6 +3830,16 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
+@@ -3851,6 +3851,16 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
          }
      }
      public void drawBackgroundRect(Canvas canvas, RectF rect, float topRadius, float bottomRadius, float alpha) {
@@ -133,10 +133,10 @@ index 57293d46..16b5939c 100644
      }
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index 0f23a4e8..415fa83c 100644
+index e28d619..64fd948 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -6981,6 +6981,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -7060,6 +7060,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
              setScrollY(Math.max(scrollYOffset, -getMaxScrollYOffset()));
              fragmentView.requestLayout();
          }
@@ -145,7 +145,7 @@ index 0f23a4e8..415fa83c 100644
          checkUi_menuItems();
          if (statusDrawable != null) {
              int selectedType = filterTabsView == null
-@@ -8841,10 +8843,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -8931,10 +8933,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
          final boolean isVisible = !(onlySelect && initialDialogsType != 10 || folderId != 0 || communityId != 0 || inPreviewMode || (searching && !onlySelect) || floatingButtonHidden);
  
          if (floatingButton3 != null) {
@@ -158,7 +158,7 @@ index 0f23a4e8..415fa83c 100644
          }
      }
  
-@@ -8857,9 +8859,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -8947,9 +8949,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
              floatingButton3.setTranslationY(baseTranslationY);
          }
          if (floatingButtonStories != null) {

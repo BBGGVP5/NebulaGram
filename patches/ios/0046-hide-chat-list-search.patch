@@ -1,8 +1,8 @@
 diff --git a/submodules/ChatListUI/Sources/ChatListControllerNode.swift b/submodules/ChatListUI/Sources/ChatListControllerNode.swift
-index c9a6a67512..9d1f574402 100644
+index 7e06e83..a947251 100644
 --- a/submodules/ChatListUI/Sources/ChatListControllerNode.swift
 +++ b/submodules/ChatListUI/Sources/ChatListControllerNode.swift
-@@ -1757,7 +1757,9 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
+@@ -1916,7 +1916,9 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
                  leftInset: layout.safeInsets.left,
                  rightInset: layout.safeInsets.right,
                  trailingButtonsInset: layout.navigationBarTrailingButtonsInset,

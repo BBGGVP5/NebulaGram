@@ -1,8 +1,8 @@
 diff --git a/submodules/TelegramUI/BUILD b/submodules/TelegramUI/BUILD
-index 6546792585..44aa37881d 100644
+index 124e7ba..1e0903f 100644
 --- a/submodules/TelegramUI/BUILD
 +++ b/submodules/TelegramUI/BUILD
-@@ -66,6 +66,7 @@ swift_library(
+@@ -83,6 +83,7 @@ swift_library(
      }),
      deps = [
          "//submodules/CrashReporting:CrashReporting",
@@ -11,7 +11,7 @@ index 6546792585..44aa37881d 100644
          "//third-party/recaptcha:RecaptchaEnterprise",
          "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
 diff --git a/submodules/TelegramUI/Sources/TelegramRootController.swift b/submodules/TelegramUI/Sources/TelegramRootController.swift
-index 6a07129170..b357bf7435 100644
+index 66e74ff..f68f3ee 100644
 --- a/submodules/TelegramUI/Sources/TelegramRootController.swift
 +++ b/submodules/TelegramUI/Sources/TelegramRootController.swift
 @@ -1,5 +1,6 @@
@@ -30,8 +30,8 @@ index 6a07129170..b357bf7435 100644
 +    private var nebulaShowNews = false
      public var rootTabController: TabBarController?
      
-     /// The Contacts screen `openContacts()` pushed; `getContactsController()` returns it while it is open.
-@@ -201,6 +205,8 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
+     public var contactsController: ContactsController?
+@@ -204,6 +208,8 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
      }
      
      public func addRootControllers(showCallsTab: Bool, showNewsTab: Bool) {
@@ -39,9 +39,9 @@ index 6a07129170..b357bf7435 100644
 +        self.nebulaShowNews = showNewsTab
          let tabBarController = TabBarControllerImpl(theme: self.presentationData.theme, strings: self.presentationData.strings)
          tabBarController.navigationPresentation = .master
-         let chatListController = self.context.sharedContext.makeChatListController(context: self.context, location: .chatList(groupId: .root), controlsHistoryPreload: true, hideNetworkActivityStatus: false, previewing: false, enableDebugActions: !GlobalExperimentalSettings.isAppStoreBuild)
-@@ -241,8 +247,9 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
-         accountSettingsController.parentController = self
+         // The server's killswitch for swipes between tabs: any value turns them off, from the next swipe on.
+@@ -269,8 +275,9 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
+         }
          controllers.append(accountSettingsController)
                  
 -        let chatsIndex = controllers.firstIndex(where: { $0 === chatListController }) ?? 0
@@ -50,9 +50,9 @@ index 6a07129170..b357bf7435 100644
 +        let initial: ViewController = restoreSettignsController != nil ? accountSettingsController : chatListController
 +        tabBarController.setControllers(controllers, selectedIndex: controllers.firstIndex(where: { $0 === initial }) ?? 0)
          
+         self.contactsController = contactsController
          self.callListController = callListController
-         self.newsController = newsController
-@@ -250,9 +257,15 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
+@@ -279,9 +286,15 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
          self.accountSettingsController = accountSettingsController
          self.rootTabController = tabBarController
          self.pushViewController(tabBarController, animated: false)
@@ -68,11 +68,11 @@ index 6a07129170..b357bf7435 100644
          guard let rootTabController = self.rootTabController as? TabBarControllerImpl else {
              return
          }
-@@ -266,14 +279,33 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
+@@ -298,14 +311,33 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
          controllers.append(self.chatListController!)
          controllers.append(self.accountSettingsController!)
  
--        // A removed selected tab would otherwise fall back to index 0: select Chats instead.
+-        // A removed selected tab would otherwise fall back to index 0 (Contacts): select Chats instead.
 -        var selectedIndex: Int?
 -        if let currentController = rootTabController.currentController, !controllers.contains(where: { $0 === currentController }) {
 -            selectedIndex = controllers.firstIndex(where: { $0 === self.chatListController })
@@ -108,12 +108,13 @@ index 6a07129170..b357bf7435 100644
      public func openChatsController(activateSearch: Bool, filter: ChatListSearchFilter = .chats, query: String? = nil) {
          guard let rootTabController = self.rootTabController else {
              return
-@@ -916,6 +948,8 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
-     
-         if let index = rootTabController.controllers.firstIndex(where: { $0 is PeerInfoScreenImpl }) {
+@@ -948,6 +980,9 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
+         if let index = rootTabController.controllers.firstIndex(where: { $0 is ContactsController }) {
              rootTabController.selectedIndex = index
+             return
 +        } else {
 +            self.pushViewController(ContactsController(context: self.context), animated: true)
++            return
          }
          
-         let contactsController = ContactsController(context: self.context)
+         if let index = rootTabController.controllers.firstIndex(where: { $0 === self.accountSettingsController }) {

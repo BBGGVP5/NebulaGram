@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
-index f6b44c81..d02e4be5 100644
+index 5b2737e..c3d63df 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
-@@ -548,6 +548,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+@@ -547,6 +547,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
          });
          actionBarLayout.setDelegate(this);
          app.nebulagram.ui.NebulaTheme.applyMaterialYou(this);

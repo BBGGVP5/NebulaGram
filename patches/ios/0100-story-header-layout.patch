@@ -1,5 +1,5 @@
 diff --git a/submodules/TelegramUI/Components/Stories/StoryPeerListComponent/BUILD b/submodules/TelegramUI/Components/Stories/StoryPeerListComponent/BUILD
-index 810a546c0b..4298f5e6b2 100644
+index 810a546..4298f5e 100644
 --- a/submodules/TelegramUI/Components/Stories/StoryPeerListComponent/BUILD
 +++ b/submodules/TelegramUI/Components/Stories/StoryPeerListComponent/BUILD
 @@ -71,6 +71,7 @@ swift_library(
@@ -11,7 +11,7 @@ index 810a546c0b..4298f5e6b2 100644
      visibility = [
          "//visibility:public",
 diff --git a/submodules/TelegramUI/Components/Stories/StoryPeerListComponent/Sources/StoryPeerListComponent.swift b/submodules/TelegramUI/Components/Stories/StoryPeerListComponent/Sources/StoryPeerListComponent.swift
-index 4277006b09..27b339a9d7 100644
+index 66758d3..f6420bf 100644
 --- a/submodules/TelegramUI/Components/Stories/StoryPeerListComponent/Sources/StoryPeerListComponent.swift
 +++ b/submodules/TelegramUI/Components/Stories/StoryPeerListComponent/Sources/StoryPeerListComponent.swift
 @@ -11,6 +11,16 @@ import TelegramPresentationData
@@ -58,7 +58,7 @@ index 4277006b09..27b339a9d7 100644
              
              struct CollapseState {
                  var globalFraction: CGFloat
-@@ -863,14 +865,18 @@ public final class StoryPeerListComponent: Component {
+@@ -863,22 +865,17 @@ public final class StoryPeerListComponent: Component {
                  targetSideAlphaFraction = 0.0
              }
              
@@ -69,8 +69,15 @@ index 4277006b09..27b339a9d7 100644
              let collapsedItemOffsetY: CGFloat = -66.0
 -            let titleContentSpacing: CGFloat = 8.0
 -            
--            let collapsedItemCount: CGFloat = CGFloat(min(self.sortedItems.count - collapseStartIndex, 3))
-+
+-            let maximumItemCount = min(self.sortedItems.count - collapseStartIndex, 3)
+-            #if targetEnvironment(macCatalyst)
+-            // A narrow Mac sidebar can have Compose, Edit and the proxy button on the same side.
+-            let decorationWidth = titleContentSpacing + realTitleContentWidth - titleSize.width
+-            let avatarWidth = StoryPeerListTitleLayout.availableContentWidth(minX: component.minTitleX, maxX: component.maxTitleX) - decorationWidth
+-            let collapsedItemCount = CGFloat(StoryPeerListTitleLayout.collapsedAvatarCount(itemCount: maximumItemCount, availableWidth: avatarWidth, itemWidth: collapsedItemWidth, itemDistance: collapsedItemDistance))
+-            #else
+-            let collapsedItemCount = CGFloat(maximumItemCount)
+-            #endif
 +            let collapsedItemCount = CGFloat(NebulaStoryHeaderLayout.storyCount(
 +                availableWidth: component.maxTitleX - component.minTitleX,
 +                itemCount: self.sortedItems.count - collapseStartIndex,
@@ -82,7 +89,7 @@ index 4277006b09..27b339a9d7 100644
              
              let timestamp = CACurrentMediaTime()
              
-@@ -996,7 +1002,7 @@ public final class StoryPeerListComponent: Component {
+@@ -1007,7 +1004,7 @@ public final class StoryPeerListComponent: Component {
              let titleWidth = collapsedState.titleWidth - hiddenTitleWidth
              let placedContentWidth = centralContentWidth - hiddenTitleWidth
              self.titleOriginWidths = (itemLayout.containerSize.width, placedContentWidth, titleWidth)
@@ -91,7 +98,7 @@ index 4277006b09..27b339a9d7 100644
              
              let collapsedContentOriginOffset: CGFloat = 0.0
              collapsedContentOrigin -= collapsedContentOriginOffset
-@@ -1074,7 +1080,7 @@ public final class StoryPeerListComponent: Component {
+@@ -1085,7 +1082,7 @@ public final class StoryPeerListComponent: Component {
                  var collapsedMaxItemFrame = collapsedItemFrame
                  
                  if itemLayout.itemCount > 1 {
@@ -100,7 +107,7 @@ index 4277006b09..27b339a9d7 100644
                      collapseDistance = max(0.0, min(1.0, collapseDistance))
                      collapsedMaxItemFrame.origin.x -= collapsedState.minFraction * 4.0
                      collapsedMaxItemFrame.origin.x += collapseDistance * 20.0
-@@ -1698,8 +1704,8 @@ public final class StoryPeerListComponent: Component {
+@@ -1709,8 +1706,8 @@ public final class StoryPeerListComponent: Component {
                      // movement springs: a band change that does not move it (content centred far from both sides)
                      // starts nothing.
                      self.titleOriginOffsetCurve = View.bandChangeCurve(
@@ -111,7 +118,7 @@ index 4277006b09..27b339a9d7 100644
                          current: self.titleOriginOffsetCurve,
                          now: now,
                          duration: duration
-@@ -1835,9 +1841,43 @@ public final class StoryPeerListComponent: Component {
+@@ -1846,9 +1843,43 @@ public final class StoryPeerListComponent: Component {
              self.component = component
              self.state = state
              
@@ -156,7 +163,7 @@ index 4277006b09..27b339a9d7 100644
              let updatedTitleState = TitleState(text: component.title, color: component.theme.rootController.navigationBar.primaryTextColor, availableWidth: titleAvailableWidth)
              if self.titleState != updatedTitleState {
                  self.titleState = updatedTitleState
-@@ -1878,20 +1918,6 @@ public final class StoryPeerListComponent: Component {
+@@ -1889,20 +1920,6 @@ public final class StoryPeerListComponent: Component {
              
              self.collapsedButton.isUserInteractionEnabled = !component.unlocked
              

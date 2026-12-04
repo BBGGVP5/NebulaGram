@@ -1,17 +1,17 @@
 diff --git a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
-index 173d3388dd..20e857ef9a 100644
+index fff6ca7..84a1395 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
-@@ -2808,7 +2808,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -3095,7 +3095,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
          var nebulaTextMode = false
          if case .text = interfaceState.inputMode { nebulaTextMode = true }
          let formattingHeight: CGFloat = NebulaSettingsStore.shared.formattingToolbar && self.isFocused && nebulaTextMode
 -            && mediaRecordingState == nil && !hasMediaDraft && !isEditingMedia && !displayBotStartButton && !self.sendingTextDisabled ? 52 : 0
 +            && mediaRecordingState == nil && !hasMediaDraft && !isEditingMedia && !displayBotStartButton && !self.sendingTextDisabled ? 60 : 0
- 
          let baseWidth = width - leftInset - leftMenuInset - rightInset - rightSlowModeInset
          let (accessoryButtonsWidth, textFieldHeight, isTextFieldOverflow) = self.calculateTextFieldMetrics(width: baseWidth, sendActionControlsWidth: sendActionButtonsSize.width, maxHeight: maxHeight, metrics: metrics, bottomInset: bottomInset, interfaceState: interfaceState)
-@@ -4200,14 +4200,14 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+         var panelHeight = self.panelHeight(textFieldHeight: textFieldHeight, metrics: metrics, bottomInset: bottomInset)
+@@ -4699,14 +4699,14 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
                  self.nebulaFormattingToolbar = toolbar
                  self.view.addSubview(toolbar)
              }
@@ -28,7 +28,7 @@ index 173d3388dd..20e857ef9a 100644
          }
          return contentHeight + formattingHeight
      }
-@@ -5732,6 +5732,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -6262,6 +6262,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
              }
              return
          }
@@ -36,7 +36,7 @@ index 173d3388dd..20e857ef9a 100644
          guard let range = NebulaFormattingSelection.range(self.inputTextState.inputText.string, selection: self.inputTextState.selectionRange, selectWord: true), !range.isEmpty else { return }
          self.interfaceInteraction?.updateTextInputStateAndMode { current, mode in
              guard let selected = NebulaFormattingSelection.range(current.inputText.string, selection: current.selectionRange, selectWord: true) else { return (current, mode) }
-@@ -5763,6 +5764,13 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -6293,6 +6294,13 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
                  return (ChatTextInputState(inputText: text, selectionRange: current.selectionRange), mode)
              }
          }

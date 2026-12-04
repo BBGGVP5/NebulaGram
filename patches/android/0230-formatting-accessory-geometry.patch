@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index ff9f335a..5e7537dc 100644
+index 46be5b2..fee6ab3 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -47845,6 +47845,8 @@ public class ChatActivity extends BaseFragment implements
+@@ -48575,6 +48575,8 @@ public class ChatActivity extends BaseFragment implements
          inputIslandHeightTarget = calculateInputIslandHeight(true);
  
          chatInputViewsContainer.setInputBubbleHeight(inputIslandHeightCurrent);
@@ -12,7 +12,7 @@ index ff9f335a..5e7537dc 100644
          updateBotforumTabsBottomMargin();
          checkUi_botMenuPosition();
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-index 91d54c20..b63d9fb1 100644
+index 93e3879..c4e2c21 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 @@ -239,6 +239,7 @@ public class ChatActivityEnterView extends FrameLayout implements
@@ -23,7 +23,7 @@ index 91d54c20..b63d9fb1 100644
      private final app.nebulagram.ui.NebulaMathHint nebulaMathHint = new app.nebulagram.ui.NebulaMathHint();
  
      private int commonInputType;
-@@ -4963,7 +4964,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -7464,7 +7465,7 @@ public class ChatActivityEnterView extends FrameLayout implements
      protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
          boolean clip = child == topView || child == textFieldContainer;
          if (clip) {
@@ -33,10 +33,10 @@ index 91d54c20..b63d9fb1 100644
              if (child == textFieldContainer) {
                  // The split composer's AI row sits above the native text island.
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/chat/ChatInputViewsContainer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/chat/ChatInputViewsContainer.java
-index 633d5b26..9ef877c1 100644
+index b1cc6e3..113b4c5 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/chat/ChatInputViewsContainer.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/chat/ChatInputViewsContainer.java
-@@ -218,6 +218,15 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
+@@ -227,6 +227,15 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
  
      private float inputBubbleHeight;
      private int inputBubbleHeightRound;
@@ -52,7 +52,7 @@ index 633d5b26..9ef877c1 100644
      public void setInputBubbleHeight(float height) {
          inputBubbleHeight = height;
          inputBubbleHeightRound = Math.round(inputBubbleHeight);
-@@ -281,7 +290,8 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
+@@ -290,7 +299,8 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
              Math.round(inputBubbleOffsetLeft),
              0,
              getMeasuredWidth() - Math.round(inputBubbleOffsetRight),

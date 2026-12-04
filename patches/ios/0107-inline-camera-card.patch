@@ -1,5 +1,5 @@
 diff --git a/submodules/TelegramUI/Sources/Chat/ChatControllerMediaRecording.swift b/submodules/TelegramUI/Sources/Chat/ChatControllerMediaRecording.swift
-index aa3f4ceffa..09aee6b47c 100644
+index dc34566..fdc033a 100644
 --- a/submodules/TelegramUI/Sources/Chat/ChatControllerMediaRecording.swift
 +++ b/submodules/TelegramUI/Sources/Chat/ChatControllerMediaRecording.swift
 @@ -150,7 +150,10 @@ extension ChatControllerImpl {

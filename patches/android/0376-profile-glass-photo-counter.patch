@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-index 6b3728ed..0100e3e2 100644
+index 54cdcfd..0329afb 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-@@ -1895,6 +1895,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -1898,6 +1898,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
          private final float[] animatorValues = new float[]{0f, 1f};
  
          private final PagerAdapter adapter = avatarsViewPager.getAdapter();
@@ -10,7 +10,7 @@ index 6b3728ed..0100e3e2 100644
  
          private boolean isIndicatorVisible;
  
-@@ -2037,7 +2038,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -2040,7 +2041,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
          }
  
          public void refreshVisibility(float durationFactor) {
@@ -19,7 +19,7 @@ index 6b3728ed..0100e3e2 100644
          }
  
          @Override
-@@ -2051,8 +2052,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -2054,8 +2055,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
              }
              overlaysView.invalidate();
              final float textWidth = textPaint.measureText(getCurrentTitle());
@@ -31,7 +31,7 @@ index 6b3728ed..0100e3e2 100644
              indicatorRect.top = (actionBar != null && actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0) + dp(15f);
              indicatorRect.bottom = indicatorRect.top + dp(26);
              setPivotX(indicatorRect.centerX());
-@@ -2062,6 +2065,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -2065,6 +2068,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
  
          @Override
          protected void onDraw(Canvas canvas) {

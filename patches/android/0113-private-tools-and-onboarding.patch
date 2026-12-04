@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
-index be38bbf3..a3ab6e66 100644
+index 1159984..b3e0cd4 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
-@@ -3723,6 +3723,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
+@@ -3708,6 +3708,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
      }
  
      public boolean playMessage(final MessageObject messageObject, boolean silent) {
@@ -11,10 +11,10 @@ index be38bbf3..a3ab6e66 100644
              return false;
          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
-index a0e83d18..1fa6fc79 100644
+index 8f5843f..75be121 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
-@@ -1862,6 +1862,11 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -1867,6 +1867,11 @@ public class NotificationsController extends BaseController implements Notificat
      }
  
      public String getShortStringForMessage(MessageObject messageObject, String[] userName, boolean[] preview) {
@@ -26,7 +26,7 @@ index a0e83d18..1fa6fc79 100644
          if (AndroidUtilities.needShowPasscode() || SharedConfig.isWaitingForPasscodeEnter) {
              return LocaleController.getString(R.string.NotificationHiddenMessage);
          }
-@@ -2556,6 +2561,10 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -2563,6 +2568,10 @@ public class NotificationsController extends BaseController implements Notificat
      }
  
      private String getStringForMessage(MessageObject messageObject, boolean shortMessage, boolean[] text, boolean[] preview) {
@@ -37,7 +37,7 @@ index a0e83d18..1fa6fc79 100644
          if (AndroidUtilities.needShowPasscode() || SharedConfig.isWaitingForPasscodeEnter) {
              return LocaleController.getString(R.string.YouHaveNewMessage);
          }
-@@ -5177,6 +5186,12 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -5185,6 +5194,12 @@ public class NotificationsController extends BaseController implements Notificat
                  canReply = false;
              }
  
@@ -51,7 +51,7 @@ index a0e83d18..1fa6fc79 100644
                  avatarFile = getFileLoader().getPathToAttach(photoPath, true);
                  if (Build.VERSION.SDK_INT < 28) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/WearReplyReceiver.java b/TMessagesProj/src/main/java/org/telegram/messenger/WearReplyReceiver.java
-index fcc2c872..8a5b3216 100644
+index fcc2c87..8a5b321 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/WearReplyReceiver.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/WearReplyReceiver.java
 @@ -71,6 +71,7 @@ public class WearReplyReceiver extends BroadcastReceiver {
@@ -63,10 +63,10 @@ index fcc2c872..8a5b3216 100644
          MessageObject replyToTopMsgId = null;
          if (max_id != 0) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BaseFragment.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BaseFragment.java
-index d14d9ccf..63cf64fa 100644
+index 802ac28..5b83a95 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BaseFragment.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BaseFragment.java
-@@ -669,6 +669,7 @@ public abstract class BaseFragment {
+@@ -680,6 +680,7 @@ public abstract class BaseFragment {
      @CallSuper
      public void onResume() {
          isPaused = false;
@@ -74,7 +74,7 @@ index d14d9ccf..63cf64fa 100644
          if (actionBar != null) {
              actionBar.onResume();
          }
-@@ -1690,4 +1691,4 @@ public abstract class BaseFragment {
+@@ -1758,4 +1759,4 @@ public abstract class BaseFragment {
      protected void dumpCanvas() {
          AndroidUtilities.dumpCanvas(fragmentView);
      }
@@ -82,10 +82,10 @@ index d14d9ccf..63cf64fa 100644
 \ No newline at end of file
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
-index 59ca11a5..8d7d95a1 100644
+index 5b09ce0..dc4f87a 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
-@@ -4355,6 +4355,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+@@ -4374,6 +4374,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
      @Override
      public boolean onTouchEvent(MotionEvent event) {
          if (event.getActionMasked() == MotionEvent.ACTION_DOWN) lastTouchDownTime = event.getDownTime();
@@ -93,7 +93,7 @@ index 59ca11a5..8d7d95a1 100644
          if (app.nebulagram.ui.NebulaMessageFilter.hidden(currentMessageObject)) {
              if (event.getAction() == MotionEvent.ACTION_UP) {
                  app.nebulagram.ui.NebulaMessageFilter.reveal(currentMessageObject); invalidate();
-@@ -17373,6 +17374,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+@@ -17618,6 +17619,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
      @SuppressLint("WrongCall")
      @Override
      protected void onDraw(Canvas canvas) {
@@ -104,7 +104,7 @@ index 59ca11a5..8d7d95a1 100644
          if (app.nebulagram.ui.NebulaMessageFilter.hidden(currentMessageObject)) {
              app.nebulagram.ui.NebulaMessageFilter.draw(canvas, this);
              return;
-@@ -17380,7 +17385,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+@@ -17625,7 +17630,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
          drawInternal(canvas);
      }
      @Override protected void dispatchDraw(Canvas canvas) {
@@ -113,7 +113,7 @@ index 59ca11a5..8d7d95a1 100644
      }
      private Paint nebulaDeletedPaint;
      private int nebulaDeletedPaintKey;
-@@ -23348,6 +23353,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+@@ -23779,6 +23784,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
      @Override
      public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
          super.onInitializeAccessibilityNodeInfo(info);
@@ -126,10 +126,10 @@ index 59ca11a5..8d7d95a1 100644
              info.setText(app.nebulagram.ui.NebulaMessageFilter.label());
              info.setContentDescription(app.nebulagram.ui.NebulaMessageFilter.label());
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/DialogCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/DialogCell.java
-index fb667605..38f0b22a 100644
+index 4e99f33..ac02193 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/DialogCell.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/DialogCell.java
-@@ -3842,9 +3842,19 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
+@@ -3865,9 +3865,19 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
      private GradientDrawable archiveFadeGradientDrawable;
      private int archiveFadeGradientDrawableColor;
  
@@ -149,7 +149,7 @@ index fb667605..38f0b22a 100644
          if (currentDialogId == 0 && customDialog == null) {
              return;
          }
-@@ -5567,6 +5577,11 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
+@@ -5591,6 +5601,11 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
      @Override
      public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
          super.onInitializeAccessibilityNodeInfo(info);
@@ -161,7 +161,7 @@ index fb667605..38f0b22a 100644
          if (isFolderCell() && archivedChatsDrawable != null && SharedConfig.archiveHidden && archivedChatsDrawable.getPullProgress() == 0.0f) {
              info.setVisibleToUser(false);
          } else {
-@@ -5586,6 +5601,11 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
+@@ -5610,6 +5625,11 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
      @Override
      public void onPopulateAccessibilityEvent(AccessibilityEvent event) {
          super.onPopulateAccessibilityEvent(event);
@@ -174,7 +174,7 @@ index fb667605..38f0b22a 100644
          if (titleOverride != null) {
              sb.append(titleOverride);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/SharedAudioCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/SharedAudioCell.java
-index 22d5ed51..4dfbf0e6 100644
+index 22d5ed5..4dfbf0e 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/SharedAudioCell.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/SharedAudioCell.java
 @@ -402,6 +402,7 @@ public class SharedAudioCell extends FrameLayout implements DownloadController.F
@@ -213,7 +213,7 @@ index 22d5ed51..4dfbf0e6 100644
  }
 -
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/SharedDocumentCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/SharedDocumentCell.java
-index db17b42d..a3778903 100644
+index db17b42..a377890 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/SharedDocumentCell.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/SharedDocumentCell.java
 @@ -695,6 +695,10 @@ public class SharedDocumentCell extends FrameLayout implements Theme.Colorable,
@@ -239,7 +239,7 @@ index db17b42d..a3778903 100644
              canvas.saveLayerAlpha(0, 0, getMeasuredWidth(), getMeasuredHeight(), (int) ((1f - enterAlpha) * 255), Canvas.ALL_SAVE_FLAG);
              globalGradientView.setViewType(FlickerLoadingView.FILES_TYPE);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/SharedLinkCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/SharedLinkCell.java
-index 0ad1e0bf..1b26a898 100644
+index 0ad1e0b..1b26a89 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/SharedLinkCell.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/SharedLinkCell.java
 @@ -663,6 +663,7 @@ public class SharedLinkCell extends FrameLayout implements Theme.Colorable {
@@ -279,7 +279,7 @@ index 0ad1e0bf..1b26a898 100644
          if (titleLayout != null) {
              sb.append(titleLayout.getText());
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/SharedPhotoVideoCell2.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/SharedPhotoVideoCell2.java
-index 3fce55be..fa7de86d 100644
+index 3fce55b..fa7de86 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/SharedPhotoVideoCell2.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/SharedPhotoVideoCell2.java
 @@ -467,6 +467,10 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
@@ -320,10 +320,10 @@ index 3fce55be..fa7de86d 100644
          final float leftpadding = isFirst ? padding : 0;
          final float rightpadding = padding;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index cf789834..e1a078c3 100644
+index 83e89e7..785a56b 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -18397,6 +18397,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -18824,6 +18824,7 @@ public class ChatActivity extends BaseFragment implements
  
          @Override
          public boolean dispatchTouchEvent(MotionEvent ev) {
@@ -331,7 +331,7 @@ index cf789834..e1a078c3 100644
              if (messageMetricsView != null) {
                  messageMetricsView.setIsUserActive();
              }
-@@ -18717,6 +18718,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -19144,6 +19145,7 @@ public class ChatActivity extends BaseFragment implements
  
          @Override
          protected void dispatchDraw(Canvas canvas) {
@@ -340,7 +340,7 @@ index cf789834..e1a078c3 100644
              updateChatListViewTopPadding();
              if (invalidateMessagesVisiblePart || (chatListItemAnimator != null && chatListItemAnimator.isRunning())) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/MediaActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/MediaActivity.java
-index 7308bcec..6c3b4cd9 100644
+index 7308bce..6c3b4cd 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/MediaActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/MediaActivity.java
 @@ -184,6 +184,7 @@ public class MediaActivity extends BaseFragment implements SharedMediaLayout.Sha
@@ -363,10 +363,10 @@ index 7308bcec..6c3b4cd9 100644
          fragmentView = frameLayout;
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
-index 476e2ad1..78b58318 100644
+index 689bdac..935640e 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
-@@ -7414,6 +7414,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
+@@ -7419,6 +7419,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
      }
  
      private boolean onItemLongClick(MessageObject item, View view, int a, boolean allowStoryPreview) {
@@ -374,7 +374,7 @@ index 476e2ad1..78b58318 100644
          if (isActionModeShowed || profileActivity.getParentActivity() == null || item == null) {
              return false;
          }
-@@ -7586,6 +7587,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
+@@ -7591,6 +7592,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
      }
  
      private void onItemClick(int index, View view, MessageObject message, int a, int selectedMode) {
@@ -383,10 +383,10 @@ index 476e2ad1..78b58318 100644
              return;
          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
-index 5d1a5e92..fcd89871 100644
+index 815d888..f82a8a1 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
-@@ -1247,12 +1247,14 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+@@ -1246,12 +1246,14 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
              return;
          }
          switchingAccount = true;
@@ -401,7 +401,7 @@ index 5d1a5e92..fcd89871 100644
          NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.activeAccountChanged, account);
          if (AndroidUtilities.isTablet()) {
              layersActionBarLayout.removeAllFragments();
-@@ -6834,6 +6836,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+@@ -6854,6 +6856,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
  
      @Override
      protected void onPause() {
@@ -410,7 +410,7 @@ index 5d1a5e92..fcd89871 100644
          super.onPause();
          isResumed = false;
          WidgetMedia.onAppPaused(true);
-@@ -7148,6 +7152,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+@@ -7173,6 +7177,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
      protected void onResume() {
          super.onResume();
          WidgetMedia.onAppPaused(false);
@@ -419,10 +419,10 @@ index 5d1a5e92..fcd89871 100644
          PipCoordinator.getInstance().onActivityResume(this);
          if (onResumeStaticCallback != null) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
-index 55aabcac..fd36576e 100644
+index 0585063..94c6e4e 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
-@@ -15632,6 +15632,14 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+@@ -15758,6 +15758,14 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
      }
  
      private void setImageIndex(int index, boolean init, boolean animateCaption, boolean force) {
@@ -437,10 +437,10 @@ index 55aabcac..fd36576e 100644
          if (!force && currentIndex == index || placeProvider == null) {
              return;
          }
-@@ -17434,6 +17442,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+@@ -17560,6 +17568,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
      private NotificationCenter.ObserversGroup observersGroup;
  
-     public boolean openPhoto(final MessageObject messageObject, final TLRPC.FileLocation fileLocation, final ImageLocation imageLocation, final ImageLocation videoLocation, final ArrayList<MessageObject> messages, final ArrayList<SecureDocument> documents, final ArrayList<Object> photos, final int index, final PhotoViewerProvider provider, ChatActivity chatActivity, long dialogId, long mDialogId, long topicId, boolean fullScreenVideo, PageBlocksAdapter pageBlocksAdapter, Integer embedSeekTime) {
+     public boolean openPhoto(final MessageObject messageObject, final TLRPC.FileLocation fileLocation, final ImageLocation imageLocation, final ImageLocation videoLocation, final ArrayList<MessageObject> messages, final ArrayList<SecureDocument> documents, final List<Object> photos, final int index, final PhotoViewerProvider provider, ChatActivity chatActivity, long dialogId, long mDialogId, long topicId, boolean fullScreenVideo, PageBlocksAdapter pageBlocksAdapter, Integer embedSeekTime) {
 +        if (app.nebulagram.ui.NebulaChatLocks.locked(UserConfig.selectedAccount, dialogId)) return false;
 +        if (app.nebulagram.ui.NebulaChatLocks.locked(messageObject) ||
 +                messages != null && index >= 0 && index < messages.size() && app.nebulagram.ui.NebulaChatLocks.locked(messages.get(index)) ||
@@ -448,7 +448,7 @@ index 55aabcac..fd36576e 100644
          if (parentActivity == null || isVisible || provider == null && checkAnimation() || messageObject == null && fileLocation == null && messages == null && photos == null && documents == null && imageLocation == null && pageBlocksAdapter == null) {
              return false;
          }
-@@ -18825,6 +18837,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+@@ -18966,6 +18978,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
      public boolean isVisible() {
          return isVisible && placeProvider != null;
      }
@@ -460,10 +460,10 @@ index 55aabcac..fd36576e 100644
      private int getVideoFitHeight() {
          int height = getContainerViewHeight();
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-index 39f037f6..90aa9d43 100644
+index 0d918b0..707c075 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-@@ -3037,6 +3037,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -3040,6 +3040,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
  
              @Override
              public boolean dispatchTouchEvent(MotionEvent ev) {
@@ -471,7 +471,7 @@ index 39f037f6..90aa9d43 100644
                  if (pinchToZoomHelper.isInOverlayMode()) {
                      return pinchToZoomHelper.onTouchEvent(ev);
                  }
-@@ -3324,6 +3325,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -3327,6 +3328,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
  
              @Override
              protected void dispatchDraw(Canvas canvas) {

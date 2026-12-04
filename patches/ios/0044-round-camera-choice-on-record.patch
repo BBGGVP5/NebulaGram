@@ -1,8 +1,8 @@
 diff --git a/submodules/TelegramUI/Components/VideoMessageCameraScreen/Sources/VideoMessageCameraScreen.swift b/submodules/TelegramUI/Components/VideoMessageCameraScreen/Sources/VideoMessageCameraScreen.swift
-index 6abbd0c3a5..14cd09b279 100644
+index e648d45..a27aaa2 100644
 --- a/submodules/TelegramUI/Components/VideoMessageCameraScreen/Sources/VideoMessageCameraScreen.swift
 +++ b/submodules/TelegramUI/Components/VideoMessageCameraScreen/Sources/VideoMessageCameraScreen.swift
-@@ -1018,7 +1018,7 @@ public class VideoMessageCameraScreen: ViewController {
+@@ -1121,7 +1121,7 @@ public class VideoMessageCameraScreen: ViewController {
              self.previewContainerView.addSubview(self.previewContainerContentView)
                          
              let isDualCameraEnabled = cameraImpl.isDualCameraSupported(forRoundVideo: true)
@@ -11,7 +11,7 @@ index 6abbd0c3a5..14cd09b279 100644
              
              self.mainPreviewView = cameraImpl.makeCameraSimplePreviewView(frame: .zero, main: true, roundVideo: true)
              self.additionalPreviewView = cameraImpl.makeCameraSimplePreviewView(frame: .zero, main: false, roundVideo: true)
-@@ -1774,6 +1774,7 @@ public class VideoMessageCameraScreen: ViewController {
+@@ -1903,6 +1903,7 @@ public class VideoMessageCameraScreen: ViewController {
      private let context: AccountContext
      private let updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)?
      private let inputPanelFrame: (CGRect, Bool)
@@ -19,7 +19,7 @@ index 6abbd0c3a5..14cd09b279 100644
      fileprivate var allowLiveUpload: Bool
      fileprivate var viewOnceAvailable: Bool
      
-@@ -1930,6 +1931,7 @@ public class VideoMessageCameraScreen: ViewController {
+@@ -2060,6 +2061,7 @@ public class VideoMessageCameraScreen: ViewController {
          viewOnceAvailable: Bool,
          inputPanelFrame: (CGRect, Bool),
          chatNode: ASDisplayNode?,
@@ -27,7 +27,7 @@ index 6abbd0c3a5..14cd09b279 100644
          completion: @escaping (EnqueueMessage?, Bool?, Int32?, Int32?) -> Void
      ) {
          self.context = context
-@@ -1938,6 +1940,7 @@ public class VideoMessageCameraScreen: ViewController {
+@@ -2068,6 +2070,7 @@ public class VideoMessageCameraScreen: ViewController {
          self.viewOnceAvailable = viewOnceAvailable
          self.inputPanelFrame = inputPanelFrame
          self.chatNode = chatNode
@@ -36,7 +36,7 @@ index 6abbd0c3a5..14cd09b279 100644
          
          self.recordingStatus = RecordingStatus(micLevel: self.micLevelValue.get(), duration: self.durationValue.get())
 diff --git a/submodules/TelegramUI/Sources/Chat/ChatControllerMediaRecording.swift b/submodules/TelegramUI/Sources/Chat/ChatControllerMediaRecording.swift
-index 89e8d45b9e..ab6b5ad813 100644
+index 0b21046..5afb998 100644
 --- a/submodules/TelegramUI/Sources/Chat/ChatControllerMediaRecording.swift
 +++ b/submodules/TelegramUI/Sources/Chat/ChatControllerMediaRecording.swift
 @@ -146,7 +146,33 @@ extension ChatControllerImpl {
@@ -77,7 +77,7 @@ index 89e8d45b9e..ab6b5ad813 100644
 @@ -181,6 +207,7 @@ extension ChatControllerImpl {
                      viewOnceAvailable: viewOnceAvailable,
                      inputPanelFrame: (currentInputPanelFrame, self.chatDisplayNode.inputNode != nil),
-                     chatNode: self.chatDisplayNode.historyNode,
+                     chatNode: self.chatDisplayNode,
 +                    initialFrontCamera: initialFrontCamera ?? true,
                      completion: { [weak self] message, silentPosting, scheduleTime, repeatPeriod in
                          guard let self, let videoController = self.videoRecorderValue else {

@@ -21,7 +21,8 @@ with tempfile.TemporaryDirectory(prefix='nebula-draft-voice-') as folder:
     work = Path(folder)
     # Read the pinned source and apply all native patches to this owned fixture.
     path = 'TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java'
-    pin = subprocess.check_output(['git', 'rev-parse', 'HEAD:vendor/telegram-android'], cwd=ROOT, text=True).strip()
+    stage = subprocess.check_output(['git', 'ls-files', '--stage', '--', 'vendor/telegram-android'], cwd=ROOT, text=True).split()
+    pin = stage[1] if len(stage) >= 2 and stage[0] == '160000' else subprocess.check_output(['git', 'rev-parse', 'HEAD:vendor/telegram-android'], cwd=ROOT, text=True).strip()
     dest = work / path; dest.parent.mkdir(parents=True)
     upstream = Path(os.environ.get('NEBULA_ANDROID_UPSTREAM_TREE', ROOT / 'vendor/telegram-android'))
     dest.write_bytes(subprocess.check_output(['git', '-C', str(upstream), 'show', pin + ':' + path]))

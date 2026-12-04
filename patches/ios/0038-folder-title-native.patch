@@ -1,8 +1,8 @@
 diff --git a/submodules/ChatListUI/Sources/ChatListController.swift b/submodules/ChatListUI/Sources/ChatListController.swift
-index c8d802c133..57c726e8ab 100644
+index d3fc200..71d9bef 100644
 --- a/submodules/ChatListUI/Sources/ChatListController.swift
 +++ b/submodules/ChatListUI/Sources/ChatListController.swift
-@@ -6857,6 +6857,7 @@ private final class ChatListLocationContext {
+@@ -7165,6 +7165,7 @@ private final class ChatListLocationContext {
      let context: AccountContext
      let location: ChatListControllerLocation
      weak var parentController: ChatListControllerImpl?
@@ -10,7 +10,7 @@ index c8d802c133..57c726e8ab 100644
      
      private var proxyUnavailableTooltipController: TooltipController?
      private var didShowProxyUnavailableTooltipController = false
-@@ -6915,6 +6916,7 @@ private final class ChatListLocationContext {
+@@ -7229,6 +7230,7 @@ private final class ChatListLocationContext {
          self.context = context
          self.location = location
          self.parentController = parentController
@@ -18,7 +18,7 @@ index c8d802c133..57c726e8ab 100644
          
          let hasProxy = context.sharedContext.accountManager.sharedData(keys: [SharedDataKeys.proxySettings])
          |> map { sharedData -> (Bool, Bool) in
-@@ -7308,7 +7310,19 @@ private final class ChatListLocationContext {
+@@ -7623,7 +7625,19 @@ private final class ChatListLocationContext {
          switch location {
          case let .chatList(groupId):
              if groupId == .root {

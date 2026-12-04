@@ -1,5 +1,5 @@
 diff --git a/submodules/Display/BUILD b/submodules/Display/BUILD
-index 79405e3579..9bc71a4924 100644
+index 79405e3..9bc71a4 100644
 --- a/submodules/Display/BUILD
 +++ b/submodules/Display/BUILD
 @@ -20,6 +20,7 @@ swift_library(
@@ -11,7 +11,7 @@ index 79405e3579..9bc71a4924 100644
      visibility = [
          "//visibility:public",
 diff --git a/submodules/Display/Source/Navigation/NavigationController.swift b/submodules/Display/Source/Navigation/NavigationController.swift
-index 3aff49935d..3c017f0b7c 100644
+index 7d86584..8f8c4c7 100644
 --- a/submodules/Display/Source/Navigation/NavigationController.swift
 +++ b/submodules/Display/Source/Navigation/NavigationController.swift
 @@ -2,6 +2,7 @@ import Foundation
@@ -22,7 +22,7 @@ index 3aff49935d..3c017f0b7c 100644
  
  public enum NavigationStatusBarStyle {
      case black
-@@ -1798,7 +1799,17 @@ open class NavigationController: UINavigationController, ContainableController,
+@@ -1822,7 +1823,17 @@ open class NavigationController: UINavigationController, ContainableController,
              return controller
          }
          if let layout = self.validLayout {

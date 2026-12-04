@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-index 7e5e7ea1..1397b33c 100644
+index b988246..b7dbf05 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-@@ -8848,6 +8848,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -8866,6 +8866,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                              expandAnimator.setDuration((long) ((1f - value) * 250f / durationFactor));
                          }
                          expandAnimator.addListener(new AnimatorListenerAdapter() {
@@ -11,7 +11,7 @@ index 7e5e7ea1..1397b33c 100644
                              @Override
                              public void onAnimationStart(Animator animation) {
                                  setForegroundImage(false);
-@@ -8857,9 +8859,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -8875,9 +8877,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
  
                              @Override
                              public void onAnimationEnd(Animator animation) {
@@ -23,7 +23,7 @@ index 7e5e7ea1..1397b33c 100644
                                  topView.setBackgroundColor(Color.BLACK);
                                  avatarContainer.setVisibility(View.GONE);
                                  avatarsViewPager.setVisibility(View.VISIBLE);
-@@ -8868,6 +8871,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -8886,6 +8889,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
  
                              @Override
                              public void onAnimationCancel(Animator animation) {
@@ -31,7 +31,7 @@ index 7e5e7ea1..1397b33c 100644
                                  justFullyExpanded = false;
                                  listView.canStopFlinger = true;
                              }
-@@ -8955,9 +8959,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -8973,9 +8977,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                              }
                          }
                          expandAnimator.addListener(new AnimatorListenerAdapter() {

@@ -1,16 +1,16 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
-index 9fdde0e1..4633b9a1 100644
+index 4dfa120..7e15c1c 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
-@@ -9051,19 +9051,30 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+@@ -9075,19 +9075,30 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                      }
                      String filter;
                      if (messageObject.isAnimatedEmoji() || messageObject.isDice()) {
--                        float zoom = MessagesController.getInstance(currentAccount).animatedEmojisZoom;
+-                        float zoom = MessagesController.getInstance(currentAccount).config.animatedEmojisZoom.get();
 +                        // Анимированные эмодзи уже масштабируются своим zoom —
 +                        // настройка множит именно его, поэтому они отделены от
 +                        // стикеров, хотя и делят с ними этот расчёт.
-+                        float zoom = MessagesController.getInstance(currentAccount).animatedEmojisZoom
++                        float zoom = MessagesController.getInstance(currentAccount).config.animatedEmojisZoom.get()
 +                                * app.nebulagram.ui.NebulaMediaSize.emojiScale();
                          photoWidth = (int) ((photoWidth / 512.0f) * maxWidth * zoom);
                          photoHeight = (int) ((photoHeight / 512.0f) * maxHeight * zoom);
@@ -40,7 +40,7 @@ index 9fdde0e1..4633b9a1 100644
                          }
                      }
                      Object parentObject = messageObject;
-@@ -9210,6 +9221,14 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+@@ -9234,6 +9245,14 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                          }
                      }
                      photoHeight = photoWidth + dp(100);

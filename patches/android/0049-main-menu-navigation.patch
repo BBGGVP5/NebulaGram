@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
-index 7fc4fd61..7d01a8d0 100644
+index 64bc65a..27f3838 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
-@@ -300,16 +300,6 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
+@@ -308,16 +308,6 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
              updateColors();
              return;
          }
@@ -20,10 +20,10 @@ index 7fc4fd61..7d01a8d0 100644
  
          if (tabAnimationBot !=  null) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index 727e1d2e..048e0dbc 100644
+index ca0222f..c9f9d66 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -13290,13 +13290,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -13551,13 +13551,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
          return filterTabsView == null ? 0 : filterTabsView.getCurrentTabId();
      }
  
@@ -37,7 +37,7 @@ index 727e1d2e..048e0dbc 100644
      @Override
      public boolean canParentTabsSlide(MotionEvent ev, boolean forward) {
          if (searchIsShowed || rightSlidingDialogContainer != null && rightSlidingDialogContainer.hasFragment()) {
-@@ -13422,6 +13415,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -13690,6 +13683,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
              Bundle args = new Bundle();
              presentFragment(new GroupCreateActivity(args));
          });
@@ -45,19 +45,19 @@ index 727e1d2e..048e0dbc 100644
          io.add(R.drawable.outline_saved_24, getString(R.string.SavedMessages), () -> {
              Bundle args = new Bundle();
              args.putLong("user_id", UserConfig.getInstance(currentAccount).getClientUserId());
-@@ -13460,8 +13454,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -13728,8 +13722,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                  }
              }
          }
--        if (getUserConfig().showCallsTab) {
+-        if (getMessagesController().callsTabShown()) {
 -            io.add(R.drawable.msg_settings_old, getString(R.string.Settings), () -> {
 +        app.nebulagram.ui.NebulaMainMenu.addNavigation(this, io);
-+        if (app.nebulagram.ui.NebulaBottomBar.settingsInOverflow(getUserConfig().showCallsTab)) {
++        if (app.nebulagram.ui.NebulaBottomBar.settingsInOverflow(getMessagesController().callsTabShown())) {
 +            io.add(R.drawable.nebula_settings_mark, getString(R.string.Settings), () -> {
                  presentFragment(new SettingsActivity());
              });
          }
-@@ -13767,7 +13762,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -14035,7 +14030,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
      }
  
      private void checkUi_menuItems() {
@@ -66,10 +66,10 @@ index 727e1d2e..048e0dbc 100644
          checkUi_itemOptionsVisibility();
          checkUi_itemDownloadsVisibility();
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
-index 9204f01d..ef1d54c9 100644
+index 237e5f8..771dc14 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
-@@ -968,15 +968,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -1032,15 +1032,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
          return canScrollInternal(ev, false);
      }
  

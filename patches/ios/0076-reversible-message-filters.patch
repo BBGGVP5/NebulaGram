@@ -1,8 +1,8 @@
 diff --git a/submodules/TelegramUI/Sources/ChatController.swift b/submodules/TelegramUI/Sources/ChatController.swift
-index 563b6a2f9f..58ad149e72 100644
+index 18a0ca6..8d46d15 100644
 --- a/submodules/TelegramUI/Sources/ChatController.swift
 +++ b/submodules/TelegramUI/Sources/ChatController.swift
-@@ -3623,6 +3623,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -3749,6 +3749,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                  return
              }
              let url = urlData.url
@@ -11,7 +11,7 @@ index 563b6a2f9f..58ad149e72 100644
              let message = urlData.message
              let progress = urlData.progress
 diff --git a/submodules/TelegramUI/Sources/ChatHistoryEntriesForView.swift b/submodules/TelegramUI/Sources/ChatHistoryEntriesForView.swift
-index 44fec06499..d3ae1bcf25 100644
+index 0a9ca11..5f7da4b 100644
 --- a/submodules/TelegramUI/Sources/ChatHistoryEntriesForView.swift
 +++ b/submodules/TelegramUI/Sources/ChatHistoryEntriesForView.swift
 @@ -171,6 +171,7 @@ func chatHistoryEntriesForView(
@@ -23,10 +23,10 @@ index 44fec06499..d3ae1bcf25 100644
          
          var pinToTop = false
 diff --git a/submodules/TelegramUI/Sources/ChatHistoryListNode.swift b/submodules/TelegramUI/Sources/ChatHistoryListNode.swift
-index cbc2d884e1..b0c6aa5380 100644
+index 4b972c7..cd5a4d0 100644
 --- a/submodules/TelegramUI/Sources/ChatHistoryListNode.swift
 +++ b/submodules/TelegramUI/Sources/ChatHistoryListNode.swift
-@@ -648,6 +648,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
+@@ -687,6 +687,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
          return self.isInteractivelyScrollingPromise.get()
      }
      
@@ -34,7 +34,7 @@ index cbc2d884e1..b0c6aa5380 100644
      private var currentPresentationData: ChatPresentationData
      private var chatPresentationDataPromise: Promise<ChatPresentationData>
      private var presentationDataDisposable: Disposable?
-@@ -1005,6 +1006,10 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
+@@ -1227,6 +1228,10 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
          self.listView = ChatHistoryListNodeImpl.makeListView(rotated: rotated, useCoreListBackend: useCoreListBackend, scrollTrace: context.sharedContext.immediateExperimentalUISettings.coreListScrollTrace)
  
          super.init()

@@ -1,5 +1,5 @@
 diff --git a/submodules/AuthorizationUI/Sources/AuthorizationSequenceSplashController.swift b/submodules/AuthorizationUI/Sources/AuthorizationSequenceSplashController.swift
-index 67fd1b9590..8c64c1680b 100644
+index 67fd1b9..8c64c16 100644
 --- a/submodules/AuthorizationUI/Sources/AuthorizationSequenceSplashController.swift
 +++ b/submodules/AuthorizationUI/Sources/AuthorizationSequenceSplashController.swift
 @@ -68,6 +68,14 @@ public final class AuthorizationSequenceSplashController: ViewController {

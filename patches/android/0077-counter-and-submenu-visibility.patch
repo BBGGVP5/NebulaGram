@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
-index 12728587..5f3a2247 100644
+index 1272858..5f3a224 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
 @@ -562,7 +562,10 @@ public class ActionBarPopupWindow extends PopupWindow {
@@ -15,10 +15,10 @@ index 12728587..5f3a2247 100644
                          AndroidUtilities.rectTmp.inset(dp(8), dp(8));
                          if (path == null) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
-index 12f3b422..e4319b75 100644
+index 2d1cd0e..65fb722 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
-@@ -149,6 +149,7 @@ public class FilterTabsView extends FrameLayout {
+@@ -153,6 +153,7 @@ public class FilterTabsView extends FrameLayout {
                  c = counter;
              }
  
@@ -26,7 +26,7 @@ index 12f3b422..e4319b75 100644
              final int counterResultWidth;
              if (c > 0) {
                  String counterText = String.format("%d", c);
-@@ -367,9 +368,9 @@ public class FilterTabsView extends FrameLayout {
+@@ -371,9 +372,9 @@ public class FilterTabsView extends FrameLayout {
              int countWidth;
              String counterText;
  
@@ -39,7 +39,7 @@ index 12f3b422..e4319b75 100644
  
              if ((currentTab.counter > 0 || animateCounterRemove) && !app.nebulagram.ui.NebulaAppearance.hideTabCounters()) {
                  if (animateCounterRemove) {
-@@ -653,7 +654,7 @@ public class FilterTabsView extends FrameLayout {
+@@ -657,7 +658,7 @@ public class FilterTabsView extends FrameLayout {
  
              int countWidth;
              String counterText = null;
@@ -48,7 +48,7 @@ index 12f3b422..e4319b75 100644
                  counterText = String.format("%d", currentTab.counter);
                  int counterWidth = (int) Math.ceil(textCounterPaint.measureText(counterText));
                  countWidth = Math.max(dp(TAB_COUNTER_HEIGHT - 10), counterWidth) + dp(10);
-@@ -1468,6 +1469,25 @@ public class FilterTabsView extends FrameLayout {
+@@ -1607,6 +1608,25 @@ public class FilterTabsView extends FrameLayout {
          return result;
      }
  
@@ -74,7 +74,7 @@ index 12f3b422..e4319b75 100644
      private int nebulaDefaultTabId;
      public void setNebulaDefaultTabId(int id) { nebulaDefaultTabId = id; }
  
-@@ -1478,6 +1498,7 @@ public class FilterTabsView extends FrameLayout {
+@@ -1617,6 +1637,7 @@ public class FilterTabsView extends FrameLayout {
      private float nebulaReleaseCenter, nebulaReleaseWidth;
      private int nebulaHover = -1;
      @Override protected void onDetachedFromWindow() {

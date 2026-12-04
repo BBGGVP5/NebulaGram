@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-index d622da09..a63d1684 100644
+index 97c503a..3dbe2ff 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 @@ -239,6 +239,7 @@ public class ChatActivityEnterView extends FrameLayout implements
@@ -10,7 +10,7 @@ index d622da09..a63d1684 100644
      public int getNebulaFormattingHeight() { return nebulaFormattingHeight; }
      private final app.nebulagram.ui.NebulaMathHint nebulaMathHint = new app.nebulagram.ui.NebulaMathHint();
  
-@@ -6813,6 +6814,12 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -11094,6 +11095,12 @@ public class ChatActivityEnterView extends FrameLayout implements
      }
  
      private void onWindowSizeChanged() {
@@ -23,7 +23,7 @@ index d622da09..a63d1684 100644
          int size = sizeNotifierLayout.getHeight();
          if (!keyboardVisible) {
              size -= emojiPadding;
-@@ -7682,7 +7689,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -12074,7 +12081,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                  TLRPC.Chat chat = parentFragment.getCurrentChat();
                  TLRPC.User user = parentFragment.getCurrentUser();
                  if (user != null || ChatObject.isChannel(chat) && chat.megagroup || !ChatObject.isChannel(chat)) {
@@ -33,7 +33,7 @@ index d622da09..a63d1684 100644
              }
              if (stickersExpanded) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/EditTextCaption.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/EditTextCaption.java
-index 0442fdf4..840e9e03 100644
+index 0442fdf..840e9e0 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/EditTextCaption.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/EditTextCaption.java
 @@ -176,6 +176,19 @@ public class EditTextCaption extends EditTextBoldCursor implements FloatingToolb

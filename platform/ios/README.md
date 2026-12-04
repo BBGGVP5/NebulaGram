@@ -3,7 +3,7 @@
 ## Current scope
 
 Official Telegram iOS is pinned by the `vendor/telegram-ios` gitlink to
-`24638bc69bd083981b178dd1e7f921eebbf7fc46` (13.2). Its `versions.json`
+`4334a025cfdfcbf10ed5d98d5f07914797e7c19f` (13.5). Its `versions.json`
 specifies Xcode 27.1 (deployment Xcode 27.1), Bazel 9.2.0 and macOS 27, which
 GitHub provides only on the `xcode-27` runner image (preview since 2026-10-28). Full native CI and unsigned
 IPA 117 succeeded at NebulaGram source `9747336`; physical iPhone acceptance

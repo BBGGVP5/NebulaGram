@@ -1,8 +1,8 @@
 diff --git a/submodules/AccountContext/Sources/PeerSelectionController.swift b/submodules/AccountContext/Sources/PeerSelectionController.swift
-index 4829952d2e..9f1d6bc6ee 100644
+index 06c1ea9..6b6f2ed 100644
 --- a/submodules/AccountContext/Sources/PeerSelectionController.swift
 +++ b/submodules/AccountContext/Sources/PeerSelectionController.swift
-@@ -86,6 +86,7 @@ public final class PeerSelectionControllerParams {
+@@ -92,6 +92,7 @@ public final class PeerSelectionControllerParams {
      public let pretendPresentedInModal: Bool
      public let multipleSelection: Bool
      public let multipleSelectionLimit: Int32?
@@ -11,10 +11,10 @@ index 4829952d2e..9f1d6bc6ee 100644
      public let hasTypeHeaders: Bool
      public let selectForumThreads: Bool
 diff --git a/submodules/ChatPresentationInterfaceState/Sources/ChatPanelInterfaceInteraction.swift b/submodules/ChatPresentationInterfaceState/Sources/ChatPanelInterfaceInteraction.swift
-index 4e16383a05..5f83cd9c59 100644
+index efae560..4d55b6a 100644
 --- a/submodules/ChatPresentationInterfaceState/Sources/ChatPanelInterfaceInteraction.swift
 +++ b/submodules/ChatPresentationInterfaceState/Sources/ChatPanelInterfaceInteraction.swift
-@@ -79,6 +79,7 @@ public final class ChatPanelInterfaceInteraction {
+@@ -88,6 +88,7 @@ public final class ChatPanelInterfaceInteraction {
      public let reportMessages: ([EngineRawMessage], ContextControllerProtocol?) -> Void
      public let blockMessageAuthor: (EngineRawMessage, ContextControllerProtocol?) -> Void
      public let deleteMessages: ([EngineRawMessage], ContextControllerProtocol?, @escaping (ContextMenuActionResult) -> Void) -> Void
@@ -23,7 +23,7 @@ index 4e16383a05..5f83cd9c59 100644
      public let forwardCurrentForwardMessages: () -> Void
      public let forwardMessages: ([EngineRawMessage]) -> Void
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageSelectionInputPanelNode/BUILD b/submodules/TelegramUI/Components/Chat/ChatMessageSelectionInputPanelNode/BUILD
-index f05b8b8b4e..8440be0e00 100644
+index f05b8b8..8440be0 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageSelectionInputPanelNode/BUILD
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageSelectionInputPanelNode/BUILD
 @@ -10,6 +10,7 @@ swift_library(
@@ -35,7 +35,7 @@ index f05b8b8b4e..8440be0e00 100644
          "//submodules/Display",
          "//submodules/TelegramCore",
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageSelectionInputPanelNode/Sources/ChatMessageSelectionInputPanelNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageSelectionInputPanelNode/Sources/ChatMessageSelectionInputPanelNode.swift
-index a0baaec7ab..d0702343c7 100644
+index a0baaec..d070234 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageSelectionInputPanelNode/Sources/ChatMessageSelectionInputPanelNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageSelectionInputPanelNode/Sources/ChatMessageSelectionInputPanelNode.swift
 @@ -1,3 +1,4 @@
@@ -113,10 +113,10 @@ index a0baaec7ab..d0702343c7 100644
          
          let availableWidth = width - leftInset - rightInset
 diff --git a/submodules/TelegramUI/Components/PeerSelectionController/Sources/PeerSelectionController.swift b/submodules/TelegramUI/Components/PeerSelectionController/Sources/PeerSelectionController.swift
-index ec5218282c..18815910fd 100644
+index b196611..58ed773 100644
 --- a/submodules/TelegramUI/Components/PeerSelectionController/Sources/PeerSelectionController.swift
 +++ b/submodules/TelegramUI/Components/PeerSelectionController/Sources/PeerSelectionController.swift
-@@ -64,6 +64,7 @@ public final class PeerSelectionControllerImpl: ViewController, PeerSelectionCon
+@@ -65,6 +65,7 @@ public final class PeerSelectionControllerImpl: ViewController, PeerSelectionCon
      private let hasFilters: Bool
      private let hasGlobalSearch: Bool
      private let pretendPresentedInModal: Bool
@@ -124,7 +124,7 @@ index ec5218282c..18815910fd 100644
      private let forwardedMessageIds: [EngineMessage.Id]
      private let hasTypeHeaders: Bool
      private let requestPeerType: [ReplyMarkupButtonRequestPeerType]?
-@@ -109,6 +110,7 @@ public final class PeerSelectionControllerImpl: ViewController, PeerSelectionCon
+@@ -114,6 +115,7 @@ public final class PeerSelectionControllerImpl: ViewController, PeerSelectionCon
          self.createNewGroup = params.createNewGroup
          self.pretendPresentedInModal = params.pretendPresentedInModal
          self.forwardedMessageIds = params.forwardedMessageIds
@@ -132,7 +132,7 @@ index ec5218282c..18815910fd 100644
          self.hasTypeHeaders = params.hasTypeHeaders
          self.selectForumThreads = params.selectForumThreads
          self.requestPeerType = params.requestPeerType
-@@ -364,6 +366,7 @@ public final class PeerSelectionControllerImpl: ViewController, PeerSelectionCon
+@@ -388,6 +390,7 @@ public final class PeerSelectionControllerImpl: ViewController, PeerSelectionCon
              hasContactSelector: self.hasContactSelector,
              hasGlobalSearch: self.hasGlobalSearch,
              forwardedMessageIds: self.forwardedMessageIds,
@@ -141,10 +141,10 @@ index ec5218282c..18815910fd 100644
              requestPeerType: self.requestPeerType,
              showPeerTypeRequirements: self.showPeerTypeRequirements,
 diff --git a/submodules/TelegramUI/Components/PeerSelectionController/Sources/PeerSelectionControllerNode.swift b/submodules/TelegramUI/Components/PeerSelectionController/Sources/PeerSelectionControllerNode.swift
-index 9049a36ce2..bd6068d2f7 100644
+index 8663bc4..8a51fc8 100644
 --- a/submodules/TelegramUI/Components/PeerSelectionController/Sources/PeerSelectionControllerNode.swift
 +++ b/submodules/TelegramUI/Components/PeerSelectionController/Sources/PeerSelectionControllerNode.swift
-@@ -131,6 +131,7 @@ final class PeerSelectionControllerNode: ASDisplayNode {
+@@ -136,6 +136,7 @@ final class PeerSelectionControllerNode: ASDisplayNode {
          hasContactSelector: Bool,
          hasGlobalSearch: Bool,
          forwardedMessageIds: [EngineMessage.Id],
@@ -152,7 +152,7 @@ index 9049a36ce2..bd6068d2f7 100644
          hasTypeHeaders: Bool,
          requestPeerType: [ReplyMarkupButtonRequestPeerType]?,
          showPeerTypeRequirements: Bool = true,
-@@ -163,7 +164,7 @@ final class PeerSelectionControllerNode: ASDisplayNode {
+@@ -168,7 +169,7 @@ final class PeerSelectionControllerNode: ASDisplayNode {
  
          self.presentationInterfaceState = ChatPresentationInterfaceState(chatWallpaper: .builtin(WallpaperSettings()), theme: self.presentationData.theme, preferredGlassType: .default, strings: self.presentationData.strings, dateTimeFormat: self.presentationData.dateTimeFormat, nameDisplayOrder: self.presentationData.nameDisplayOrder, limitsConfiguration: self.context.currentLimitsConfiguration.with { $0 }, fontSize: self.presentationData.chatFontSize, bubbleCorners: self.presentationData.chatBubbleCorners, accountPeerId: self.context.account.peerId, mode: .standard(.default), chatLocation: .peer(id: EnginePeer.Id(0)), subject: nil, greetingData: nil, pendingUnpinnedAllMessages: false, activeGroupCallInfo: nil, hasActiveGroupCall: false, threadData: nil, isGeneralThreadClosed: nil, replyMessage: nil, accountPeerColor: nil, businessIntro: nil)
  
@@ -162,13 +162,13 @@ index 9049a36ce2..bd6068d2f7 100644
  
          if let _ = self.requestPeerType, showPeerTypeRequirements {
 diff --git a/submodules/TelegramUI/Sources/Chat/ChatControllerLoadDisplayNode.swift b/submodules/TelegramUI/Sources/Chat/ChatControllerLoadDisplayNode.swift
-index c620b51c75..0ad733cd1d 100644
+index ab44155..9dc8e1c 100644
 --- a/submodules/TelegramUI/Sources/Chat/ChatControllerLoadDisplayNode.swift
 +++ b/submodules/TelegramUI/Sources/Chat/ChatControllerLoadDisplayNode.swift
-@@ -4812,6 +4812,9 @@ extension ChatControllerImpl {
-             return self
-         }, statuses: ChatPanelInterfaceInteractionStatuses(editingMessage: self.editingMessage.get(), startingBot: self.startingBot.get(), unblockingPeer: self.unblockingPeer.get(), searching: self.searching.get(), loadingMessage: self.loadingMessage.get(), inlineSearch: self.performingInlineSearch.get()))
-         
+@@ -4881,6 +4881,9 @@ extension ChatControllerImpl {
+             // own pieces from where everything is going, on the same transition.
+             self.chatDisplayNode.view.layoutIfNeeded()
+         }
 +        interfaceInteraction.nebulaForwardWithoutAuthor = { [weak self] in
 +            self?.nebulaForwardSelection(withoutAuthor: true)
 +        }
@@ -176,7 +176,7 @@ index c620b51c75..0ad733cd1d 100644
          
          if let search = self.focusOnSearchAfterAppearance {
 diff --git a/submodules/TelegramUI/Sources/Chat/ChatControllerNavigationButtonAction.swift b/submodules/TelegramUI/Sources/Chat/ChatControllerNavigationButtonAction.swift
-index 28a6e7e21f..dcfe8179d3 100644
+index 2c26048..a490322 100644
 --- a/submodules/TelegramUI/Sources/Chat/ChatControllerNavigationButtonAction.swift
 +++ b/submodules/TelegramUI/Sources/Chat/ChatControllerNavigationButtonAction.swift
 @@ -276,6 +276,11 @@ extension ChatControllerImpl {
@@ -192,7 +192,7 @@ index 28a6e7e21f..dcfe8179d3 100644
                              self?.nebulaConfirmClearRetained(peerId: peerId)
                          }))
 diff --git a/submodules/TelegramUI/Sources/Chat/ChatControllerOpenPeer.swift b/submodules/TelegramUI/Sources/Chat/ChatControllerOpenPeer.swift
-index 1445c10a61..79ee672783 100644
+index e7bb366..4f04b56 100644
 --- a/submodules/TelegramUI/Sources/Chat/ChatControllerOpenPeer.swift
 +++ b/submodules/TelegramUI/Sources/Chat/ChatControllerOpenPeer.swift
 @@ -349,15 +349,6 @@ extension ChatControllerImpl {
@@ -211,7 +211,7 @@ index 1445c10a61..79ee672783 100644
          if let _ = self.chatLocation.threadId {
          } else {
              items.append(.action(ContextMenuActionItem(text: strings.Conversation_ContextMenuOpenProfile, icon: { theme in
-@@ -471,6 +462,12 @@ extension ChatControllerImpl {
+@@ -470,6 +461,12 @@ extension ChatControllerImpl {
              }
          }
  
@@ -225,10 +225,10 @@ index 1445c10a61..79ee672783 100644
          
          let contextController = makeContextController(presentationData: presentationData, source: .reference(HeaderContextReferenceContentSource(controller: self, sourceView: sourceView)), items: .single(ContextController.Items(content: .list(items))), gesture: gesture)
 diff --git a/submodules/TelegramUI/Sources/Chat/UpdateChatPresentationInterfaceState.swift b/submodules/TelegramUI/Sources/Chat/UpdateChatPresentationInterfaceState.swift
-index bcf5cb00da..4b9afb7d3c 100644
+index ce8fcaf..f64f714 100644
 --- a/submodules/TelegramUI/Sources/Chat/UpdateChatPresentationInterfaceState.swift
 +++ b/submodules/TelegramUI/Sources/Chat/UpdateChatPresentationInterfaceState.swift
-@@ -50,12 +50,16 @@ extension ChatControllerImpl {
+@@ -53,12 +53,16 @@ extension ChatControllerImpl {
          }
  
          // The sidebar button stays outermost, with Saved Messages' search before it.
@@ -247,12 +247,12 @@ index bcf5cb00da..4b9afb7d3c 100644
          let currentRightBarButtons = self.navigationItem.rightBarButtonItems ?? []
          if rightBarButtons.count != currentRightBarButtons.count {
 diff --git a/submodules/TelegramUI/Sources/ChatController.swift b/submodules/TelegramUI/Sources/ChatController.swift
-index ff2957feb8..ceba728009 100644
+index e230634..722d736 100644
 --- a/submodules/TelegramUI/Sources/ChatController.swift
 +++ b/submodules/TelegramUI/Sources/ChatController.swift
-@@ -456,6 +456,12 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
- 
-     let chatBackgroundNode: WallpaperBackgroundNode
+@@ -474,6 +474,12 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+     /// (bubble and service backgrounds, content stats), and its look replaces the chat's own.
+     let externalWallpaper: ChatExternalWallpaper?
      public private(set) var controllerInteraction: ChatControllerInteraction?
 +    let nebulaSelectionDisposable = MetaDisposable()
 +    var nebulaSelectionIds: Set<EngineMessage.Id>?
@@ -263,7 +263,7 @@ index ff2957feb8..ceba728009 100644
      var interfaceInteraction: ChatPanelInterfaceInteraction?
      
      let messageContextDisposable = MetaDisposable()
-@@ -6467,6 +6473,12 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -6373,6 +6379,12 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                              })))
                          }
  
@@ -276,16 +276,16 @@ index ff2957feb8..ceba728009 100644
                          return items
                      }
                  case let .replyThread(message):
-@@ -7445,6 +7457,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
-     }
+@@ -7213,6 +7225,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
  
      deinit {
+         self.isOnScreenPromise.set(false)
 +        self.nebulaSelectionDisposable.dispose()
          if let observer = self.nebulaBehaviorObservation { NotificationCenter.default.removeObserver(observer) }
          nebulaTranslationTimer?.invalidate()
          for observer in nebulaTranslationObservers { NotificationCenter.default.removeObserver(observer) }
 diff --git a/submodules/TelegramUI/Sources/ChatControllerForwardMessages.swift b/submodules/TelegramUI/Sources/ChatControllerForwardMessages.swift
-index bf5fa52153..a40d49dafb 100644
+index 4f8f95f..7688ca5 100644
 --- a/submodules/TelegramUI/Sources/ChatControllerForwardMessages.swift
 +++ b/submodules/TelegramUI/Sources/ChatControllerForwardMessages.swift
 @@ -76,9 +76,11 @@ extension ChatControllerImpl {
@@ -331,7 +331,7 @@ index bf5fa52153..a40d49dafb 100644
                      |> deliverOnMainQueue).startStandalone(completed: {
                          if let strongSelf = self {
 diff --git a/submodules/TelegramUI/Sources/ChatInterfaceStateNavigationButtons.swift b/submodules/TelegramUI/Sources/ChatInterfaceStateNavigationButtons.swift
-index b4d8e3f970..fa13aad76a 100644
+index b4d8e3f..fa13aad 100644
 --- a/submodules/TelegramUI/Sources/ChatInterfaceStateNavigationButtons.swift
 +++ b/submodules/TelegramUI/Sources/ChatInterfaceStateNavigationButtons.swift
 @@ -16,6 +16,12 @@ func leftNavigationButtonForChatInterfaceState(_ presentationInterfaceState: Cha

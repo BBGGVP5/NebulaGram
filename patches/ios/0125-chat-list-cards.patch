@@ -1,8 +1,8 @@
 diff --git a/submodules/ChatListUI/Sources/Node/ChatListItem.swift b/submodules/ChatListUI/Sources/Node/ChatListItem.swift
-index ee0b2a116a..d22dc08312 100644
+index 70e4e92..62dbadb 100644
 --- a/submodules/ChatListUI/Sources/Node/ChatListItem.swift
 +++ b/submodules/ChatListUI/Sources/Node/ChatListItem.swift
-@@ -1467,6 +1467,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -1586,6 +1586,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
      public private(set) var item: ChatListItem?
      
      private let backgroundNode: ASDisplayNode
@@ -11,7 +11,7 @@ index ee0b2a116a..d22dc08312 100644
      private let highlightedBackgroundNode: ASDisplayNode
      
      let contextContainer: ContextControllerSourceNode
-@@ -1893,6 +1895,10 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -2023,6 +2025,10 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
          self.isAccessibilityElement = true
          
          self.addSubnode(self.backgroundNode)
@@ -22,7 +22,7 @@ index ee0b2a116a..d22dc08312 100644
          self.addSubnode(self.separatorNode)
          self.nebulaBehaviorObservation = NotificationCenter.default.addObserver(forName: NebulaBehaviorPreferences.changed, object: nil, queue: .main) { [weak self] _ in
              guard let self, let layoutParams = self.layoutParams else { return }
-@@ -1901,7 +1907,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -2031,7 +2037,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
          }
          self.nebulaSettingsObservation = NebulaSettingsStore.shared.observe { [weak self] in
              guard let self else { return }
@@ -31,7 +31,7 @@ index ee0b2a116a..d22dc08312 100644
              let hidePremiumStatus = NebulaSettingsStore.shared.hidePremiumStatus
              if self.nebulaHidePremiumStatus != hidePremiumStatus {
                  self.nebulaHidePremiumStatus = hidePremiumStatus
-@@ -5678,11 +5684,18 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -5976,11 +5982,18 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                          strongSelf.separatorNode.isHidden = true
                      }
                      strongSelf.nebulaSeparatorBaseHidden = strongSelf.separatorNode.isHidden

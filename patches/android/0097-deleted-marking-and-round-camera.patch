@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
-index 3cbc750a..a350a8c7 100644
+index 8e36edd..ab59db1 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
-@@ -17357,18 +17357,43 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+@@ -17602,18 +17602,43 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
          drawInternal(canvas);
      }
      private Paint nebulaDeletedPaint;
@@ -55,29 +55,3 @@ index 3cbc750a..a350a8c7 100644
          }
          try { drawNebulaMessageInternal(canvas); }
          finally { if (layer != -1) canvas.restoreToCount(layer); }
-diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView.java
-index 1cc89d73..3a211c74 100644
---- a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView.java
-+++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView.java
-@@ -736,9 +736,10 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
-         cameraReady = false;
-         selectedCamera = null;
-         if (!fromPaused) {
--            if (!useCamera2) {
--                isFrontface = true;
--            }
-+            // РљР°РјРµСЂСѓ РєСЂСѓР¶РєР° РІС‹Р±РёСЂР°РµС‚ РїРѕР»СЊР·РѕРІР°С‚РµР»СЊ. РЎС‚Р°СЂС‹Р№ Camera1 РІСЃРµРіРґР°
-+            // РЅР°С‡РёРЅР°Р» СЃ С„СЂРѕРЅС‚Р°Р»СЊРЅРѕР№, РЅРѕРІС‹Р№ вЂ” СЃ РїСЂРѕС€Р»РѕР№, Рё РїРѕРІР»РёСЏС‚СЊ РЅР° СЌС‚Рѕ Р±С‹Р»Рѕ
-+            // РЅРµР»СЊР·СЏ: РєС‚Рѕ СЃРЅРёРјР°РµС‚ РЅРµ СЃРµР±СЏ, СЂР°Р·РІРѕСЂР°С‡РёРІР°Р» РєР°РјРµСЂСѓ РєР°Р¶РґС‹Р№ СЂР°Р·.
-+            isFrontface = app.nebulagram.ui.NebulaRoundCamera.frontface(useCamera2 && isFrontface);
-             updateFlash();
-             recordedTime = 0;
-             progress = 0;
-@@ -1166,6 +1167,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
-             }
-         }
-         isFrontface = !isFrontface;
-+        app.nebulagram.ui.NebulaRoundCamera.remember(isFrontface);
-         updateFlash();
-         if (useCamera2) {
-             if (bothCameras) {

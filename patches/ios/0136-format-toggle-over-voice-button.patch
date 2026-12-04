@@ -1,8 +1,8 @@
 diff --git a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
-index 4471a401f0..eedc8ec5f0 100644
+index 7835ef4..d4c65ec 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
-@@ -383,20 +383,14 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -418,20 +418,14 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
              state.editMessageState == nil, state.chatLocation.peerId?.namespace != Namespaces.Peer.SecretChat else { return 0 }
          return 44
      }
@@ -25,7 +25,7 @@ index 4471a401f0..eedc8ec5f0 100644
      @objc private func nebulaFormatTogglePressed() {
          self.nebulaFormattingExpanded = !self.nebulaFormattingExpanded
          self.hapticFeedback.impact(.light)
-@@ -1371,7 +1365,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -1530,7 +1524,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
          richTextInputNode.mediaItemViewFactory = self.mediaItemViewFactory
          richTextInputNode.formulaRenderer = self.formulaRenderer
  
@@ -34,7 +34,7 @@ index 4471a401f0..eedc8ec5f0 100644
          var firstButton = true
          for (_, button) in self.accessoryItemButtons {
              if firstButton {
-@@ -1515,7 +1509,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -1709,7 +1703,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
          let textFieldInsets = self.textFieldInsets(metrics: metrics, bottomInset: bottomInset)
          let fieldMaxHeight = self.textFieldMaxHeight(maxHeight, metrics: metrics, bottomInset: bottomInset)
          
@@ -43,7 +43,7 @@ index 4471a401f0..eedc8ec5f0 100644
          var firstButton = true
          for (item, button) in self.accessoryItemButtons {
              if firstButton {
-@@ -2829,7 +2823,9 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -3116,7 +3110,9 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
          if !self.isFocused || !NebulaSettingsStore.shared.formattingToolbar {
              self.nebulaFormattingExpanded = false
          }
@@ -52,9 +52,9 @@ index 4471a401f0..eedc8ec5f0 100644
 +        // open toolbar reuses the same row.
 +        let formattingHeight: CGFloat = NebulaSettingsStore.shared.formattingToolbar && self.isFocused && nebulaTextMode
              && mediaRecordingState == nil && !hasMediaDraft && !isEditingMedia && !displayBotStartButton && !self.sendingTextDisabled ? 50 : 0
- 
          let baseWidth = width - leftInset - leftMenuInset - rightInset - rightSlowModeInset
-@@ -3556,21 +3552,6 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+         let (accessoryButtonsWidth, textFieldHeight, isTextFieldOverflow) = self.calculateTextFieldMetrics(width: baseWidth, sendActionControlsWidth: sendActionButtonsSize.width, maxHeight: maxHeight, metrics: metrics, bottomInset: bottomInset, interfaceState: interfaceState)
+@@ -3965,21 +3961,6 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
              transition.updateAlpha(layer: button.layer, alpha: audioRecordingItemsAlpha)
              nextButtonTopRight.x -= self.nebulaToolsWidth
          }
@@ -76,7 +76,7 @@ index 4471a401f0..eedc8ec5f0 100644
  
          self.currentTextInputBackgroundWidthOffset = textInputBackgroundWidthOffset
          
-@@ -4229,24 +4210,36 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -4728,24 +4709,36 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
              return contentHeight + self.agentContainerExtraBottomInset
          }
          self.nebulaArithmeticHint.update(input: audioRecordingItemsAlpha > 0 ? self.richTextInputNode?.inputView : nil, container: self.textInputNodeClippingContainer, color: interfaceState.theme.chat.inputPanel.inputPlaceholderColor)

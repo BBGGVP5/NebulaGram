@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java b/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
-index 4d0a8f5d..9b2b53e4 100644
+index fcd006c..5f7c200 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
-@@ -301,6 +301,8 @@ public class ApplicationLoader extends Application {
+@@ -304,6 +304,8 @@ public class ApplicationLoader extends Application {
              return;
          }
  

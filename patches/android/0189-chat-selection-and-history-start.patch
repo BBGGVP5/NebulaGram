@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-index ed3f928e..bba28328 100644
+index d118a17..c8fc5aa 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-@@ -2887,7 +2887,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -2916,7 +2916,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
              // Keep the counter clear of independently drawn selection actions.
              if (actionModeFactor > 0f && actionMode != null
                      && (nebulaFloatingChatHeader || nebulaClassicSavedHeader || nebulaSavedMessagesHeader)) {
@@ -12,10 +12,10 @@ index ed3f928e..bba28328 100644
                          app.nebulagram.ui.NebulaSelectionGlass.counterRight(actionMode, rightDefault), actionModeFactor));
              }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index ab6fe2c2..804c76a9 100644
+index 8623714..1746d7d 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -3746,6 +3746,10 @@ public class ChatActivity extends BaseFragment implements
+@@ -3828,6 +3828,10 @@ public class ChatActivity extends BaseFragment implements
                  // the chat's menu is also opened from the sidebar: what it does is in the chat
                  if (id != chat_menu_options && id != chat_menu_topics_panel && id != -1 && topicsPanel != null && topicsPanel.isOpen()) {
                      topicsPanel.close();
@@ -26,7 +26,7 @@ index ab6fe2c2..804c76a9 100644
                  if (id == 0x4e4443) {
                      app.nebulagram.ui.NebulaPrivacyFragment.confirmClear(ChatActivity.this, currentAccount, dialog_id, null);
                      return;
-@@ -4539,7 +4543,11 @@ public class ChatActivity extends BaseFragment implements
+@@ -4621,7 +4625,11 @@ public class ChatActivity extends BaseFragment implements
              closeTopicItem.setVisibility(currentChat != null && ChatObject.canManageTopic(currentAccount, currentChat, forumTopic) && forumTopic != null && !forumTopic.closed ? View.VISIBLE : View.GONE);
          }
          if (headerItem != null) {
@@ -39,7 +39,7 @@ index ab6fe2c2..804c76a9 100644
              headerItem.lazilyAddSubItem(0x4e4443, R.drawable.msg_clearcache,
                      app.nebulagram.ui.NebulaText.text("Очистить удаленки", "Clear deleted messages"));
          }
-@@ -10945,9 +10953,14 @@ public class ChatActivity extends BaseFragment implements
+@@ -11100,9 +11108,14 @@ public class ChatActivity extends BaseFragment implements
          ThemeBind.textColor(selectedMessagesCountTextView, Theme.key_actionBarActionModeDefaultIcon, getResourceProvider());
          selectedMessagesCountTextView.setOnTouchListener((v, event) -> true);
          selectedMessagesCountTextView.setEllipsizeByGradient(true);

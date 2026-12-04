@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-index d229b6c3..d50b4ec9 100644
+index db595a7..47ce3be 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-@@ -6429,7 +6429,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -4323,7 +4323,7 @@ public class MessagesController extends BaseController implements NotificationCe
  
          showFiltersTooltip = false;
  
@@ -12,10 +12,10 @@ index d229b6c3..d50b4ec9 100644
          SharedPreferences.Editor editor = notificationsPreferences.edit();
          editor.clear().commit();
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
-index 87cc9787..a2ba04a6 100644
+index a2e5a55..bca9507 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
-@@ -2251,9 +2251,27 @@ public class Theme {
+@@ -1940,9 +1940,27 @@ public class Theme {
  
      private static int loadingCurrentTheme;
      private static int lastLoadingCurrentThemeTime;
@@ -46,7 +46,7 @@ index 87cc9787..a2ba04a6 100644
  
      public static ArrayList<ThemeInfo> themes;
      private static ArrayList<ThemeInfo> otherThemes;
-@@ -4102,12 +4120,6 @@ public class Theme {
+@@ -3795,12 +3813,6 @@ public class Theme {
  
          int remoteVersion = themeConfig.getInt("remote_version", 0);
          int appRemoteThemesVersion = 1;
@@ -59,7 +59,7 @@ index 87cc9787..a2ba04a6 100644
          themeConfig.edit().putInt("remote_version", appRemoteThemesVersion).apply();
          if (!TextUtils.isEmpty(themesString)) {
              try {
-@@ -6450,9 +6462,10 @@ public class Theme {
+@@ -6139,9 +6151,10 @@ public class Theme {
              }
              editor.putString("themes2", array.toString());
          }
@@ -73,7 +73,7 @@ index 87cc9787..a2ba04a6 100644
          }
  
          editor.putInt("lastLoadingCurrentThemeTime", lastLoadingCurrentThemeTime);
-@@ -7041,24 +7054,24 @@ public class Theme {
+@@ -6720,24 +6733,24 @@ public class Theme {
      }
  
      public static void loadRemoteThemes(final int currentAccount, boolean force) {
@@ -105,7 +105,7 @@ index 87cc9787..a2ba04a6 100644
                  ArrayList<Object> oldServerThemes = new ArrayList<>();
                  for (int a = 0, N = themes.size(); a < N; a++) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentContextView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentContextView.java
-index 5ac01f4d..2b60ce65 100644
+index 5ac01f4..2b60ce6 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentContextView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentContextView.java
 @@ -1442,7 +1442,7 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
@@ -152,10 +152,10 @@ index 5ac01f4d..2b60ce65 100644
              }
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index 695cd82a..ee7aa85f 100644
+index 533d11c..9c98cda 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -653,7 +653,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -654,7 +654,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
      private String addToGroupAlertString;
      public boolean resetDelegate = true;
  
@@ -170,7 +170,7 @@ index 695cd82a..ee7aa85f 100644
      private boolean searching;
      private boolean searchWas;
      private boolean onlySelect;
-@@ -2956,7 +2962,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -2964,7 +2970,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
  
      public static void loadDialogs(AccountInstance accountInstance) {
          int currentAccount = accountInstance.getCurrentAccount();
@@ -179,7 +179,7 @@ index 695cd82a..ee7aa85f 100644
              MessagesController messagesController = accountInstance.getMessagesController();
              messagesController.loadGlobalNotificationsSettings();
              messagesController.loadDialogs(0, 0, 100, true);
-@@ -2968,7 +2974,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -2976,7 +2982,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
              for (String emoji : messagesController.diceEmojies) {
                  accountInstance.getMediaDataController().loadStickersByEmojiOrName(emoji, true, true);
              }
@@ -188,7 +188,7 @@ index 695cd82a..ee7aa85f 100644
          }
      }
  
-@@ -10760,7 +10766,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -11009,7 +11015,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
              }
              updateStatus(UserConfig.getInstance(account).getCurrentUser(), true);
          } else if (id == NotificationCenter.appDidLogout) {
@@ -197,7 +197,7 @@ index 695cd82a..ee7aa85f 100644
          } else if (id == NotificationCenter.encryptedChatUpdated) {
              updateVisibleRows(0);
          } else if (id == NotificationCenter.contactsDidLoad) {
-@@ -10973,7 +10979,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -11231,7 +11237,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
              updateStatus(UserConfig.getInstance(account).getCurrentUser(), true);
              updateStoriesPosting();
          } else if (id == NotificationCenter.onDatabaseReset) {
@@ -207,7 +207,7 @@ index 695cd82a..ee7aa85f 100644
              getMessagesController().loadPinnedDialogs(folderId, 0, null);
          } else if (id == NotificationCenter.chatlistFolderUpdate) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SelectAnimatedEmojiDialog.java b/TMessagesProj/src/main/java/org/telegram/ui/SelectAnimatedEmojiDialog.java
-index 6328e319..eea03a00 100644
+index 56c1395..96fc8f4 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/SelectAnimatedEmojiDialog.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/SelectAnimatedEmojiDialog.java
 @@ -3674,13 +3674,13 @@ public class SelectAnimatedEmojiDialog extends FrameLayout implements Notificati

@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
-index 7e15010d..830552cf 100644
+index 5e63502..3baa32d 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
-@@ -5227,6 +5227,23 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+@@ -5246,6 +5246,23 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
          overridenDuration = duration;
      }
  
@@ -27,10 +27,10 @@ index 7e15010d..830552cf 100644
          fullyDraw = draw;
      }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index 6d591c71..a0620330 100644
+index 38a9a0e..f2f45d7 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -8374,6 +8374,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -8481,6 +8481,7 @@ public class ChatActivity extends BaseFragment implements
              }
          });
          chatActivityEnterTopView.addEditView(editView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.NO_GRAVITY, 0, 0, 48, 0));
@@ -38,7 +38,7 @@ index 6d591c71..a0620330 100644
  
          for (int i = 0; i < 2; i++) {
              final boolean firstButton = i == 0;
-@@ -18504,12 +18505,20 @@ public class ChatActivity extends BaseFragment implements
+@@ -18931,12 +18932,20 @@ public class ChatActivity extends BaseFragment implements
              return false;
          }
  
@@ -60,7 +60,7 @@ index 6d591c71..a0620330 100644
              canvas.translate(canvasOffsetX, canvasOffsetY);
              cell.setInvalidatesParent(true);
              if (type == 0) {
-@@ -18722,11 +18731,11 @@ public class ChatActivity extends BaseFragment implements
+@@ -19149,11 +19158,11 @@ public class ChatActivity extends BaseFragment implements
                                  b += scrimGroup.transitionParams.cell.getTranslationY();
                              }
  
@@ -74,7 +74,7 @@ index 6d591c71..a0620330 100644
                                  b = chatListView.getMeasuredHeight() + AndroidUtilities.dp(20);
                              }
  
-@@ -18747,7 +18756,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -19174,7 +19183,7 @@ public class ChatActivity extends BaseFragment implements
                                      - dp(9)
                                      - (mentionContainer != null ? mentionContainer.clipBottom() : 0);
  
@@ -83,7 +83,7 @@ index 6d591c71..a0620330 100644
                              canvas.translate(0, chatListView.getY());
                              scrimGroup.transitionParams.cell.drawBackground(canvas, (int) l, (int) t, (int) r, (int) b, scrimGroup.transitionParams.pinnedTop, scrimGroup.transitionParams.pinnedBotton, selected, 0);
                              canvas.restore();
-@@ -18778,15 +18787,9 @@ public class ChatActivity extends BaseFragment implements
+@@ -19205,15 +19214,9 @@ public class ChatActivity extends BaseFragment implements
                          viewClipTop += clipTop;
                          viewClipBottom -= clipBottom;
  
@@ -102,7 +102,7 @@ index 6d591c71..a0620330 100644
  
                          if (cell == null || !cell.getTransitionParams().animateBackgroundBoundsInner) {
                              viewClipLeft = Math.max(viewClipLeft, chatListView.getLeft() + child.getX());
-@@ -18827,7 +18830,11 @@ public class ChatActivity extends BaseFragment implements
+@@ -19254,7 +19257,11 @@ public class ChatActivity extends BaseFragment implements
                              if (cell != null && scrimGroup == null) {
                                  cell.drawCompactScrimBackground(canvas, scrimViewProgress);
                              }
@@ -115,7 +115,7 @@ index 6d591c71..a0620330 100644
                              if (cell != null && cell.hasOutboundsContent()) {
                                  canvas.save();
                                  canvas.translate(0, cell.getPaddingTop());
-@@ -33541,7 +33548,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -34194,7 +34201,7 @@ public class ChatActivity extends BaseFragment implements
              if (app.nebulagram.ui.NebulaAppearance.messageMenuBelow()
                      && v instanceof ChatMessageCell && !isInsideContainer) {
                  // Cap the scrolling menu so a visible message always fits above it.
@@ -124,7 +124,7 @@ index 6d591c71..a0620330 100644
                  scrimPopupContainerLayout.setMaxHeight(menuLimit);
                  scrimPopupContainerLayout.measure(View.MeasureSpec.makeMeasureSpec(dp(1000), View.MeasureSpec.AT_MOST),
                          View.MeasureSpec.makeMeasureSpec(menuLimit, View.MeasureSpec.AT_MOST));
-@@ -33585,7 +33592,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -34238,7 +34245,7 @@ public class ChatActivity extends BaseFragment implements
                          popupY = (int) sourceTop - height - dp(8);
                      } else {
                          // Wide media cannot fit beside the menu. Keep both visible instead of covering the bubble.
@@ -134,7 +134,7 @@ index 6d591c71..a0620330 100644
                          scrimPopupContainerLayout.measure(View.MeasureSpec.makeMeasureSpec(dp(1000), View.MeasureSpec.AT_MOST),
                                  View.MeasureSpec.makeMeasureSpec(menuLimit, View.MeasureSpec.AT_MOST));
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterTopView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterTopView.java
-index 4c09fc29..39cb33d4 100644
+index 4c09fc2..39cb33d 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterTopView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterTopView.java
 @@ -74,6 +74,28 @@ public class ChatActivityEnterTopView extends FrameLayout {

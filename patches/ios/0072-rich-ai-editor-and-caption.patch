@@ -1,8 +1,8 @@
 diff --git a/submodules/AccountContext/Sources/AccountContext.swift b/submodules/AccountContext/Sources/AccountContext.swift
-index dcf2bbb829..4753d200dc 100644
+index 056060b..16eea43 100644
 --- a/submodules/AccountContext/Sources/AccountContext.swift
 +++ b/submodules/AccountContext/Sources/AccountContext.swift
-@@ -1482,7 +1482,7 @@ public final class ChatMessageFeedItemActions {
+@@ -1556,7 +1556,7 @@ public final class ChatMessageFeedItemActions {
  }
  
  public protocol SharedAccountContext: AnyObject {
@@ -12,7 +12,7 @@ index dcf2bbb829..4753d200dc 100644
      var basePath: String { get }
      var networkArguments: NetworkInitializationArguments { get }
 diff --git a/submodules/AttachmentTextInputPanelNode/Sources/AttachmentTextInputPanelNode.swift b/submodules/AttachmentTextInputPanelNode/Sources/AttachmentTextInputPanelNode.swift
-index d71681e1cf..09fb7c2c87 100644
+index d71681e..09fb7c2 100644
 --- a/submodules/AttachmentTextInputPanelNode/Sources/AttachmentTextInputPanelNode.swift
 +++ b/submodules/AttachmentTextInputPanelNode/Sources/AttachmentTextInputPanelNode.swift
 @@ -2349,10 +2349,10 @@ public class AttachmentTextInputPanelNode: ASDisplayNode, TGCaptionPanelView, AS
@@ -30,10 +30,10 @@ index d71681e1cf..09fb7c2c87 100644
              return
          }
 diff --git a/submodules/TelegramUI/Sources/ChatController.swift b/submodules/TelegramUI/Sources/ChatController.swift
-index e46f18639f..563b6a2f9f 100644
+index f129e9a..18a0ca6 100644
 --- a/submodules/TelegramUI/Sources/ChatController.swift
 +++ b/submodules/TelegramUI/Sources/ChatController.swift
-@@ -271,12 +271,12 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -278,12 +278,12 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
          nebulaDraftTranslation.openSettings = { [weak self] in self?.nebulaOpenTranslationSettings() }
          nebulaDraftTranslation.openTools = { [weak self] in
              guard let self = self, !self.nebulaToolsVisible, self.presentedViewController == nil else { return }
@@ -50,7 +50,7 @@ index e46f18639f..563b6a2f9f 100644
          nebulaTranslationTimer?.invalidate(); nebulaTranslationTimer = nil
          let options = NebulaTranslationPreferences.shared.options(account: account, peer: peerKey)
          nebulaTickChatAI()
-@@ -325,10 +325,10 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -332,10 +332,10 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
              russian: presentationData.strings.baseLanguageCode.lowercased().hasPrefix("ru"), theme: presentationData.theme)
          nebulaPresentTools(settings)
      }
@@ -64,7 +64,7 @@ index e46f18639f..563b6a2f9f 100644
          })
      }
      private func nebulaTickChatAI() {
-@@ -358,7 +358,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -365,7 +365,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
          let canTranslateDraft = composerVisible && !nebulaToolsVisible && peer.namespace != Namespaces.Peer.SecretChat
              && presentationInterfaceState.editMessageState == nil && presentationInterfaceState.inputTextPanelState.mediaRecordingState == nil
              && presentationInterfaceState.interfaceState.mediaDraftState == nil
@@ -73,7 +73,7 @@ index e46f18639f..563b6a2f9f 100644
          if let panel = chatDisplayNode.textInputPanelNode, composerVisible {
              nebulaDraftTranslation.layout(above: panel.view.convert(panel.view.bounds, to: view), in: view)
          }
-@@ -6433,9 +6433,11 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -6339,9 +6339,11 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                                  return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Translate"), color: theme.actionSheet.primaryTextColor)
                              }, action: { _, f in
                                  f(.dismissWithoutContent)
@@ -89,7 +89,7 @@ index e46f18639f..563b6a2f9f 100644
                              })))
                          }
 diff --git a/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift b/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
-index 1549f0a43e..a4b5471d0e 100644
+index 2dcc927..6337b8b 100644
 --- a/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
 +++ b/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
 @@ -31,6 +31,7 @@ import Pasteboard
@@ -100,7 +100,7 @@ index 1549f0a43e..a4b5471d0e 100644
  import NebulaSettingsContract
  import TextNodeWithEntities
  import ChatControllerInteraction
-@@ -1482,9 +1483,11 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
+@@ -1507,9 +1508,11 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                          let localReady = aiSettings.provider != .appleIntelligence || NebulaAiChatController.onDeviceAvailable
                          if aiSettings.enabled && aiSettings.isConfigured() && localReady && !isCopyProtected && messages.count == 1 && message.id.peerId.namespace != Namespaces.Peer.SecretChat {
                              let selectedText = messageText
@@ -113,7 +113,7 @@ index 1549f0a43e..a4b5471d0e 100644
                              })
                              if c == nil { f(.default) }
                              return
-@@ -1503,6 +1506,8 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
+@@ -1528,6 +1531,8 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                  
                  if !messageText.isEmpty && !isCopyProtected && messages.count == 1 && message.id.peerId.namespace != Namespaces.Peer.SecretChat && messageText.count <= 50_000 {
                      let selectedText = messageText
@@ -122,7 +122,7 @@ index 1549f0a43e..a4b5471d0e 100644
                      let russian = chatPresentationInterfaceState.strings.baseLanguageCode.lowercased().hasPrefix("ru")
                      actions.append(.action(ContextMenuActionItem(text: russian ? "Nebula AI · пересказ" : "Nebula AI · Summarize", icon: { theme in
                          return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Translate"), color: theme.actionSheet.primaryTextColor)
-@@ -1516,7 +1521,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
+@@ -1541,7 +1546,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                          return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Translate"), color: theme.actionSheet.primaryTextColor)
                      }, action: { c, f in
                          c?.dismiss(completion: {
@@ -132,10 +132,10 @@ index 1549f0a43e..a4b5471d0e 100644
                          if c == nil { f(.default) }
                      })))
 diff --git a/submodules/TelegramUI/Sources/SharedAccountContext.swift b/submodules/TelegramUI/Sources/SharedAccountContext.swift
-index b21e6916a0..9c19df2510 100644
+index 4f7c21c..1407c4f 100644
 --- a/submodules/TelegramUI/Sources/SharedAccountContext.swift
 +++ b/submodules/TelegramUI/Sources/SharedAccountContext.swift
-@@ -166,15 +166,15 @@ private enum AddedAccountsResult {
+@@ -184,15 +184,15 @@ private enum AddedAccountsResult {
  private var testHasInstance = false
  
  public final class SharedAccountContextImpl: SharedAccountContext {

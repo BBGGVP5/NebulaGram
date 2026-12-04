@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index 922e1a19..7520163d 100644
+index b50738d..29aae22 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -19168,21 +19168,23 @@ public class ChatActivity extends BaseFragment implements
+@@ -19595,21 +19595,23 @@ public class ChatActivity extends BaseFragment implements
                      }
                  }
  
@@ -39,7 +39,7 @@ index 922e1a19..7520163d 100644
  
              if (scrimView != null || messageEnterTransitionContainer.isRunning()) {
                  if (mentionContainer == null || mentionContainer.getVisibility() != View.VISIBLE) {
-@@ -34122,6 +34124,21 @@ public class ChatActivity extends BaseFragment implements
+@@ -34775,6 +34777,21 @@ public class ChatActivity extends BaseFragment implements
                  }
              });
              scrimViewAlphaAnimator.setDuration(150);
@@ -62,10 +62,10 @@ index 922e1a19..7520163d 100644
          }
      }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-index 41318373..180ef50e 100644
+index ae1b41e..83c66c9 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-@@ -14815,6 +14815,12 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -19436,6 +19436,12 @@ public class ChatActivityEnterView extends FrameLayout implements
                  && MeasureSpec.getSize(widthMeasureSpec) >= dp(260);
          nebulaComposerStyle.setRecordingPanels(recordPanel, recordedAudioPanel, nebulaRecordingSupported);
          boolean nebulaRecordingIslands = nebulaRecordingSupported && app.nebulagram.ui.NebulaAppearance.iosComposer();

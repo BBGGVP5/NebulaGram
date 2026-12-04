@@ -1,8 +1,8 @@
 diff --git a/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift b/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
-index 1ff3937d51..7a6b875e2b 100644
+index 846c90f..0b0cc27 100644
 --- a/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
 +++ b/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
-@@ -969,6 +969,7 @@ public class GlassBackgroundView: UIView {
+@@ -1067,6 +1067,7 @@ public class GlassBackgroundView: UIView {
          
          let nebulaStyle = NebulaSettingsStore.shared.iosGlassStyle
          let nebulaCustom = nebulaStyle != 0 && !nebulaInNativeContainer

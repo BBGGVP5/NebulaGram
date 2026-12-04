@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-index d688a547..045c4eea 100644
+index 7427006..50f0cee 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 @@ -1856,7 +1856,16 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
@@ -32,10 +32,10 @@ index d688a547..045c4eea 100644
              } else {
                  textToSet = null;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
-index bb6b11ba..750a8fa1 100644
+index 1cc7e07..37461ca 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
-@@ -1762,7 +1762,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+@@ -1776,7 +1776,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
          } else if (currentConnectionState == ConnectionsManager.ConnectionStateUpdating) {
              title = getString(R.string.Updating);
          } else if (currentConnectionState == ConnectionsManager.ConnectionStateConnectingToProxy) {
@@ -45,10 +45,10 @@ index bb6b11ba..750a8fa1 100644
          if (title == null) {
              if (lastSubtitle != null) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
-index 92d0234a..e2bc8bca 100644
+index c58bd49..a300ff8 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
-@@ -8416,8 +8416,10 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+@@ -8433,8 +8433,10 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
              title = "Updating";
              titleId = R.string.Updating;
          } else if (currentConnectionState == ConnectionsManager.ConnectionStateConnectingToProxy) {
@@ -61,7 +61,7 @@ index 92d0234a..e2bc8bca 100644
          } else if (currentConnectionState == ConnectionsManager.ConnectionStateConnecting) {
              title = "Connecting";
              titleId = R.string.Connecting;
-@@ -8434,6 +8436,13 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+@@ -8451,6 +8453,13 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                          lastFragment = mainFragmentsStack.get(mainFragmentsStack.size() - 1);
                      }
                  }
@@ -76,7 +76,7 @@ index 92d0234a..e2bc8bca 100644
                      return;
                  }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java
-index 2798a1c2..da9a845d 100644
+index 2798a1c..da9a845 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java
 @@ -1286,7 +1286,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter

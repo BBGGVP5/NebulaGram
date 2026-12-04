@@ -1,5 +1,5 @@
 diff --git a/submodules/Display/Source/NavigationTransitionCoordinator.swift b/submodules/Display/Source/NavigationTransitionCoordinator.swift
-index 5798a18105..ee0890d44d 100644
+index 5798a18..ee0890d 100644
 --- a/submodules/Display/Source/NavigationTransitionCoordinator.swift
 +++ b/submodules/Display/Source/NavigationTransitionCoordinator.swift
 @@ -1,4 +1,5 @@
@@ -27,10 +27,10 @@ index 5798a18105..ee0890d44d 100644
      }
  
 diff --git a/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift b/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
-index 138c92749d..87bf108ba0 100644
+index 6dac860..be87079 100644
 --- a/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
 +++ b/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
-@@ -52,6 +52,9 @@ private final class ContentContainer: UIView {
+@@ -111,6 +111,9 @@ private func glassAccessibilityElements(_ views: [UIView]) -> [Any] {
  }
  
  public class GlassBackgroundView: UIView {
@@ -40,7 +40,7 @@ index 138c92749d..87bf108ba0 100644
      public protocol ContentView: UIView {
          var tintMask: UIView { get }
      }
-@@ -697,6 +700,10 @@ public class GlassBackgroundView: UIView {
+@@ -761,6 +764,10 @@ public class GlassBackgroundView: UIView {
              self.addSubview(foregroundView)
              foregroundView.mask = self.maskContainerView
          }
@@ -51,7 +51,7 @@ index 138c92749d..87bf108ba0 100644
          self.addSubview(self.contentContainer)
          if let legacyHighlightContainerView = self.legacyHighlightContainerView {
              self.addSubview(legacyHighlightContainerView)
-@@ -762,6 +769,7 @@ public class GlassBackgroundView: UIView {
+@@ -848,6 +855,7 @@ public class GlassBackgroundView: UIView {
  
      func update(size: CGSize, shape: Shape, isDark: Bool, tintColor: TintColor, isInteractive: Bool = false, isVisible: Bool = true, transition: ComponentTransition) {
          nebulaSize = size
@@ -59,7 +59,7 @@ index 138c92749d..87bf108ba0 100644
          let reduced = !self.nebulaInNativeContainer && NebulaGlassPolicy.reduced(mode: NebulaSettingsStore.shared.glassQuality,
              lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
              hot: ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue,
-@@ -905,9 +913,9 @@ public class GlassBackgroundView: UIView {
+@@ -1003,9 +1011,9 @@ public class GlassBackgroundView: UIView {
                  }
                  switch shape {
                  case let .roundedRect(cornerRadius):
@@ -71,7 +71,7 @@ index 138c92749d..87bf108ba0 100644
                  }
                  #if DEBUG
                  //foregroundView.image = nil
-@@ -975,8 +983,8 @@ public class GlassBackgroundView: UIView {
+@@ -1073,8 +1081,8 @@ public class GlassBackgroundView: UIView {
          legacyView?.isHidden = nebulaCustom || reduced
          foregroundView?.isHidden = nebulaCustom
          let nebulaHighlights = NebulaSettingsStore.shared.glassHighlights && !reduced
@@ -83,7 +83,7 @@ index 138c92749d..87bf108ba0 100644
          let nebulaDepth = NebulaSettingsStore.shared.glassDepthEnabled ? CGFloat(NebulaSettingsStore.shared.glassDepth) / 100.0 : 0.0
          if let shadowView = self.shadowView {
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderButtonNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderButtonNode.swift
-index 9f1c9d78bb..0858387e99 100644
+index caefcf6..4007d25 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderButtonNode.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderButtonNode.swift
 @@ -1,5 +1,7 @@
@@ -94,7 +94,7 @@ index 9f1c9d78bb..0858387e99 100644
  import AsyncDisplayKit
  import ContextUI
  import AnimationUI
-@@ -55,6 +57,7 @@ final class PeerInfoHeaderButtonNode: HighlightableButtonNode {
+@@ -41,6 +43,7 @@ final class PeerInfoHeaderButtonNode: HighlightableButtonNode {
      private weak var contextMenuBackgroundNode: NavigationBackgroundNode?
      private var contextMenuBackgroundColor: UIColor = .clear
      
@@ -102,7 +102,7 @@ index 9f1c9d78bb..0858387e99 100644
      let backgroundContainerView: UIView
      let backgroundView: UIView
      
-@@ -93,6 +96,9 @@ final class PeerInfoHeaderButtonNode: HighlightableButtonNode {
+@@ -79,6 +82,9 @@ final class PeerInfoHeaderButtonNode: HighlightableButtonNode {
          
          self.containerNode.addSubnode(self.referenceNode)
          //self.referenceNode.addSubnode(self.backgroundNode)
@@ -112,7 +112,7 @@ index 9f1c9d78bb..0858387e99 100644
          self.referenceNode.addSubnode(self.contentNode)
          self.contentNode.addSubnode(self.iconNode)
          self.addSubnode(self.containerNode)
-@@ -156,6 +162,7 @@ final class PeerInfoHeaderButtonNode: HighlightableButtonNode {
+@@ -142,6 +148,7 @@ final class PeerInfoHeaderButtonNode: HighlightableButtonNode {
  
      @objc private func buttonPressed() {
          self.prepareForContextMenu()
@@ -120,7 +120,7 @@ index 9f1c9d78bb..0858387e99 100644
          switch self.icon {
          case .voiceChat, .more, .leave:
              if let animatedIconView = self.animatedIcon?.view as? LottieComponent.View {
-@@ -310,6 +317,18 @@ final class PeerInfoHeaderButtonNode: HighlightableButtonNode {
+@@ -296,6 +303,18 @@ final class PeerInfoHeaderButtonNode: HighlightableButtonNode {
          let backgroundFrame = CGRect(origin: CGPoint(x: 0.0, y: backgroundY), size: CGSize(width: size.width, height: max(0.0, size.height - backgroundY)))
          //transition.updateFrame(node: self.backgroundNode, frame: backgroundFrame)
          transition.updateFrame(view: self.backgroundView, frame: backgroundFrame)
@@ -140,10 +140,10 @@ index 9f1c9d78bb..0858387e99 100644
          transition.updateSublayerTransformScale(node: self.contentNode, scale: 1.0 * fraction + 0.001 * (1.0 - fraction))
          
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
-index f342251bb2..911feac4e3 100644
+index 92a68ac..bf4cc14 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
-@@ -115,6 +115,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -117,6 +117,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
      var skipCollapseCompletion = false
      var ignoreCollapse = false
      
@@ -153,7 +153,7 @@ index f342251bb2..911feac4e3 100644
      let avatarClippingNode: SparseNode
      let avatarListNode: PeerInfoAvatarListNode
      
-@@ -416,6 +419,11 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -419,6 +422,11 @@ final class PeerInfoHeaderNode: ASDisplayNode {
  
          self.regularContentNode.addSubnode(self.avatarClippingNode)
          self.avatarClippingNode.addSubnode(self.avatarListNode)
@@ -165,7 +165,7 @@ index f342251bb2..911feac4e3 100644
          
          self.regularContentNode.addSubnode(self.avatarListNode.listContainerNode.controlsClippingOffsetNode)
          self.regularContentNode.addSubnode(self.titleNodeContainer)
-@@ -1897,6 +1905,24 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -1924,6 +1932,24 @@ final class PeerInfoHeaderNode: ASDisplayNode {
          let bottomShadowFrame = CGRect(origin: CGPoint(x: 0.0, y: expandedAvatarHeight - bottomShadowHeight), size: CGSize(width: width, height: bottomShadowHeight))
          transition.updateFrame(node: self.avatarListNode.listContainerNode.bottomShadowNode, frame: bottomShadowFrame, beginWithCurrentState: true)
          self.avatarListNode.listContainerNode.bottomShadowNode.update(size: bottomShadowFrame.size, transition: transition)
@@ -191,10 +191,10 @@ index f342251bb2..911feac4e3 100644
          let singleTitleLockOffset: CGFloat = ((peer?.id == self.context.account.peerId && !self.isMyProfile) || subtitleSize.height.isZero) ? 8.0 : 0.0
          
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
-index 3ba96dcc0c..744db3af2b 100644
+index 3175885..03cc92d 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
-@@ -3652,8 +3652,11 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
+@@ -3630,8 +3630,11 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                                  
                                  strongSelf.activeActionDisposable.set(strongSelf.context.engine.privacy.requestUpdatePeerIsBlocked(peerId: peer.id, isBlocked: true, sourceMessageId: strongSelf.sourceMessageId).startStrict())
                                  if deleteChat {
@@ -209,10 +209,10 @@ index 3ba96dcc0c..744db3af2b 100644
                                      let _ = strongSelf.context.engine.peers.reportPeer(peerId: strongSelf.peerId, reason: .spam, message: "", sourceMessageId: strongSelf.sourceMessageId).startStandalone()
                                  }
 diff --git a/submodules/TelegramUI/Sources/ChatController.swift b/submodules/TelegramUI/Sources/ChatController.swift
-index 180b067e30..aafe8d2420 100644
+index 589fa2d..a164c30 100644
 --- a/submodules/TelegramUI/Sources/ChatController.swift
 +++ b/submodules/TelegramUI/Sources/ChatController.swift
-@@ -250,7 +250,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -257,7 +257,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
      private var nebulaReplyAppearance = [NebulaSettingsStore.shared.replyBackground, NebulaSettingsStore.shared.replyColors, NebulaSettingsStore.shared.replyEmoji]
      private let nebulaLiveTranslation = NebulaLiveTranslation()
      private let nebulaDraftTranslation = NebulaDraftTranslation()
@@ -221,7 +221,7 @@ index 180b067e30..aafe8d2420 100644
      private var nebulaTranslationObservers: [NSObjectProtocol] = []
      private var nebulaTranslationVisible = false
      private var nebulaHadAiTranslation = false
-@@ -278,7 +278,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -285,7 +285,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
          let options = NebulaTranslationPreferences.shared.options(account: account, peer: peerKey)
          nebulaTickChatAI()
          if options.incoming || options.draft {

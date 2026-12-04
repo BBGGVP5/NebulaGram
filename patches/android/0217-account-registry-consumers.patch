@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-index 6f10dabe..d229b6c3 100644
+index eb0da72..db595a7 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-@@ -226,7 +226,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -217,7 +217,7 @@ public class MessagesController extends BaseController implements NotificationCe
          if (channelBoostsControler != null) {
              return channelBoostsControler;
          }
@@ -11,7 +11,7 @@ index 6f10dabe..d229b6c3 100644
              if (channelBoostsControler != null) {
                  return channelBoostsControler;
              }
-@@ -23799,7 +23799,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -21925,7 +21925,7 @@ public class MessagesController extends BaseController implements NotificationCe
          if (storiesController != null) {
              return storiesController;
          }
@@ -20,7 +20,7 @@ index 6f10dabe..d229b6c3 100644
              if (storiesController != null) {
                  return storiesController;
              }
-@@ -23812,7 +23812,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -21938,7 +21938,7 @@ public class MessagesController extends BaseController implements NotificationCe
          if (savedMessagesController != null) {
              return savedMessagesController;
          }
@@ -29,7 +29,7 @@ index 6f10dabe..d229b6c3 100644
              if (savedMessagesController != null) {
                  return savedMessagesController;
              }
-@@ -23825,7 +23825,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -21951,7 +21951,7 @@ public class MessagesController extends BaseController implements NotificationCe
          if (unconfirmedAuthController != null) {
              return unconfirmedAuthController;
          }
@@ -39,10 +39,10 @@ index 6f10dabe..d229b6c3 100644
                  return unconfirmedAuthController;
              }
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationCenter.java b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationCenter.java
-index 1a52a60d..af45b08e 100644
+index 75b3c29..b803e5f 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationCenter.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationCenter.java
-@@ -1139,7 +1139,7 @@ public class NotificationCenter {
+@@ -1145,7 +1145,7 @@ public class NotificationCenter {
  
      public static void sanitize() {
          sanitizeInternal(globalInstance);

@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-index 9656ebaf..23ba4bc0 100644
+index 8ba510e..48b395b 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-@@ -640,6 +640,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -641,6 +641,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
      private int settingsSectionRow2;
      private int notificationRow;
      private int languageRow;
@@ -10,7 +10,7 @@ index 9656ebaf..23ba4bc0 100644
      private int privacyRow;
      private int dataRow;
      private int chatRow;
-@@ -4555,6 +4556,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -4560,6 +4561,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                  });
                  builder1.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
                  showDialog(builder1.create());
@@ -19,7 +19,7 @@ index 9656ebaf..23ba4bc0 100644
              } else if (position == languageRow) {
                  presentFragment(new LanguageSelectActivity());
              } else if (position == setUsernameRow) {
-@@ -10832,6 +10835,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -10853,6 +10856,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
          settingsSectionRow2 = -1;
          notificationRow = -1;
          languageRow = -1;
@@ -27,7 +27,7 @@ index 9656ebaf..23ba4bc0 100644
          premiumRow = -1;
          starsRow = -1;
          tonRow = -1;
-@@ -11014,6 +11018,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -11037,6 +11041,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                  }
                  devicesRow = rowCount++;
                  languageRow = rowCount++;
@@ -35,7 +35,7 @@ index 9656ebaf..23ba4bc0 100644
                  devicesSectionRow = rowCount++;
                  if (!getMessagesController().premiumFeaturesBlocked()) {
                      premiumRow = rowCount++;
-@@ -14003,6 +14008,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -14032,6 +14037,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                          textCell.setText(LocaleController.getString(R.string.ReportUserLocation), false);
                          textCell.setColors(-1, Theme.key_text_RedRegular);
                          textCell.setColors(-1, Theme.key_text_RedRegular);
@@ -45,7 +45,7 @@ index 9656ebaf..23ba4bc0 100644
                      } else if (position == languageRow) {
                          textCell.setTextAndValueAndIcon(LocaleController.getString(R.string.Language), LocaleController.getCurrentLanguageName(), false, R.drawable.msg2_language, false);
                          textCell.setImageLeft(23);
-@@ -14452,7 +14460,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -14511,7 +14519,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
              if (notificationRow != -1) {
                  int position = holder.getAdapterPosition();
                  return position == notificationRow || position == numberRow || position == privacyRow ||
@@ -54,7 +54,7 @@ index 9656ebaf..23ba4bc0 100644
                          position == versionRow || position == dataRow || position == chatRow ||
                          position == questionRow || position == devicesRow || position == filtersRow || position == stickersRow ||
                          position == faqRow || position == policyRow || position == sendLogsRow || position == sendLastLogsRow ||
-@@ -14499,7 +14507,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -14558,7 +14566,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                      position == subscribersRow || position == subscribersRequestsRow || position == administratorsRow || position == settingsRow || position == blockedUsersRow ||
                      position == addMemberRow || position == joinRow || position == unblockRow ||
                      position == sendMessageRow || position == notificationRow || position == privacyRow ||
@@ -62,8 +62,8 @@ index 9656ebaf..23ba4bc0 100644
 +                    position == languageRow || position == nebulaRow || position == dataRow || position == chatRow ||
                      position == questionRow || position == devicesRow || position == filtersRow || position == stickersRow ||
                      position == faqRow || position == policyRow || position == sendLogsRow || position == sendLastLogsRow ||
-                     position == clearLogsRow || position == switchBackendRow || position == setAvatarRow || position == addToGroupButtonRow ||
-@@ -15781,6 +15789,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                     position == clearLogsRow || position == switchBackendRow || position == setAvatarRow || position == addToGroupButtonRow || position == inviteToBotRow ||
+@@ -15840,6 +15848,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
              put(++pointer, settingsSectionRow2, sparseIntArray);
              put(++pointer, notificationRow, sparseIntArray);
              put(++pointer, languageRow, sparseIntArray);

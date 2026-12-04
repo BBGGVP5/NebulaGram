@@ -1,9 +1,9 @@
 diff --git a/submodules/ChatListUI/Sources/ChatListController.swift b/submodules/ChatListUI/Sources/ChatListController.swift
-index 84850272d5..027dc10e5f 100644
+index cfb2acc..4271d65 100644
 --- a/submodules/ChatListUI/Sources/ChatListController.swift
 +++ b/submodules/ChatListUI/Sources/ChatListController.swift
-@@ -843,7 +843,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController
-                     return
+@@ -659,7 +659,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
+                     strongSelf.setIsUnreadOnly(false)
                  }
                  
 -                if let navigationBarView = strongSelf.chatListDisplayNode.navigationBarView.view as? ChatListNavigationBar.View, let headerPanelsView = navigationBarView.headerPanels as? HeaderPanelContainerComponent.View, let tabsView = headerPanelsView.tabs as? HorizontalTabsComponent.View {
@@ -11,7 +11,7 @@ index 84850272d5..027dc10e5f 100644
                      tabsView.updateTabSwitchFraction(fraction: fraction, isDragging: strongSelf.chatListDisplayNode.mainContainerNode.isSwitchingCurrentItemFilterByDragging, transition: ComponentTransition(transition))
                  }
              }
-@@ -3771,7 +3771,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController
+@@ -3603,7 +3603,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
          let _ = defaultFilterIds
          
          var reorderedFilterIdsValue: [Int32]?
@@ -21,10 +21,10 @@ index 84850272d5..027dc10e5f 100644
                  guard let value = item.base as? Int32 else {
                      return nil
 diff --git a/submodules/ChatListUI/Sources/ChatListControllerNode.swift b/submodules/ChatListUI/Sources/ChatListControllerNode.swift
-index ee72987be8..618f6dfbc9 100644
+index c439505..90318dd 100644
 --- a/submodules/ChatListUI/Sources/ChatListControllerNode.swift
 +++ b/submodules/ChatListUI/Sources/ChatListControllerNode.swift
-@@ -1206,6 +1206,14 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
+@@ -1318,6 +1318,14 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
      private var tapRecognizer: UITapGestureRecognizer?
      var navigationBar: NavigationBar?
      let navigationBarView = ComponentView<Empty>()
@@ -39,7 +39,7 @@ index ee72987be8..618f6dfbc9 100644
      weak var controller: ChatListControllerImpl?
      
      private var toolbar: ComponentView<Empty>?
-@@ -1579,6 +1587,10 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
+@@ -1706,6 +1714,10 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
          }
          
          var navigationHeaderPanels: AnyComponent<Empty>?
@@ -50,7 +50,7 @@ index ee72987be8..618f6dfbc9 100644
          if self.controller?.tabContainerData != nil || !panels.isEmpty {
              var tabs: AnyComponent<Empty>?
              if let tabContainerData = self.controller?.tabContainerData, tabContainerData.0.count > 1 {
-@@ -1616,7 +1628,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
+@@ -1757,7 +1769,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
                      theme: self.presentationData.theme,
                      tabs: tabContainerData.0.map { entry -> HorizontalTabsComponent.Tab in
                          let id: HorizontalTabsComponent.Tab.Id
@@ -59,7 +59,7 @@ index ee72987be8..618f6dfbc9 100644
                          var badge: HorizontalTabsComponent.Tab.Badge?
                          var accessibilityValue: String?
                          var isMainTab = false
-@@ -1637,6 +1649,8 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
+@@ -1778,6 +1790,8 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
                              }
                          }
                          
@@ -68,7 +68,7 @@ index ee72987be8..618f6dfbc9 100644
                          return HorizontalTabsComponent.Tab(
                              id: id,
                              content: .title(title),
-@@ -1719,17 +1733,44 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
+@@ -1860,17 +1874,25 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
                      },
                      selectedTab: selectedTab,
                      isEditing: isEditing,
@@ -98,7 +98,13 @@ index ee72987be8..618f6dfbc9 100644
 +            }
          }
 -        
-+
+         // A forum's side list: its top topic icons as tags, right under the search field, in and out of the search.
+         var searchAccessory: AnyComponent<Empty>?
+         defer {
+@@ -1889,6 +1911,24 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
+             ))
+         }
+ 
 +        if let bottomFolderComponent {
 +            let bottomSize = self.nebulaBottomFolders.update(transition: transition, component: bottomFolderComponent,
 +                environment: {}, containerSize: CGSize(width: layout.size.width, height: 100.0))
@@ -120,7 +126,7 @@ index ee72987be8..618f6dfbc9 100644
          var effectiveStorySubscriptions: EngineStorySubscriptions?
          if let controller = self.controller, case .forum = controller.location {
              effectiveStorySubscriptions = nil
-@@ -2067,6 +2108,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
+@@ -2228,6 +2268,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
          var mainNavigationBarHeight = navigationBarHeight
          var cleanMainNavigationBarHeight = cleanNavigationBarHeight
          var mainInsets = insets
@@ -129,7 +135,7 @@ index ee72987be8..618f6dfbc9 100644
              mainNavigationBarHeight = visualNavigationHeight
              cleanMainNavigationBarHeight = visualNavigationHeight
 diff --git a/submodules/TelegramUI/Components/ChatList/ChatListFilterTabContainerNode/Sources/ChatListFilterTabContainerNode.swift b/submodules/TelegramUI/Components/ChatList/ChatListFilterTabContainerNode/Sources/ChatListFilterTabContainerNode.swift
-index 2137c84364..03daccc617 100644
+index 2137c84..03daccc 100644
 --- a/submodules/TelegramUI/Components/ChatList/ChatListFilterTabContainerNode/Sources/ChatListFilterTabContainerNode.swift
 +++ b/submodules/TelegramUI/Components/ChatList/ChatListFilterTabContainerNode/Sources/ChatListFilterTabContainerNode.swift
 @@ -11,7 +11,7 @@ import GlassBackgroundComponent
@@ -142,7 +148,7 @@ index 2137c84364..03daccc617 100644
  
      var icon = isAllChats ? "💬" : "📁"
 diff --git a/submodules/TelegramUI/Components/HeaderPanelContainerComponent/Sources/HeaderPanelContainerComponent.swift b/submodules/TelegramUI/Components/HeaderPanelContainerComponent/Sources/HeaderPanelContainerComponent.swift
-index 4d60d6cc71..8d1c94cc19 100644
+index 4d60d6c..8d1c94c 100644
 --- a/submodules/TelegramUI/Components/HeaderPanelContainerComponent/Sources/HeaderPanelContainerComponent.swift
 +++ b/submodules/TelegramUI/Components/HeaderPanelContainerComponent/Sources/HeaderPanelContainerComponent.swift
 @@ -36,6 +36,7 @@ public final class HeaderPanelContainerComponent: Component {
@@ -205,7 +211,7 @@ index 4d60d6cc71..8d1c94cc19 100644
              
              transition.setCornerRadius(layer: self.contentContainer.layer, cornerRadius: min(cornerRadius, backgroundFrame.height * 0.5))
 diff --git a/submodules/TelegramUI/Components/HorizontalTabsComponent/Sources/HorizontalTabsComponent.swift b/submodules/TelegramUI/Components/HorizontalTabsComponent/Sources/HorizontalTabsComponent.swift
-index ed83fb0543..4576cbf651 100644
+index befddbb..b6fb105 100644
 --- a/submodules/TelegramUI/Components/HorizontalTabsComponent/Sources/HorizontalTabsComponent.swift
 +++ b/submodules/TelegramUI/Components/HorizontalTabsComponent/Sources/HorizontalTabsComponent.swift
 @@ -304,6 +304,8 @@ public final class HorizontalTabsComponent: Component {
@@ -215,26 +221,27 @@ index ed83fb0543..4576cbf651 100644
 +    public let nebulaPanelStyle: Int
 +    public let nebulaOutline: Bool
      public let liftWhileSwitching: Bool
-     
-     public init(
-@@ -313,7 +315,9 @@ public final class HorizontalTabsComponent: Component {
-         selectedTab: Tab.Id?,
+     /// The titles' colour animates as a layer property through the update's transition (white text, tinted), with no
+     /// cross-fade: for a theme update that must not cross-fade (Profile v2's look switch).
+@@ -317,7 +319,9 @@ public final class HorizontalTabsComponent: Component {
          isEditing: Bool,
          layout: Layout = .fill,
--        liftWhileSwitching: Bool = true
-+        liftWhileSwitching: Bool = true,
+         liftWhileSwitching: Bool = true,
+-        tintsTitles: Bool = false
++        tintsTitles: Bool = false,
 +        nebulaPanelStyle: Int = 0,
 +        nebulaOutline: Bool = false
      ) {
          self.context = context
          self.theme = theme
-@@ -321,10 +325,13 @@ public final class HorizontalTabsComponent: Component {
+@@ -325,11 +329,14 @@ public final class HorizontalTabsComponent: Component {
          self.selectedTab = selectedTab
          self.isEditing = isEditing
          self.layout = layout
 +        self.nebulaPanelStyle = nebulaPanelStyle
 +        self.nebulaOutline = nebulaOutline
          self.liftWhileSwitching = liftWhileSwitching
+         self.tintsTitles = tintsTitles
      }
      
      public static func ==(lhs: HorizontalTabsComponent, rhs: HorizontalTabsComponent) -> Bool {
@@ -242,7 +249,7 @@ index ed83fb0543..4576cbf651 100644
          if lhs.theme !== rhs.theme {
              return false
          }
-@@ -403,6 +410,8 @@ public final class HorizontalTabsComponent: Component {
+@@ -411,6 +418,8 @@ public final class HorizontalTabsComponent: Component {
      }
      
      public final class View: UIView, UIScrollViewDelegate, HeaderPanelContainerChildView {
@@ -251,7 +258,7 @@ index ed83fb0543..4576cbf651 100644
          private let lensView: LiquidLensView
          private let scrollView: ScrollView
          private let selectedScrollView: UIView
-@@ -464,7 +473,11 @@ public final class HorizontalTabsComponent: Component {
+@@ -472,7 +481,11 @@ public final class HorizontalTabsComponent: Component {
              self.isAccessibilityElement = false
              self.accessibilityTraits = .tabBar
              
@@ -263,7 +270,7 @@ index ed83fb0543..4576cbf651 100644
              
              self.lensView.contentView.addSubview(self.scrollView)
              self.lensView.selectedContentView.addSubview(self.selectedScrollView)
-@@ -812,6 +825,19 @@ public final class HorizontalTabsComponent: Component {
+@@ -820,6 +833,19 @@ public final class HorizontalTabsComponent: Component {
                  isLifted = false
              }
              let lensSize = layoutData.lensSize
@@ -283,16 +290,16 @@ index ed83fb0543..4576cbf651 100644
              self.lensView.update(size: lensSize, selectionOrigin: CGPoint(x:  -self.scrollView.contentOffset.x + layoutData.selectedItemFrame.minX, y: 0.0), selectionSize: CGSize(width: layoutData.selectedItemFrame.width, height: lensSize.height), inset: 0.0, liftedInset: 6.0, isDark: component.theme.overallDarkAppearance, isLifted: isLifted, isCollapsed: layoutData.isSelectionHidden, transition: transition)
              
              transition.setPosition(view: self.selectedScrollView, position: CGRect(origin: CGPoint(), size: lensSize).center)
-@@ -914,7 +940,7 @@ public final class HorizontalTabsComponent: Component {
+@@ -922,7 +948,7 @@ public final class HorizontalTabsComponent: Component {
                          context: component.context,
                          theme: component.theme,
                          tab: tab,
 -                        isSelected: false,
 +                        isSelected: component.nebulaPanelStyle != 0 && tabId == component.selectedTab,
-                         editing: itemEditing
+                         editing: itemEditing,
+                         tintsTitles: component.tintsTitles
                      )),
-                     environment: {},
-@@ -1121,6 +1147,7 @@ public final class HorizontalTabsComponent: Component {
+@@ -1131,6 +1157,7 @@ public final class HorizontalTabsComponent: Component {
              self.selectedScrollView.layer.cornerRadius = lensSize.height * 0.5
              
              transition.setFrame(view: self.lensView, frame: CGRect(origin: CGPoint(x: lensInset, y: lensInset), size: lensSize))

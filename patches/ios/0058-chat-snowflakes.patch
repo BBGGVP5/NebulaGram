@@ -1,8 +1,8 @@
 diff --git a/submodules/TelegramUI/Sources/ChatController.swift b/submodules/TelegramUI/Sources/ChatController.swift
-index dafd51ce2e..5a2965c579 100644
+index 4dfb608..ff462d0 100644
 --- a/submodules/TelegramUI/Sources/ChatController.swift
 +++ b/submodules/TelegramUI/Sources/ChatController.swift
-@@ -381,6 +381,38 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -401,6 +401,38 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
      
      var selectMessagePollOptionDisposables: DisposableDict<MessageId>?
      var selectPollOptionFeedback: HapticFeedback?
@@ -41,15 +41,15 @@ index dafd51ce2e..5a2965c579 100644
      
      var updateMessageTodoDisposables: DisposableDict<MessageId>?
  
-@@ -8062,6 +8094,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
-     override public func viewDidAppear(_ animated: Bool) {
-         super.viewDidAppear(animated)
-         self.forwardSideListAppearance(.didAppear, animated: animated)
+@@ -7842,6 +7874,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+         self.prewarmSideListPanel()
+         // The chat's unread counters are on screen again: asked again if it was away.
+         self.context.account.viewTracker.updateMessageCounterContextShown(context: self.messageCounterContext, isShown: true)
 +        self.nebulaUpdateSnow()
          
          self.didAppear = true
          
-@@ -8516,6 +8549,8 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -8300,6 +8333,8 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
          self.forwardSideListAppearance(.willDisappear, animated: animated)
  
          self.walletTransferAnimationsVisible = false
@@ -58,7 +58,7 @@ index dafd51ce2e..5a2965c579 100644
          NebulaChatLockGate.seal(host: self)
          
          if #available(iOS 18.0, *) {
-@@ -8664,6 +8699,9 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -8522,6 +8557,9 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
      private func chatContainerLayoutUpdated(_ layout: ContainerViewLayout, transition: ContainedViewLayoutTransition) {
          self.suspendNavigationBarLayout = true
          super.containerLayoutUpdated(layout, transition: transition)

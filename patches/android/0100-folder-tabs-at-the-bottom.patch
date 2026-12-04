@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index bd703b30..5bfa53b9 100644
+index 06d03c5..1aaf2be 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -2901,12 +2901,23 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -2909,12 +2909,23 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
          }
  
          BirthdayController.getInstance(currentAccount).check();
@@ -28,12 +28,12 @@ index bd703b30..5bfa53b9 100644
      public static void loadDialogs(AccountInstance accountInstance) {
          int currentAccount = accountInstance.getCurrentAccount();
          if (!dialogsLoaded[currentAccount]) {
-@@ -5074,7 +5085,23 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
-             filterTabsViewBackground.setPadding(dp(6.666f));
-             filterTabsView.setPadding(0, dp(7), 0, dp(7));
-             filterTabsView.setBlurredBackground(filterTabsViewBackground);
--            contentView.addView(filterTabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 36 + 7 + 7, Gravity.TOP, 4, 0, 4, 0));
-+            contentView.addView(filterTabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 36 + 7 + 7,
+@@ -5111,7 +5122,23 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+                     fragmentView.invalidate();
+                 }
+             });
+-            contentView.addView(filterTabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 4, 0, 4, 0));
++            contentView.addView(filterTabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT,
 +                    app.nebulagram.ui.NebulaFolderTabs.gravity(), 4, 0, 4, 0));
 +            // Список чатов — корневой экран: из настроек сюда не возвращаются
 +            // заново, его никто не пересоздаёт. Поэтому панель умеет переезжать
@@ -53,13 +53,13 @@ index bd703b30..5bfa53b9 100644
          }
  
          if (fragmentSearchField != null) {
-@@ -6523,10 +6550,19 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -6559,10 +6586,19 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
          float fadeViewT = totalOffset;
  
          if (filterTabsView != null) {
 -            filterTabsView.setTranslationY(totalOffset - searchOffset);
 -            filtersTabVisibility = filterTabsView.getAlpha();
--            filtersTabHeight = dp(36 + 7) * filtersTabVisibility;
+-            filtersTabHeight = (dp(36 + 7) + filterTabsView.getUnreadOnlyBannerHeight()) * filtersTabVisibility;
 -            totalOffset += filtersTabHeight;
 +            if (app.nebulagram.ui.NebulaFolderTabs.bottom()) {
 +                // Панель стоит внизу и в верхнюю стопку не входит: её высота не
@@ -71,13 +71,13 @@ index bd703b30..5bfa53b9 100644
 +            } else {
 +                filterTabsView.setTranslationY(totalOffset - searchOffset);
 +                filtersTabVisibility = filterTabsView.getAlpha();
-+                filtersTabHeight = dp(36 + 7) * filtersTabVisibility;
++                filtersTabHeight = (dp(36 + 7) + filterTabsView.getUnreadOnlyBannerHeight()) * filtersTabVisibility;
 +                totalOffset += filtersTabHeight;
 +            }
          }
  
          if (topPanelLayout != null) {
-@@ -6990,8 +7026,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -7069,8 +7105,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
              app.nebulagram.ui.NebulaDialogsTitle.apply(actionBar,
                      getMessagesController(), selectedType, statusDrawable);
          }
@@ -87,7 +87,7 @@ index bd703b30..5bfa53b9 100644
          if (fragmentView != null) {
              ViewCompat.requestApplyInsets(fragmentView);
          }
-@@ -7161,7 +7196,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -7250,7 +7285,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
              public int getTopOffset(int tag) {
                  return (
                      (actionBar != null ? actionBar.getMeasuredHeight() : 0) +

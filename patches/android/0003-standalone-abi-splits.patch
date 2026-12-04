@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj_AppStandalone/build.gradle b/TMessagesProj_AppStandalone/build.gradle
-index 15512692..74aaa3e7 100644
+index 1d54701..8586c93 100644
 --- a/TMessagesProj_AppStandalone/build.gradle
 +++ b/TMessagesProj_AppStandalone/build.gradle
-@@ -118,6 +118,23 @@ android {
+@@ -113,6 +113,23 @@ android {
          }
      }
  
@@ -25,4 +25,4 @@ index 15512692..74aaa3e7 100644
 +
      defaultConfig.versionCode = Integer.parseInt(APP_VERSION_CODE)
  
-     applicationVariants.all { variant ->
+     defaultConfig {

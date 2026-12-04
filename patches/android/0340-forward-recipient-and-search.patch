@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-index db375d66..385ea914 100644
+index 3c75ac2..f7810ec 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-@@ -22520,6 +22520,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -20611,6 +20611,7 @@ public class MessagesController extends BaseController implements NotificationCe
          dialogsUsersOnly.clear();
          dialogsForBlock.clear();
          dialogsForward.clear();
@@ -10,7 +10,7 @@ index db375d66..385ea914 100644
          checkCollapsedDialogsInCommunity();
          for (int a = 0; a < dialogsByFolder.size(); a++) {
              ArrayList<TLRPC.Dialog> arrayList = dialogsByFolder.valueAt(a);
-@@ -22661,6 +22662,11 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -20755,6 +20756,11 @@ public class MessagesController extends BaseController implements NotificationCe
                      } else {
                          dialogsForward.add(d);
                      }
@@ -22,7 +22,7 @@ index db375d66..385ea914 100644
                  }
              } else if (d instanceof TLRPC.TL_dialogCommunity) {
                  TLRPC.Chat chat = getChat(-d.id);
-@@ -22695,6 +22701,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -20789,6 +20795,7 @@ public class MessagesController extends BaseController implements NotificationCe
              allDialogs.add(0, promoDialog);
              addDialogToItsFolder(-2, promoDialog);
          }
@@ -31,7 +31,7 @@ index db375d66..385ea914 100644
              TLRPC.User user = getUserConfig().getCurrentUser();
              if (user != null) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchAdapter.java b/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchAdapter.java
-index 4fb4706d..bb31e4aa 100644
+index 4fb4706..bb31e4a 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchAdapter.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchAdapter.java
 @@ -1073,9 +1073,6 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
@@ -45,10 +45,10 @@ index 4fb4706d..bb31e4aa 100644
              searchResultNames = names;
           //   searchContacts = contacts;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index eea46661..07f7bb6e 100644
+index 178da42..f7895df 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -15733,6 +15733,18 @@ public class ChatActivity extends BaseFragment implements
+@@ -15894,6 +15894,18 @@ public class ChatActivity extends BaseFragment implements
          showFieldPanel(show, null, null, null, webPage, true, 0, null, cancel, 0, true);
      }
  
@@ -67,7 +67,7 @@ index eea46661..07f7bb6e 100644
      private void nebulaShowForwardDraft(ArrayList<MessageObject> messages, boolean withoutAuthor) {
          if (messagePreviewParams == null) {
              messagePreviewParams = new MessagePreviewParams(currentEncryptedChat != null, isPeerNoForwards(), ChatObject.isMonoForum(currentChat));
-@@ -36230,6 +36242,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -36890,6 +36902,7 @@ public class ChatActivity extends BaseFragment implements
                          chatActivity.showFieldPanelForReplyQuote(replyingMessageObject, replyingQuote);
                      } else {
                          chatActivity.nebulaShowForwardDraft(fmessages, withoutAuthor);
@@ -76,10 +76,10 @@ index eea46661..07f7bb6e 100644
                      if (chatActivity.getDialogId() == getDialogId() && !AndroidUtilities.isTablet()) {
                          removeSelfFromStack();
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index a06aba6d..4fb13d35 100644
+index f8c5e91..80e16e8 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -6979,7 +6979,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -7015,7 +7015,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                      filterTabsView.resetTabId();
                      selectWithStableId = true;
                  }

@@ -6,7 +6,11 @@ import tempfile
 
 root = Path(__file__).resolve().parents[1]
 tree = Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'build/android-upstream-12106'
-source = (tree / 'TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView.java').read_text(encoding='utf8')
+instant_path = tree / 'TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView.java'
+if not instant_path.exists():
+    print('Legacy InstantCameraView removed upstream in Telegram 13.4.3+; skipping legacy delivery guard check')
+    raise SystemExit(0)
+source = instant_path.read_text(encoding='utf8')
 start = source.index('        private boolean canDeliverRecording()')
 end = source.index('\n        }', start) + len('\n        }')
 method = source[start:end]

@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
-index 58fdf48c..a20c4d93 100644
+index 319b8ea..df8e3e8 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
 @@ -64,6 +64,7 @@ import androidx.recyclerview.widget.RecyclerView;
@@ -10,7 +10,7 @@ index 58fdf48c..a20c4d93 100644
  import org.telegram.messenger.AuthTokensHelper;
  import org.telegram.messenger.BirthdayController;
  import org.telegram.messenger.BuildVars;
-@@ -1067,23 +1068,16 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
+@@ -1066,23 +1067,16 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
      public String getVersionName() {
          try {
              PackageInfo pInfo = ApplicationLoader.applicationContext.getPackageManager().getPackageInfo(ApplicationLoader.applicationContext.getPackageName(), 0);

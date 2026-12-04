@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-index 866c83bf..0a4e47d8 100644
+index e9b6eef..34e347f 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-@@ -899,12 +899,34 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -1113,12 +1113,34 @@ public class ChatActivityEnterView extends FrameLayout implements
  
      private boolean recordAudioVideoRunnableStarted;
      private boolean calledRecordRunnable;
@@ -37,16 +37,16 @@ index 866c83bf..0a4e47d8 100644
              delegate.onPreAudioVideoRecord();
              calledRecordRunnable = true;
              recordAudioVideoRunnableStarted = false;
-@@ -3048,6 +3070,8 @@ public class ChatActivityEnterView extends FrameLayout implements
-                 if (isLiveComment) return false;
+@@ -4388,6 +4410,8 @@ public class ChatActivityEnterView extends FrameLayout implements
+                 }
                  createRecordCircle();
                  if (motionEvent.getAction() == MotionEvent.ACTION_DOWN) {
 +                    if (nebulaCameraChoicePending) return true;
 +                    nebulaIgnoreCameraChoiceRelease = false;
                      if (recordCircle.isSendButtonVisible()) {
-                         if (!hasRecordVideo || calledRecordRunnable) {
-                             startedDraggingX = -1;
-@@ -3119,6 +3143,10 @@ public class ChatActivityEnterView extends FrameLayout implements
+                         if (dictHoldMode && !isInVideoMode()) { // [DICT-VOICE] the locked circle sends the text, not the voice
+                             // (on the lift, not the press: a long press is the send button's options, as for any text)
+@@ -4482,6 +4506,10 @@ public class ChatActivityEnterView extends FrameLayout implements
                      }
                      return true;
                  } else if (motionEvent.getAction() == MotionEvent.ACTION_UP || motionEvent.getAction() == MotionEvent.ACTION_CANCEL) {
@@ -54,6 +54,6 @@ index 866c83bf..0a4e47d8 100644
 +                        if (!nebulaCameraChoicePending) nebulaIgnoreCameraChoiceRelease = false;
 +                        return true;
 +                    }
-                     if (motionEvent.getAction() == MotionEvent.ACTION_CANCEL && recordingAudioVideo) {
-                         if (slideToCancelProgress < 0.7f) {
-                             if (hasRecordVideo && isInVideoMode()) {
+                     // [DICTATION] released on the "→A" target → the recording turns into dictation
+                     final boolean dictRelease = motionEvent.getAction() == MotionEvent.ACTION_UP && dictHover && recordingAudioVideo;
+                     dictAiming = dictHover = false;

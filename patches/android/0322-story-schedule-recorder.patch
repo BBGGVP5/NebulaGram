@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Stories/recorder/StoryRecorder.java b/TMessagesProj/src/main/java/org/telegram/ui/Stories/recorder/StoryRecorder.java
-index 7aeffac6..ab44af97 100644
+index 45c7182..430d1b3 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Stories/recorder/StoryRecorder.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Stories/recorder/StoryRecorder.java
-@@ -3232,6 +3232,7 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
+@@ -3234,6 +3234,7 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
                      .allowCover(!collageLayoutView.hasLayout())
                      .setCount(selectedEntries == null ? outputEntry.getTotalCount() : selectedEntries.size())
                      .isEdit(false)
@@ -10,7 +10,7 @@ index 7aeffac6..ab44af97 100644
                      .setWarnUsers(getUsersFrom(captionEdit.getText()))
                      .whenSelectedPeer(peer -> {
                          if (outputEntry == null) {
-@@ -3563,8 +3564,13 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
+@@ -3565,8 +3566,13 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
              return;
          }
          destroyPhotoFilterView();

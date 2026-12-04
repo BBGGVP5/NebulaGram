@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-index 045c4eea..046da13a 100644
+index 50f0cee..d6115a9 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 @@ -1119,6 +1119,12 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
@@ -35,7 +35,7 @@ index 045c4eea..046da13a 100644
          if (actionBarColor == 0 || glassMode) {
              NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.needCheckSystemBarColors);
          } else if (ColorUtils.calculateLuminance(actionBarColor) < 0.7f) {
-@@ -2698,13 +2710,23 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -2727,13 +2739,23 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                  final int widthDefault = rightDefault - leftDefault;
                  final int left, right;
                  final ChatAvatarContainer centeredNebulaAvatar = nebulaFloatingChatHeader
@@ -63,10 +63,10 @@ index 045c4eea..046da13a 100644
                      centeredNebulaAvatar.setTranslationX(0);
                      centeredNebulaAvatar.setPivotX(centeredNebulaAvatar.getMeasuredWidth() / 2f);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
-index 750a8fa1..82aface6 100644
+index 37461ca..82cf504 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
-@@ -280,6 +280,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+@@ -281,6 +281,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
          titleTextView = new SimpleTextConnectedView(context, titleTextLargerCopyView);
          titleTextView.setEllipsizeByGradient(true);
          ThemeBind.textColor(titleTextView, Theme.key_actionBarDefaultTitle, resourcesProvider);
@@ -74,7 +74,7 @@ index 750a8fa1..82aface6 100644
          titleTextView.setTextSize(18);
          titleTextView.setGravity(Gravity.LEFT);
          titleTextView.setTypeface(AndroidUtilities.bold());
-@@ -304,6 +305,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+@@ -305,6 +306,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
              subtitleTextView = new SimpleTextConnectedView(context, subtitleTextLargerCopyView);
              subtitleTextView.setEllipsizeByGradient(true);
              ThemeBind.textColor(subtitleTextView, Theme.key_actionBarDefaultSubtitle, resourcesProvider);
@@ -82,7 +82,7 @@ index 750a8fa1..82aface6 100644
              subtitleTextView.setTag(Theme.key_actionBarDefaultSubtitle);
              subtitleTextView.setTextSize(14);
              subtitleTextView.setGravity(Gravity.LEFT);
-@@ -691,6 +693,24 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+@@ -700,6 +702,24 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
          occupyStatusBar = value;
      }
  
@@ -107,7 +107,7 @@ index 750a8fa1..82aface6 100644
      public void setTitleColors(int title, int subtitle) {
          // caller-owned colors (re-applied by the caller's theme hook): drop the default-key bindings
          ThemeBind.clear(titleTextView);
-@@ -1462,6 +1482,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+@@ -1476,6 +1496,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
                  subtitleTextView.setText(newSubtitle);
                  if (overrideSubtitleColor == null) {
                      ThemeBind.textColor(subtitleTextView, lastSubtitleColorKey, resourcesProvider);
@@ -115,7 +115,7 @@ index 750a8fa1..82aface6 100644
                      subtitleTextView.setTag(lastSubtitleColorKey);
                  } else {
                      subtitleTextView.setTextColor(overrideSubtitleColor);
-@@ -1470,6 +1491,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+@@ -1484,6 +1505,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
                  animatedSubtitleTextView.setText(newSubtitle, animated);
                  if (overrideSubtitleColor == null) {
                      ThemeBind.textColor(animatedSubtitleTextView, lastSubtitleColorKey, resourcesProvider);
@@ -123,7 +123,7 @@ index 750a8fa1..82aface6 100644
                      animatedSubtitleTextView.setTag(lastSubtitleColorKey);
                  } else {
                      animatedSubtitleTextView.setTextColor(overrideSubtitleColor);
-@@ -1773,6 +1795,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+@@ -1787,6 +1809,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
                          subtitleTextView.setTextColor(overrideSubtitleColor);
                      } else if (lastSubtitleColorKey >= 0) {
                          ThemeBind.textColor(subtitleTextView, lastSubtitleColorKey, resourcesProvider);
@@ -131,7 +131,7 @@ index 750a8fa1..82aface6 100644
                          subtitleTextView.setTag(lastSubtitleColorKey);
                      }
                  } else if (animatedSubtitleTextView != null) {
-@@ -1782,6 +1805,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+@@ -1796,6 +1819,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
                          animatedSubtitleTextView.setTextColor(overrideSubtitleColor);
                      } else if (lastSubtitleColorKey >= 0) {
                          ThemeBind.textColor(animatedSubtitleTextView, lastSubtitleColorKey, resourcesProvider);
@@ -139,7 +139,7 @@ index 750a8fa1..82aface6 100644
                          animatedSubtitleTextView.setTag(lastSubtitleColorKey);
                      }
                  }
-@@ -1939,6 +1963,9 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+@@ -1954,6 +1978,9 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
          if (subtitleTextView != null) {
              width = Math.max(width, subtitleTextView.getExactWidthIncludeDrawables());
          }

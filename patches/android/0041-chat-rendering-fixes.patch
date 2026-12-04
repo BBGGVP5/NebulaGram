@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index 542755ff..cb782829 100644
+index 22bda21..80601d6 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -8129,6 +8129,8 @@ public class ChatActivity extends BaseFragment implements
+@@ -8236,6 +8236,8 @@ public class ChatActivity extends BaseFragment implements
  
          chatInputBubbleContainer.addView(chatActivityEnterView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.BOTTOM, 7, 0, 7, 0));
          chatInputViewsContainer.nebulaComposerStyle = chatActivityEnterView.nebulaComposerStyle;
@@ -12,10 +12,10 @@ index 542755ff..cb782829 100644
          int chatListIndex = contentView.indexOfChild(chatListView);
          chatListIndex = chatListIndex < 0 ? contentView.getChildCount() : (chatListIndex + 1);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-index e27f4630..3c11997b 100644
+index 3a9f70c..0bcb8c7 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-@@ -4695,7 +4695,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -7193,7 +7193,7 @@ public class ChatActivityEnterView extends FrameLayout implements
          }
          if (botCommandsMenuButton != null) {
              boolean wasExpanded = botCommandsMenuButton.expanded;
@@ -24,7 +24,7 @@ index e27f4630..3c11997b 100644
              if (wasExpanded != botCommandsMenuButton.expanded) {
                  beginDelayedTransition();
              }
-@@ -14743,6 +14743,22 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -19364,6 +19364,22 @@ public class ChatActivityEnterView extends FrameLayout implements
      @Override
      protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
          nebulaComposerStyle.restoreInsets();
@@ -47,7 +47,7 @@ index e27f4630..3c11997b 100644
          int wasHeight = textFieldContainer.getMeasuredHeight();
          if (botCommandsMenuButton != null && botCommandsMenuButton.getTag() != null) {
              botCommandsMenuButton.measure(widthMeasureSpec, heightMeasureSpec);
-@@ -14782,11 +14798,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -19403,11 +19419,7 @@ public class ChatActivityEnterView extends FrameLayout implements
              }
          }
          updateBotCommandsMenuContainerTopPadding();
@@ -61,10 +61,10 @@ index e27f4630..3c11997b 100644
  
          if (botWebViewButton != null) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlertPhotoLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlertPhotoLayout.java
-index fb0818d9..fd1196b6 100644
+index d51f4d0..eb5d914 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlertPhotoLayout.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlertPhotoLayout.java
-@@ -134,6 +134,11 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+@@ -145,6 +145,11 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
      private static final int VIEW_TYPE_AVATAR_CONSTRUCTOR = 4;
      private static final int SHOW_FAST_SCROLL_MIN_COUNT = 30;
      private final boolean needCamera;
@@ -76,7 +76,7 @@ index fb0818d9..fd1196b6 100644
  
      private RecyclerListView cameraPhotoRecyclerView;
      private LinearLayoutManager cameraPhotoLayoutManager;
-@@ -660,7 +665,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+@@ -692,7 +697,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
                  if (adapter.hasCameraSpaceRow && position > itemsPerRow) {
                      position--;
                  }
@@ -85,7 +85,7 @@ index fb0818d9..fd1196b6 100644
                      position--;
                  }
                  MediaController.PhotoEntry photoEntry = getPhotoEntryAtPosition(position);
-@@ -682,7 +687,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+@@ -714,7 +719,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
                  if (adapter.hasCameraSpaceRow && position > itemsPerRow) {
                      position--;
                  }
@@ -94,7 +94,7 @@ index fb0818d9..fd1196b6 100644
                      position--;
                  }
                  MediaController.PhotoEntry photoEntry = getPhotoEntryAtPosition(position);
-@@ -920,7 +925,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+@@ -965,7 +970,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
                  return;
              }
              if (Build.VERSION.SDK_INT >= 23) {
@@ -103,7 +103,7 @@ index fb0818d9..fd1196b6 100644
                      try {
                          fragment.getParentActivity().requestPermissions(new String[]{Manifest.permission.CAMERA}, 18);
                      } catch (Exception ignore) {
-@@ -945,11 +950,11 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+@@ -990,11 +995,11 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
                  return;
              }
  
@@ -117,7 +117,7 @@ index fb0818d9..fd1196b6 100644
                      position--;
                  }
                  if (showAvatarConstructor) {
-@@ -2405,14 +2410,17 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+@@ -2511,14 +2516,17 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
          if (parentAlert.destroyed || !needCamera) {
              return;
          }
@@ -141,7 +141,7 @@ index fb0818d9..fd1196b6 100644
              return;
          }
          boolean old = deviceHasGoodCamera;
-@@ -2450,7 +2458,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+@@ -2556,7 +2564,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
                  deviceHasGoodCamera = CameraController.getInstance().isCameraInitied();
              }
          }
@@ -150,7 +150,7 @@ index fb0818d9..fd1196b6 100644
              adapter.notifyDataSetChanged();
          }
          if (!parentAlert.destroyed && parentAlert.isShowing() && deviceHasGoodCamera && parentAlert.getBackDrawable().getAlpha() != 0 && !cameraOpened) {
-@@ -2586,7 +2594,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+@@ -2839,7 +2847,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
      }
  
      public void showCamera() {
@@ -159,7 +159,7 @@ index fb0818d9..fd1196b6 100644
              return;
          }
          if (cameraView == null) {
-@@ -3061,7 +3069,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+@@ -3341,7 +3349,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
          if (holder != null) {
              holder.itemView.invalidateOutline();
          }
@@ -168,7 +168,7 @@ index fb0818d9..fd1196b6 100644
              holder = gridView.findViewHolderForAdapterPosition(0);
              if (holder != null) {
                  holder.itemView.invalidateOutline();
-@@ -3202,7 +3210,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+@@ -3482,7 +3490,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
                      if (adapter.hasCameraSpaceRow && position > itemsPerRow) {
                          position--;
                      }
@@ -177,7 +177,7 @@ index fb0818d9..fd1196b6 100644
                          position--;
                      }
  
-@@ -3212,7 +3220,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+@@ -3492,7 +3500,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
                      }
                      MediaController.PhotoEntry photoEntry = getPhotoEntryAtPosition(position);
                      if (photoEntry != null) {
@@ -186,7 +186,7 @@ index fb0818d9..fd1196b6 100644
                          if (parentAlert.baseFragment instanceof ChatActivity && parentAlert.allowOrder) {
                              cell.setChecked(selectedPhotosOrder.indexOf(photoEntry.imageId), selectedPhotos.containsKey(photoEntry.imageId), false);
                          } else {
-@@ -3947,7 +3955,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+@@ -4267,7 +4275,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
      }
  
      private void onPhotoEditModeChanged(boolean isEditMode) {
@@ -195,7 +195,7 @@ index fb0818d9..fd1196b6 100644
  //            if (isEditMode) {
  //                if (cameraView != null) {
  //                    isCameraFrontfaceBeforeEnteringEditMode = cameraView.isFrontface();
-@@ -3965,7 +3973,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+@@ -4285,7 +4293,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
      }
  
      public void pauseCamera(boolean pause) {
@@ -204,7 +204,7 @@ index fb0818d9..fd1196b6 100644
              if (pause) {
                  if (cameraView != null) {
                      isCameraFrontfaceBeforeEnteringEditMode = cameraView.isFrontface();
-@@ -4311,6 +4319,10 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+@@ -4592,6 +4600,10 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
  
          private final Context mContext;
          private final boolean needCamera;
@@ -215,16 +215,7 @@ index fb0818d9..fd1196b6 100644
          private boolean hasCamera;
          private boolean hasCameraSpaceRow;
          private final ArrayList<RecyclerListView.Holder> viewsCache = new ArrayList<>(8);
-@@ -4363,7 +4375,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
-                             return;
-                         }
-                         int position = (Integer) photoCell.getTag();
--                        if (needCamera && selectedAlbumEntry == galleryAlbumEntry && !noCameraPermissions) {
-+                        if (isCameraTileEnabled() && selectedAlbumEntry == galleryAlbumEntry && !noCameraPermissions) {
-                             position++;
-                         }
-                         if (showAvatarConstructor) {
-@@ -4421,7 +4433,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+@@ -4720,7 +4732,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
                  addToSelectedPhotos(photoEntry, index);
                  int updateIndex = index;
                  if (PhotoAttachAdapter.this == cameraAttachAdapter) {
@@ -233,7 +224,7 @@ index fb0818d9..fd1196b6 100644
                          updateIndex++;
                      }
                      if (adapter.hasCameraSpaceRow && updateIndex >= itemsPerRow) {
-@@ -4443,7 +4455,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+@@ -4774,7 +4786,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
              if (hasCameraSpaceRow && position > itemsPerRow) {
                  position--;
              }
@@ -242,7 +233,7 @@ index fb0818d9..fd1196b6 100644
                  position--;
              }
              return getPhotoEntryAtPosition(position);
-@@ -4456,7 +4468,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+@@ -4787,7 +4799,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
                      if (hasCameraSpaceRow && position > itemsPerRow) {
                          position--;
                      }
@@ -251,7 +242,7 @@ index fb0818d9..fd1196b6 100644
                          position--;
                      }
                      if (showAvatarConstructor) {
-@@ -4478,7 +4490,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+@@ -4809,7 +4821,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
                      if (photoEntry == null) {
                          return;
                      }
@@ -260,7 +251,7 @@ index fb0818d9..fd1196b6 100644
                      if (parentAlert.baseFragment instanceof ChatActivity && parentAlert.allowOrder) {
                          cell.setChecked(selectedPhotosOrder.indexOf(photoEntry.imageId), selectedPhotos.containsKey(photoEntry.imageId), false);
                      } else {
-@@ -4503,7 +4515,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+@@ -4836,7 +4848,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
                  case VIEW_TYPE_CELL_PERMISSION: {
                      PhotoAttachPermissionCell cell = (PhotoAttachPermissionCell) holder.itemView;
                      cell.setItemSize(itemSize);
@@ -269,7 +260,7 @@ index fb0818d9..fd1196b6 100644
                      break;
                  }
                  case VIEW_TYPE_EMPTY: {
-@@ -4610,7 +4622,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+@@ -4943,7 +4955,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
              }
  
              int count = 0;
@@ -278,7 +269,7 @@ index fb0818d9..fd1196b6 100644
                  hasCamera = true;
                  count++;
              }
-@@ -4651,7 +4663,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+@@ -4984,7 +4996,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
              }
  
              int localPosition = position;
@@ -287,7 +278,7 @@ index fb0818d9..fd1196b6 100644
                  if (noCameraPermissions) {
                      return VIEW_TYPE_CAMERA_PERMISSION_BUTTON;
                  } else {
-@@ -4664,7 +4676,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+@@ -4997,7 +5009,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
              if (hasCameraSpaceRow && position > itemsPerRow) {
                  localPosition--;
              }
@@ -296,20 +287,20 @@ index fb0818d9..fd1196b6 100644
                  localPosition--;
              }
              if (showAvatarConstructor && localPosition == 0) {
-@@ -4777,7 +4789,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
-         }
- 
-         private void draw(@Nullable Canvas c, @NonNull RecyclerView parent, @Nullable IBlur3Hash builder, @Nullable RectF position) {
--            if (cameraAnimationInProgress || cameraOpened || !adapter.hasCamera || noCameraPermissions || noGalleryPermissions) {
-+            if (!adapter.isCameraTileEnabled() || cameraAnimationInProgress || cameraOpened || !adapter.hasCamera || noCameraPermissions || noGalleryPermissions) {
+@@ -5318,7 +5330,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+             // the part of the cell under a fade is never a hole (the screen shows the camera's view, cut at the fades);
+             // both ways: cameraOpened is already set for the whole open animation
+             final boolean standIn = cameraAnimationInProgress && c != null && position != null;
+-            if (!standIn && (cameraAnimationInProgress || cameraOpened) || !adapter.hasCamera || noCameraPermissions || noGalleryPermissions) {
++            if (!adapter.isCameraTileEnabled() || !standIn && (cameraAnimationInProgress || cameraOpened) || !adapter.hasCamera || noCameraPermissions || noGalleryPermissions) {
                  if (builder != null) {
                      builder.unsupported();
                  }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
-index bca6e40e..d9024e7e 100644
+index de5bcfe..c023871 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
-@@ -691,6 +691,16 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+@@ -700,6 +700,16 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
          } else if (animatedSubtitleTextView != null) {
              animatedSubtitleTextView.measure(MeasureSpec.makeMeasureSpec(availableWidth, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.AT_MOST));
          }
@@ -326,7 +317,7 @@ index bca6e40e..d9024e7e 100644
          if (communityItem != null) {
              communityItem.measure(MeasureSpec.makeMeasureSpec(dp(14), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(14), MeasureSpec.EXACTLY));
          }
-@@ -704,7 +714,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+@@ -713,7 +723,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
              starFgItem.measure(MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY));
          }
          setMeasuredDimension(width, MeasureSpec.getSize(heightMeasureSpec));
@@ -335,7 +326,7 @@ index bca6e40e..d9024e7e 100644
              fadeOutToLessWidth(lastWidth);
          }
          SimpleTextView titleTextLargerCopyView = this.titleTextLargerCopyView.get();
-@@ -774,6 +784,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+@@ -783,6 +793,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
  
      private boolean glassMode;
      private boolean nebulaCenteredTitle;
@@ -343,7 +334,7 @@ index bca6e40e..d9024e7e 100644
      private boolean nebulaAvatarHiddenForSavedMessages;
      private int nebulaAvatarOriginalVisibility = -1;
  
-@@ -799,22 +810,31 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+@@ -808,22 +819,31 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
          // Длинное имя не влезает в капсулу и обрезалось с двух сторон.
          // Бегущая строка — родной механизм Telegram для этого случая.
          titleTextView.setScrollNonFitText(enabled);
@@ -379,7 +370,7 @@ index bca6e40e..d9024e7e 100644
          return app.nebulagram.ui.NebulaChatStyle.headerWidth(barWidth, Math.max(titleWidth, statusWidth));
      }
  
-@@ -848,19 +868,11 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+@@ -857,19 +877,11 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
              }
              avatarRight = Math.max(avatarImageView.getMeasuredWidth(), avatarRight);
              final int avatarLeft = avatarRight - avatarImageView.getMeasuredWidth();
@@ -403,7 +394,7 @@ index bca6e40e..d9024e7e 100644
              avatarImageView.layout(avatarLeft, 1 + viewTop, avatarLeft + avatarImageView.getMeasuredWidth(),
                      1 + viewTop + avatarImageView.getMeasuredHeight());
              if (subtitle != null && subtitle.getVisibility() != GONE) {
-@@ -1852,6 +1864,10 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+@@ -1867,6 +1879,10 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
      }
  
      private void checkActionBar(boolean animated) {

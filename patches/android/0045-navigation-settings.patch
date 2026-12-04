@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ViewPagerFixed.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ViewPagerFixed.java
-index 2c6b0f07..1eb1f404 100644
+index 2c6b0f0..1eb1f40 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ViewPagerFixed.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ViewPagerFixed.java
 @@ -564,8 +564,19 @@ public class ViewPagerFixed extends FrameLayout {
@@ -23,11 +23,11 @@ index 2c6b0f07..1eb1f404 100644
              return false;
          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
-index 82debcc3..3d5f28ed 100644
+index f12e94a..b66102b 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
-@@ -295,6 +295,11 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
-     private long lastBotIconId;
+@@ -303,6 +303,11 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
+     private boolean restingSelected;
  
      private void checkPlayAnimation(boolean animated) {
 +        if (tabAnimation == TabAnimation.SETTINGS) {
@@ -39,10 +39,10 @@ index 82debcc3..3d5f28ed 100644
  
          if (tabAnimationBot !=  null) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index c704690c..727e1d2e 100644
+index b34fead..ca0222f 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -13286,6 +13286,17 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -13547,6 +13547,17 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
          }
      }
  
@@ -60,7 +60,7 @@ index c704690c..727e1d2e 100644
      @Override
      public boolean canParentTabsSlide(MotionEvent ev, boolean forward) {
          if (searchIsShowed || rightSlidingDialogContainer != null && rightSlidingDialogContainer.hasFragment()) {
-@@ -13309,11 +13320,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -13570,11 +13581,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
          if (forward) {
              return isLastTab && !isFirstTab;
          } else {
@@ -73,18 +73,18 @@ index c704690c..727e1d2e 100644
          }
      }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
-index 9142b532..9204f01d 100644
+index 4d06f66..237e5f8 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
-@@ -342,6 +342,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -390,6 +390,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
          tabs[INDEX_CONTACTS].setOnLongClickListener(this::openContactsSelector);
          tabs[INDEX_CALLS].setOnLongClickListener(this::openCallsSelector);
          tabs[INDEX_PROFILE].setOnLongClickListener(this::openAccountSelector);
 +        tabs[INDEX_SETTINGS].setOnLongClickListener(this::openAccountSelector);
  
          tabsView.addTabToIgnoreClick(tabs[INDEX_CHATS]);
-         tabsView.addTabToIgnoreClick(tabs[INDEX_CONTACTS]);
-@@ -447,6 +448,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+         tabsView.addTabToIgnoreClick(tabs[INDEX_NEWS]);
+@@ -497,6 +498,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
              args.putBoolean("needFinishFragment", false);
              presentFragment(new CallLogActivity(args));
          });
@@ -95,10 +95,27 @@ index 9142b532..9204f01d 100644
          o.setBlur(true);
          o.translate(0, -dp(4));
          o.setGravity(Gravity.LEFT);
-@@ -474,6 +479,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
-                 NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.callTabsVisibleToggled);
-             });
-         }
+@@ -511,10 +516,23 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+         if (getContext() == null || getParentActivity() == null) return false;
+         final ItemOptions o = ItemOptions.makeOptions(this, anchor);
+         o.add(R.drawable.menu_call_create, getString(R.string.GroupCallCreate2), () -> CallLogActivity.openCreateCall(this));
+-        o.add(R.drawable.msg_archive_hide, getString(R.string.HideCallTab), () -> {
+-            getUserConfig().setShowCallsTab(false);
+-            NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.callTabsVisibleToggled);
+-        });
++        if (getUserConfig().showCallsTab) {
++            o.add(R.drawable.msg_archive_hide, getString(R.string.HideCallTab), () -> {
++                getUserConfig().setShowCallsTab(false);
++                checkUi_callTabVisible(false, true);
++                NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.callTabsVisibleToggled);
++            });
++        } else {
++            o.add(R.drawable.menu_add_tab_24, getString(R.string.GroupCallShowInMainTabs), () -> {
++                getUserConfig().setShowCallsTab(true);
++                checkUi_callTabVisible(true, true);
++                NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.callTabsVisibleToggled);
++            });
++        }
 +        o.addGap();
 +        o.add(R.drawable.msg_customize, getString(R.string.NebulaTabsOrganizer), () ->
 +                presentFragment(new app.nebulagram.ui.NebulaSectionFragment(
@@ -106,7 +123,7 @@ index 9142b532..9204f01d 100644
          o.setBlur(true);
          o.translate(0, -dp(4));
          final ShapeDrawable bg = Theme.createRoundRectDrawable(dp(28), getThemedColor(Theme.key_windowBackgroundWhite));
-@@ -488,10 +497,17 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -529,10 +547,17 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
      private boolean openFoldersSelector(View anchor) {
          if (getContext() == null || getParentActivity() == null) return false;
          final ArrayList<MessagesController.DialogFilter> filters = getMessagesController().getDialogFilters();
@@ -126,7 +143,7 @@ index 9142b532..9204f01d 100644
              final MessagesController.DialogFilter folder = filters.get(i);
              final ActionBarMenuSubItem folderItem = new ActionBarMenuSubItem(getParentActivity(), 2, false, false, getResourceProvider());
              folderItem.setPadding(dp(18), 0, dp(18), 0);
-@@ -526,14 +542,26 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -567,14 +592,26 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
              final int color = getMessagesController().folderTags ? folder.color : -1;
              folderItem.setTextAndIcon(title, 0, new FolderDrawable(getContext(), R.drawable.msg_folders, color));
              folderItem.getTextView().setEmojiColor(getThemedColor(Theme.key_featuredStickers_addButton));
@@ -155,7 +172,7 @@ index 9142b532..9204f01d 100644
          o.translate(-dp(8), -dp(4));
          o.setMaxHeight(dp(400));
          final ShapeDrawable bg = Theme.createRoundRectDrawable(dp(28), getThemedColor(Theme.key_windowBackgroundWhite));
-@@ -647,28 +675,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -688,28 +725,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
          });
  
          ItemOptions o = ItemOptions.makeOptions(this, button);
@@ -186,7 +203,7 @@ index 9142b532..9204f01d 100644
  
          if (BuildConfig.DEBUG_PRIVATE_VERSION) {
              o.add(R.drawable.menu_download_round, "Dump Canvas", () -> AndroidUtilities.runOnUIThread(this::dumpCanvas, 1000));
-@@ -690,6 +698,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -732,6 +749,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
              }
          }
  
@@ -197,7 +214,7 @@ index 9142b532..9204f01d 100644
          o.setBlur(true);
          o.translate(0, -dp(4));
          final ShapeDrawable bg = Theme.createRoundRectDrawable(dp(28), getThemedColor(Theme.key_windowBackgroundWhite));
-@@ -743,7 +755,21 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -785,7 +806,21 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
          textView.setText(UserObject.getUserName(user));
          textView.setMaxLines(2);
          textView.setEllipsize(TextUtils.TruncateAt.END);
@@ -220,7 +237,7 @@ index 9142b532..9204f01d 100644
  
          return btn;
      }
-@@ -942,6 +968,15 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -997,6 +1032,15 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
          return canScrollInternal(ev, false);
      }
  
@@ -237,10 +254,10 @@ index 9142b532..9204f01d 100644
          final BaseFragment fragment = getCurrentVisibleFragment();
          if (fragment instanceof TabFragmentDelegate) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
-index 5667c398..d6f98f41 100644
+index a08be66..2a9d22e 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
-@@ -66,7 +66,12 @@ public class MainTabsLayout extends AnimatedLinearLayout {
+@@ -77,7 +77,12 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
          }
  
          final int maxTotalWidthForTabs = width - getPaddingLeft() - getPaddingRight();
@@ -255,7 +272,7 @@ index 5667c398..d6f98f41 100644
          int chosenPass = PASS_TEXT_SIZES_DP.length - 1;
          float lastMeasuredTextSize = -1;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
-index cc07eb1e..d51777ac 100644
+index 53e5256..2080faf 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
 @@ -449,7 +449,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
@@ -343,7 +360,7 @@ index cc07eb1e..d51777ac 100644
          items.add(SettingCell.Factory.of(2, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_chat, getString(R.string.SettingsChat), getString(R.string.SettingsChatInfo)));
          items.add(SettingCell.Factory.of(3, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_privacy, getString(R.string.SettingsPrivacySecurity), getString(R.string.SettingsPrivacySecurityInfo)));
          items.add(SettingCell.Factory.of(5, IconBackgroundColors.RED.top, IconBackgroundColors.RED.bottom, R.drawable.settings_sounds, getString(R.string.SettingsNotifications), getString(R.string.SettingsNotificationsInfo)));
-@@ -930,16 +925,22 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
+@@ -929,16 +924,22 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
              case 0x4e42:
                  presentSettingFragment(new app.nebulagram.ui.NebulaSettingsFragment());
                  break;
@@ -374,11 +391,11 @@ index cc07eb1e..d51777ac 100644
                  presentSettingFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC));
                  break;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ViewPagerActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ViewPagerActivity.java
-index fd237eab..e13f4854 100644
+index 1b7bfb1..d76b2a4 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ViewPagerActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ViewPagerActivity.java
-@@ -135,6 +135,10 @@ public abstract class ViewPagerActivity extends BaseFragment {
-         fragmentsArr.put(position, new FragmentState(fragment));
+@@ -159,6 +159,10 @@ public abstract class ViewPagerActivity extends BaseFragment {
+         }
      }
  
 +    protected boolean onPagerEdgeSwipe(MotionEvent ev, boolean forward, float startX) {
@@ -388,7 +405,7 @@ index fd237eab..e13f4854 100644
      protected boolean canScrollBackward(MotionEvent ev) {
          return true;
      }
-@@ -514,6 +518,11 @@ public abstract class ViewPagerActivity extends BaseFragment {
+@@ -543,6 +547,11 @@ public abstract class ViewPagerActivity extends BaseFragment {
              checkSystemBarColors();
          }
  

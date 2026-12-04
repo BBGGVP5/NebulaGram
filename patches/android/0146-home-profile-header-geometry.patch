@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-index c8e73e48..f2662392 100644
+index 9615ab5..5a1ae10 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 @@ -784,7 +784,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
@@ -12,7 +12,7 @@ index c8e73e48..f2662392 100644
          if (parentFragment instanceof org.telegram.ui.DialogsActivity) {
              return ((org.telegram.ui.DialogsActivity) parentFragment).nebulaIsHeaderExpanded();
          }
-@@ -2811,7 +2812,15 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -2840,7 +2841,15 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
              }
          }
          if (glassDrawableBack != null && hasBackButton) {

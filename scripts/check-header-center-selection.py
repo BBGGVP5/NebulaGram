@@ -44,7 +44,7 @@ icons += '\n' + method(draw[start:], 'if (rightDrawable2 != null && rightDrawabl
 
 configure = method(header, 'public void setNebulaCenteredTitle(boolean enabled, boolean hideAvatarForSavedMessages)')
 assert 'titleTextView.setNebulaCenterVisibleWidth(enabled && app.nebulagram.ui.NebulaAppearance.chatHeader());' in configure
-for signature in ['public void setTitle(CharSequence value, boolean scam', 'public void setTitleIcons(']:
+for signature in ['public void setTitle(CharSequence value, boolean scam, boolean fake, boolean spam', 'public void setTitleIcons(']:
     assert 'nebulaRemeasureCenteredTitle();' in method(header, signature), signature + ' does not re-measure the capsule'
 assert 'requestLayout();' in method(header, 'private void nebulaRemeasureCenteredTitle()')
 

@@ -100,7 +100,13 @@ public final class NebulaDraftVoiceTranscription {
             public void afterTextChanged(android.text.Editable e){}
         });
         if(field!=null) {
-            if(field instanceof NebulaDraftVoiceInlineHost)((NebulaDraftVoiceInlineHost)field).onDismiss(this::cancel);
+            if(field instanceof NebulaDraftVoiceInlineHost) {
+                NebulaDraftVoiceInlineHost hostView=(NebulaDraftVoiceInlineHost)field;
+                hostView.onDismiss(this::cancel);
+                hostView.onSettings(()->{cancel();host.presentFragment(new NebulaAudioSettingsFragment());});
+                hostView.onLanguage(()->{cancel();host.presentFragment(new NebulaAudioSettingsFragment());});
+                hostView.onSend(this::deliver);
+            }
             transcript.addTextChangedListener(new android.text.TextWatcher() {
                 public void beforeTextChanged(CharSequence s,int start,int count,int after){}
                 public void onTextChanged(CharSequence s,int start,int before,int count){if(busy&&!closed)field.progress(s);}

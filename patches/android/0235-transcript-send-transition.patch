@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-index b286d277..9bdb3ec4 100644
+index 3587993..91cda5b 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-@@ -1269,7 +1269,9 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -1650,7 +1650,9 @@ public class ChatActivityEnterView extends FrameLayout implements
          if (source != null) {
              nebulaVoiceSendSource = null;
              nebulaVoiceSendText = null;
@@ -13,7 +13,7 @@ index b286d277..9bdb3ec4 100644
              setFieldText(text);
              voiceOnce = false;
          }
-@@ -4360,6 +4362,10 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -5764,6 +5766,10 @@ public class ChatActivityEnterView extends FrameLayout implements
      }
  
      private void resetRecordedState() {
@@ -24,7 +24,7 @@ index b286d277..9bdb3ec4 100644
          nebulaCancelVoiceTranscription();
          if (audioTimelineView != null) {
              audioTimelineView.setPlaying(false);
-@@ -4384,7 +4390,13 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -5787,7 +5793,13 @@ public class ChatActivityEnterView extends FrameLayout implements
          MediaDataController.getInstance(currentAccount).pushDraftVoiceMessage(dialog_id, parentFragment != null && parentFragment.isTopic ? parentFragment.getTopicId() : 0, null);
          MediaController.getInstance().stopRecording(0, false, 0, false, 0);
          millisecondsRecorded = 0;
@@ -39,7 +39,7 @@ index b286d277..9bdb3ec4 100644
          checkSendButton(true);
      }
  
-@@ -9270,6 +9282,14 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -13687,6 +13699,14 @@ public class ChatActivityEnterView extends FrameLayout implements
          }
      }
  
@@ -55,7 +55,7 @@ index b286d277..9bdb3ec4 100644
          boolean r = moveToSendStateRunnable != null && (messageSendPreview == null || !messageSendPreview.isShowing()) && System.currentTimeMillis() - sentFromPreview > 300;
          sentFromPreview = -1;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/recyclerview/ChatListItemAnimator.java b/TMessagesProj/src/main/java/org/telegram/ui/recyclerview/ChatListItemAnimator.java
-index a5cbd9ca..09f571f3 100644
+index 35011bd..7d22819 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/recyclerview/ChatListItemAnimator.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/recyclerview/ChatListItemAnimator.java
 @@ -352,7 +352,8 @@ public class ChatListItemAnimator extends DefaultItemAnimator {

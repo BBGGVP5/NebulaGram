@@ -552,3 +552,11 @@ the "A" grows leftwards to the full row with a spring) and folds it back into th
 right end stays under the "A" and `trailingReserve` keeps its last tiles clear of it. Reduce Motion
 keeps the plain fade. `check_formatting_placement.py` now expects the row for both the folded and
 the open state.
+
+### Обновление до Telegram iOS 13.5 (`4334a025`)
+
+- Все 136 патчей перенесены ребейзом на Telegram iOS 13.5.
+- Апстрим вынес `PeerInfoPaneContainerNode.swift` из `PeerInfoScreen` в отдельный модуль `PeerInfoPanes`; хуки `0126-profile-tab-buttons.patch` (`nebulaTabButtons`) и `0135-profile-page-colour.patch` (`public var nebulaPageColor`) перенесены в `submodules/TelegramUI/Components/PeerInfo/PeerInfoPanes/` с добавлением зависимости на `//submodules/NebulaSettingsContract:NebulaSettingsContract`.
+- `0033-navigation-parity.patch` переносит флаг `showsSettingsButton` в выделенный апстримом метод `PeerInfoScreenNode.updateNavigationButtonSets`.
+- `0082-link-and-delete-defaults.patch` адаптирован под `AlertCheckComponent(initialValue:)` в `ChatControllerAdminBanUsers.swift`.
+- `0113-local-chat-pins.patch` сохраняет новый параметр `unreadOnly`/`navigationCount` и переименованный `messageCounterKind`/`messageCounterResult`.

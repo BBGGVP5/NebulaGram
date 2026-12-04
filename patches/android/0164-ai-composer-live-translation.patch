@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-index 180ef50e..7311f61b 100644
+index 83c66c9..bc9bb2b 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-@@ -638,6 +638,8 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -729,6 +729,8 @@ public class ChatActivityEnterView extends FrameLayout implements
      private LinearLayout attachLayout;
      private ViewPropertyAnimator attachButtonAnimator;
      private ImageView attachButton;
@@ -11,7 +11,7 @@ index 180ef50e..7311f61b 100644
      private AiButtonDrawable aiButtonIcon;
      private ImageView aiButton;
      private ImageView richButton;
-@@ -5904,6 +5906,27 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -8475,6 +8477,27 @@ public class ChatActivityEnterView extends FrameLayout implements
          ThemeBind.cursorColor(messageEditText, Theme.key_chat_messagePanelCursor, resourcesProvider);
          ThemeBind.editHandlesColor(messageEditText, Theme.key_chat_TextSelectionCursor, resourcesProvider);
          messageEditTextContainer.addView(messageEditText, 1, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM, 52, 0, isChat ? 50 : 2, 1.5f));
@@ -39,7 +39,7 @@ index 180ef50e..7311f61b 100644
  
          richDraftPreview = new RichMessageLayout.PreviewView(getContext(), currentAccount, resourcesProvider);
          richDraftPreview.setAllowActions(false);
-@@ -5998,6 +6021,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -8583,6 +8606,7 @@ public class ChatActivityEnterView extends FrameLayout implements
  
              @Override
              public void onTextChanged(CharSequence charSequence, int start, int before, int count) {
@@ -47,31 +47,31 @@ index 180ef50e..7311f61b 100644
                  if (ignorePrevTextChange) {
                      return;
                  }
-@@ -6616,6 +6640,7 @@ public class ChatActivityEnterView extends FrameLayout implements
-     }
- 
-     public void onDestroy() {
+@@ -10908,6 +10932,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+             dictation.onDestroy();
+             dictation = null;
+         }
 +        if (nebulaDraftTranslation != null) nebulaDraftTranslation.stop();
          if (audioTimelineView != null) {
              audioTimelineView.destroy();
          }
-@@ -6742,6 +6767,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -11058,6 +11083,7 @@ public class ChatActivityEnterView extends FrameLayout implements
      private Runnable hideKeyboardRunnable;
  
      public void onPause() {
 +        if (nebulaDraftTranslation != null) nebulaDraftTranslation.stop();
          isPaused = true;
-         if (senderSelectPopupWindow != null) {
-             senderSelectPopupWindow.setPauseNotifications(false);
-@@ -6797,6 +6823,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+         if (voiceLive != null) voiceLive.dispose("chat paused"); // [VOICE-LIVE]
+         if (dictHold() && recordingAudioVideo) dictRecordingStop(); // [DICT-VOICE] nothing records: the text stays
+@@ -11137,6 +11163,7 @@ public class ChatActivityEnterView extends FrameLayout implements
      }
  
      public void setDialogId(long id, int account) {
 +        if (nebulaDraftTranslation != null) nebulaDraftTranslation.stop();
          dialog_id = id;
+         AndroidUtilities.runOnUIThread(this::updateAiAlways); // [AI-ALWAYS] after the account switch below
          if (currentAccount != account) {
-             notificationsLocker.unlock();
-@@ -8937,9 +8964,20 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -13345,9 +13372,20 @@ public class ChatActivityEnterView extends FrameLayout implements
          }
      }
  
@@ -92,7 +92,7 @@ index 180ef50e..7311f61b 100644
          if (messageEditText == null || (editingMessageObject != null && !editingMessageObject.needResendWhenEdit())) {
              return;
          }
-@@ -8966,6 +9004,21 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -13381,6 +13419,21 @@ public class ChatActivityEnterView extends FrameLayout implements
          if (doneButton != null && doneButton.getVisibility() == VISIBLE) {
              layoutParams.rightMargin = Math.max(layoutParams.rightMargin, Math.max(0, doneButton.width() - dp(DEFAULT_HEIGHT)));
          }
@@ -114,7 +114,7 @@ index 180ef50e..7311f61b 100644
          if (oldRightMargin != layoutParams.rightMargin) {
              messageEditText.setLayoutParams(layoutParams);
          }
-@@ -14935,6 +14988,8 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -19556,6 +19609,8 @@ public class ChatActivityEnterView extends FrameLayout implements
      protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
          super.onLayout(changed, left, top, right, bottom);
          nebulaComposerStyle.layout(emojiButton, attachButton, senderSelectView, aiButton, richButton);
@@ -124,7 +124,7 @@ index 180ef50e..7311f61b 100644
              LinearLayoutManager layoutManager = (LinearLayoutManager) botCommandsMenuContainer.listView.getLayoutManager();
              if (layoutManager != null) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/TranslateButton.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/TranslateButton.java
-index 0147d8e2..d72adc46 100644
+index 0147d8e..d72adc4 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/TranslateButton.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/TranslateButton.java
 @@ -394,13 +394,20 @@ public class TranslateButton extends FrameLayout implements Theme.Colorable {

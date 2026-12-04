@@ -1,8 +1,8 @@
 diff --git a/submodules/AccountContext/Sources/AccountContext.swift b/submodules/AccountContext/Sources/AccountContext.swift
-index 1db10c7cb8..e6450d7b0d 100644
+index b6aabe1..665f758 100644
 --- a/submodules/AccountContext/Sources/AccountContext.swift
 +++ b/submodules/AccountContext/Sources/AccountContext.swift
-@@ -1486,6 +1486,7 @@ public protocol SharedAccountContext: AnyObject {
+@@ -1560,6 +1560,7 @@ public protocol SharedAccountContext: AnyObject {
      func canTranscribeWithNebula(message: Message) -> Bool
      func presentNebulaAudioTranscription(context: AccountContext, from view: UIView, message: Message)
      func presentNebulaCaptionTools(context: AccountContext, from view: UIView, text: NSAttributedString, apply: @escaping (NSAttributedString) -> Void)
@@ -11,10 +11,10 @@ index 1db10c7cb8..e6450d7b0d 100644
      var sharedContainerPath: String { get }
      var basePath: String { get }
 diff --git a/submodules/ChatPresentationInterfaceState/Sources/ChatPanelInterfaceInteraction.swift b/submodules/ChatPresentationInterfaceState/Sources/ChatPanelInterfaceInteraction.swift
-index 5f83cd9c59..15157ca3c4 100644
+index 4d55b6a..c7efbe2 100644
 --- a/submodules/ChatPresentationInterfaceState/Sources/ChatPanelInterfaceInteraction.swift
 +++ b/submodules/ChatPresentationInterfaceState/Sources/ChatPanelInterfaceInteraction.swift
-@@ -118,6 +118,8 @@ public final class ChatPanelInterfaceInteraction {
+@@ -127,6 +127,8 @@ public final class ChatPanelInterfaceInteraction {
      public let lockMediaRecording: () -> Void
      public let resumeMediaRecording: () -> Void
      public let deleteRecordedMedia: () -> Void
@@ -24,13 +24,13 @@ index 5f83cd9c59..15157ca3c4 100644
      public let displayRestrictedInfo: (ChatPanelRestrictionInfoSubject, ChatPanelRestrictionInfoDisplayType) -> Void
      public let displayVideoUnmuteTip: (CGPoint?) -> Void
 diff --git a/submodules/TelegramUI/Components/Chat/ChatRecordingPreviewInputPanelNode/Sources/ChatRecordingPreviewInputPanelNode.swift b/submodules/TelegramUI/Components/Chat/ChatRecordingPreviewInputPanelNode/Sources/ChatRecordingPreviewInputPanelNode.swift
-index fda20e350b..16cb5b0bfd 100644
+index 931514e..c5f5a34 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatRecordingPreviewInputPanelNode/Sources/ChatRecordingPreviewInputPanelNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatRecordingPreviewInputPanelNode/Sources/ChatRecordingPreviewInputPanelNode.swift
-@@ -211,6 +211,26 @@ private final class ClippedWaveformNode: ASDisplayNode, CustomMediaPlayerScrubbi
- }
- 
+@@ -264,6 +264,26 @@ private final class ClippedWaveformNode: ASDisplayNode, CustomMediaPlayerScrubbi
  public final class ChatRecordingPreviewInputPanelNodeImpl: ChatInputPanelNode {
+     /// The voice message's trim handles moved: the part kept (seconds), and whether the drag is over.
+     public var voiceTrimUpdated: ((_ start: Double, _ end: Double, _ isFinal: Bool) -> Void)?
 +    private var nebulaInlinePreview: NebulaDraftVoicePreview?
 +    private func nebulaCloseInline() {
 +        let preview = self.nebulaInlinePreview; self.nebulaInlinePreview = nil
@@ -54,7 +54,7 @@ index fda20e350b..16cb5b0bfd 100644
      private let nebulaAaNode = ASButtonNode()
      private let nebulaDraftFetch = MetaDisposable()
      private var nebulaDraftGeneration = 0
-@@ -219,10 +239,12 @@ public final class ChatRecordingPreviewInputPanelNodeImpl: ChatInputPanelNode {
+@@ -272,10 +292,12 @@ public final class ChatRecordingPreviewInputPanelNodeImpl: ChatInputPanelNode {
  
      private func nebulaDraftServiceKey() -> String {
          let audio = NebulaAudioPreferences.shared
@@ -68,7 +68,7 @@ index fda20e350b..16cb5b0bfd 100644
          guard !self.nebulaDraftFetching, NebulaAudioPreferences.shared.draftTranscriptionEnabled,
                let context = self.context, let state = self.presentationInterfaceState,
                let draft = state.interfaceState.mediaDraftState, case let .audio(audio) = draft,
-@@ -240,26 +262,36 @@ public final class ChatRecordingPreviewInputPanelNodeImpl: ChatInputPanelNode {
+@@ -293,26 +315,36 @@ public final class ChatRecordingPreviewInputPanelNodeImpl: ChatInputPanelNode {
              guard self.nebulaDraftGeneration == token, self.presentationInterfaceState?.interfaceState.mediaDraftState == draft,
                    self.context?.account.peerId == account, self.view.window != nil else { return }
              let cached = self.nebulaDraftTranscript.flatMap { $0.generation == token && $0.service == service ? $0.text : nil }
@@ -116,7 +116,7 @@ index fda20e350b..16cb5b0bfd 100644
          }))
          DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
              guard let self, self.nebulaDraftGeneration == token, self.nebulaDraftFetching else { return }
-@@ -390,6 +422,7 @@ public final class ChatRecordingPreviewInputPanelNodeImpl: ChatInputPanelNode {
+@@ -448,6 +480,7 @@ public final class ChatRecordingPreviewInputPanelNodeImpl: ChatInputPanelNode {
      }
      
      deinit {
@@ -124,15 +124,15 @@ index fda20e350b..16cb5b0bfd 100644
          self.nebulaDraftFetch.dispose()
          self.mediaPlayer?.pause()
          self.statusDisposable.dispose()
-@@ -469,6 +502,7 @@ public final class ChatRecordingPreviewInputPanelNodeImpl: ChatInputPanelNode {
-         if self.presentationInterfaceState != interfaceState {
+@@ -528,6 +561,7 @@ public final class ChatRecordingPreviewInputPanelNodeImpl: ChatInputPanelNode {
+             let themeUpdated = self.presentationInterfaceState?.theme !== interfaceState.theme
              var updateWaveform = false
              if self.presentationInterfaceState?.interfaceState.mediaDraftState != interfaceState.interfaceState.mediaDraftState {
 +                self.nebulaCloseInline()
                  self.nebulaDraftGeneration += 1
                  self.nebulaDraftFetch.set(nil)
                  self.nebulaDraftFetching = false
-@@ -657,6 +691,7 @@ public final class ChatRecordingPreviewInputPanelNodeImpl: ChatInputPanelNode {
+@@ -733,6 +767,7 @@ public final class ChatRecordingPreviewInputPanelNodeImpl: ChatInputPanelNode {
          transition.updateFrame(node: self.waveformScrubberNodeImpl, frame: waveformScrubberFrame)
          transition.updateFrame(node: self.tintWaveformNode, frame: waveformScrubberFrame)
          
@@ -140,7 +140,7 @@ index fda20e350b..16cb5b0bfd 100644
          return panelHeight
      }
      
-@@ -665,6 +700,7 @@ public final class ChatRecordingPreviewInputPanelNodeImpl: ChatInputPanelNode {
+@@ -741,6 +776,7 @@ public final class ChatRecordingPreviewInputPanelNodeImpl: ChatInputPanelNode {
      }
      
      @objc private func deletePressed() {
@@ -148,7 +148,7 @@ index fda20e350b..16cb5b0bfd 100644
          self.tooltipController?.dismiss()
          
          self.mediaPlayer?.pause()
-@@ -674,6 +710,7 @@ public final class ChatRecordingPreviewInputPanelNodeImpl: ChatInputPanelNode {
+@@ -750,6 +786,7 @@ public final class ChatRecordingPreviewInputPanelNodeImpl: ChatInputPanelNode {
      private weak var tooltipController: TooltipScreen?
      
      @objc private func recordMorePressed() {
@@ -157,10 +157,10 @@ index fda20e350b..16cb5b0bfd 100644
          
          self.interfaceInteraction?.resumeMediaRecording()
 diff --git a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
-index 448c4d17b6..989eab1391 100644
+index 154afaa..d1ee7b4 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
-@@ -2700,6 +2700,10 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -2992,6 +2992,10 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
          // The layout below reserves the send slot and scales the send button in on exactly this condition.
          let sendButtonIsLaidOut = inputHasText || hasMediaDraft || hasForward || isEditingMedia
          self.updateActionButtons(hasText: inputHasText, sendButtonIsLaidOut: sendButtonIsLaidOut, transition: transition)
@@ -172,10 +172,10 @@ index 448c4d17b6..989eab1391 100644
          var mediaActionButtonsSize = CGSize(width: 40.0, height: 40.0)
          var sendActionButtonsSize = CGSize(width: 40.0, height: 40.0)
 diff --git a/submodules/TelegramUI/Sources/Chat/ChatControllerLoadDisplayNode.swift b/submodules/TelegramUI/Sources/Chat/ChatControllerLoadDisplayNode.swift
-index 0ad733cd1d..3863419856 100644
+index 9dc8e1c..859c97e 100644
 --- a/submodules/TelegramUI/Sources/Chat/ChatControllerLoadDisplayNode.swift
 +++ b/submodules/TelegramUI/Sources/Chat/ChatControllerLoadDisplayNode.swift
-@@ -2776,9 +2776,7 @@ extension ChatControllerImpl {
+@@ -2843,9 +2843,7 @@ extension ChatControllerImpl {
          }, deleteRecordedMedia: { [weak self] in
              self?.deleteMediaRecording()
          }, sendRecordedMedia: { [weak self] silentPosting, viewOnce in
@@ -187,10 +187,10 @@ index 0ad733cd1d..3863419856 100644
              guard let strongSelf = self else {
                  return
 diff --git a/submodules/TelegramUI/Sources/Chat/ChatControllerMediaRecording.swift b/submodules/TelegramUI/Sources/Chat/ChatControllerMediaRecording.swift
-index e225baf19a..48ec6ea4c9 100644
+index 7a6da43..ee8c613 100644
 --- a/submodules/TelegramUI/Sources/Chat/ChatControllerMediaRecording.swift
 +++ b/submodules/TelegramUI/Sources/Chat/ChatControllerMediaRecording.swift
-@@ -689,13 +689,48 @@ extension ChatControllerImpl {
+@@ -712,13 +712,48 @@ extension ChatControllerImpl {
          }
      }
      
@@ -240,7 +240,7 @@ index e225baf19a..48ec6ea4c9 100644
      ) {
          self.chatDisplayNode.updateRecordedMediaDeleted(false)
          
-@@ -719,6 +754,7 @@ extension ChatControllerImpl {
+@@ -742,6 +777,7 @@ extension ChatControllerImpl {
                  return
              }
              
@@ -248,7 +248,7 @@ index e225baf19a..48ec6ea4c9 100644
              self.chatDisplayNode.setupSendActionOnViewUpdate({ [weak self] in
                  if let strongSelf = self {
                      strongSelf.chatDisplayNode.collapseInput()
-@@ -739,24 +775,34 @@ extension ChatControllerImpl {
+@@ -762,24 +798,34 @@ extension ChatControllerImpl {
                  attributes.append(EffectMessageAttribute(id: messageEffect.id))
              }
              
@@ -297,7 +297,7 @@ index e225baf19a..48ec6ea4c9 100644
              let effectiveSilentPosting = silentPosting ?? self.presentationInterfaceState.interfaceState.silentPosting
              let transformedMessages = self.transformEnqueueMessages(messages, silentPosting: effectiveSilentPosting, scheduleTime: scheduleTime, repeatPeriod: repeatPeriod, postpone: postpone)
              
-@@ -776,6 +822,7 @@ extension ChatControllerImpl {
+@@ -799,6 +845,7 @@ extension ChatControllerImpl {
              guard let videoRecorderValue = self.videoRecorderValue else {
                  return
              }
@@ -306,10 +306,10 @@ index e225baf19a..48ec6ea4c9 100644
          }
      }
 diff --git a/submodules/TelegramUI/Sources/ChatController.swift b/submodules/TelegramUI/Sources/ChatController.swift
-index 1a3990b4f5..740879c88a 100644
+index f180481..a647af1 100644
 --- a/submodules/TelegramUI/Sources/ChatController.swift
 +++ b/submodules/TelegramUI/Sources/ChatController.swift
-@@ -565,6 +565,8 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -585,6 +585,8 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
      
      var recordingModeFeedback: HapticFeedback?
      var recorderFeedback: HapticFeedback?
@@ -318,7 +318,7 @@ index 1a3990b4f5..740879c88a 100644
      var audioRecorderValue: ManagedAudioRecorder?
      var audioRecorder = Promise<ManagedAudioRecorder?>()
      var audioRecorderDisposable: Disposable?
-@@ -2598,7 +2600,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -2715,7 +2717,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
          }, sendCurrentMessage: { [weak self] silentPosting, messageEffect in
              if let self {
                  if let _ = self.presentationInterfaceState.interfaceState.mediaDraftState {
@@ -327,7 +327,7 @@ index 1a3990b4f5..740879c88a 100644
                  } else {
                      self.chatDisplayNode.maybeSendEphemeralMessage(sendNormally: { [weak self] in
                          guard let self else {
-@@ -4642,10 +4644,13 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -4778,10 +4780,13 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
              guard !self.presentAccountFrozenInfoIfNeeded(delay: true) else {
                  return
              }
@@ -344,10 +344,10 @@ index 1a3990b4f5..740879c88a 100644
                          })
                      } else {
 diff --git a/submodules/TelegramUI/Sources/SharedAccountContext.swift b/submodules/TelegramUI/Sources/SharedAccountContext.swift
-index 069dd6cd6c..665dbf01ee 100644
+index 4797e33..5b346f9 100644
 --- a/submodules/TelegramUI/Sources/SharedAccountContext.swift
 +++ b/submodules/TelegramUI/Sources/SharedAccountContext.swift
-@@ -184,6 +184,15 @@ public final class SharedAccountContextImpl: SharedAccountContext {
+@@ -202,6 +202,15 @@ public final class SharedAccountContextImpl: SharedAccountContext {
          presenter.present(NebulaToolsNavigationController(root: NebulaAudioTranscriptionController(context: context, message: message, file: file)), animated: true)
      }
  

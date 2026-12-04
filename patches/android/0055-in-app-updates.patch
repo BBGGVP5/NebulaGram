@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
-index fc9281f3..92d0234a 100644
+index b4e8b07..c58bd49 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
-@@ -548,6 +548,11 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+@@ -547,6 +547,11 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
          });
          actionBarLayout.setDelegate(this);
          app.nebulagram.ui.NebulaTheme.applyMaterialYou(this);
@@ -14,7 +14,7 @@ index fc9281f3..92d0234a 100644
          Theme.loadWallpaper(true);
  
          checkCurrentAccount();
-@@ -1602,6 +1607,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+@@ -1601,6 +1606,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                  return false;
              }
          }
@@ -24,7 +24,7 @@ index fc9281f3..92d0234a 100644
          boolean pushOpened = false;
          long push_user_id = 0;
          long push_chat_id = 0;
-@@ -3422,6 +3430,10 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+@@ -3429,6 +3437,10 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
          }
  
          intent.setAction(null);
@@ -35,7 +35,7 @@ index fc9281f3..92d0234a 100644
          return pushOpened;
      }
  
-@@ -6128,102 +6140,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+@@ -6145,102 +6157,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
          return foundContacts;
      }
  
@@ -140,7 +140,7 @@ index fc9281f3..92d0234a 100644
  
      public Dialog showAlertDialog(AlertDialog.Builder builder) {
 diff --git a/TMessagesProj/src/main/res/xml/provider_paths.xml b/TMessagesProj/src/main/res/xml/provider_paths.xml
-index 4bb92699..f71dfb6a 100644
+index 4bb9269..f71dfb6 100644
 --- a/TMessagesProj/src/main/res/xml/provider_paths.xml
 +++ b/TMessagesProj/src/main/res/xml/provider_paths.xml
 @@ -4,4 +4,5 @@
@@ -151,26 +151,31 @@ index 4bb92699..f71dfb6a 100644
  </paths>
 \ No newline at end of file
 diff --git a/TMessagesProj_AppStandalone/build.gradle b/TMessagesProj_AppStandalone/build.gradle
-index 348b49d6..d5267e42 100644
+index 2221f59..9c6ff0e 100644
 --- a/TMessagesProj_AppStandalone/build.gradle
 +++ b/TMessagesProj_AppStandalone/build.gradle
-@@ -142,7 +142,9 @@ android {
-     applicationVariants.all { variant ->
-         variant.outputs.all { output ->
-             outputFileName = "app.apk"
--            output.versionCodeOverride = defaultConfig.versionCode * 10 + variant.productFlavors.get(0).abiVersionCode
-+            output.versionCodeOverride = project.hasProperty("nebulaVersionCode")
-+                    ? Integer.parseInt(project.property("nebulaVersionCode").toString())
-+                    : defaultConfig.versionCode * 10 + variant.productFlavors.get(0).abiVersionCode
-         }
-     }
- 
-@@ -156,7 +158,7 @@ android {
+@@ -137,7 +137,7 @@ android {
      defaultConfig {
-         minSdkVersion 23
-         targetSdkVersion 36
+         minSdk 23
+         targetSdk 36
 -        versionName APP_VERSION_NAME
 +        versionName (project.findProperty("nebulaVersionName") ?: "1.0.0").toString()
          ndkVersion "27.2.12479018"
  
          multiDexEnabled true
+@@ -168,4 +168,15 @@ telegramApp {
+     apkName = "app.apk"
+ }
+ 
++androidComponents {
++    onVariants(selector().all()) { variant ->
++        if (project.hasProperty("nebulaVersionCode")) {
++            int code = Integer.parseInt(project.property("nebulaVersionCode").toString())
++            variant.outputs.each { output ->
++                output.versionCode.set(code)
++            }
++        }
++    }
++}
++
+ apply plugin: 'com.google.gms.google-services'

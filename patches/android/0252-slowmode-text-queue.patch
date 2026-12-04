@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-index 6519d5a4..6962b1b3 100644
+index f15ae0e..2cd9bb6 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-@@ -7689,9 +7689,13 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -12081,9 +12081,13 @@ public class ChatActivityEnterView extends FrameLayout implements
          final String voiceSendText = nebulaVoiceSendText;
          final boolean allowConfirmFinal = allowConfirm && !animatorEphemeralMessageVisibility.getValue();
  
@@ -17,7 +17,7 @@ index 6519d5a4..6962b1b3 100644
                  if (delegate != null) {
                      delegate.scrollToSendingMessage();
                  }
-@@ -7713,7 +7717,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -12105,7 +12109,7 @@ public class ChatActivityEnterView extends FrameLayout implements
              }
              if (allowConfirmFinal && showConfirmAlert(() -> {
                  if (nebulaVoiceSendCurrent(voiceSendAttempt, voiceSendSource)) {
@@ -26,7 +26,7 @@ index 6519d5a4..6962b1b3 100644
                  }
              })) {
                  return;
-@@ -7721,7 +7725,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -12113,7 +12117,7 @@ public class ChatActivityEnterView extends FrameLayout implements
              if (!nebulaApplyVoiceText(voiceSendAttempt, voiceSendSource, voiceSendText)) return;
              dismissSendPreviewSent = true;
              if (videoToSendMessageObject != null) {
@@ -35,7 +35,7 @@ index 6519d5a4..6962b1b3 100644
                  sendButton.setEffect(effectId = 0);
                  hideRecordedAudioPanel(true);
                  checkSendButton(true);
-@@ -7763,7 +7767,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -12158,7 +12162,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                          }
                      }
                  }
@@ -44,7 +44,7 @@ index 6519d5a4..6962b1b3 100644
                  params.sendMessageChatArguments = parentFragment != null ? parentFragment.getMessageChatSendParams() : null;
                  params.effect_id = effectId;
                  params.payStars = payStars;
-@@ -7778,7 +7782,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -12173,7 +12177,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                  applyStoryToSendMessageParams(params);
                  SendMessagesHelper.getInstance(currentAccount).sendMessage(params);
                  if (delegate != null) {
@@ -53,7 +53,7 @@ index 6519d5a4..6962b1b3 100644
                  }
                  hideRecordedAudioPanel(true);
                  checkSendButton(true);
-@@ -7790,7 +7794,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -12185,7 +12189,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                  millisecondsRecorded = 0;
                  return;
              } else if (richDraftActive && richDraftMessage != null) {
@@ -62,7 +62,7 @@ index 6519d5a4..6962b1b3 100644
                  return;
              }
              CharSequence message = messageEditText == null ? "" : messageEditText.getTextToUse();
-@@ -7809,13 +7813,14 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -12204,13 +12208,14 @@ public class ChatActivityEnterView extends FrameLayout implements
              if (checkPremiumAnimatedEmoji(currentAccount, dialog_id, parentFragment, null, message)) {
                  return;
              }
@@ -80,7 +80,7 @@ index 6519d5a4..6962b1b3 100644
                      }
                  } else {
                      messageTransitionIsRunning = false;
-@@ -7826,14 +7831,14 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -12221,14 +12226,14 @@ public class ChatActivityEnterView extends FrameLayout implements
                              messageEditText.setText("");
                          }
                          if (delegate != null) {
@@ -97,7 +97,7 @@ index 6519d5a4..6962b1b3 100644
                  }
              }
              updateSendButtonPaid();
-@@ -8366,8 +8371,22 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -12761,8 +12766,22 @@ public class ChatActivityEnterView extends FrameLayout implements
          return encryptedChat == null || AndroidUtilities.getPeerLayerVersion(encryptedChat.layer) >= 101;
      }
  
@@ -120,4 +120,4 @@ index 6519d5a4..6962b1b3 100644
 +        return isInScheduleMode() || animatorEphemeralMessageVisibility.getValue() || nebulaCanQueueText();
      }
  
-     public void checkSendButton(boolean animated) {
+     // [VOICE-PAUSE-FLICKER] Pause: recordPaused drops recordingAudioVideo at once, but the preview (audioDidSent) comes

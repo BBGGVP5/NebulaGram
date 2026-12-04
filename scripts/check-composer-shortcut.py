@@ -91,7 +91,11 @@ assert 'Gravity.TOP : Gravity.BOTTOM' in caption
 print('Caption pre-measure action spacing and stable original text margin wired')
 
 tap=composer[composer.index('aiButton.setOnClickListener'):composer.index('aiButton.setVisibility(View.GONE)',composer.index('aiButton.setOnClickListener'))]
-assert tap.index('NebulaAiReplacements.editor() && !richDraftActive') < tap.index('createNebulaAwareAiEditor()')
+if 'openAiEditor()' in tap:
+ assert tap.index('NebulaAiReplacements.editor() && !richDraftActive') < tap.index('openAiEditor()')
+ assert 'createNebulaAwareAiEditor()' in method(composer, 'private void openAiEditor(')
+else:
+ assert tap.index('NebulaAiReplacements.editor() && !richDraftActive') < tap.index('createNebulaAwareAiEditor()')
 assert 'openNebulaTools(); return;' in tap
 assert 'NebulaRichText.snapshot(messageEditText.getText())' in composer and 'sourceIdentity.equals' in composer
 assert 'withEditor(() -> aiButton.performClick())' not in composer

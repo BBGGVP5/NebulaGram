@@ -1,8 +1,8 @@
 diff --git a/submodules/ChatListUI/Sources/ChatListController.swift b/submodules/ChatListUI/Sources/ChatListController.swift
-index e4e1fe8edd..d262424a2e 100644
+index 4faef66..00d3026 100644
 --- a/submodules/ChatListUI/Sources/ChatListController.swift
 +++ b/submodules/ChatListUI/Sources/ChatListController.swift
-@@ -7505,16 +7505,21 @@ private final class ChatListLocationContext {
+@@ -7819,16 +7819,21 @@ private final class ChatListLocationContext {
                      }
                  }
                  
@@ -27,7 +27,7 @@ index e4e1fe8edd..d262424a2e 100644
                              if NebulaAiSettings.shared.homeShortcut {
                                  NotificationCenter.default.post(name: NebulaAiSettings.openHomeChat, object: parentController.navigationController)
                                  return
-@@ -7938,6 +7943,14 @@ private func chatListSideListTitleView(in view: UIView) -> ChatTitleComponent.Vi
+@@ -8297,6 +8302,14 @@ public func chatListSideListTitleView(in view: UIView) -> ChatTitleComponent.Vie
  /// Системный символ, а не ресурс приложения: он подхватывает начертание и
  /// толщину как остальные значки панели. Отрисовка шаблоном обязательна —
  /// иначе панель не покрасит его в свой цвет.
@@ -43,7 +43,7 @@ index e4e1fe8edd..d262424a2e 100644
      let configuration = UIImage.SymbolConfiguration(pointSize: 22.0, weight: .medium)
      if let image = UIImage(systemName: "sparkles", withConfiguration: configuration) {
 diff --git a/submodules/TelegramUI/Sources/TelegramRootController.swift b/submodules/TelegramUI/Sources/TelegramRootController.swift
-index 904939fc96..f4584858e1 100644
+index 6e9dae9..4992a33 100644
 --- a/submodules/TelegramUI/Sources/TelegramRootController.swift
 +++ b/submodules/TelegramUI/Sources/TelegramRootController.swift
 @@ -1,4 +1,5 @@
@@ -52,7 +52,7 @@ index 904939fc96..f4584858e1 100644
  import UIKit
  import NebulaSettingsContract
  import Display
-@@ -210,6 +211,8 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
+@@ -213,6 +214,8 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
      public func addRootControllers(showCallsTab: Bool, showNewsTab: Bool) {
          NotificationCenter.default.removeObserver(self, name: NebulaAiSettings.openHomeChat, object: nil)
          NotificationCenter.default.addObserver(self, selector: #selector(nebulaOpenAiChat(_:)), name: NebulaAiSettings.openHomeChat, object: nil)
@@ -61,7 +61,7 @@ index 904939fc96..f4584858e1 100644
          self.nebulaShowCalls = showCallsTab
          self.nebulaShowNews = showNewsTab
          let tabBarController = TabBarControllerImpl(theme: self.presentationData.theme, strings: self.presentationData.strings)
-@@ -313,6 +316,14 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
+@@ -345,6 +348,14 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
          rootTabController.updateLayout(transition: .immediate)
      }
  

@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
-index 2f35062f..93cf14fd 100644
+index 2f35062..93cf14f 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
 @@ -602,7 +602,6 @@ public class ActionBarPopupWindow extends PopupWindow {
@@ -40,10 +40,10 @@ index 2f35062f..93cf14fd 100644
                          content != null ? content : (ActionBarPopupWindowLayout) viewGroup);
              } else if (scaleOut) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index 71d72308..c0698452 100644
+index 3be3732..1d4dfd3 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -32381,6 +32381,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -33034,6 +33034,7 @@ public class ChatActivity extends BaseFragment implements
              }
  
              ActionBarPopupWindow.ActionBarPopupWindowLayout popupLayout = new ActionBarPopupWindow.ActionBarPopupWindowLayout(getParentActivity(), R.drawable.popup_fixed_alert4, themeDelegate, flags);
@@ -51,7 +51,7 @@ index 71d72308..c0698452 100644
              popupLayout.setMinimumWidth(AndroidUtilities.dp(200));
              Rect backgroundPaddings = new Rect();
              Drawable shadowDrawable = getParentActivity().getResources().getDrawable(R.drawable.popup_fixed_alert4).mutate();
-@@ -33699,7 +33700,6 @@ public class ChatActivity extends BaseFragment implements
+@@ -34352,7 +34353,6 @@ public class ChatActivity extends BaseFragment implements
              } else {
                  scrimPopupWindow.setAnimationStyle(0);
              }
@@ -59,7 +59,7 @@ index 71d72308..c0698452 100644
              popupLayout.nebulaReveal.setAnchor(v);
              scrimPopupWindow.setFocusable(true);
              scrimPopupContainerLayout.measure(View.MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(1000), View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(1000), View.MeasureSpec.AT_MOST));
-@@ -33836,7 +33836,6 @@ public class ChatActivity extends BaseFragment implements
+@@ -34489,7 +34489,6 @@ public class ChatActivity extends BaseFragment implements
                  }
                  scrimPopupWindow.showAtLocation(chatListView, Gravity.LEFT | Gravity.TOP, finalPopupX, finalPopupY);
                  keepScrimPopupAboveKeyboard(scrimPopupWindow);
@@ -67,7 +67,7 @@ index 71d72308..c0698452 100644
                  if (isReactionsAvailableFinal && finalReactionsLayout != null) {
                      finalReactionsLayout.startEnterAnimation(true);
                  }
-@@ -41792,6 +41791,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -42482,6 +42481,7 @@ public class ChatActivity extends BaseFragment implements
              };
              scrimPopupContainerLayout.setLayoutParams(LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
              ActionBarPopupWindow.ActionBarPopupWindowLayout popupLayout = new ActionBarPopupWindow.ActionBarPopupWindowLayout(getParentActivity(), 0, getResourceProvider(), 0);
@@ -75,7 +75,7 @@ index 71d72308..c0698452 100644
              scrimPopupContainerLayout.addView(popupLayout);
  
              boolean showCompletion = false;
-@@ -46551,6 +46551,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -47271,6 +47271,7 @@ public class ChatActivity extends BaseFragment implements
                  MessagesController.getGlobalMainSettings().edit().putInt("savedsearchtaghint", 1).apply();
  
                  ActionBarPopupWindow.ActionBarPopupWindowLayout popupLayout = new ActionBarPopupWindow.ActionBarPopupWindowLayout(getParentActivity(), 0, getResourceProvider(), 0);

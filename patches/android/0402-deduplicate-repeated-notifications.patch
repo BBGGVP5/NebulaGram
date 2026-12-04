@@ -1,0 +1,150 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationDismissReceiver.java b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationDismissReceiver.java
+index ab7c91d..e51a69c 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationDismissReceiver.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationDismissReceiver.java
+@@ -32,9 +32,11 @@ public class NotificationDismissReceiver extends BroadcastReceiver {
+         } else if (dialogId == 0) {
+             FileLog.d("set dismissDate of global to " + date);
+             MessagesController.getNotificationsSettings(currentAccount).edit().putInt("dismissDate", date).commit();
++            NotificationsController.getInstance(currentAccount).processDismissed(0, date);
+         } else {
+             FileLog.d("set dismissDate of " + dialogId + " to " + date);
+             MessagesController.getNotificationsSettings(currentAccount).edit().putInt("dismissDate" + dialogId, date).commit();
++            NotificationsController.getInstance(currentAccount).processDismissed(dialogId, date);
+         }
+     }
+ }
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
+index 2843a9e..c4d5412 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
+@@ -435,6 +435,7 @@ public class NotificationsController extends BaseController implements Notificat
+             pushMessages.clear();
+             pushMessagesDict.clear();
+             fcmRandomMessagesDict.clear();
++            AccountNotificationDedupe.clear(currentAccount);
+             pushDialogs.clear();
+             wearNotificationsIds.clear();
+             lastWearNotifiedMessageId.clear();
+@@ -1231,6 +1232,17 @@ public class NotificationsController extends BaseController implements Notificat
+                     }
+                     continue;
+                 }
++                if (!messageObject.isStoryPush && !messageObject.isReactionPush && !messageObject.isStoryReactionPush && !messageObject.isOauthPush && !messageObject.messageOwner.from_scheduled) {
++                    TLRPC.Dialog readDialog = getMessagesController().dialogs_dict.get(dialogId);
++                    if (mid > 0 && readDialog != null && readDialog.read_inbox_max_id >= mid) {
++                        AccountNotificationDedupe.markSeen(currentAccount, did, mid, randomId);
++                        continue;
++                    }
++                    int dismissedAt = Math.max(preferences.getInt("dismissDate", 0), preferences.getInt("dismissDate" + dialogId, 0));
++                    if (messageObject.messageOwner.date <= dismissedAt || AccountNotificationDedupe.wasSeen(currentAccount, did, mid, randomId)) {
++                        continue;
++                    }
++                }
+                 if (isFcm && !messageObject.isOauthPush) {
+                     getMessagesStorage().putPushMessage(messageObject);
+                 }
+@@ -1238,6 +1250,7 @@ public class NotificationsController extends BaseController implements Notificat
+                 long originalDialogId = dialogId;
+                 long topicId = MessageObject.getTopicId(currentAccount, messageObject.messageOwner, getMessagesController().isForum(messageObject));
+                 if (dialogId == openedDialogId && ApplicationLoader.isScreenOn && !messageObject.isStoryReactionPush && !messageObject.isOauthPush) {
++                    AccountNotificationDedupe.markSeen(currentAccount, did, mid, randomId);
+                     if (!isFcm && !app.nebulagram.ui.NebulaFeatureSettings.silenceUnknown(currentAccount, messageObject) && !app.nebulagram.ui.NebulaFeatureSettings.ignoredMessage(currentAccount, messageObject)) {
+                         playInChatSound();
+                     }
+@@ -1295,6 +1308,7 @@ public class NotificationsController extends BaseController implements Notificat
+                     }
+                     delayedPushMessages.add(messageObject);
+                     appendMessage(messageObject);
++                    AccountNotificationDedupe.markSeen(currentAccount, did, mid, randomId);
+                     if (mid != 0) {
+                         if (sparseArray == null) {
+                             sparseArray = new SparseArray<>();
+@@ -3314,7 +3328,7 @@ public class NotificationsController extends BaseController implements Notificat
+             intent.putExtra("currentAccount", currentAccount);
+             PendingIntent pintent = PendingIntent.getService(ApplicationLoader.applicationContext, 0, AccountNotificationIdentity.scope(intent, currentAccount), PendingIntent.FLAG_MUTABLE);
+             SharedPreferences preferences = getAccountInstance().getNotificationsSettings();
+-            int minutes = preferences.getInt("repeat_messages", 60);
++            int minutes = preferences.getInt("repeat_messages", 0);
+             if (minutes > 0 && personalCount > 0) {
+                 alarmManager.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + minutes * 60 * 1000, pintent);
+             } else {
+@@ -3365,6 +3379,8 @@ public class NotificationsController extends BaseController implements Notificat
+             notificationManager.cancel(AccountNotificationIdentity.summary(currentAccount), notificationId);
+             pushMessages.clear();
+             pushMessagesDict.clear();
++            personalCount = 0;
++            scheduleNotificationRepeat();
+             lastWearNotifiedMessageId.clear();
+             for (int a = 0; a < wearNotificationsIds.size(); a++) {
+                 long did = wearNotificationsIds.keyAt(a);
+@@ -3380,6 +3396,44 @@ public class NotificationsController extends BaseController implements Notificat
+         }
+     }
+ 
++    public void processDismissed(long dialogId, int maxDate) {
++        notificationsQueue.postRunnable(() -> {
++            boolean changed = false;
++            for (int a = 0; a < pushMessages.size(); a++) {
++                MessageObject messageObject = pushMessages.get(a);
++                if (!messageObject.isStoryPush && (dialogId == 0 || messageObject.getDialogId() == dialogId) && messageObject.messageOwner.date <= maxDate) {
++                    long did = messageObject.isStoryReactionPush ? messageObject.getDialogId()
++                            : (messageObject.messageOwner.peer_id != null && messageObject.messageOwner.peer_id.channel_id != 0 ? -messageObject.messageOwner.peer_id.channel_id : 0);
++                    AccountNotificationDedupe.markSeen(currentAccount, did, messageObject.getId(), messageObject.messageOwner.random_id);
++                    if (isPersonalMessage(messageObject) && personalCount > 0) {
++                        personalCount--;
++                    }
++                    SparseArray<MessageObject> sparseArray = pushMessagesDict.get(did);
++                    if (sparseArray != null) {
++                        sparseArray.remove(messageObject.getId());
++                        if (sparseArray.size() == 0) {
++                            pushMessagesDict.remove(did);
++                        }
++                    }
++                    delayedPushMessages.remove(messageObject);
++                    pushMessages.remove(a);
++                    a--;
++                    changed = true;
++                }
++            }
++            if (dialogId == 0) {
++                personalCount = 0;
++                pushDialogs.clear();
++                pushDialogsOverrideMention.clear();
++                total_unread_count = 0;
++                changed = true;
++            }
++            if (changed) {
++                scheduleNotificationRepeat();
++            }
++        });
++    }
++
+     public ArrayList<MessageObject> getPushMessagesSnapshot() {
+         ArrayList<MessageObject> copy;
+         synchronized (this) {
+@@ -5032,9 +5086,10 @@ public class NotificationsController extends BaseController implements Notificat
+                 lastMessageObject = messageObjects.get(0);
+             }
+ 
+-            Integer internalId = oldIdsWear.get(dialogKey.dialogId);
++            Integer internalId = dialogKey.story ? oldIdsWear.get(dialogId) : oldIdsWear.get(dialogKey.dialogId);
+             if (dialogKey.story) {
+                 internalId = Integer.MAX_VALUE - 1;
++                oldIdsWear.remove(dialogId);
+             } else if (internalId == null) {
+                 internalId = (int) dialogKey.dialogId + (int) (dialogKey.dialogId >> 32);
+                 if (internalId == Integer.MAX_VALUE - 1) internalId--;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/NotificationsSettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/NotificationsSettingsActivity.java
+index b7313d7..142eb7f 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/NotificationsSettingsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/NotificationsSettingsActivity.java
+@@ -1180,7 +1180,7 @@ public class NotificationsSettingsActivity extends BaseFragment implements Notif
+                         }
+                         updateVibrate = false;
+                     } else if (position == repeatRow) {
+-                        int minutes = preferences.getInt("repeat_messages", 60);
++                        int minutes = preferences.getInt("repeat_messages", 0);
+                         String value;
+                         if (minutes == 0) {
+                             value = getString("RepeatNotificationsNever", R.string.RepeatNotificationsNever);

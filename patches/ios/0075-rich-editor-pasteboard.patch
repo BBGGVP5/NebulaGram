@@ -1,5 +1,5 @@
 diff --git a/submodules/SettingsUI/BUILD b/submodules/SettingsUI/BUILD
-index ce3b0c4b0c..5333fea211 100644
+index 5bab7a6..4640611 100644
 --- a/submodules/SettingsUI/BUILD
 +++ b/submodules/SettingsUI/BUILD
 @@ -70,6 +70,7 @@ swift_library(

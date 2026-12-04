@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-index 4d9b9296..d1214538 100644
+index 32fb248..8d118c4 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-@@ -674,6 +674,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -675,6 +675,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
      private int channelInfoRow;
      private int usernameRow;
      private int nebulaIdRow;
@@ -10,7 +10,7 @@ index 4d9b9296..d1214538 100644
      private int notificationsDividerRow;
      private int notificationsRow;
      private int bizHoursRow;
-@@ -4678,6 +4679,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -4689,6 +4690,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                  }
              } else if (position == noteRow) {
                  editNotes(view, position);
@@ -19,7 +19,7 @@ index 4d9b9296..d1214538 100644
              } else {
                  processOnClickOrPress(position, view, x, y);
              }
-@@ -5064,6 +5067,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -5067,6 +5070,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                  } else if (position == noteRow) {
                      editNotes(view, position);
                      return true;
@@ -29,7 +29,7 @@ index 4d9b9296..d1214538 100644
                  } else {
                      if (editRow(view, position)) return true;
                      return processOnClickOrPress(position, view, view.getWidth() / 2f, (int) (view.getHeight() * .75f));
-@@ -10910,6 +10916,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -11041,6 +11047,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
          channelInfoRow = -1;
          usernameRow = -1;
          nebulaIdRow = -1;
@@ -37,7 +37,7 @@ index 4d9b9296..d1214538 100644
          settingsTimerRow = -1;
          settingsKeyRow = -1;
          notificationsDividerRow = -1;
-@@ -11121,6 +11128,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -11254,6 +11261,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                          noteRow = rowCount++;
                      }
                  }
@@ -47,7 +47,7 @@ index 4d9b9296..d1214538 100644
                  if (actionsView == null && userId != getUserConfig().getClientUserId()) {
                      notificationsRow = rowCount++;
                  }
-@@ -11293,6 +11303,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -11431,6 +11441,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                  }
              }
              nebulaIdRow = rowCount++;
@@ -57,7 +57,7 @@ index 4d9b9296..d1214538 100644
              if (actionsView == null) {
                  if (infoHeaderRow != -1) {
                      notificationsDividerRow = rowCount++;
-@@ -13764,6 +13777,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -13906,6 +13919,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                              getString(R.string.ProfileNotesInfo),
                              false
                          );
@@ -72,7 +72,7 @@ index 4d9b9296..d1214538 100644
                      } else if (position == usernameRow) {
                          String username = null;
                          CharSequence text;
-@@ -14576,7 +14597,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -14748,7 +14769,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                  return VIEW_TYPE_TEXT_DETAIL;
              } else if (position == usernameRow || position == setUsernameRow) {
                  return VIEW_TYPE_TEXT_DETAIL_MULTILINE;
@@ -81,7 +81,7 @@ index 4d9b9296..d1214538 100644
                  return VIEW_TYPE_TEXT_DETAIL_MULTILINE_2;
              } else if (position == userInfoRow || position == channelInfoRow || position == bioRow) {
                  return VIEW_TYPE_ABOUT_LINK;
-@@ -15887,6 +15908,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -16066,6 +16087,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
              put(++pointer, infoEndRowEmpty, sparseIntArray);
              put(++pointer, phoneRow, sparseIntArray);
              put(++pointer, noteRow, sparseIntArray);
@@ -89,7 +89,7 @@ index 4d9b9296..d1214538 100644
              put(++pointer, locationRow, sparseIntArray);
              put(++pointer, userInfoRow, sparseIntArray);
              put(++pointer, channelInfoRow, sparseIntArray);
-@@ -16408,6 +16430,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -16589,6 +16611,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
  
      }
  

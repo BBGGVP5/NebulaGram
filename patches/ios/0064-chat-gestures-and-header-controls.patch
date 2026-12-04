@@ -1,8 +1,8 @@
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageAnimatedStickerItemNode/Sources/ChatMessageAnimatedStickerItemNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageAnimatedStickerItemNode/Sources/ChatMessageAnimatedStickerItemNode.swift
-index 61befa1681..ec63f5ad0c 100644
+index 6b2da6e..c059033 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageAnimatedStickerItemNode/Sources/ChatMessageAnimatedStickerItemNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageAnimatedStickerItemNode/Sources/ChatMessageAnimatedStickerItemNode.swift
-@@ -2200,6 +2200,10 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
+@@ -2198,6 +2198,10 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
          switch recognizer.state {
          case .ended:
              if let item = self.item, let (gesture, location) = recognizer.lastRecognizedGestureAndLocation {
@@ -14,10 +14,10 @@ index 61befa1681..ec63f5ad0c 100644
                      if case .doubleTap = gesture {
                          self.containerNode.cancelGesture()
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
-index 8c629f2009..6e80f05aa8 100644
+index 28cb747..39906b2 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
-@@ -2816,14 +2816,14 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -2837,14 +2837,14 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                  authorNameColor = color
  
                  if case let .peer(peerId) = item.chatLocation, let authorPeerId = item.message.author?.id, authorPeerId == peerId {
@@ -34,7 +34,7 @@ index 8c629f2009..6e80f05aa8 100644
                      currentCredibilityIcon = (.animation(content: .customEmoji(fileId: emojiStatus.fileId), size: CGSize(width: 20.0, height: 20.0), placeholderColor: incoming ? item.presentationData.theme.theme.chat.message.incoming.mediaPlaceholderColor : item.presentationData.theme.theme.chat.message.outgoing.mediaPlaceholderColor, themeColor: color.withMultipliedAlpha(0.4), loopMode: .count(2)), emojiStatus.color.flatMap { UIColor(rgb: UInt32(bitPattern: $0)) })
                  } else if effectiveAuthor.isVerified {
                      currentCredibilityIcon = (.verified(fillColor: item.presentationData.theme.theme.list.itemCheckColors.fillColor, foregroundColor: item.presentationData.theme.theme.list.itemCheckColors.foregroundColor, sizeType: .compact), nil)
-@@ -6641,6 +6641,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -6712,6 +6712,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                      case let .optionalAction(f):
                          f()
                      case let .openContextMenu(openContextMenu):
@@ -44,7 +44,7 @@ index 8c629f2009..6e80f05aa8 100644
                          if canAddMessageReactions(message: EngineMessage(openContextMenu.tapMessage)) {
                              item.controllerInteraction.updateMessageReaction(openContextMenu.tapMessage, .default, false, nil)
                          } else {
-@@ -6650,6 +6653,10 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -6721,6 +6724,10 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                  } else if case .tap = gesture {
                      item.controllerInteraction.clickThroughMessage(self.view, location)
                  } else if case .doubleTap = gesture {
@@ -56,10 +56,10 @@ index 8c629f2009..6e80f05aa8 100644
                          item.controllerInteraction.updateMessageReaction(item.message, .default, false, nil)
                      }
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageInstantVideoItemNode/Sources/ChatMessageInstantVideoItemNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageInstantVideoItemNode/Sources/ChatMessageInstantVideoItemNode.swift
-index e2a2a4c2df..48e9f02498 100644
+index 7012ff8..b2b6ebc 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageInstantVideoItemNode/Sources/ChatMessageInstantVideoItemNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageInstantVideoItemNode/Sources/ChatMessageInstantVideoItemNode.swift
-@@ -972,6 +972,10 @@ public class ChatMessageInstantVideoItemNode: ChatMessageItemView, ASGestureReco
+@@ -974,6 +974,10 @@ public class ChatMessageInstantVideoItemNode: ChatMessageItemView, ASGestureReco
          switch recognizer.state {
          case .ended:
              if let (gesture, location) = recognizer.lastRecognizedGestureAndLocation {
@@ -71,7 +71,7 @@ index e2a2a4c2df..48e9f02498 100644
                      if case .doubleTap = gesture {
                          self.containerNode.cancelGesture()
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageItem/BUILD b/submodules/TelegramUI/Components/Chat/ChatMessageItem/BUILD
-index df02b6c4ad..eee055105f 100644
+index df02b6c..eee0551 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageItem/BUILD
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageItem/BUILD
 @@ -10,6 +10,8 @@ swift_library(
@@ -84,10 +84,10 @@ index df02b6c4ad..eee055105f 100644
          "//submodules/Display",
          "//submodules/SSignalKit/SwiftSignalKit",
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageStickerItemNode/Sources/ChatMessageStickerItemNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageStickerItemNode/Sources/ChatMessageStickerItemNode.swift
-index de115ffd7f..928702a1b6 100644
+index 069165a..5e51860 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageStickerItemNode/Sources/ChatMessageStickerItemNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageStickerItemNode/Sources/ChatMessageStickerItemNode.swift
-@@ -1618,6 +1618,10 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
+@@ -1616,6 +1616,10 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
                  if case .doubleTap = gesture {
                      self.containerNode.cancelGesture()
                  }
@@ -99,7 +99,7 @@ index de115ffd7f..928702a1b6 100644
                      if case .doubleTap = gesture {
                          self.containerNode.cancelGesture()
 diff --git a/submodules/TelegramUI/Components/ChatControllerInteraction/Sources/ChatControllerInteraction.swift b/submodules/TelegramUI/Components/ChatControllerInteraction/Sources/ChatControllerInteraction.swift
-index 82a2fed21d..9b47f441d3 100644
+index 8ebe8b4..49f296a 100644
 --- a/submodules/TelegramUI/Components/ChatControllerInteraction/Sources/ChatControllerInteraction.swift
 +++ b/submodules/TelegramUI/Components/ChatControllerInteraction/Sources/ChatControllerInteraction.swift
 @@ -327,6 +327,8 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol
@@ -112,7 +112,7 @@ index 82a2fed21d..9b47f441d3 100644
      /// Toggle a rich-message checklist checkbox at `path` to `value` and persist via an edit.
      public let toggleMessageRichTextCheckbox: (EngineMessage.Id, [Int], Bool) -> Void
 diff --git a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleComponent.swift b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleComponent.swift
-index 1f3ff555b1..79b7cacfd2 100644
+index bd3905c..40f761b 100644
 --- a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleComponent.swift
 +++ b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleComponent.swift
 @@ -157,6 +157,9 @@ public final class ChatNavigationBarTitleView: UIView, NavigationBarGlassPillTit
@@ -203,7 +203,7 @@ index 1f3ff555b1..79b7cacfd2 100644
          if lhs.hidePremiumStatus != rhs.hidePremiumStatus {
              return false
          }
-@@ -1498,10 +1516,10 @@ public final class ChatTitleComponent: Component {
+@@ -1508,10 +1526,10 @@ public final class ChatTitleComponent: Component {
              contentSize.width = max(min(150.0, availableSize.width - containerSideInset * 2.0), contentSize.width)
              contentSize.height += subtitleSize.height
              
@@ -216,7 +216,7 @@ index 1f3ff555b1..79b7cacfd2 100644
              if let titleView = self.title.view {
                  if titleView.superview == nil {
                      // The title view names itself (its label is the title); the title text keeps its earlier, unlisted state.
-@@ -1515,7 +1533,7 @@ public final class ChatTitleComponent: Component {
+@@ -1525,7 +1543,7 @@ public final class ChatTitleComponent: Component {
                  }
              }
              
@@ -226,10 +226,10 @@ index 1f3ff555b1..79b7cacfd2 100644
              let subtitleViewFrame = CGRect(origin: CGPoint(x: subtitleFrame.midX, y: subtitleFrame.minY), size: CGSize(width: 0.0, height: subtitleFrame.height))
              if self.lentExpansionLabels?.status == nil {
 diff --git a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift
-index e1cf9fcf9c..ca2d2d1f38 100644
+index 1a01f30..b84f9bf 100644
 --- a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift
 +++ b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift
-@@ -221,6 +221,8 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
+@@ -224,6 +224,8 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
      private var nebulaAlignmentObservation: SettingsObservation?
      private var nebulaWasPremiumHidden = NebulaSettingsStore.shared.hidePremiumStatus
      private var nebulaWasCentered = NebulaSettingsStore.shared.centeredChatHeader
@@ -238,7 +238,7 @@ index e1cf9fcf9c..ca2d2d1f38 100644
      
      public var requestUpdate: ((ContainedViewLayoutTransition) -> Void)?
      
-@@ -836,7 +838,11 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
+@@ -846,7 +848,11 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
              guard let self else { return }
              let centered = NebulaSettingsStore.shared.centeredChatHeader
              let premiumHidden = NebulaSettingsStore.shared.hidePremiumStatus
@@ -251,7 +251,7 @@ index e1cf9fcf9c..ca2d2d1f38 100644
              self.nebulaWasCentered = centered
              if self.nebulaWasPremiumHidden != premiumHidden {
                  self.nebulaWasPremiumHidden = premiumHidden
-@@ -1159,6 +1165,11 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
+@@ -1173,6 +1179,11 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
              backgroundFrame.size.width = max(backgroundFrame.maxX, activityFrame.maxX) - backgroundFrame.minX
          }
          backgroundFrame = backgroundFrame.insetBy(dx: -12.0, dy: 0.0)
@@ -264,7 +264,7 @@ index e1cf9fcf9c..ca2d2d1f38 100644
          componentTransition.setFrame(view: self.backgroundView, frame: backgroundFrame)
          self.backgroundView.update(size: backgroundFrame.size, cornerRadius: backgroundFrame.height * 0.5, isDark: self.theme.overallDarkAppearance, tintColor: .init(kind: .panel), isInteractive: false, transition: componentTransition)
 diff --git a/submodules/TelegramUI/Sources/ChatMessageContextControllerContentSource.swift b/submodules/TelegramUI/Sources/ChatMessageContextControllerContentSource.swift
-index 51279b3a7a..15e412b7a8 100644
+index 51279b3..15e412b 100644
 --- a/submodules/TelegramUI/Sources/ChatMessageContextControllerContentSource.swift
 +++ b/submodules/TelegramUI/Sources/ChatMessageContextControllerContentSource.swift
 @@ -1,4 +1,5 @@

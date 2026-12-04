@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-index 91b84776..b2eb7b7c 100644
+index 26a3594..c09794c 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 @@ -255,6 +255,36 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
@@ -60,7 +60,7 @@ index 91b84776..b2eb7b7c 100644
          } else if (titleTextView[0] != null) {
              titleTextView[0].animate().cancel();
              if (titleTextView[1] != null) {
-@@ -2889,6 +2926,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -2918,6 +2955,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
  
      @Override
      protected void dispatchDraw(Canvas canvas) {
@@ -69,10 +69,10 @@ index 91b84776..b2eb7b7c 100644
              final int color = Theme.multAlpha(getThemedColor(Theme.key_windowBackgroundGray), customHeaderAlpha / 255f);
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-index 174ac2c1..cc4db85a 100644
+index 8d118c4..5c8b105 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-@@ -1390,7 +1390,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -1393,7 +1393,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                  canvas.saveLayerAlpha(0, 0, getMeasuredWidth(), y1, (int) (0xFF * (1f - headerBlurFactor)));
              }
              if (y1 != 0) {

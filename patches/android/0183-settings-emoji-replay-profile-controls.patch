@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BaseFragment.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BaseFragment.java
-index a4bfdb34..d9d88cba 100644
+index fe591b6..8203806 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BaseFragment.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BaseFragment.java
-@@ -670,6 +670,12 @@ public abstract class BaseFragment {
+@@ -681,6 +681,12 @@ public abstract class BaseFragment {
      @CallSuper
      public void onResume() {
          isPaused = false;

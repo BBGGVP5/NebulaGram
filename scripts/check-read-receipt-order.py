@@ -58,7 +58,7 @@ bulk = dialogs[start:dialogs.index('    private void performDeleteOrClearDialogA
 bulk_source = r'''
 import java.util.*;
 public class BulkReadScopeCheck {
- static class TLRPC {static class Dialog {long id;int unread_count,unread_mentions_count,top_message,last_message_date;boolean unread_mark;}}
+ static class TLRPC {static class Dialog {long id;int unread_count,unread_mentions_count,top_message,last_message_date;boolean unread_mark;} static class TL_dialogFolder extends Dialog {}}
  static class DialogObject {static boolean isFolderDialogId(long id){return id==Long.MIN_VALUE;}}
  static class Controller {
   Set<Long> read=new HashSet<>(),mentions=new HashSet<>(),topics=new HashSet<>();
@@ -68,8 +68,9 @@ public class BulkReadScopeCheck {
  }
  static class Animator {void prepareForRemove(){}}static class Page {Animator dialogsItemAnimator=new Animator();void updateList(boolean b){}}
  int debugLastUpdateAction;Controller controller=new Controller();Controller getMessagesController(){return controller;}
- ArrayList<Object> frozenDialogsList=new ArrayList<>();Page[] viewPages={new Page()};boolean frozen,thawScheduled;
- void setDialogsListFrozen(boolean b){frozen=b;}void checkAnimationFinished(){thawScheduled=true;}
+ ArrayList<TLRPC.Dialog> frozenDialogsList=new ArrayList<>();Page[] viewPages={new Page()};boolean frozen,dialogsListFrozen,thawScheduled;
+ void setDialogsListFrozen(boolean b){frozen=b;dialogsListFrozen=b;}void checkAnimationFinished(){thawScheduled=true;}
+ boolean pageHidesRead(Page p){return false;}boolean pageDropsDialogOnceRead(Page p,TLRPC.Dialog d){return false;}
  BULK
  static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
  static TLRPC.Dialog item(long id,int unread,int mentions,boolean mark){TLRPC.Dialog d=new TLRPC.Dialog();d.id=id;d.unread_count=unread;d.unread_mentions_count=mentions;d.unread_mark=mark;d.top_message=77;return d;}

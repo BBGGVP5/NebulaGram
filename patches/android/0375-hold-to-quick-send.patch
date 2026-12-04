@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-index 7b4bfdde..94fe73df 100644
+index e09ddc7..fc0db3e 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-@@ -2945,6 +2945,11 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -4274,6 +4274,11 @@ public class ChatActivityEnterView extends FrameLayout implements
          emojiButton.setPadding(padding, padding, padding, padding);
          ThemeBind.colorFilter(emojiButton, Theme.key_glass_defaultIcon, resourcesProvider, PorterDuff.Mode.SRC_IN);
          emojiButton.setBackground(Theme.createInsetRoundRectDrawable(getThemedColor(Theme.key_listSelector), dp(19), dp(1), dp(3)));
@@ -12,9 +12,9 @@ index 7b4bfdde..94fe73df 100644
 +                sticker -> onStickerSelected(sticker, null, "recent", null, false, true, 0, 0)));
 +        emojiButton.setOnTouchListener(app.nebulagram.ui.NebulaQuickSend::touch);
          emojiButton.setOnClickListener(v -> {
-             if (adjustPanLayoutHelper != null && adjustPanLayoutHelper.animationInProgress()) {
-                 return;
-@@ -3069,6 +3074,11 @@ public class ChatActivityEnterView extends FrameLayout implements
+             if (dictTrashShown()) { // [DICT-VOICE] the bin: the dictated text goes
+                 dictTrashTap();
+@@ -4439,6 +4444,11 @@ public class ChatActivityEnterView extends FrameLayout implements
                  }
                  delegate.didPressAttachButton();
              });

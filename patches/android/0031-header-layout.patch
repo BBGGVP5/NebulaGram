@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-index 53fc1ae5..7368566a 100644
+index 4ae175e..b1c7c4a 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 @@ -245,8 +245,11 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
@@ -17,10 +17,10 @@ index 53fc1ae5..7368566a 100644
              nebulaChatAvatarContainer.setLayoutParams(params);
          } else {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
-index 450d0e79..cb662a3a 100644
+index 7cb9d9f..71f3312 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
-@@ -793,7 +793,11 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+@@ -802,7 +802,11 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
  
      /** The compact glass capsule contains text only; the avatar has its own circle. */
      public int getNebulaCenteredHeaderWidth() {
@@ -33,7 +33,7 @@ index 450d0e79..cb662a3a 100644
          View subtitle = getSubtitleTextView();
          int status = subtitle != null && subtitle.getVisibility() == VISIBLE ? subtitle.getMeasuredWidth() : 0;
          // Капсула должна облегать содержимое, а не тянуться во всю ширину.
-@@ -822,25 +826,43 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+@@ -831,25 +835,43 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
          final int subtitleTop = viewTop + dp(glassMode ? 23.66f : 24);
  
          if (nebulaCenteredTitle) {

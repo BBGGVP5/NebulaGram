@@ -1,8 +1,8 @@
 diff --git a/submodules/TelegramUI/Sources/ChatController.swift b/submodules/TelegramUI/Sources/ChatController.swift
-index 7a121c4ace..05e339dfc5 100644
+index 7f7ba12..3d9b94f 100644
 --- a/submodules/TelegramUI/Sources/ChatController.swift
 +++ b/submodules/TelegramUI/Sources/ChatController.swift
-@@ -6232,12 +6232,14 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -6138,12 +6138,14 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                                  strongSelf.push(statsController)
                              })))
                          }
@@ -23,7 +23,7 @@ index 7a121c4ace..05e339dfc5 100644
                          let aiSettings = NebulaAiSettings.shared
                          let draft = strongSelf.presentationInterfaceState.interfaceState.effectiveInputState.inputText.string
                          if aiSettings.enabled && aiSettings.isConfigured() && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-@@ -6517,14 +6519,14 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -6423,14 +6425,14 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                                  }
                              })))
                          }

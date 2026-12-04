@@ -23,7 +23,7 @@ class FolderPageCheck {
  static class SystemClock {static long elapsedRealtime(){return 1;}}
  static class Host {
  ViewPage[] viewPages={new ViewPage(),new ViewPage()};boolean animatingForward;Tabs filterTabsView;
- void showScrollbars(boolean b){}void updateCounters(boolean b){}void checkListLoad(ViewPage p){}void updateNebulaFolderTitle(){}
+ void showScrollbars(boolean b){}void updateCounters(boolean b){}void checkListLoad(ViewPage p){}void updateNebulaFolderTitle(){}void updateUnreadOnlyBanner(boolean b){}
  void onPageSelected(Tab tab,boolean forward){
  if(viewPages[0].selectedType==tab.id||tab.isLocked)return;
  viewPages[1].selectedType=tab.id;viewPages[1].setVisibility(View.VISIBLE);animatingForward=forward;

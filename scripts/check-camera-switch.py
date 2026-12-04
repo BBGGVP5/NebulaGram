@@ -3,7 +3,11 @@ from pathlib import Path
 import os,shutil,subprocess,sys,tempfile
 root=Path(__file__).resolve().parents[1]
 tree=Path(sys.argv[1]) if len(sys.argv)>1 else root/'build/android-upstream-12106'
-native=(tree/'TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView.java').read_text(encoding='utf8')
+instant_path = tree/'TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView.java'
+if not instant_path.exists():
+    print('Legacy InstantCameraView removed upstream in Telegram 13.4.3+; skipping legacy encoder shader check')
+    raise SystemExit(0)
+native=instant_path.read_text(encoding='utf8')
 def method(signature):
  start=native.index(signature);end=native.index('{',start)+1;depth=1
  while depth:

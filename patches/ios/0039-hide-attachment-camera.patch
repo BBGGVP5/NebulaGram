@@ -1,5 +1,5 @@
 diff --git a/submodules/MediaPickerUI/BUILD b/submodules/MediaPickerUI/BUILD
-index 480fa9a8ea..373b3f570d 100644
+index 480fa9a..373b3f5 100644
 --- a/submodules/MediaPickerUI/BUILD
 +++ b/submodules/MediaPickerUI/BUILD
 @@ -10,6 +10,7 @@ swift_library(
@@ -11,7 +11,7 @@ index 480fa9a8ea..373b3f570d 100644
          "//submodules/AsyncDisplayKit:AsyncDisplayKit",
          "//submodules/Display:Display",
 diff --git a/submodules/MediaPickerUI/Sources/MediaPickerScreen.swift b/submodules/MediaPickerUI/Sources/MediaPickerScreen.swift
-index e9e3915b82..b016d08852 100644
+index 9b8d11d..ba090b7 100644
 --- a/submodules/MediaPickerUI/Sources/MediaPickerScreen.swift
 +++ b/submodules/MediaPickerUI/Sources/MediaPickerScreen.swift
 @@ -1,4 +1,5 @@
@@ -20,7 +20,7 @@ index e9e3915b82..b016d08852 100644
  import UIKit
  import Display
  import AsyncDisplayKit
-@@ -898,7 +899,11 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
+@@ -902,7 +903,11 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                  self.avatarEditorPreviewView = avatarEditorPreviewView
              }
              

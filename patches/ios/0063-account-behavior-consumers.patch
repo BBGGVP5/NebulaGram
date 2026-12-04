@@ -1,8 +1,8 @@
 diff --git a/Telegram/NotificationService/Sources/NotificationService.swift b/Telegram/NotificationService/Sources/NotificationService.swift
-index 5c7a99fadd..088a69a88b 100644
+index ed33f19..82442f0 100644
 --- a/Telegram/NotificationService/Sources/NotificationService.swift
 +++ b/Telegram/NotificationService/Sources/NotificationService.swift
-@@ -22,6 +22,27 @@ import CoreServices
+@@ -23,6 +23,27 @@ import CoreServices
  import ImageIO
  import UniformTypeIdentifiers
  
@@ -30,28 +30,28 @@ index 5c7a99fadd..088a69a88b 100644
  private let queue = Queue()
  
  private var installedSharedLogger = false
-@@ -2077,7 +2098,7 @@ private final class NotificationServiceHandler {
-                                 let pollWithUpdatedContent: Signal<(NotificationContent, Media?), NoError>
+@@ -2065,7 +2086,7 @@ private final class NotificationServiceHandler {
+                                 let pollWithUpdatedContent: Signal<(NotificationContent, Message?), NoError>
                                  if interactionAuthorId != nil || messageId != nil {
-                                     pollWithUpdatedContent = stateManager.postbox.transaction { transaction -> (NotificationContent, Media?) in
+                                     pollWithUpdatedContent = stateManager.postbox.transaction { transaction -> (NotificationContent, Message?) in
 -                                        var content = initialContent
 +                                        var content = nebulaFilteredNotification(initialContent, transaction: transaction, peerId: peerId, messageId: messageId, accountPeerId: stateManager.accountPeerId, appGroupName: appGroupName)
                                          
                                          if let interactionAuthorId = interactionAuthorId {
                                              if inAppNotificationSettings.displayNameOnLockscreen, var peer = transaction.getPeer(interactionAuthorId) {
-@@ -2175,6 +2196,7 @@ private final class NotificationServiceHandler {
+@@ -2160,6 +2181,7 @@ private final class NotificationServiceHandler {
                                                  }
                                              }
                                              
 +                                            content = nebulaFilteredNotification(content, transaction: transaction, peerId: peerId, messageId: messageId, accountPeerId: stateManager.accountPeerId, appGroupName: appGroupName)
-                                             return (content, parsedMedia)
+                                             return (content, storedMessage)
                                          }
                                      }
 diff --git a/submodules/ChatListUI/Sources/ChatListController.swift b/submodules/ChatListUI/Sources/ChatListController.swift
-index c1285fb2ca..2a1101483e 100644
+index 918f005..efe1778 100644
 --- a/submodules/ChatListUI/Sources/ChatListController.swift
 +++ b/submodules/ChatListUI/Sources/ChatListController.swift
-@@ -5043,6 +5043,19 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController
+@@ -4967,6 +4967,19 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
      }
      
      override public func toolbarActionSelected(action: ToolbarActionOption) {
@@ -71,10 +71,10 @@ index c1285fb2ca..2a1101483e 100644
          let peerIds = self.chatListDisplayNode.effectiveContainerNode.currentItemNode.currentState.selectedPeerIds
          let threadIds = self.chatListDisplayNode.effectiveContainerNode.currentItemNode.currentState.selectedThreadIds
          if case .left = action {
-@@ -5550,6 +5563,13 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController
+@@ -5456,6 +5469,13 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
      }
      
-     func deletePeerChat(peerId: PeerId, joined: Bool) {
+     public func deletePeerChat(peerId: PeerId, joined: Bool) {
 +        NebulaDeletionAuthentication.authorize(account: String(self.context.account.peerId.toInt64()), reason: self.presentationData.strings.Common_Delete) { [weak self] allowed in
 +            guard allowed, let self else { return }
 +            self.nebulaAuthenticateddeletePeerChat(peerId: peerId, joined: joined)
@@ -82,10 +82,18 @@ index c1285fb2ca..2a1101483e 100644
 +    }
 +
 +    private func nebulaAuthenticateddeletePeerChat(peerId: PeerId, joined: Bool) {
+         switch chatListRowDeletion(location: self.location, accountPeerId: self.context.account.peerId) {
+         case .peerChat:
+             break
+@@ -5466,7 +5486,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
+             self.deleteSubChat(parentPeerId: monoforumPeerId, peerId: peerId, isSavedMessages: false)
+             return
+         }
+-
          let _ = (self.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.RenderedPeer(id: peerId))
          |> deliverOnMainQueue).startStandalone(next: { [weak self] peer in
              guard let strongSelf = self, let peer = peer, let chatPeer = peer.peers[peer.peerId], let mainPeer = peer.chatOrMonoforumMainPeer else {
-@@ -5568,7 +5588,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController
+@@ -5485,7 +5504,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
              }
              
              if case let .user(user) = chatPeer, user.botInfo == nil, canRemoveGlobally {
@@ -94,7 +102,7 @@ index c1285fb2ca..2a1101483e 100644
              } else {
                  var actions: [AlertScreen.Action] = []
                  var canClear = true
-@@ -5701,7 +5721,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController
+@@ -5618,7 +5637,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
                      if canStop {
                          actions.append(AlertScreen.Action(title: strongSelf.presentationData.strings.DialogList_DeleteBotConversationConfirmation, type: .destructive, action: {
                              if let strongSelf = self {
@@ -103,7 +111,7 @@ index c1285fb2ca..2a1101483e 100644
                                  }, removed: {
                                      guard let strongSelf = self else {
                                          return
-@@ -5858,7 +5878,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController
+@@ -5775,7 +5794,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
                                  
                                  strongSelf.present(deleteChatPeerAlertScreen(context: strongSelf.context, peer: mainPeer, chatPeer: chatPeer, action: .deleteAndLeave, title: alertTitle, actions: leaveActions), in: .window(.root))
                              } else {
@@ -112,10 +120,10 @@ index c1285fb2ca..2a1101483e 100644
                              }
                          }))
                      }
-@@ -5872,6 +5892,13 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController
+@@ -5789,6 +5808,13 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
      }
      
-     func deletePeerThread(peerId: EnginePeer.Id, threadId: Int64) {
+     public func deletePeerThread(peerId: EnginePeer.Id, threadId: Int64) {
 +        NebulaDeletionAuthentication.authorize(account: String(self.context.account.peerId.toInt64()), reason: self.presentationData.strings.Common_Delete) { [weak self] allowed in
 +            guard allowed, let self else { return }
 +            self.nebulaAuthenticateddeletePeerThread(peerId: peerId, threadId: threadId)
@@ -126,7 +134,7 @@ index c1285fb2ca..2a1101483e 100644
          let alertScreen = AlertScreen(
              context: self.context,
              text: self.presentationData.strings.ChatList_DeleteTopicConfirmationText,
-@@ -5990,6 +6017,13 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController
+@@ -6030,6 +6056,13 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
      }
      
      public func maybeAskForPeerChatRemoval(peer: EngineRenderedPeer, joined: Bool = false, deleteGloballyIfPossible: Bool = false, completion: @escaping (Bool) -> Void, removed: @escaping () -> Void) {
@@ -141,10 +149,10 @@ index c1285fb2ca..2a1101483e 100644
              completion(false)
              return
 diff --git a/submodules/ChatListUI/Sources/Node/ChatListItem.swift b/submodules/ChatListUI/Sources/Node/ChatListItem.swift
-index 68ffe7eb26..cbcd9c1e17 100644
+index 76bfc82..0439490 100644
 --- a/submodules/ChatListUI/Sources/Node/ChatListItem.swift
 +++ b/submodules/ChatListUI/Sources/Node/ChatListItem.swift
-@@ -1504,6 +1504,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -1634,6 +1634,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
      var dateDisclosureIconView: UIImageView?
      public let separatorNode: ASDisplayNode
      private var nebulaSeparatorBaseHidden = false
@@ -152,7 +160,7 @@ index 68ffe7eb26..cbcd9c1e17 100644
      private var nebulaSettingsObservation: SettingsObservation?
      private var nebulaHidePremiumStatus = NebulaSettingsStore.shared.hidePremiumStatus
      let statusNode: ChatListStatusNode
-@@ -1887,6 +1888,11 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -2017,6 +2018,11 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
          
          self.addSubnode(self.backgroundNode)
          self.addSubnode(self.separatorNode)
@@ -164,7 +172,7 @@ index 68ffe7eb26..cbcd9c1e17 100644
          self.nebulaSettingsObservation = NebulaSettingsStore.shared.observe { [weak self] in
              guard let self else { return }
              self.separatorNode.isHidden = self.nebulaSeparatorBaseHidden || NebulaSettingsStore.shared.hideDividers
-@@ -1974,6 +1980,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -2104,6 +2110,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
      }
  
      deinit {
@@ -172,7 +180,7 @@ index 68ffe7eb26..cbcd9c1e17 100644
          self.cachedDataDisposable.dispose()
      }
      
-@@ -2539,7 +2546,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -2682,7 +2689,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                      let combinedReadStateValue = peerData.combinedReadState
                      let isRemovedFromTotalUnreadCountValue = peerData.isRemovedFromTotalUnreadCount
                      let peerPresenceValue = peerData.presence
@@ -182,7 +190,7 @@ index 68ffe7eb26..cbcd9c1e17 100644
                      let hasUnseenPollVotesValue = peerData.hasUnseenPollVotes
                      let draftStateValue = peerData.draftState
 diff --git a/submodules/TelegramUI/Sources/ApplicationContext.swift b/submodules/TelegramUI/Sources/ApplicationContext.swift
-index 17119cc36c..e3172b2843 100644
+index 36e9aaa..50951ab 100644
 --- a/submodules/TelegramUI/Sources/ApplicationContext.swift
 +++ b/submodules/TelegramUI/Sources/ApplicationContext.swift
 @@ -1,3 +1,4 @@
@@ -190,7 +198,7 @@ index 17119cc36c..e3172b2843 100644
  import Foundation
  import UIKit
  import Intents
-@@ -318,12 +319,28 @@ final class AuthorizedApplicationContext {
+@@ -324,12 +325,28 @@ final class AuthorizedApplicationContext {
                  }
              }
          }
@@ -220,7 +228,7 @@ index 17119cc36c..e3172b2843 100644
                  if UIApplication.shared.applicationState == .active {
                      let chatLocation: NavigateToChatControllerParams.Location
                      if let _ = threadData, let threadId = firstMessage.threadId {
-@@ -383,7 +400,7 @@ final class AuthorizedApplicationContext {
+@@ -389,7 +406,7 @@ final class AuthorizedApplicationContext {
                                      return false
                                  }
                              })
@@ -230,10 +238,10 @@ index 17119cc36c..e3172b2843 100644
                                  } else {
                                      if inAppNotificationSettings.playSounds {
 diff --git a/submodules/TelegramUI/Sources/Chat/ChatControllerLoadDisplayNode.swift b/submodules/TelegramUI/Sources/Chat/ChatControllerLoadDisplayNode.swift
-index 97884c2370..28920091a2 100644
+index 88c72b1..365841b 100644
 --- a/submodules/TelegramUI/Sources/Chat/ChatControllerLoadDisplayNode.swift
 +++ b/submodules/TelegramUI/Sources/Chat/ChatControllerLoadDisplayNode.swift
-@@ -602,8 +602,9 @@ extension ChatControllerImpl {
+@@ -604,8 +604,9 @@ extension ChatControllerImpl {
          
          if let initialNavigationBadge = contentData.initialNavigationBadge {
              contentData.initialNavigationBadge = nil
@@ -244,7 +252,7 @@ index 97884c2370..28920091a2 100644
              }
          }
          
-@@ -1586,6 +1587,15 @@ extension ChatControllerImpl {
+@@ -1597,6 +1598,15 @@ extension ChatControllerImpl {
              strongSelf.window?.presentInGlobalOverlay(controller)
          }
          
@@ -260,7 +268,7 @@ index 97884c2370..28920091a2 100644
          let interfaceInteraction = ChatPanelInterfaceInteraction(setupReplyMessage: { [weak self] messageId, innerSubject, completion in
              guard let strongSelf = self, strongSelf.isNodeLoaded else {
                  return
-@@ -1609,10 +1619,17 @@ extension ChatControllerImpl {
+@@ -1620,10 +1630,17 @@ extension ChatControllerImpl {
                  if canSendMessagesHere {
                      let _ = strongSelf.presentVoiceMessageDiscardAlert(action: {
                          if let message = strongSelf.chatDisplayNode.historyNode.messageInCurrentHistoryView(messageId)?._asMessage() {
@@ -279,7 +287,7 @@ index 97884c2370..28920091a2 100644
                                      innerSubject: innerSubject
                                  ))
                              }).updatedReplyMessage(message).updatedSearch(nil).updatedShowCommands(false) }, completion: { t in
-@@ -5033,8 +5050,10 @@ extension ChatControllerImpl {
+@@ -5103,8 +5120,10 @@ extension ChatControllerImpl {
                              }
                              
                              if globalRemainingUnreadChatCount > 0 {
@@ -291,7 +299,7 @@ index 97884c2370..28920091a2 100644
                                  strongSelf.navigationItem.badge = ""
                              }
                          })
-@@ -5048,7 +5067,8 @@ extension ChatControllerImpl {
+@@ -5119,7 +5138,8 @@ extension ChatControllerImpl {
                                  strongSelf.chatDisplayNode.navigateButtons.reactionsCount = 0
                                  strongSelf.chatDisplayNode.navigateButtons.pollVotesCount = 0
                              } else {
@@ -301,7 +309,7 @@ index 97884c2370..28920091a2 100644
                                  strongSelf.chatDisplayNode.navigateButtons.reactionsCount = reactionCount
                                  strongSelf.chatDisplayNode.navigateButtons.pollVotesCount = pollVoteCount
                              }
-@@ -5063,7 +5083,8 @@ extension ChatControllerImpl {
+@@ -5140,7 +5160,8 @@ extension ChatControllerImpl {
                                  strongSelf.chatDisplayNode.navigateButtons.reactionsCount = 0
                                  strongSelf.chatDisplayNode.navigateButtons.pollVotesCount = 0
                              } else {
@@ -312,12 +320,12 @@ index 97884c2370..28920091a2 100644
                                  strongSelf.chatDisplayNode.navigateButtons.pollVotesCount = pollVoteCount
                              }
 diff --git a/submodules/TelegramUI/Sources/ChatController.swift b/submodules/TelegramUI/Sources/ChatController.swift
-index aafe8d2420..c66d3dc40a 100644
+index a164c30..9fdbb15 100644
 --- a/submodules/TelegramUI/Sources/ChatController.swift
 +++ b/submodules/TelegramUI/Sources/ChatController.swift
-@@ -246,6 +246,9 @@ struct ScrolledToMessageId: Equatable {
+@@ -253,6 +253,9 @@ struct ScrolledToMessageId: Equatable {
  
- public final class ChatControllerImpl: TelegramBaseController, ChatController, GalleryHiddenMediaTarget, UIDropInteractionDelegate {    
+ public final class ChatControllerImpl: TelegramBaseController, ChatController, GalleryHiddenMediaTarget, UIDropInteractionDelegate, NotificationOpenHeldChat {    
      var validLayout: ContainerViewLayout?
 +    var nebulaNavigationBadge = ""
 +    var nebulaMentionCount: Int32 = 0
@@ -325,7 +333,7 @@ index aafe8d2420..c66d3dc40a 100644
      private var nebulaNextChannelObservation: SettingsObservation?
      private var nebulaReplyAppearance = [NebulaSettingsStore.shared.replyBackground, NebulaSettingsStore.shared.replyColors, NebulaSettingsStore.shared.replyEmoji]
      private let nebulaLiveTranslation = NebulaLiveTranslation()
-@@ -902,6 +905,10 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -961,6 +964,10 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
          self.moreBarButton.isUserInteractionEnabled = true
          
          super.init(context: context, navigationBarPresentationData: navigationBarPresentationData)
@@ -336,7 +344,7 @@ index aafe8d2420..c66d3dc40a 100644
          self.nebulaNextChannelObservation = NebulaSettingsStore.shared.observe { [weak self] in
              guard let self else { return }
              let seconds = NebulaSettingsStore.shared.secondsInTime
-@@ -910,6 +917,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -969,6 +976,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
              self.nebulaReplyAppearance = replyAppearance
              self.nebulaLastSecondsInTime = seconds
              guard self.isViewLoaded else { return }
@@ -344,17 +352,19 @@ index aafe8d2420..c66d3dc40a 100644
              self.updateNextChannelToReadVisibility()
              if refreshMessageTimes {
                  self.updateChatPresentationInterfaceState(transition: .immediate, interactive: false, force: true) { $0 }
-@@ -7067,6 +7075,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -6982,7 +6990,8 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+         ).startStrict(next: { [weak self] presentationData, themeSettings, chatThemes, chatTheme, chatThemeAndDarkAppearance, chatWallpaper, externalLook in
              if let strongSelf = self {
                  let (chatThemePreview, darkAppearancePreview) = chatThemeAndDarkAppearance
-                 
+-
 +                let nebulaGlobalWallpaper = presentationData.chatWallpaper
-                 var chatWallpaper = chatWallpaper
-                 
++                var chatWallpaper = chatWallpaper
                  let previousTheme = strongSelf.presentationData.theme
-@@ -7241,6 +7250,10 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
-                     presentationData = presentationData.withUpdated(chatWallpaper: chatWallpaper)
-                 }
+                 let previousStrings = strongSelf.presentationData.strings
+                 let previousChatWallpaper = strongSelf.presentationData.chatWallpaper
+@@ -7006,6 +7015,10 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+                 let useDarkAppearance = resolution.useDarkAppearance
+                 let presentationData = presentationData.withUpdated(theme: resolution.look.theme).withUpdated(chatWallpaper: resolution.look.wallpaper).withChatBubbleCorners(resolution.look.bubbleCorners)
                  
 +                if strongSelf.forcedWallpaper == nil && !NebulaBehaviorPreferences.shared.enabled("custom_chat_wallpaper", account: String(strongSelf.context.account.peerId.toInt64())) {
 +                    presentationData = presentationData.withUpdated(chatWallpaper: nebulaGlobalWallpaper)
@@ -363,15 +373,15 @@ index aafe8d2420..c66d3dc40a 100644
                  let isFirstTime = !strongSelf.didSetPresentationData
                  strongSelf.presentationData = presentationData
                  strongSelf.didSetPresentationData = true
-@@ -7408,6 +7421,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
-     }
+@@ -7176,6 +7189,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
  
      deinit {
+         self.isOnScreenPromise.set(false)
 +        if let observer = self.nebulaBehaviorObservation { NotificationCenter.default.removeObserver(observer) }
          nebulaTranslationTimer?.invalidate()
          for observer in nebulaTranslationObservers { NotificationCenter.default.removeObserver(observer) }
          let _ = ChatControllerCount.modify { value in
-@@ -9026,6 +9040,13 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -8884,6 +8898,13 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
      }
      
      public func beginClearHistory(type: InteractiveHistoryClearingType) {
@@ -385,7 +395,7 @@ index aafe8d2420..c66d3dc40a 100644
          guard case let .peer(peerId) = self.chatLocation else {
              return
          }
-@@ -10324,6 +10345,13 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -10198,6 +10219,13 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
      }
      
      func deleteChat(reportChatSpam: Bool) {
@@ -400,7 +410,7 @@ index aafe8d2420..c66d3dc40a 100644
              return
          }
 diff --git a/submodules/TelegramUI/Sources/ChatControllerForwardMessages.swift b/submodules/TelegramUI/Sources/ChatControllerForwardMessages.swift
-index 7ec672a6ec..bf5fa52153 100644
+index 6494d2e..4f8f95f 100644
 --- a/submodules/TelegramUI/Sources/ChatControllerForwardMessages.swift
 +++ b/submodules/TelegramUI/Sources/ChatControllerForwardMessages.swift
 @@ -1,3 +1,4 @@
@@ -437,10 +447,10 @@ index 7ec672a6ec..bf5fa52153 100644
          let _ = (self.context.engine.data.get(EngineDataMap(
              messageIds.map(TelegramEngine.EngineData.Item.Messages.Message.init)
 diff --git a/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift b/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
-index ed955d8c3d..47c2b936ce 100644
+index 3823623..b1c8f35 100644
 --- a/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
 +++ b/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
-@@ -1997,6 +1997,16 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
+@@ -2023,6 +2023,16 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
  
          if data.messageActions.options.contains(.forward) {
              if !isCopyProtected {

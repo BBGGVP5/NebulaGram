@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
-index 09465b62..a98cdf7e 100644
+index e67c952..8896b5b 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
-@@ -3835,7 +3835,8 @@ public class MessageObject {
+@@ -3837,7 +3837,8 @@ public class MessageObject {
              messageOwner != null &&
              messageOwner.summarizedOpen &&
              TranslateController.isSummarizable(this) &&
@@ -12,7 +12,7 @@ index 09465b62..a98cdf7e 100644
              translateController.isTranslatingDialog(getDialogId()) &&
              !translateController.isTranslateDialogHidden(getDialogId()) &&
              TextUtils.equals(translateController.getDialogTranslateTo(getDialogId()), messageOwner.translatedSummaryLanguage)
-@@ -3864,7 +3865,8 @@ public class MessageObject {
+@@ -3866,7 +3867,8 @@ public class MessageObject {
              return replyUpdated || true;
          } else if (
              messageOwner != null &&
@@ -23,7 +23,7 @@ index 09465b62..a98cdf7e 100644
              !translateController.isTranslateDialogHidden(getDialogId()) &&
              (translatedText != null || messageOwner.translatedPoll != null || messageOwner.translatedRichMessage != null) &&
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/TranslateController.java b/TMessagesProj/src/main/java/org/telegram/messenger/TranslateController.java
-index 765c832b..80c18f0c 100644
+index 07224c2..3824891 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/TranslateController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/TranslateController.java
 @@ -236,7 +236,7 @@ public class TranslateController extends BaseController {
@@ -36,10 +36,10 @@ index 765c832b..80c18f0c 100644
              cancelTranslations(dialogId);
              saveTranslatingDialogsCache();
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index fd10d143..71d72308 100644
+index 88308db..3be3732 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -25972,7 +25972,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -26465,7 +26465,7 @@ public class ChatActivity extends BaseFragment implements
              force = true;
          }
          AndroidUtilities.cancelRunOnUIThread(checkTranslationRunnable);
@@ -48,7 +48,7 @@ index fd10d143..71d72308 100644
      }
      private Runnable checkTranslationRunnable = () -> {
          lastTranslationCheck = System.currentTimeMillis();
-@@ -25996,7 +25996,20 @@ public class ChatActivity extends BaseFragment implements
+@@ -26489,7 +26489,20 @@ public class ChatActivity extends BaseFragment implements
                  }
              }
  
@@ -71,10 +71,10 @@ index fd10d143..71d72308 100644
                  for (int i = 0; i < messages.size(); ++i) {
                      MessageObject messageObject = messages.get(i);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-index 7e6fc746..5ac54d75 100644
+index 137abff..e0ff985 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-@@ -9031,7 +9031,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -13447,7 +13447,7 @@ public class ChatActivityEnterView extends FrameLayout implements
              if (visible) {
                  FrameLayout.LayoutParams toolsParams = (FrameLayout.LayoutParams) nebulaToolsButton.getLayoutParams();
                  int toolsInset = app.nebulagram.ui.NebulaComposerSlots.toolsInset(
@@ -84,7 +84,7 @@ index 7e6fc746..5ac54d75 100644
                          giftButton != null && giftButton.getVisibility() == VISIBLE && attachVisible != 0 ? dp(DEFAULT_HEIGHT) : 0);
                  if (toolsParams.rightMargin != toolsInset) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/community/CommunitySheet.java b/TMessagesProj/src/main/java/org/telegram/ui/community/CommunitySheet.java
-index 5dafad35..1e59c302 100644
+index 5dafad3..1e59c30 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/community/CommunitySheet.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/community/CommunitySheet.java
 @@ -356,7 +356,7 @@ public class CommunitySheet extends BottomSheet implements NotificationCenter.No

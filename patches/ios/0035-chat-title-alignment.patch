@@ -1,5 +1,5 @@
 diff --git a/submodules/TelegramUI/Components/ChatTitleView/BUILD b/submodules/TelegramUI/Components/ChatTitleView/BUILD
-index 939b7f07e4..a26aecdc4b 100644
+index 939b7f0..a26aecd 100644
 --- a/submodules/TelegramUI/Components/ChatTitleView/BUILD
 +++ b/submodules/TelegramUI/Components/ChatTitleView/BUILD
 @@ -12,6 +12,7 @@ swift_library(
@@ -11,7 +11,7 @@ index 939b7f07e4..a26aecdc4b 100644
          "//submodules/AsyncDisplayKit:AsyncDisplayKit",
          "//submodules/Display:Display",
 diff --git a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift
-index 50950c5f37..c7ff011517 100644
+index 00c3c2f..aa11d5a 100644
 --- a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift
 +++ b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift
 @@ -1,4 +1,5 @@
@@ -20,7 +20,7 @@ index 50950c5f37..c7ff011517 100644
  import UIKit
  import AsyncDisplayKit
  import Display
-@@ -217,6 +218,8 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
+@@ -220,6 +221,8 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
      
      var manualLayout: Bool = false
      private var validLayout: CGSize?
@@ -29,7 +29,7 @@ index 50950c5f37..c7ff011517 100644
      
      public var requestUpdate: ((ContainedViewLayoutTransition) -> Void)?
      
-@@ -828,6 +831,14 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
+@@ -838,6 +841,14 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
          self.button = HighlightTrackingButtonNode()
          
          super.init(frame: CGRect())
@@ -44,7 +44,7 @@ index 50950c5f37..c7ff011517 100644
          
          self.isAccessibilityElement = true
          self.accessibilityTraits = .header
-@@ -1078,10 +1089,14 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
+@@ -1092,10 +1103,14 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
          let titleInfoSpacing: CGFloat = 0.0
          
          var activityFrame = CGRect()
@@ -60,7 +60,7 @@ index 50950c5f37..c7ff011517 100644
                  titleFrame.origin.x = floor((size.width - titleFrame.width) / 2.0)
              }
              titleTransition.updateFrameAdditive(view: self.titleContainerView, frame: titleFrame)
-@@ -1094,12 +1109,16 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
+@@ -1108,12 +1123,16 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
              contentX = max(contentX, 20.0)
              
              titleFrame = CGRect(origin: CGPoint(x: contentX + floor((contentWidth - titleSize.width) / 2.0), y: floor((size.height - combinedHeight) / 2.0)), size: titleSize)

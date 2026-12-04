@@ -1,7 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+index fc0db3e..7c613b4 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-@@ -6626,9 +6626,24 @@
+@@ -10917,10 +10917,25 @@ public class ChatActivityEnterView extends FrameLayout implements
          return slowModeTimer > 0 ? slowModeButton.getText() : null;
      }
  
@@ -27,7 +28,8 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivity
 +        int serverTime = ConnectionsManager.getInstance(currentAccount).getCurrentTime();
          int currentTime;
          boolean isUploading;
-@@ -7144,10 +7162,7 @@
+         if (info != null && info.slowmode_seconds != 0 && info.slowmode_next_send_date <= serverTime && (
+@@ -11501,10 +11516,7 @@ public class ChatActivityEnterView extends FrameLayout implements
          if (slowModeButton != null) {
              slowModeButton.setPremiumMode(ChatObject.isPossibleRemoveChatRestrictionsByBoosts(chatInfo));
          }
@@ -39,7 +41,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivity
      }
  
      public void checkRoundVideo() {
-@@ -8384,7 +8399,7 @@
+@@ -12789,7 +12801,7 @@ public class ChatActivityEnterView extends FrameLayout implements
          TLRPC.Chat chat = parentFragment == null ? null : parentFragment.getCurrentChat();
          return app.nebulagram.ui.NebulaFeatureSettings.enabled("slowmode_queue")
                  && chat != null && chat.megagroup && chat.slowmode_enabled && !ChatObject.hasAdminRights(chat)
@@ -48,7 +50,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivity
                  && !isInScheduleMode() && editingMessageObject == null && !richDraftActive
                  && audioToSend == null && videoToSendMessageObject == null && !recordingAudioVideo
                  && !animatorEphemeralMessageVisibility.getValue() && getStarsPrice() == 0
-@@ -14198,12 +14213,9 @@
+@@ -18827,13 +18839,10 @@ public class ChatActivityEnterView extends FrameLayout implements
              }
              long did = (Long) args[3];
              Integer newMsgId = (Integer) args[1];
@@ -65,3 +67,4 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivity
 +                setSlowModeTimer(info.slowmode_next_send_date);
              }
          } else if (id == NotificationCenter.sendingMessagesChanged) {
+             if (info != null) {

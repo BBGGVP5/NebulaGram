@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/config/release/AndroidManifest_standalone.xml b/TMessagesProj/config/release/AndroidManifest_standalone.xml
-index 53e0fa79..1e819398 100644
+index 53e0fa7..1e81939 100644
 --- a/TMessagesProj/config/release/AndroidManifest_standalone.xml
 +++ b/TMessagesProj/config/release/AndroidManifest_standalone.xml
 @@ -34,8 +34,8 @@
@@ -69,10 +69,10 @@ index 53e0fa79..1e819398 100644
              tools:node="replace">
  
 diff --git a/TMessagesProj/src/main/AndroidManifest.xml b/TMessagesProj/src/main/AndroidManifest.xml
-index 99f64adb..27e1df31 100644
+index b5f91de..809554f 100644
 --- a/TMessagesProj/src/main/AndroidManifest.xml
 +++ b/TMessagesProj/src/main/AndroidManifest.xml
-@@ -114,6 +114,8 @@
+@@ -122,6 +122,8 @@
          <activity-alias
              android:enabled="true"
              android:name="org.telegram.messenger.DefaultIcon"
@@ -81,7 +81,7 @@ index 99f64adb..27e1df31 100644
              android:targetActivity="org.telegram.ui.LaunchActivity"
              android:exported="true">
  
-@@ -129,8 +131,8 @@
+@@ -137,8 +139,8 @@
              android:enabled="false"
              android:name="org.telegram.messenger.VintageIcon"
              android:targetActivity="org.telegram.ui.LaunchActivity"
@@ -92,7 +92,7 @@ index 99f64adb..27e1df31 100644
              android:exported="true">
  
              <intent-filter>
-@@ -145,8 +147,8 @@
+@@ -153,8 +155,8 @@
              android:enabled="false"
              android:name="org.telegram.messenger.AquaIcon"
              android:targetActivity="org.telegram.ui.LaunchActivity"
@@ -103,7 +103,7 @@ index 99f64adb..27e1df31 100644
              android:exported="true">
  
              <intent-filter>
-@@ -161,8 +163,8 @@
+@@ -169,8 +171,8 @@
              android:enabled="false"
              android:name="org.telegram.messenger.PremiumIcon"
              android:targetActivity="org.telegram.ui.LaunchActivity"
@@ -114,7 +114,7 @@ index 99f64adb..27e1df31 100644
              android:exported="true">
  
              <intent-filter>
-@@ -177,8 +179,8 @@
+@@ -185,8 +187,8 @@
              android:enabled="false"
              android:name="org.telegram.messenger.TurboIcon"
              android:targetActivity="org.telegram.ui.LaunchActivity"
@@ -125,7 +125,7 @@ index 99f64adb..27e1df31 100644
              android:exported="true">
  
              <intent-filter>
-@@ -193,8 +195,8 @@
+@@ -201,8 +203,8 @@
              android:enabled="false"
              android:name="org.telegram.messenger.NoxIcon"
              android:targetActivity="org.telegram.ui.LaunchActivity"
@@ -137,7 +137,7 @@ index 99f64adb..27e1df31 100644
  
              <intent-filter>
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java b/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
-index 49bf8215..49911f65 100644
+index 49bf821..49911f6 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
 @@ -33,13 +33,15 @@ public class LauncherIconController {

@@ -1,17 +1,17 @@
 diff --git a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/BUILD b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/BUILD
-index ab3187b8e4..1d2f03480c 100644
+index 9248198..bb8a093 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/BUILD
 +++ b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/BUILD
-@@ -19,6 +19,7 @@ swift_library(
-         "-warnings-as-errors",
+@@ -20,6 +20,7 @@ swift_library(
      ],
      deps = [
+         "//submodules/TelegramUI/Components/AgentConnectScreen",
 +        "//submodules/NebulaSettingsContract:NebulaSettingsContract",
          "//submodules/Display",
          "//submodules/AsyncDisplayKit",
          "//submodules/SSignalKit/SwiftSignalKit",
 diff --git a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
-index 668bc78f72..5c75b2da6f 100644
+index 80f6056..8342a81 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
 @@ -1,4 +1,5 @@
@@ -20,15 +20,15 @@ index 668bc78f72..5c75b2da6f 100644
  import UniformTypeIdentifiers
  import UIKit
  import Display
-@@ -352,6 +353,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
-     private var isAgentMenuOpenWaiting = false
+@@ -387,6 +388,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+     private var agentFieldGlowView: AgentComposerContourGlowView?
      
-     private var presentationInterfaceState: ChatPresentationInterfaceState?
+     var presentationInterfaceState: ChatPresentationInterfaceState?
 +    private var nebulaAppearanceObservation: SettingsObservation?
      private var initializedPlaceholder = false
      
      private var keepSendButtonEnabled = false
-@@ -815,6 +817,9 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -902,6 +904,9 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
          self.recordMoreButton = ChatRecordingViewOnceButtonNode(icon: .recordMore)
          
          super.init()
@@ -38,7 +38,7 @@ index 668bc78f72..5c75b2da6f 100644
          
          self.view.addSubview(self.glassBackgroundContainer)
          
-@@ -1509,7 +1514,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -1703,7 +1708,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
          }
          
          var hasSendAsButton = false
@@ -47,7 +47,7 @@ index 668bc78f72..5c75b2da6f 100644
              hasSendAsButton = true
          }
          
-@@ -1966,7 +1971,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -2242,7 +2247,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
          
          var displaySendAsAvatarButton = false
          let mediaRecordingState = interfaceState.inputTextPanelState.mediaRecordingState
@@ -56,7 +56,7 @@ index 668bc78f72..5c75b2da6f 100644
              menuButtonExpanded = false
              displaySendAsAvatarButton = true
              
-@@ -3375,7 +3380,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -3771,7 +3776,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
          }
          
          var hasSendAsButton = false

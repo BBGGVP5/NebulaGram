@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenuItem.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenuItem.java
-index 42d338d7..a5b48240 100644
+index 9bb04f4..1ab2a8d 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenuItem.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenuItem.java
-@@ -2631,6 +2631,7 @@ public class ActionBarMenuItem extends FrameLayout {
+@@ -2646,6 +2646,7 @@ public class ActionBarMenuItem extends FrameLayout {
      public static final int VIEW_TYPE_COLORED_GAP = 1;
      public static final int VIEW_TYPE_SWIPEBACKITEM = 2;
      public static final int VIEW_TYPE_TEXT = 3;
@@ -10,7 +10,7 @@ index 42d338d7..a5b48240 100644
  
      private ArrayList<Item> lazyList;
      private HashMap<Integer, Item> lazyMap;
-@@ -2670,6 +2671,9 @@ public class ActionBarMenuItem extends FrameLayout {
+@@ -2685,6 +2686,9 @@ public class ActionBarMenuItem extends FrameLayout {
          private static Item asColoredGap() {
              return new Item(VIEW_TYPE_COLORED_GAP);
          }
@@ -20,7 +20,7 @@ index 42d338d7..a5b48240 100644
          private static Item asSwipeBackItem(int icon, Drawable iconDrawable, String text, View viewToSwipeBack) {
              Item item = new Item(VIEW_TYPE_SWIPEBACKITEM);
              item.icon = icon;
-@@ -2727,6 +2731,9 @@ public class ActionBarMenuItem extends FrameLayout {
+@@ -2742,6 +2746,9 @@ public class ActionBarMenuItem extends FrameLayout {
                  gap.setTag(R.id.fit_width_tag, 1);
                  parent.popupLayout.addView(gap, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
                  view = gap;
@@ -30,7 +30,7 @@ index 42d338d7..a5b48240 100644
              } else if (viewType == VIEW_TYPE_SWIPEBACKITEM) {
                  ActionBarMenuSubItem cell = new ActionBarMenuSubItem(parent.getContext(), false, false, false, parent.resourcesProvider);
                  cell.setTextAndIcon(text, icon, iconDrawable);
-@@ -2864,6 +2871,9 @@ public class ActionBarMenuItem extends FrameLayout {
+@@ -2879,6 +2886,9 @@ public class ActionBarMenuItem extends FrameLayout {
      public Item lazilyAddColoredGap() {
          return putLazyItem(Item.asColoredGap());
      }
@@ -41,10 +41,10 @@ index 42d338d7..a5b48240 100644
          return putLazyItem(Item.asText(text, textSizeDp));
      }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index 3c8875c3..99c0ba63 100644
+index d17702c..cf6ed3d 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -4538,7 +4538,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -4620,7 +4620,7 @@ public class ChatActivity extends BaseFragment implements
              closeTopicItem.setVisibility(currentChat != null && ChatObject.canManageTopic(currentAccount, currentChat, forumTopic) && forumTopic != null && !forumTopic.closed ? View.VISIBLE : View.GONE);
          }
          if (headerItem != null) {
@@ -54,10 +54,10 @@ index 3c8875c3..99c0ba63 100644
                      app.nebulagram.ui.NebulaText.text("Очистить удаленки", "Clear deleted messages"));
          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
-index 8c8d831b..a3bdfb4e 100644
+index 516be4d..2c8bc0d 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
-@@ -450,7 +450,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -500,7 +500,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
              args.putBoolean("needFinishFragment", false);
              presentFragment(new CallLogActivity(args));
          });
@@ -66,7 +66,7 @@ index 8c8d831b..a3bdfb4e 100644
          o.add(R.drawable.msg_customize, getString(R.string.NebulaTabsOrganizer), () ->
                  presentFragment(new app.nebulagram.ui.NebulaSectionFragment(
                          app.nebulagram.ui.NebulaSectionFragment.SECTION_TABS)));
-@@ -482,7 +482,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -532,7 +532,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                  NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.callTabsVisibleToggled);
              });
          }
@@ -75,7 +75,7 @@ index 8c8d831b..a3bdfb4e 100644
          o.add(R.drawable.msg_customize, getString(R.string.NebulaTabsOrganizer), () ->
                  presentFragment(new app.nebulagram.ui.NebulaSectionFragment(
                          app.nebulagram.ui.NebulaSectionFragment.SECTION_TABS)));
-@@ -505,7 +505,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -555,7 +555,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
  
          final ItemOptions o = ItemOptions.makeOptions(this, anchor);
          o.add(R.drawable.msg_folders, getString(R.string.FilterEditAll), () -> presentFragment(new FiltersSetupActivity()));
@@ -84,7 +84,7 @@ index 8c8d831b..a3bdfb4e 100644
          final int selectedFolderId = dialogsActivity == null ? 0 : dialogsActivity.nebulaSelectedFolderId();
          if (filters == null || filters.isEmpty()) {
              o.add(R.drawable.msg_discussion, getString(R.string.FilterAllChats), () -> openFolder(0));
-@@ -554,7 +554,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -604,7 +604,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
              });
              o.addView(folderItem, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
          }
@@ -93,7 +93,7 @@ index 8c8d831b..a3bdfb4e 100644
          o.add(R.drawable.msg_archive, getString(R.string.ArchivedChats), () -> {
              Bundle args = new Bundle();
              args.putInt("folderId", 1);
-@@ -688,7 +688,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -739,7 +739,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
          }
  
          if (accountNumbers.size() > 0) {
@@ -102,7 +102,7 @@ index 8c8d831b..a3bdfb4e 100644
              for (int acc : accountNumbers) {
                  final int account = acc;
                  final View btn = accountView(acc, currentAccount == acc);
-@@ -703,7 +703,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -754,7 +754,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
              }
          }
  

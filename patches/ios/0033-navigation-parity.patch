@@ -1,8 +1,8 @@
 diff --git a/submodules/ChatListUI/Sources/ChatListController.swift b/submodules/ChatListUI/Sources/ChatListController.swift
-index 610ccdcba3..c8d802c133 100644
+index 256ec9e..d3fc200 100644
 --- a/submodules/ChatListUI/Sources/ChatListController.swift
 +++ b/submodules/ChatListUI/Sources/ChatListController.swift
-@@ -6997,7 +6997,13 @@ private final class ChatListLocationContext {
+@@ -7311,7 +7311,13 @@ private final class ChatListLocationContext {
              let token = NotificationCenter.default.addObserver(forName: NebulaAiSettings.homeShortcutChanged, object: nil, queue: .main) { _ in
                  subscriber.putNext(NebulaAiSettings.shared.homeShortcut)
              }
@@ -17,7 +17,7 @@ index 610ccdcba3..c8d802c133 100644
          }
          let nebulaStoryAvailability = combineLatest(storyPostingAvailable, nebulaHomeChanges)
          |> map { available, _ in available }
-@@ -7373,7 +7379,7 @@ private final class ChatListLocationContext {
+@@ -7688,7 +7694,7 @@ private final class ChatListLocationContext {
                              self?.parentController?.editPressed()
                          }
                      )
@@ -26,7 +26,7 @@ index 610ccdcba3..c8d802c133 100644
                      self.rightButton = NavigationBarComponent.Button(id: "compose",
                          content: .icon(imageName: "Chat List/ComposeIcon"),
                          tint: .accent,
-@@ -7381,6 +7387,8 @@ private final class ChatListLocationContext {
+@@ -7696,6 +7702,8 @@ private final class ChatListLocationContext {
                              self?.parentController?.composePressed()
                          }
                      )
@@ -35,7 +35,7 @@ index 610ccdcba3..c8d802c133 100644
                  }
                  
                  if isReorderingTabs {
-@@ -7408,7 +7416,7 @@ private final class ChatListLocationContext {
+@@ -7723,7 +7731,7 @@ private final class ChatListLocationContext {
                      }
                  }
                  
@@ -44,7 +44,7 @@ index 610ccdcba3..c8d802c133 100644
                      let nebulaShortcut = NebulaAiSettings.shared.homeShortcut
                      self.storyButton = NavigationBarComponent.Button(id: "story",
                          content: nebulaShortcut ? .image(nebulaAiShortcutImage()) : .icon(imageName: "Chat List/AddStoryIcon"),
-@@ -7834,7 +7842,6 @@ private func chatListSideListTitleView(in view: UIView) -> ChatTitleComponent.Vi
+@@ -8194,7 +8202,6 @@ public func chatListSideListTitleView(in view: UIView) -> ChatTitleComponent.Vie
          }
      }
      return nil
@@ -53,7 +53,7 @@ index 610ccdcba3..c8d802c133 100644
  
  /// Значок ярлыка Nebula AI для кнопки панели навигации.
 diff --git a/submodules/TabBarUI/BUILD b/submodules/TabBarUI/BUILD
-index 950db81185..098084c7d8 100644
+index 950db81..098084c 100644
 --- a/submodules/TabBarUI/BUILD
 +++ b/submodules/TabBarUI/BUILD
 @@ -10,6 +10,7 @@ swift_library(
@@ -65,7 +65,7 @@ index 950db81185..098084c7d8 100644
          "//submodules/Display",
      	"//submodules/SSignalKit/SwiftSignalKit",
 diff --git a/submodules/TabBarUI/Sources/TabBarContollerNode.swift b/submodules/TabBarUI/Sources/TabBarContollerNode.swift
-index 38b8937e49..f66ae139fa 100644
+index 128c538..5c20c5b 100644
 --- a/submodules/TabBarUI/Sources/TabBarContollerNode.swift
 +++ b/submodules/TabBarUI/Sources/TabBarContollerNode.swift
 @@ -1,4 +1,5 @@
@@ -80,9 +80,9 @@ index 38b8937e49..f66ae139fa 100644
      private var isChangingSelectedIndex: Bool = false
 +    private var nebulaAppearanceObservation: SettingsObservation?
      
-     func setCurrentController(_ controller: ViewController?) -> () -> Void {
-         guard controller !== self.currentController else {
-@@ -128,6 +130,9 @@ final class TabBarControllerNode: ASDisplayNode {
+     /// `isInPlace`: the controller's node is already in the hierarchy beside the previous one's (`insertNeighbourController`,
+     /// after a swipe between tabs) and stays there: inserting it again would take its view out and put it back.
+@@ -148,6 +150,9 @@ final class TabBarControllerNode: ASDisplayNode {
          self.deactivateSearch = deactivateSearch
  
          super.init()
@@ -93,7 +93,7 @@ index 38b8937e49..f66ae139fa 100644
          self.setViewBlock({
              return View(frame: CGRect())
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoPaneNode/Sources/PeerInfoNavigationButtons.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoPaneNode/Sources/PeerInfoNavigationButtons.swift
-index aafd5c9a72..2d5dbf0825 100644
+index e6a705e..9fa3332 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoPaneNode/Sources/PeerInfoNavigationButtons.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoPaneNode/Sources/PeerInfoNavigationButtons.swift
 @@ -6,6 +6,7 @@ import Display
@@ -113,7 +113,7 @@ index aafd5c9a72..2d5dbf0825 100644
          return true
      case .edit, .done, .cancel, .select, .selectionDone, .editPhoto, .editVideo:
          return false
-@@ -73,6 +74,8 @@ public struct PeerInfoNavigationFlags: Equatable {
+@@ -78,6 +79,8 @@ public struct PeerInfoNavigationFlags: Equatable {
      public var canEditBotPreviews = false
      /// The stories pane shows the account's own stories.
      public var isOwnStories = false
@@ -122,7 +122,7 @@ index aafd5c9a72..2d5dbf0825 100644
  
      public init() {
      }
-@@ -93,6 +96,9 @@ public func peerInfoNavigationButtonSets(_ flags: PeerInfoNavigationFlags) -> (n
+@@ -98,6 +101,9 @@ public func peerInfoNavigationButtonSets(_ flags: PeerInfoNavigationFlags) -> (n
          normal.right.append(.search)
          normal.right.append(.edit)
      } else if flags.isMyProfile || flags.canEdit {
@@ -133,7 +133,7 @@ index aafd5c9a72..2d5dbf0825 100644
      }
      if flags.channelCanPostStories || flags.isMyProfile {
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoPaneNode/Sources/PeerInfoNavigationItems.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoPaneNode/Sources/PeerInfoNavigationItems.swift
-index 603cc0a3ed..8e85522f5d 100644
+index edaba2f..73b1e43 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoPaneNode/Sources/PeerInfoNavigationItems.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoPaneNode/Sources/PeerInfoNavigationItems.swift
 @@ -17,8 +17,10 @@ public struct PeerInfoNavigationItemResources: Equatable {
@@ -157,7 +157,7 @@ index 603cc0a3ed..8e85522f5d 100644
      }
  }
  
-@@ -113,6 +117,8 @@ public final class PeerInfoNavigationItems {
+@@ -118,6 +122,8 @@ public final class PeerInfoNavigationItems {
              item = self.imageItem(resources.qrCodeImage, label: resources.qrCodeLabel)
          case .postStory:
              item = self.imageItem(resources.postStoryImage, label: resources.postStoryLabel)
@@ -167,7 +167,7 @@ index 603cc0a3ed..8e85522f5d 100644
              item = self.imageItem(itemKey == .searchWithTags ? resources.searchWithTagsImage : resources.standaloneSearchImage, label: resources.searchLabel)
              // A pill of its own beside the "…": a pane without search (Media) keeps the "…" pill as it is, and only
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
-index 84c08adbf7..3ba96dcc0c 100644
+index 503ddf4..3175885 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
 @@ -1,4 +1,5 @@
@@ -176,7 +176,7 @@ index 84c08adbf7..3ba96dcc0c 100644
  import UIKit
  import Display
  import AsyncDisplayKit
-@@ -1723,6 +1724,8 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
+@@ -1739,6 +1740,8 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
              switch key {
              case .back:
                  strongSelf.controller?.dismiss()
@@ -185,7 +185,7 @@ index 84c08adbf7..3ba96dcc0c 100644
              case .edit:
                  if case let .replyThread(message) = strongSelf.chatLocation {
                      let threadId = message.threadId
-@@ -5582,7 +5585,9 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
+@@ -5607,7 +5610,9 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
              standaloneSearchImage: PresentationResourcesRootController.navigationCompactSearchWhiteIcon(theme),
              searchWithTagsImage: PresentationResourcesRootController.navigationCompactTagsSearchWhiteIcon(theme),
              searchLabel: strings.Common_Search,
@@ -196,15 +196,15 @@ index 84c08adbf7..3ba96dcc0c 100644
          )
          self.cachedNavigationItemResources = (theme, strings, resources)
          return resources
-@@ -6184,6 +6189,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
-             navigationFlags.isEditing = self.state.isEditing
-             navigationFlags.isSettings = self.isSettings
-             navigationFlags.isMyProfile = self.isMyProfile
-+            navigationFlags.showsSettingsButton = !NebulaSettingsStore.shared.showSettingsTab
-             navigationFlags.canEdit = peerInfoCanEdit(peer: self.data?.peer, chatLocation: self.chatLocation, threadData: self.data?.threadData, cachedData: self.data?.cachedData, isContact: self.data?.isContact)
-             if let data = self.data, !data.isPremiumRequiredForStoryPosting || data.accountIsPremium, case let .channel(channel) = data.peer, channel.hasPermission(.postStories) {
-                 navigationFlags.channelCanPostStories = true
-@@ -6912,6 +6918,7 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
+@@ -6225,6 +6230,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
+         navigationFlags.isEditing = self.state.isEditing
+         navigationFlags.isSettings = self.isSettings
+         navigationFlags.isMyProfile = self.isMyProfile
++        navigationFlags.showsSettingsButton = !NebulaSettingsStore.shared.showSettingsTab
+         navigationFlags.canEdit = peerInfoCanEdit(peer: self.data?.peer, chatLocation: self.chatLocation, threadData: self.data?.threadData, cachedData: self.data?.cachedData, isContact: self.data?.isContact)
+         if let data = self.data, !data.isPremiumRequiredForStoryPosting || data.accountIsPremium, case let .channel(channel) = data.peer, channel.hasPermission(.postStories) {
+             navigationFlags.channelCanPostStories = true
+@@ -6981,6 +6987,7 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
                  icon = UIImage(bundleImageName: "Chat List/Tabs/IconSettings")
              }
              
@@ -212,7 +212,7 @@ index 84c08adbf7..3ba96dcc0c 100644
              let tabBarItem: Signal<(String, UIImage?, UIImage?, String?, String?, Bool, Bool), NoError> = combineLatest(queue: .mainQueue(), self.context.sharedContext.presentationData, notificationsAuthorizationStatus.get(), notificationsWarningSuppressed.get(), context.engine.notices.getServerProvidedSuggestions(), accountTabBarAvatar, accountTabBarAvatarBadge)
              |> map { presentationData, notificationsAuthorizationStatus, notificationsWarningSuppressed, suggestions, accountTabBarAvatar, accountTabBarAvatarBadge -> (String, UIImage?, UIImage?, String?, String?, Bool, Bool) in
                  let notificationsWarning = shouldDisplayNotificationsPermissionWarning(status: notificationsAuthorizationStatus, suppressed:  notificationsWarningSuppressed)
-@@ -6921,9 +6928,14 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
+@@ -6990,9 +6997,14 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
                  if accountTabBarAvatarBadge > 0 {
                      otherAccountsBadge = compactNumericCountString(Int(accountTabBarAvatarBadge), decimalSeparator: presentationData.dateTimeFormat.decimalSeparator)
                  }
@@ -229,7 +229,7 @@ index 84c08adbf7..3ba96dcc0c 100644
              
              self.tabBarItemDisposable = (tabBarItem |> deliverOnMainQueue).startStrict(next: { [weak self] title, image, selectedImage, badgeValue, badgeAccessibilityValue, isAvatar, reduceMotion in
 diff --git a/submodules/TelegramUI/Components/TabBarComponent/BUILD b/submodules/TelegramUI/Components/TabBarComponent/BUILD
-index a6655efb0b..e51eeab1ea 100644
+index a6655ef..e51eeab 100644
 --- a/submodules/TelegramUI/Components/TabBarComponent/BUILD
 +++ b/submodules/TelegramUI/Components/TabBarComponent/BUILD
 @@ -12,6 +12,7 @@ swift_library(
@@ -241,7 +241,7 @@ index a6655efb0b..e51eeab1ea 100644
          "//submodules/TelegramPresentationData",
          "//submodules/ComponentFlow",
 diff --git a/submodules/TelegramUI/Components/TabBarComponent/Sources/TabBarComponent.swift b/submodules/TelegramUI/Components/TabBarComponent/Sources/TabBarComponent.swift
-index 53f1f70daf..f1765ecb21 100644
+index fa17246..f5ed144 100644
 --- a/submodules/TelegramUI/Components/TabBarComponent/Sources/TabBarComponent.swift
 +++ b/submodules/TelegramUI/Components/TabBarComponent/Sources/TabBarComponent.swift
 @@ -1,4 +1,5 @@
@@ -250,7 +250,7 @@ index 53f1f70daf..f1765ecb21 100644
  import UIKit
  import Display
  import TelegramPresentationData
-@@ -870,7 +871,8 @@ public final class TabBarComponent: Component {
+@@ -884,7 +885,8 @@ public final class TabBarComponent: Component {
          func update(component: TabBarComponent, availableSize: CGSize, state: EmptyComponentState, environment: Environment<Empty>, transition: ComponentTransition) -> CGSize {
              let innerInset: CGFloat = 4.0
              let isSystemLayout = component.axis == .horizontal && !component.isCompact && component.usesSystemLayout
@@ -260,7 +260,7 @@ index 53f1f70daf..f1765ecb21 100644
  
              let previousComponent = self.component
              // A new axis or mode is applied without animation, so the capsule does not morph through
-@@ -1545,7 +1547,7 @@ private final class ItemComponent: Component {
+@@ -1560,7 +1562,7 @@ private final class ItemComponent: Component {
                      self.contextContainerView.contentView.addSubview(titleView)
                  }
                  titleView.frame = titleFrame
@@ -270,7 +270,7 @@ index 53f1f70daf..f1765ecb21 100644
  
              if let badgeText = badgeValue, !badgeText.isEmpty {
 diff --git a/submodules/TelegramUI/Sources/TelegramRootController.swift b/submodules/TelegramUI/Sources/TelegramRootController.swift
-index 058213af29..96c9b024ab 100644
+index b0b0659..6e8b41e 100644
 --- a/submodules/TelegramUI/Sources/TelegramRootController.swift
 +++ b/submodules/TelegramUI/Sources/TelegramRootController.swift
 @@ -89,6 +89,7 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
@@ -281,9 +281,9 @@ index 058213af29..96c9b024ab 100644
      
      private var permissionsDisposable: Disposable?
      private var presentationDataDisposable: Disposable?
-@@ -248,15 +249,19 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
+@@ -276,16 +277,20 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
+             strongSelf.pushViewController(debugController(sharedContext: strongSelf.context.sharedContext, context: strongSelf.context))
          }
-         accountSettingsController.parentController = self
          controllers.append(accountSettingsController)
 +        let profileController = PeerInfoScreenImpl(context: self.context, updatedPresentationData: nil, peerId: self.context.account.peerId, avatarInitiallyExpanded: false, isOpenedFromChat: false, reactionSourceMessageId: nil, callMessages: [], isMyProfile: true)
 +        profileController.parentController = self
@@ -296,6 +296,7 @@ index 058213af29..96c9b024ab 100644
 +        let initial: ViewController = restoreSettignsController != nil && NebulaSettingsStore.shared.showSettingsTab ? accountSettingsController : chatListController
          tabBarController.setControllers(controllers, selectedIndex: controllers.firstIndex(where: { $0 === initial }) ?? 0)
          
+         self.contactsController = contactsController
          self.callListController = callListController
          self.newsController = newsController
          self.chatListController = chatListController
@@ -303,7 +304,7 @@ index 058213af29..96c9b024ab 100644
          self.rootTabController = tabBarController
          self.pushViewController(tabBarController, animated: false)
          self.nebulaNavigationObservation = NebulaSettingsStore.shared.observe { [weak self] in
-@@ -280,6 +285,9 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
+@@ -312,6 +317,9 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
          }
          controllers.append(self.chatListController!)
          controllers.append(self.accountSettingsController!)
@@ -313,7 +314,7 @@ index 058213af29..96c9b024ab 100644
  
          controllers = nebulaOrderedControllers(controllers)
          // Preserve selected controller identity, not an index that moved with the order.
-@@ -305,7 +313,10 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
+@@ -337,7 +345,10 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
                  if store.showContactsTab, let value = source.first(where: { $0 is ContactsController }) { result.append(value) }
                  if let value = source.first(where: { $0 is CallListController }) { result.append(value) }
              case "chats": if let value = source.first(where: { $0 is ChatListController }) { result.append(value) }
@@ -325,21 +326,21 @@ index 058213af29..96c9b024ab 100644
              default: break
              }
          }
-@@ -421,7 +432,8 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
+@@ -453,7 +464,8 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
          
          self.popToRoot(animated: false)
          
--        if let index = rootTabController.controllers.firstIndex(where: { $0 is PeerInfoScreenImpl }) {
+-        if let index = rootTabController.controllers.firstIndex(where: { $0 === self.accountSettingsController }) {
 +        if let settings = self.accountSettingsController,
 +           let index = rootTabController.controllers.firstIndex(where: { $0 === settings }) {
              rootTabController.selectedIndex = index
          }
          
-@@ -973,8 +985,11 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
+@@ -1009,8 +1021,11 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
          
          self.popToRoot(animated: false)
      
--        if let index = rootTabController.controllers.firstIndex(where: { $0 is PeerInfoScreenImpl }) {
+-        if let index = rootTabController.controllers.firstIndex(where: { $0 === self.accountSettingsController }) {
 +        if let settings = self.accountSettingsController,
 +           let index = rootTabController.controllers.firstIndex(where: { $0 === settings }) {
              rootTabController.selectedIndex = index

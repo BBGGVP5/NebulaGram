@@ -1,22 +1,21 @@
 diff --git a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
-index 8e5e346b6d..418590ca5f 100644
+index bed3e83..c9c46ce 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
-@@ -2805,6 +2805,11 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
-             effectiveActionButtonsSize.width += 6.0 + liveMicrophoneButtonSize.width
+@@ -3092,6 +3092,10 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+             }
          }
          
 +        var nebulaTextMode = false
 +        if case .text = interfaceState.inputMode { nebulaTextMode = true }
 +        let formattingHeight: CGFloat = NebulaSettingsStore.shared.formattingToolbar && self.isFocused && nebulaTextMode
 +            && mediaRecordingState == nil && !hasMediaDraft && !isEditingMedia && !displayBotStartButton && !self.sendingTextDisabled ? 52 : 0
-+
          let baseWidth = width - leftInset - leftMenuInset - rightInset - rightSlowModeInset
          let (accessoryButtonsWidth, textFieldHeight, isTextFieldOverflow) = self.calculateTextFieldMetrics(width: baseWidth, sendActionControlsWidth: sendActionButtonsSize.width, maxHeight: maxHeight, metrics: metrics, bottomInset: bottomInset, interfaceState: interfaceState)
          var panelHeight = self.panelHeight(textFieldHeight: textFieldHeight, metrics: metrics, bottomInset: bottomInset)
-@@ -3709,12 +3714,12 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
-         actionButtonsTransition.updatePosition(node: self.mediaActionButtons, position: mediaActionButtonsFrame.offsetBy(dx: -actionButtonsOffset.x, dy: -actionButtonsOffset.y).center)
-         transition.updateBounds(node: self.mediaActionButtons, bounds: CGRect(origin: CGPoint(), size: mediaActionButtonsFrame.size))
+@@ -4158,12 +4162,12 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+             dictation.updateLayout(fieldFrame: textInputContainerBackgroundFrame, cornerRadius: floor(minimalInputHeight * 0.5), micFrame: mediaActionButtonsFrame, accessoryFrame: dictationAccessoryFrame, transition: transition)
+         }
          if let (rect, containerSize) = self.absoluteRect {
 -            self.mediaActionButtons.updateAbsoluteRect(CGRect(x: rect.origin.x + mediaActionButtonsFrame.origin.x, y: rect.origin.y + mediaActionButtonsFrame.origin.y, width: mediaActionButtonsFrame.width, height: mediaActionButtonsFrame.height), within: containerSize, transition: transition)
 +            self.mediaActionButtons.updateAbsoluteRect(CGRect(x: rect.origin.x + mediaActionButtonsFrame.origin.x, y: rect.origin.y + formattingHeight + mediaActionButtonsFrame.origin.y, width: mediaActionButtonsFrame.width, height: mediaActionButtonsFrame.height), within: containerSize, transition: transition)
@@ -29,7 +28,7 @@ index 8e5e346b6d..418590ca5f 100644
              nextRightActionButtonX += 6.0 + liveMicrophoneButtonSize.width
              if inputHasText || self.extendedSearchLayout || hasMediaDraft {
                  liveMicrophoneButtonFrame.origin.x = width + 8.0
-@@ -3732,7 +3737,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -4181,7 +4185,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
          }
          
          if let starReactionButtonView = self.starReactionButton?.view, let starReactionButtonSize {
@@ -38,7 +37,7 @@ index 8e5e346b6d..418590ca5f 100644
              nextRightActionButtonX += 6.0 + starReactionButtonSize.width
              if inputHasText || self.extendedSearchLayout || hasMediaDraft {
                  starReactionButtonFrame.origin.x = width + 8.0
-@@ -3771,7 +3776,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -4225,7 +4229,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
          
          transition.updateBounds(node: self.sendActionButtons, bounds: CGRect(origin: CGPoint(), size: sendActionButtonsFrame.size))
          if let (rect, containerSize) = self.absoluteRect {
@@ -47,7 +46,7 @@ index 8e5e346b6d..418590ca5f 100644
          }
          
          let slowModeButtonFrame = CGRect(origin: CGPoint(x: hideOffset.x + width - rightInset - 5.0 - slowModeButtonSize.width + composeButtonsOffset, y: hideOffset.y + panelHeight - minimalHeight), size: slowModeButtonSize)
-@@ -3952,7 +3957,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -4408,7 +4412,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
          }
          
          if let settingsButtonView = self.settingsButton?.view, let settingsButtonSize {
@@ -56,7 +55,7 @@ index 8e5e346b6d..418590ca5f 100644
              attachmentButtonX += 6.0 + 40.0
              
              if settingsButtonView.superview == nil {
-@@ -4042,7 +4047,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -4522,7 +4526,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
          
          let contextPanelMaskInset: CGFloat = 32.0
          let contextPanelBottomInset = floor(minimalInputHeight * 0.5)
@@ -65,7 +64,7 @@ index 8e5e346b6d..418590ca5f 100644
          
          if contextPanelNode !== previousContextPanel?.panel, let previousContextPanel {
              let panelContainer = previousContextPanel.container
-@@ -4072,7 +4077,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -4552,7 +4556,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
          }
          
          if let contextPanel = self.contextPanel {
@@ -74,7 +73,7 @@ index 8e5e346b6d..418590ca5f 100644
              
              if contextPanel.container.superview == nil {
                  self.view.insertSubview(contextPanel.container, at: 0)
-@@ -4174,7 +4179,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -4674,7 +4678,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
              }
          }
  
@@ -83,7 +82,7 @@ index 8e5e346b6d..418590ca5f 100644
          transition.updateFrame(view: self.glassBackgroundContainer, frame: containerFrame)
          self.glassBackgroundContainer.update(size: containerFrame.size, isDark: interfaceState.theme.overallDarkAppearance, transition: ComponentTransition(transition))
          
-@@ -4187,10 +4192,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -4687,10 +4691,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
              return contentHeight + self.agentContainerExtraBottomInset
          }
          self.nebulaArithmeticHint.update(input: audioRecordingItemsAlpha > 0 ? self.richTextInputNode?.inputView : nil, container: self.textInputNodeClippingContainer, color: interfaceState.theme.chat.inputPanel.inputPlaceholderColor)
@@ -95,7 +94,7 @@ index 8e5e346b6d..418590ca5f 100644
              let toolbar: NebulaFormattingToolbar
              if let current = self.nebulaFormattingToolbar { toolbar = current } else {
                  toolbar = NebulaFormattingToolbar(frame: .zero)
-@@ -4201,8 +4203,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -4701,8 +4702,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
              toolbar.update(color: interfaceState.theme.chat.inputPanel.actionControlForegroundColor,
                  russian: interfaceState.strings.baseLanguageCode.lowercased().hasPrefix("ru"),
                  hasSelection: !self.inputTextState.selectionRange.isEmpty)

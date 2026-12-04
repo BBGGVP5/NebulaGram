@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/jni/TgNetWrapper.cpp b/TMessagesProj/jni/TgNetWrapper.cpp
-index cc9f5d85..8d8f313a 100644
+index 6466ec8..6e4481e 100644
 --- a/TMessagesProj/jni/TgNetWrapper.cpp
 +++ b/TMessagesProj/jni/TgNetWrapper.cpp
 @@ -122,27 +122,27 @@ void sendRequest(JNIEnv *env, jclass c, jint instanceNum, jlong object, jint fla
@@ -157,8 +157,8 @@ index cc9f5d85..8d8f313a 100644
      }
  
  };
-@@ -511,11 +511,12 @@ void init(JNIEnv *env, jclass c, jint instanceNum, jint version, jint layer, jin
-     }
+@@ -515,11 +515,12 @@ void setRustEngine(JNIEnv *env, jclass c, jboolean value) {
+     ConnectionsManager::setRustEngineRequested(value);
  }
  
 +ConnectiosManagerDelegate *createJavaConnectionsDelegate() {
@@ -174,7 +174,7 @@ index cc9f5d85..8d8f313a 100644
  
  static const char *ConnectionsManagerClassPathName = "org/telegram/tgnet/ConnectionsManager";
 diff --git a/TMessagesProj/jni/tgnet/ConnectionsManager.cpp b/TMessagesProj/jni/tgnet/ConnectionsManager.cpp
-index d00397e6..6e18ede5 100644
+index 5a46c64..3c5b6f2 100644
 --- a/TMessagesProj/jni/tgnet/ConnectionsManager.cpp
 +++ b/TMessagesProj/jni/tgnet/ConnectionsManager.cpp
 @@ -17,6 +17,7 @@
@@ -185,7 +185,7 @@ index d00397e6..6e18ede5 100644
  #include <string>
  #include <cinttypes>
  #include "ConnectionsManager.h"
-@@ -38,7 +39,8 @@
+@@ -39,7 +40,8 @@
  #ifdef ANDROID
  #include <jni.h>
  JavaVM *javaVm = nullptr;
@@ -269,7 +269,7 @@ index d00397e6..6e18ede5 100644
  }
  
  int ConnectionsManager::callEvents(int64_t now) {
-@@ -366,7 +363,9 @@ void *ConnectionsManager::ThreadProc(void *data) {
+@@ -400,7 +397,9 @@ void *ConnectionsManager::ThreadProc(void *data) {
      if (LOGS_ENABLED) DEBUG_D("network thread started");
      auto networkManager = (ConnectionsManager *) (data);
  #ifdef ANDROID
@@ -278,9 +278,9 @@ index d00397e6..6e18ede5 100644
 +        std::abort();
 +    }
  #endif
-     if (networkManager->currentUserId != 0 && networkManager->pushConnectionEnabled) {
-         Datacenter *datacenter = networkManager->getDatacenterWithId(networkManager->currentDatacenterId);
-@@ -378,6 +377,10 @@ void *ConnectionsManager::ThreadProc(void *data) {
+     if (networkManager->engineMode && networkManager->delegate != nullptr) {
+         // tgnet adds these to its own initConnection (wrapInLayer); the engine writes initConnection itself. Device
+@@ -419,6 +418,10 @@ void *ConnectionsManager::ThreadProc(void *data) {
      do {
          networkManager->select();
      } while (!done);
@@ -292,10 +292,10 @@ index d00397e6..6e18ede5 100644
  }
  
 diff --git a/TMessagesProj/jni/tgnet/ConnectionsManager.h b/TMessagesProj/jni/tgnet/ConnectionsManager.h
-index 60f286f6..5d076c6e 100644
+index 7c07a20..b83a14b 100644
 --- a/TMessagesProj/jni/tgnet/ConnectionsManager.h
 +++ b/TMessagesProj/jni/tgnet/ConnectionsManager.h
-@@ -272,7 +272,8 @@ private:
+@@ -322,7 +322,8 @@ private:
  
  #ifdef ANDROID
  extern JavaVM *javaVm;
@@ -306,7 +306,7 @@ index 60f286f6..5d076c6e 100644
  extern jmethodID jclass_ByteBuffer_allocateDirect;
  #endif
 diff --git a/TMessagesProj/jni/tgnet/Defines.h b/TMessagesProj/jni/tgnet/Defines.h
-index 60457743..bd713545 100644
+index e737f83..b3ff3d0 100644
 --- a/TMessagesProj/jni/tgnet/Defines.h
 +++ b/TMessagesProj/jni/tgnet/Defines.h
 @@ -28,7 +28,6 @@
@@ -318,7 +318,7 @@ index 60457743..bd713545 100644
  
  #define USE_IPV4_ONLY 0
 diff --git a/TMessagesProj/jni/tgnet/ProxyCheckInfo.cpp b/TMessagesProj/jni/tgnet/ProxyCheckInfo.cpp
-index 73c84c55..95a9d06b 100644
+index 73c84c5..95a9d06 100644
 --- a/TMessagesProj/jni/tgnet/ProxyCheckInfo.cpp
 +++ b/TMessagesProj/jni/tgnet/ProxyCheckInfo.cpp
 @@ -14,7 +14,7 @@ ProxyCheckInfo::~ProxyCheckInfo() {
@@ -331,7 +331,7 @@ index 73c84c55..95a9d06b 100644
      }
  #endif
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/AccountInstance.java b/TMessagesProj/src/main/java/org/telegram/messenger/AccountInstance.java
-index d554c06b..e1adbc7a 100644
+index d554c06..e1adbc7 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/AccountInstance.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/AccountInstance.java
 @@ -8,18 +8,9 @@ import org.telegram.ui.Components.Paint.PersistColorPalette;
@@ -356,7 +356,7 @@ index d554c06b..e1adbc7a 100644
  
      public AccountInstance(int instance) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/BirthdayController.java b/TMessagesProj/src/main/java/org/telegram/messenger/BirthdayController.java
-index 4441e841..a5d417ff 100644
+index 4441e84..a5d417f 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/BirthdayController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/BirthdayController.java
 @@ -18,25 +18,11 @@ import java.util.Set;
@@ -389,7 +389,7 @@ index 4441e841..a5d417ff 100644
  
      private final int currentAccount;
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/BotForumHelper.java b/TMessagesProj/src/main/java/org/telegram/messenger/BotForumHelper.java
-index 3db63f1b..75d038a6 100644
+index 3db63f1..75d038a 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/BotForumHelper.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/BotForumHelper.java
 @@ -654,18 +654,9 @@ public class BotForumHelper extends BaseController {
@@ -414,7 +414,7 @@ index 3db63f1b..75d038a6 100644
  
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/BotGuardHelper.java b/TMessagesProj/src/main/java/org/telegram/messenger/BotGuardHelper.java
-index d29b93fc..56ce74cd 100644
+index d29b93f..56ce74c 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/BotGuardHelper.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/BotGuardHelper.java
 @@ -102,17 +102,8 @@ public class BotGuardHelper extends BaseController {
@@ -438,10 +438,10 @@ index d29b93fc..56ce74cd 100644
      }
  }
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ChatThemeController.java b/TMessagesProj/src/main/java/org/telegram/messenger/ChatThemeController.java
-index 62b4a630..461235c1 100644
+index 3dfe47f..c3fb8b7 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/ChatThemeController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/ChatThemeController.java
-@@ -239,20 +239,10 @@ public class ChatThemeController extends BaseController {
+@@ -235,20 +235,10 @@ public class ChatThemeController extends BaseController {
      }
  
  
@@ -465,7 +465,7 @@ index 62b4a630..461235c1 100644
  
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ContactsController.java b/TMessagesProj/src/main/java/org/telegram/messenger/ContactsController.java
-index 41ce86e1..ed092adb 100644
+index 41ce86e..ed092ad 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/ContactsController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/ContactsController.java
 @@ -247,18 +247,9 @@ public class ContactsController extends BaseController {
@@ -490,7 +490,7 @@ index 41ce86e1..ed092adb 100644
  
      public ContactsController(int instance) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/DownloadController.java b/TMessagesProj/src/main/java/org/telegram/messenger/DownloadController.java
-index 55de2fd4..4f1b332a 100644
+index 55de2fd..4f1b332 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/DownloadController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/DownloadController.java
 @@ -240,19 +240,10 @@ public class DownloadController extends BaseController implements NotificationCe
@@ -516,7 +516,7 @@ index 55de2fd4..4f1b332a 100644
  
      public DownloadController(int instance) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/FactCheckController.java b/TMessagesProj/src/main/java/org/telegram/messenger/FactCheckController.java
-index 53d799c0..677366cd 100644
+index 9abae3b..aae3e46 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/FactCheckController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/FactCheckController.java
 @@ -57,25 +57,11 @@ import java.util.HashMap;
@@ -549,7 +549,7 @@ index 53d799c0..677366cd 100644
  
      public final int currentAccount;
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/FileLoader.java b/TMessagesProj/src/main/java/org/telegram/messenger/FileLoader.java
-index ad8d00a0..cd0e3a78 100644
+index ad8d00a..cd0e3a7 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/FileLoader.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/FileLoader.java
 @@ -228,19 +228,10 @@ public class FileLoader extends BaseController {
@@ -575,7 +575,7 @@ index ad8d00a0..cd0e3a78 100644
  
      public FileLoader(int instance) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/FileRefController.java b/TMessagesProj/src/main/java/org/telegram/messenger/FileRefController.java
-index 8db01301..e74825bc 100644
+index 69039d0..4bcc822 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/FileRefController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/FileRefController.java
 @@ -56,19 +56,10 @@ public class FileRefController extends BaseController {
@@ -601,7 +601,7 @@ index 8db01301..e74825bc 100644
  
      public FileRefController(int instance) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/GiftAuctionController.java b/TMessagesProj/src/main/java/org/telegram/messenger/GiftAuctionController.java
-index da72da14..022fe3c8 100644
+index da72da1..022fe3c 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/GiftAuctionController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/GiftAuctionController.java
 @@ -762,18 +762,9 @@ public class GiftAuctionController extends BaseController {
@@ -626,7 +626,7 @@ index da72da14..022fe3c8 100644
      }
  }
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/HashtagSearchController.java b/TMessagesProj/src/main/java/org/telegram/messenger/HashtagSearchController.java
-index fa1e1ac8..c282f0d4 100644
+index fa1e1ac..c282f0d 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/HashtagSearchController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/HashtagSearchController.java
 @@ -16,26 +16,11 @@ import java.util.HashMap;
@@ -659,7 +659,7 @@ index fa1e1ac8..c282f0d4 100644
  
      public final int currentAccount;
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/LocationController.java b/TMessagesProj/src/main/java/org/telegram/messenger/LocationController.java
-index 6f24de9a..72271d04 100644
+index 6f24de9..72271d0 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/LocationController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/LocationController.java
 @@ -77,19 +77,10 @@ public class LocationController extends BaseController implements NotificationCe
@@ -685,10 +685,10 @@ index 6f24de9a..72271d04 100644
  
      public static class SharingLocationInfo {
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java
-index a1d74ceb..fb7e3483 100644
+index 2750d4c..31e2fd4 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java
-@@ -134,27 +134,12 @@ public class MediaDataController extends BaseController {
+@@ -135,27 +135,12 @@ public class MediaDataController extends BaseController {
  
      public static String SHORTCUT_CATEGORY = "org.telegram.messenger.SHORTCUT_SHARE";
  
@@ -719,7 +719,7 @@ index a1d74ceb..fb7e3483 100644
  
      public MediaDataController(int num) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MemberRequestsController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MemberRequestsController.java
-index f6198eab..735ce14b 100644
+index f6198ea..735ce14 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MemberRequestsController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MemberRequestsController.java
 @@ -11,20 +11,10 @@ import org.telegram.tgnet.tl.TL_update;
@@ -746,10 +746,10 @@ index f6198eab..735ce14b 100644
  
      private final LongSparseArray<TLRPC.TL_messages_chatInviteImporters> firstImportersCache = new LongSparseArray<>();
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-index 97458688..6f10dabe 100644
+index 99a16c4..eb0da72 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-@@ -1501,25 +1501,11 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -1547,25 +1547,11 @@ public class MessagesController extends BaseController implements NotificationCe
          return 0;
      };
  
@@ -779,10 +779,10 @@ index 97458688..6f10dabe 100644
  
      public SharedPreferences getMainSettings() {
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
-index 0ff96652..bad74ed2 100644
+index 245e03e..2647883 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
-@@ -110,13 +110,8 @@ public class MessagesStorage extends BaseController {
+@@ -116,13 +116,8 @@ public class MessagesStorage extends BaseController {
  
      private final CountDownLatch openSync = new CountDownLatch(1);
  
@@ -796,9 +796,9 @@ index 0ff96652..bad74ed2 100644
 +    private static final org.telegram.messenger.AccountInstanceRegistry<MessagesStorage> Instance = new org.telegram.messenger.AccountInstanceRegistry<>();
 +
  
-     public final static int LAST_DB_VERSION = 181;
+     public final static int LAST_DB_VERSION = 185;
      private boolean databaseMigrationInProgress;
-@@ -131,16 +126,7 @@ public class MessagesStorage extends BaseController {
+@@ -137,16 +132,7 @@ public class MessagesStorage extends BaseController {
  
  
      public static MessagesStorage getInstance(int num) {
@@ -817,10 +817,10 @@ index 0ff96652..bad74ed2 100644
  
      private void ensureOpened() {
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationCenter.java b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationCenter.java
-index 4f18f46f..1a52a60d 100644
+index d97b1db..75b3c29 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationCenter.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationCenter.java
-@@ -425,21 +425,12 @@ public class NotificationCenter {
+@@ -431,21 +431,12 @@ public class NotificationCenter {
  
      private int currentAccount;
      private int currentHeavyOperationFlags;
@@ -845,10 +845,10 @@ index 4f18f46f..1a52a60d 100644
  
      @UiThread
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
-index 020a06e6..8b407517 100644
+index 35759a4..2dad311 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
-@@ -179,25 +179,11 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -180,25 +180,11 @@ public class NotificationsController extends BaseController implements Notificat
          audioManager = (AudioManager) ApplicationLoader.applicationContext.getSystemService(Context.AUDIO_SERVICE);
      }
  
@@ -878,7 +878,7 @@ index 020a06e6..8b407517 100644
  
      public NotificationsController(int instance) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SecretChatHelper.java b/TMessagesProj/src/main/java/org/telegram/messenger/SecretChatHelper.java
-index d0908311..7da7384e 100644
+index d090831..7da7384 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/SecretChatHelper.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SecretChatHelper.java
 @@ -80,19 +80,10 @@ public class SecretChatHelper extends BaseController {
@@ -904,7 +904,7 @@ index d0908311..7da7384e 100644
  
      public SecretChatHelper(int instance) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
-index 53fc4598..a32cfdfc 100644
+index 918e0da..4d9e168 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
 @@ -956,18 +956,9 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
@@ -929,7 +929,7 @@ index 53fc4598..a32cfdfc 100644
  
      public SendMessagesHelper(int instance) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/StatsController.java b/TMessagesProj/src/main/java/org/telegram/messenger/StatsController.java
-index 4dbf2db5..b1652fc1 100644
+index 4dbf2db..b1652fc 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/StatsController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/StatsController.java
 @@ -118,19 +118,10 @@ public class StatsController extends BaseController {
@@ -955,7 +955,7 @@ index 4dbf2db5..b1652fc1 100644
  
      private StatsController(int account) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/UserConfig.java b/TMessagesProj/src/main/java/org/telegram/messenger/UserConfig.java
-index 3dd0ab4b..66ca1a16 100644
+index 3dd0ab4..66ca1a1 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/UserConfig.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/UserConfig.java
 @@ -85,18 +85,9 @@ public class UserConfig extends BaseController {
@@ -980,7 +980,7 @@ index 3dd0ab4b..66ca1a16 100644
  
      public static int getActivatedAccountsCount() {
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/utils/EphemeralMessagesHelper.java b/TMessagesProj/src/main/java/org/telegram/messenger/utils/EphemeralMessagesHelper.java
-index 04a86ce7..88c2f103 100644
+index 04a86ce..88c2f10 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/utils/EphemeralMessagesHelper.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/utils/EphemeralMessagesHelper.java
 @@ -472,17 +472,8 @@ public class EphemeralMessagesHelper extends BaseController {
@@ -1004,10 +1004,10 @@ index 04a86ce7..88c2f103 100644
      }
  }
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/voip/GroupCallMessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/voip/GroupCallMessagesController.java
-index 132970bb..8a99ef82 100644
+index e0da24f..37643bc 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/voip/GroupCallMessagesController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/voip/GroupCallMessagesController.java
-@@ -313,19 +313,10 @@ public class GroupCallMessagesController extends BaseController {
+@@ -320,19 +320,10 @@ public class GroupCallMessagesController extends BaseController {
  
      /* * */
  
@@ -1030,10 +1030,10 @@ index 132970bb..8a99ef82 100644
  
      private GroupCallMessagesController(int accountId) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java b/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
-index ab54ee37..c8ef73b7 100644
+index 257237f..cee8b95 100644
 --- a/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
 +++ b/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
-@@ -196,18 +196,9 @@ public class ConnectionsManager extends BaseController {
+@@ -197,18 +197,9 @@ public class ConnectionsManager extends BaseController {
  
      private static int lastClassGuid = 1;
      
@@ -1055,7 +1055,7 @@ index ab54ee37..c8ef73b7 100644
  
      public ConnectionsManager(int instance) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Business/BusinessChatbotController.java b/TMessagesProj/src/main/java/org/telegram/ui/Business/BusinessChatbotController.java
-index ef77c276..66c54795 100644
+index ef77c27..66c5479 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Business/BusinessChatbotController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Business/BusinessChatbotController.java
 @@ -12,24 +12,10 @@ import java.util.ArrayList;
@@ -1087,7 +1087,7 @@ index ef77c276..66c54795 100644
  
      private final int currentAccount;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Business/BusinessLinksController.java b/TMessagesProj/src/main/java/org/telegram/ui/Business/BusinessLinksController.java
-index 498befdd..6d577f85 100644
+index 055fc9c..c4f14fe 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Business/BusinessLinksController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Business/BusinessLinksController.java
 @@ -24,26 +24,11 @@ import java.util.ArrayList;
@@ -1120,7 +1120,7 @@ index 498befdd..6d577f85 100644
  
      public final int currentAccount;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Business/QuickRepliesController.java b/TMessagesProj/src/main/java/org/telegram/ui/Business/QuickRepliesController.java
-index 406994c1..93edb098 100644
+index 0519527..2db106a 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Business/QuickRepliesController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Business/QuickRepliesController.java
 @@ -34,24 +34,10 @@ public class QuickRepliesController {
@@ -1152,7 +1152,7 @@ index 406994c1..93edb098 100644
  
      public final int currentAccount;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Business/TimezonesController.java b/TMessagesProj/src/main/java/org/telegram/ui/Business/TimezonesController.java
-index a9af0368..a13c5149 100644
+index a9af036..a13c514 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Business/TimezonesController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Business/TimezonesController.java
 @@ -22,24 +22,10 @@ import java.util.ArrayList;
@@ -1184,7 +1184,7 @@ index a9af0368..a13c5149 100644
  
      public final int currentAccount;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/Paint/PersistColorPalette.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/Paint/PersistColorPalette.java
-index a65223b1..48364d9e 100644
+index a65223b..48364d9 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/Paint/PersistColorPalette.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/Paint/PersistColorPalette.java
 @@ -49,7 +49,7 @@ public class PersistColorPalette {
@@ -1209,7 +1209,7 @@ index a65223b1..48364d9e 100644
  
      public int getCurrentTextType() {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Stars/BotStarsController.java b/TMessagesProj/src/main/java/org/telegram/ui/Stars/BotStarsController.java
-index 1a2ee669..ef084abd 100644
+index 1a2ee66..ef084ab 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Stars/BotStarsController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Stars/BotStarsController.java
 @@ -30,25 +30,11 @@ import java.util.HashMap;
@@ -1242,7 +1242,7 @@ index 1a2ee669..ef084abd 100644
  
      public final int currentAccount;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Stars/StarsController.java b/TMessagesProj/src/main/java/org/telegram/ui/Stars/StarsController.java
-index 210d43f7..69458423 100644
+index 13055fa..d0239f7 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Stars/StarsController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Stars/StarsController.java
 @@ -125,15 +125,8 @@ public class StarsController {
@@ -1282,7 +1282,7 @@ index 210d43f7..69458423 100644
  
      public final int currentAccount;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Stories/UserListPoller.java b/TMessagesProj/src/main/java/org/telegram/ui/Stories/UserListPoller.java
-index 11d2eaea..08a50b74 100644
+index 11d2eae..08a50b7 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Stories/UserListPoller.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Stories/UserListPoller.java
 @@ -22,7 +22,7 @@ import java.util.ArrayList;
@@ -1307,10 +1307,10 @@ index 11d2eaea..08a50b74 100644
  
      LongSparseLongArray userPollLastTime = new LongSparseLongArray();
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Wallet/GramWallet.java b/TMessagesProj/src/main/java/org/telegram/ui/Wallet/GramWallet.java
-index b4ba4d6e..518338e5 100644
+index 1ef4ced..63de88c 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Wallet/GramWallet.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Wallet/GramWallet.java
-@@ -137,19 +137,10 @@ public class GramWallet implements GramWalletStreaming.IGramWalletStreamingSubsc
+@@ -139,19 +139,10 @@ public class GramWallet implements GramWalletStreaming.IGramWalletStreamingSubsc
      private final HashMap<TL_wallet.walletTransaction, GramWalletPolling> polling = new HashMap<>();
      private String pollingAddress;
  
@@ -1332,7 +1332,7 @@ index b4ba4d6e..518338e5 100644
      }
  
      public static void ensureLocalWalletBalances(int currentAccount, Runnable whenDone) {
-@@ -559,7 +550,7 @@ public class GramWallet implements GramWalletStreaming.IGramWalletStreamingSubsc
+@@ -609,7 +600,7 @@ public class GramWallet implements GramWalletStreaming.IGramWalletStreamingSubsc
      }
  
      public static void cleanup(int currentAccount) {
@@ -1341,10 +1341,10 @@ index b4ba4d6e..518338e5 100644
          if (localInstance != null) {
              localInstance.reset();
          }
-@@ -583,11 +574,7 @@ public class GramWallet implements GramWalletStreaming.IGramWalletStreamingSubsc
-             streaming = null;
+@@ -634,11 +625,7 @@ public class GramWallet implements GramWalletStreaming.IGramWalletStreamingSubsc
          }
          AndroidUtilities.cancelRunOnUIThread(refreshStreamingHistory);
+         AndroidUtilities.cancelRunOnUIThread(refreshCollectibles);
 -        synchronized (GramWallet.class) {
 -            if (Instance[currentAccount] == this) {
 -                Instance[currentAccount] = null;

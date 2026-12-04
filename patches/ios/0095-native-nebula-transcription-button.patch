@@ -1,8 +1,8 @@
 diff --git a/submodules/AccountContext/Sources/AccountContext.swift b/submodules/AccountContext/Sources/AccountContext.swift
-index 4753d200dc..dda93fcc71 100644
+index 16eea43..6db3900 100644
 --- a/submodules/AccountContext/Sources/AccountContext.swift
 +++ b/submodules/AccountContext/Sources/AccountContext.swift
-@@ -1482,6 +1482,8 @@ public final class ChatMessageFeedItemActions {
+@@ -1556,6 +1556,8 @@ public final class ChatMessageFeedItemActions {
  }
  
  public protocol SharedAccountContext: AnyObject {
@@ -12,10 +12,10 @@ index 4753d200dc..dda93fcc71 100644
      var sharedContainerPath: String { get }
      var basePath: String { get }
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveFileNode/Sources/ChatMessageInteractiveFileNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveFileNode/Sources/ChatMessageInteractiveFileNode.swift
-index 7f64f67d76..bb0696c633 100644
+index 8790724..9856d7b 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveFileNode/Sources/ChatMessageInteractiveFileNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveFileNode/Sources/ChatMessageInteractiveFileNode.swift
-@@ -367,6 +367,10 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
+@@ -460,6 +460,10 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
              return
          }
          
@@ -26,7 +26,7 @@ index 7f64f67d76..bb0696c633 100644
          if !context.isPremium, case .inProgress = self.audioTranscriptionState {
              return
          }
-@@ -806,6 +810,10 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
+@@ -899,6 +903,10 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                      }
                  }
                  
@@ -38,10 +38,10 @@ index 7f64f67d76..bb0696c633 100644
                  
                  switch audioTranscriptionState {
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveInstantVideoNode/Sources/ChatMessageInteractiveInstantVideoNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveInstantVideoNode/Sources/ChatMessageInteractiveInstantVideoNode.swift
-index 7882119b0c..bc8054871b 100644
+index b8e96ea..8f3ea35 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveInstantVideoNode/Sources/ChatMessageInteractiveInstantVideoNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveInstantVideoNode/Sources/ChatMessageInteractiveInstantVideoNode.swift
-@@ -887,6 +887,10 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
+@@ -893,6 +893,10 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
                          }
                      }
                      
@@ -52,7 +52,7 @@ index 7882119b0c..bc8054871b 100644
                      if displayTranscribe, let transcribeButtonBlurColor {
                          var added = false
                          let audioTranscriptionButton: ComponentHostView<Empty>
-@@ -1874,6 +1878,10 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
+@@ -1929,6 +1933,10 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
              return
          }
          
@@ -64,10 +64,10 @@ index 7882119b0c..bc8054871b 100644
              return
          }
 diff --git a/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift b/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
-index c465b5f196..a9d8b823d5 100644
+index 3aa4dc9..675476e 100644
 --- a/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
 +++ b/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
-@@ -1372,7 +1372,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
+@@ -1383,7 +1383,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
          let isCopyProtected = chatPresentationInterfaceState.copyProtectionEnabled || message.isCopyProtected()
          if #available(iOS 15.0, *), NebulaAudioPreferences.shared.transcriptionEnabled, !isCopyProtected, !isExpired,
             !message.containsSecretMedia, messages.count == 1, message.id.peerId.namespace != Namespaces.Peer.SecretChat,
@@ -77,10 +77,10 @@ index c465b5f196..a9d8b823d5 100644
              let russian = chatPresentationInterfaceState.strings.baseLanguageCode.hasPrefix("ru")
              actions.append(.action(ContextMenuActionItem(id: NebulaMessageMenuAction.transcribe.identifier, text: russian ? "Nebula AI · расшифровать" : "Nebula AI · Transcribe", icon: { theme in
 diff --git a/submodules/TelegramUI/Sources/SharedAccountContext.swift b/submodules/TelegramUI/Sources/SharedAccountContext.swift
-index 0fe780741e..8a904d44be 100644
+index 02b9a24..878ee96 100644
 --- a/submodules/TelegramUI/Sources/SharedAccountContext.swift
 +++ b/submodules/TelegramUI/Sources/SharedAccountContext.swift
-@@ -167,6 +167,23 @@ private enum AddedAccountsResult {
+@@ -185,6 +185,23 @@ private enum AddedAccountsResult {
  private var testHasInstance = false
  
  public final class SharedAccountContextImpl: SharedAccountContext {

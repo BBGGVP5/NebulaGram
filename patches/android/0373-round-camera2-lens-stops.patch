@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
-index 7fd8feea..72de6924 100644
+index 9c8580e..94056a8 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
 @@ -1171,26 +1171,39 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
@@ -49,15 +49,15 @@ index 7fd8feea..72de6924 100644
          nebulaZoomSlider.setCurrent(factor);
      }
 diff --git a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoCameraController.java b/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoCameraController.java
-index 4c3af748..5e66b402 100644
+index d411920..5dc2c8d 100644
 --- a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoCameraController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoCameraController.java
-@@ -1871,6 +1871,8 @@ final class RoundVideoCameraController {
+@@ -1904,6 +1904,8 @@ final class RoundVideoCameraController {
              Range<Float> range = characteristics.get(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE);
              if (range != null) minimum = app.nebulagram.ui.NebulaCameraPolicy.startZoom(true, false, range.getLower(), range.getUpper());
          }
 +        app.nebulagram.ui.NebulaRoundZoom.publish(characteristics != null
 +                && Integer.valueOf(CameraCharacteristics.LENS_FACING_FRONT).equals(characteristics.get(CameraCharacteristics.LENS_FACING)), minimum);
-         float ratio = minimum + zoomProgress * (maximumZoomRatio - minimum);
+         // Zoom is applied only after dual-active ended, see applyZoomRequest().
+         float ratio = dualActiveMode ? 1f : minimum + zoomProgress * (maximumZoomRatio - minimum);
          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-             Range<Float> range = characteristics == null

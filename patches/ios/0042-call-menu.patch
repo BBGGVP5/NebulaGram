@@ -1,8 +1,8 @@
 diff --git a/submodules/TelegramUI/Sources/ChatController.swift b/submodules/TelegramUI/Sources/ChatController.swift
-index f48245e052..85dec79c98 100644
+index 558143a..967b742 100644
 --- a/submodules/TelegramUI/Sources/ChatController.swift
 +++ b/submodules/TelegramUI/Sources/ChatController.swift
-@@ -6212,6 +6212,25 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -6118,6 +6118,25 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                              f(.dismissWithoutContent)
                              self?.navigationButtonAction(.openChatInfo(expandAvatar: true, section: nil))
                          })))

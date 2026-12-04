@@ -1,8 +1,8 @@
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
-index 471da3b71c..96c3dce6ee 100644
+index 247ab3e..c76d4f4 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
-@@ -318,9 +318,10 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -321,9 +321,10 @@ final class PeerInfoHeaderNode: ASDisplayNode {
          for view in [self.nebulaBadgeView, self.nebulaExpandedBadgeView] {
              view.contentMode = .scaleAspectFit
              view.isHidden = true
@@ -15,7 +15,7 @@ index 471da3b71c..96c3dce6ee 100644
          }
          self.titleNode.stateNode(forKey: TitleNodeStateRegular)?.view.addSubview(self.nebulaBadgeView)
          self.titleNode.stateNode(forKey: TitleNodeStateExpanded)?.view.addSubview(self.nebulaExpandedBadgeView)
-@@ -616,11 +617,77 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -619,11 +620,77 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                  view.image = image
                  view.isHidden = image == nil
                  view.accessibilityLabel = badge?.title

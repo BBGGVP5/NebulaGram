@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-index e287f950..b4c2fc31 100644
+index 12aa80d..e02ceae 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-@@ -2881,11 +2881,12 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -2910,11 +2910,12 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                      glassDrawable.draw(canvas);
                  }
              }
@@ -20,7 +20,7 @@ index e287f950..b4c2fc31 100644
              }
          }
          final boolean nebulaPlainHeaderButtons = nebulaHomeGlass || isNebulaSharedHeaderGlass()
-@@ -2909,7 +2910,11 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -2938,7 +2939,11 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
              } else {
                  glassDrawableBack.setBounds(0, t, nebulaBackWidth, b);
              }
@@ -33,7 +33,7 @@ index e287f950..b4c2fc31 100644
          }
          final boolean separateAvatar = nebulaFloatingChatHeader && nebulaChatMenuHidden
                  && nebulaChatAvatarContainer != null;
-@@ -2921,9 +2926,15 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -2950,9 +2955,15 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                  if (!nebulaPlainHeaderButtons) glassDrawableMenu.draw(canvas);
              }
          }

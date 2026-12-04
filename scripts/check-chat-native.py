@@ -91,7 +91,7 @@ static class Header extends View {
  void fadeOutToLessWidth(int w){throw new AssertionError("centered header creates a left-aligned copy");}
 HEADER_METHODS
 }
-static class Album {ArrayList<Integer> photos=new ArrayList<>();}
+static class Album {ArrayList<Integer> photos=new ArrayList<>();int[] items=new int[0];}
 static class StatusTitle {
  int gravity=1,offsetX,textWidth,drawablePadding=4,textOffsetX,scrollingOffset=0,nextScrollX=900,paddingRight=0;
  int rightDrawableX,rightDrawableY,rightDrawableTopPadding=0,textHeight=20;
@@ -142,7 +142,8 @@ public static void main(String[] args){
  for(boolean hidden:new boolean[]{false,true})for(boolean gallery:new boolean[]{false,true})for(boolean permission:new boolean[]{false,true})for(int photos=0;photos<15;photos++)for(int columns:new int[]{3,4}){
   Camera c=new Camera();c.hidden=hidden;c.noCameraPermissions=!permission;c.itemsPerRow=columns;
   if(!gallery)c.selectedAlbumEntry=new Album();
-  for(int i=0;i<photos;i++)c.selectedAlbumEntry.photos.add(i);
+  c.selectedAlbumEntry.items=new int[photos];
+  for(int i=0;i<photos;i++){c.selectedAlbumEntry.photos.add(i);c.selectedAlbumEntry.items[i]=i;}
   int count=c.adapter.getItemCount(),photo=0;
   for(int i=0;i<count;i++){
    int type=c.adapter.getItemViewType(i);

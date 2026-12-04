@@ -1,8 +1,8 @@
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
-index 96c3dce6ee..5a7b49ea77 100644
+index c76d4f4..5b9d42c 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
-@@ -675,7 +675,8 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -678,7 +678,8 @@ final class PeerInfoHeaderNode: ASDisplayNode {
              let dismiss: () -> Void = { [weak sheet] in sheet?.dismissAnimated() }
              sheet.setItemGroups([
                  ActionSheetItemGroup(items: [

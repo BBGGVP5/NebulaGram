@@ -1,5 +1,5 @@
 diff --git a/submodules/TelegramUI/Sources/ApplicationContext.swift b/submodules/TelegramUI/Sources/ApplicationContext.swift
-index 0418c923ee..0bb1a6c505 100644
+index b154fca..b40ef42 100644
 --- a/submodules/TelegramUI/Sources/ApplicationContext.swift
 +++ b/submodules/TelegramUI/Sources/ApplicationContext.swift
 @@ -6,6 +6,7 @@ import TelegramPresentationData
@@ -11,7 +11,7 @@ index 0418c923ee..0bb1a6c505 100644
  import LegacyComponents
  import DeviceAccess
 diff --git a/submodules/TelegramUI/Sources/SharedAccountContext.swift b/submodules/TelegramUI/Sources/SharedAccountContext.swift
-index 665dbf01ee..9ce8d68b14 100644
+index 5b346f9..f260a6b 100644
 --- a/submodules/TelegramUI/Sources/SharedAccountContext.swift
 +++ b/submodules/TelegramUI/Sources/SharedAccountContext.swift
 @@ -5,6 +5,7 @@ import UIKit

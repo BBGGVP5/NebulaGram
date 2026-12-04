@@ -1,5 +1,5 @@
 diff --git a/submodules/AccountUtils/Sources/AccountUtils.swift b/submodules/AccountUtils/Sources/AccountUtils.swift
-index 0185a18651..3146ab7da5 100644
+index 0185a18..3146ab7 100644
 --- a/submodules/AccountUtils/Sources/AccountUtils.swift
 +++ b/submodules/AccountUtils/Sources/AccountUtils.swift
 @@ -4,8 +4,8 @@ import TelegramCore
@@ -14,7 +14,7 @@ index 0185a18651..3146ab7da5 100644
  public func activeAccountsAndPeers(context: AccountContext, includePrimary: Bool = false) -> Signal<((AccountContext, EnginePeer)?, [(AccountContext, EnginePeer, Int32)]), NoError> {
      let sharedContext = context.sharedContext
 diff --git a/submodules/SettingsUI/Sources/DeleteAccountOptionsController.swift b/submodules/SettingsUI/Sources/DeleteAccountOptionsController.swift
-index 588fc00b26..c66ff11f7b 100644
+index 588fc00..c66ff11 100644
 --- a/submodules/SettingsUI/Sources/DeleteAccountOptionsController.swift
 +++ b/submodules/SettingsUI/Sources/DeleteAccountOptionsController.swift
 @@ -197,41 +197,8 @@ public func deleteAccountOptionsController(context: AccountContext, navigationCo
@@ -71,7 +71,7 @@ index 588fc00b26..c66ff11f7b 100644
          let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(presentationData.strings.DeleteAccount_AlternativeOptionsTitle), leftNavigationButton: leftNavigationButton, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
          let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: deleteAccountOptionsEntries(presentationData: presentationData, canAddAccounts: canAddAccounts, hasTwoStepAuth: hasTwoStepAuth, hasPasscode: hasPasscode), style: .blocks)
 diff --git a/submodules/SettingsUI/Sources/LogoutOptionsController.swift b/submodules/SettingsUI/Sources/LogoutOptionsController.swift
-index a884524f24..8983cccf6a 100644
+index a884524..8983ccc 100644
 --- a/submodules/SettingsUI/Sources/LogoutOptionsController.swift
 +++ b/submodules/SettingsUI/Sources/LogoutOptionsController.swift
 @@ -138,41 +138,8 @@ public func logoutOptionsController(context: AccountContext, navigationControlle
@@ -119,10 +119,10 @@ index a884524f24..8983cccf6a 100644
          let _ = passcodeOptionsAccessController(context: context, replaceController: { controller in
              replaceTopControllerImpl?(controller)
 diff --git a/submodules/SettingsUI/Sources/Search/SettingsSearchableItems.swift b/submodules/SettingsUI/Sources/Search/SettingsSearchableItems.swift
-index 2ad1e26953..636dfba666 100644
+index d39c9ba..5eaa698 100644
 --- a/submodules/SettingsUI/Sources/Search/SettingsSearchableItems.swift
 +++ b/submodules/SettingsUI/Sources/Search/SettingsSearchableItems.swift
-@@ -4278,11 +4278,7 @@ func settingsSearchableItems(
+@@ -4271,11 +4271,7 @@ func settingsSearchableItems(
      activeSessionsContext: Signal<ActiveSessionsContext?, NoError> = .single(nil),
      webSessionsContext: Signal<WebSessionsContext?, NoError> = .single(nil)
  ) -> Signal<[SettingsSearchableItem], NoError> {
@@ -136,10 +136,10 @@ index 2ad1e26953..636dfba666 100644
      let notificationSettings = context.engine.data.subscribe(TelegramEngine.EngineData.Item.Configuration.ApplicationSpecificPreference(key: PreferencesKeys.globalNotifications))
      |> take(1)
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift
-index ee20d8d2c0..74f861a89b 100644
+index 5b6edf3..26fa457 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift
-@@ -222,26 +222,7 @@ extension PeerInfoScreenNode {
+@@ -225,26 +225,7 @@ extension PeerInfoScreenNode {
              }
              push(usernameSetupController(context: self.context))
          case .addAccount:

@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-index 385ea914..84a77990 100644
+index f7810ec..909abda 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-@@ -21184,7 +21184,10 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -19277,7 +19277,10 @@ public class MessagesController extends BaseController implements NotificationCe
          LongSparseArray<ArrayList<Integer>> scheduledDeletedMessagesFinal = scheduledDeletedMessages;
          LongSparseArray<ArrayList<Integer>> scheduledDeletedMessagesSentFinal = scheduledDeletedMessagesSent;
          LongSparseIntArray clearHistoryMessagesFinal = clearHistoryMessages;
@@ -15,10 +15,10 @@ index 385ea914..84a77990 100644
              if (deletedMessagesFinal != null) {
                  for (int i = 0; i < deletedMessagesFinal.size(); i++) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
-index ca1b9149..107b327c 100644
+index 71d9dd9..c21c83e 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
-@@ -4765,7 +4765,15 @@ public class MessagesStorage extends BaseController {
+@@ -5436,7 +5436,15 @@ public class MessagesStorage extends BaseController {
                  database.executeFast("DELETE FROM chat_pinned_count WHERE uid IN " + ids).stepThis().dispose();
                  database.executeFast("DELETE FROM chat_pinned_v2 WHERE uid IN " + ids).stepThis().dispose();
                  database.executeFast("DELETE FROM dialogs WHERE did IN " + ids).stepThis().dispose();
@@ -35,7 +35,7 @@ index ca1b9149..107b327c 100644
                  database.executeFast("DELETE FROM polls_v2 WHERE 1").stepThis().dispose();
                  database.executeFast("DELETE FROM widget_state WHERE uid IN " + ids).stepThis().dispose();
                  database.executeFast("DELETE FROM widget_heights WHERE uid IN " + ids).stepThis().dispose();
-@@ -11625,7 +11633,9 @@ public class MessagesStorage extends BaseController {
+@@ -12389,7 +12397,9 @@ public class MessagesStorage extends BaseController {
  
                  database.executeFast("DELETE FROM chat_pinned_count WHERE uid = " + did).stepThis().dispose();
                  database.executeFast("DELETE FROM chat_pinned_v2 WHERE uid = " + did).stepThis().dispose();

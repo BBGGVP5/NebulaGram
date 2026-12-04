@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-index 7d7d53ce..8e69c92d 100644
+index 6678bdf..c52cc7f 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-@@ -1420,6 +1420,8 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -1466,6 +1466,8 @@ public class MessagesController extends BaseController implements NotificationCe
                  return 0;
              }
          }
@@ -11,7 +11,7 @@ index 7d7d53ce..8e69c92d 100644
          MediaDataController mediaDataController = getMediaDataController();
          long date1 = DialogObject.getLastMessageOrDraftDate(dialog1, mediaDataController.getDraft(dialog1.id, 0));
          long date2 = DialogObject.getLastMessageOrDraftDate(dialog2, mediaDataController.getDraft(dialog2.id, 0));
-@@ -1456,6 +1458,8 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -1502,6 +1504,8 @@ public class MessagesController extends BaseController implements NotificationCe
                  return 0;
              }
          }
@@ -20,7 +20,7 @@ index 7d7d53ce..8e69c92d 100644
          MediaDataController mediaDataController = getMediaDataController();
          long date1 = DialogObject.getLastMessageOrDraftDate(dialog1, mediaDataController.getDraft(dialog1.id, 0));
          long date2 = DialogObject.getLastMessageOrDraftDate(dialog2, mediaDataController.getDraft(dialog2.id, 0));
-@@ -12787,6 +12791,41 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -10840,6 +10844,41 @@ public class MessagesController extends BaseController implements NotificationCe
          getNotificationsController().deleteAllNotificationChannels();
      }
  
@@ -62,7 +62,7 @@ index 7d7d53ce..8e69c92d 100644
      protected void loadUnknownDialog(final TLRPC.InputPeer peer, long taskId) {
          if (peer == null) {
              return;
-@@ -13351,6 +13390,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -11405,6 +11444,7 @@ public class MessagesController extends BaseController implements NotificationCe
      private int DIALOGS_LOAD_TYPE_CACHE = 1;
      private int DIALOGS_LOAD_TYPE_CHANNEL = 2;
      private int DIALOGS_LOAD_TYPE_UNKNOWN = 3;
@@ -70,7 +70,7 @@ index 7d7d53ce..8e69c92d 100644
  
      public void processLoadedDialogs(final TLRPC.messages_Dialogs dialogsRes, ArrayList<TLRPC.EncryptedChat> encChats, ArrayList<TLRPC.UserFull> fullUsers, int folderId, int offset, int count, int loadType, boolean resetEnd, boolean migrate, boolean fromCache) {
          Utilities.stageQueue.postRunnable(() -> {
-@@ -13604,7 +13644,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -11661,7 +11701,7 @@ public class MessagesController extends BaseController implements NotificationCe
                          message.unread = value < message.id;
                      }
                  }
@@ -79,7 +79,7 @@ index 7d7d53ce..8e69c92d 100644
              }
              if (loadType == DIALOGS_LOAD_TYPE_CHANNEL) {
                  TLRPC.Chat chat = dialogsRes.chats.get(0);
-@@ -13614,11 +13654,13 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -11671,11 +11711,13 @@ public class MessagesController extends BaseController implements NotificationCe
  
              TLRPC.Message lastMessageFinal = lastMessage;
              AndroidUtilities.runOnUIThread(() -> {
@@ -93,7 +93,7 @@ index 7d7d53ce..8e69c92d 100644
                  if (loadType != DIALOGS_LOAD_TYPE_CACHE) {
                      applyDialogsNotificationsSettings(dialogsRes.dialogs);
                      getMediaDataController().loadDraftsIfNeed();
-@@ -13642,7 +13684,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -11699,7 +11741,7 @@ public class MessagesController extends BaseController implements NotificationCe
                          putEncryptedChat(encryptedChat, true);
                      }
                  }
@@ -102,7 +102,7 @@ index 7d7d53ce..8e69c92d 100644
                      loadingDialogs.put(folderId, false);
                  }
                  boolean added = false;
-@@ -13654,6 +13696,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -11711,6 +11753,7 @@ public class MessagesController extends BaseController implements NotificationCe
                      long key = new_dialogs_dict.keyAt(a);
                      TLRPC.Dialog value = new_dialogs_dict.valueAt(a);
                      TLRPC.Dialog currentDialog = dialogs_dict.get(key);
@@ -110,7 +110,7 @@ index 7d7d53ce..8e69c92d 100644
                      if (migrate && currentDialog != null) {
                          currentDialog.folder_id = value.folder_id;
                      }
-@@ -13795,7 +13838,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -11855,7 +11898,7 @@ public class MessagesController extends BaseController implements NotificationCe
  
                  putAllNeededDraftDialogs();
  
@@ -120,10 +120,10 @@ index 7d7d53ce..8e69c92d 100644
                          dialogsEndReached.put(folderId, (dialogsRes.dialogs.size() == 0 || dialogsRes.dialogs.size() != count) && loadType == 0);
                          if (archivedDialogsCount > 0 && archivedDialogsCount < 20 && folderId == 0) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index f28c2d11..ce0d48fd 100644
+index b539ebe..8a2c408 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -2800,6 +2800,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -2806,6 +2806,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
      @Override
      public boolean onFragmentCreate() {
          super.onFragmentCreate();
@@ -131,7 +131,7 @@ index f28c2d11..ce0d48fd 100644
  
          if (arguments != null) {
              onlySelect = arguments.getBoolean("onlySelect", false);
-@@ -8794,6 +8795,28 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -8884,6 +8885,28 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                  (containsFilter = (viewPages[0].dialogsType == 7 || viewPages[0].dialogsType == 8) && (!actionBar.isActionModeShowed() || actionBar.isActionModeShowed(null))) ?
                          getMessagesController().selectedDialogFilter[viewPages[0].dialogsType == 8 ? 1 : 0] : null
          );

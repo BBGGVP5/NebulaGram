@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/LocationController.java b/TMessagesProj/src/main/java/org/telegram/messenger/LocationController.java
-index 94ddb12e..e3675557 100644
+index 94ddb12..e367555 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/LocationController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/LocationController.java
 @@ -769,7 +769,7 @@ public class LocationController extends BaseController implements NotificationCe
@@ -12,7 +12,7 @@ index 94ddb12e..e3675557 100644
                  continue;
              }
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/LocationSharingService.java b/TMessagesProj/src/main/java/org/telegram/messenger/LocationSharingService.java
-index 61ca6869..6211cbfe 100644
+index 61ca686..6211cbf 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/LocationSharingService.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/LocationSharingService.java
 @@ -187,7 +187,7 @@ public class LocationSharingService extends Service implements NotificationCente
@@ -25,7 +25,7 @@ index 61ca6869..6211cbfe 100644
              for (int i = 0; i < infos.size(); i++) {
                  final LocationController.SharingLocationInfo info = infos.get(i);
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/UserConfig.java b/TMessagesProj/src/main/java/org/telegram/messenger/UserConfig.java
-index a2b1d912..06c59ff3 100644
+index a2b1d91..06c59ff 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/UserConfig.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/UserConfig.java
 @@ -588,7 +588,7 @@ public class UserConfig extends BaseController {
@@ -38,10 +38,10 @@ index a2b1d912..06c59ff3 100644
              if (config.isClientActivated()) {
                  ids.add(config.getClientUserId());
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-index 2ec9b720..df6c042d 100644
+index b14d98f..541d0af 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-@@ -2984,6 +2984,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -3013,6 +3013,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                      left = leftDefault;
                      right = rightDefault;
                  }
@@ -49,7 +49,7 @@ index 2ec9b720..df6c042d 100644
                  if (nebulaHomeGlass && actionModeFactor < 0.01f && searchFactor < 0.01f && !isSearchFieldVisible
                          && titleTextView[0] != null && titleTextView[0].getVisibility() == View.VISIBLE) {
                      // Use the laid-out title, not a guessed width: folder names and
-@@ -2995,21 +2996,29 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -3024,21 +3025,29 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                      right = Math.min(menuLeft - dp(4), titleRight + dp(12));
                      if (right <= left) { left = leftDefault; right = rightDefault; }
                  }
@@ -90,10 +90,10 @@ index 2ec9b720..df6c042d 100644
          }
          if (nebulaHomeTabsGlass && glassDrawableHomeLeading != null && !nebulaHomeLayout && nebulaHomeLeadingView != null
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index 1dfd6894..814c5e81 100644
+index b8a7682..2b01ff2 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -3749,6 +3749,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -3831,6 +3831,7 @@ public class ChatActivity extends BaseFragment implements
                  // the chat's menu is also opened from the sidebar: what it does is in the chat
                  if (id != chat_menu_options && id != chat_menu_topics_panel && id != -1 && topicsPanel != null && topicsPanel.isOpen()) {
                      topicsPanel.close();
@@ -102,7 +102,7 @@ index 1dfd6894..814c5e81 100644
                      nebulaSelectAllLoadedMessages();
                      return;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/PopupSwipeBackLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/PopupSwipeBackLayout.java
-index 532788b7..3c4dfa02 100644
+index 532788b..3c4dfa0 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/PopupSwipeBackLayout.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/PopupSwipeBackLayout.java
 @@ -140,6 +140,8 @@ public class PopupSwipeBackLayout extends FrameLayout {
@@ -115,7 +115,7 @@ index 532788b7..3c4dfa02 100644
      // Explicit foreground colours still belong to the native caller.
      private boolean usesNebulaGlass() {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/LiquidGlassEffect.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/LiquidGlassEffect.java
-index e75ff066..bd8c5721 100644
+index e75ff06..bd8c572 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/LiquidGlassEffect.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/LiquidGlassEffect.java
 @@ -182,6 +182,13 @@ public class LiquidGlassEffect {
@@ -133,10 +133,10 @@ index e75ff066..bd8c5721 100644
          if (phaseEffect == null || effectPoolCenterX[effectIndex] != centerX || effectPoolCenterY[effectIndex] != centerY) {
              shader.setFloatUniform("center", centerX, centerY);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
-index 7afd921f..5cb47a67 100644
+index 63377ea..6816337 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
-@@ -270,6 +270,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
+@@ -274,6 +274,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
              defaultShadowRadius = shadowLayerRadius;
              defaultShadowDx = shadowLayerDx;
              defaultShadowDy = shadowLayerDy;
@@ -144,7 +144,7 @@ index 7afd921f..5cb47a67 100644
          if (colorProvider instanceof app.nebulagram.ui.NebulaMenuStyle.Material) {
              setThickness(org.telegram.messenger.AndroidUtilities.dp(5));
              setIntensity(app.nebulagram.ui.NebulaGlass.refraction());
-@@ -704,7 +705,6 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
+@@ -708,7 +709,6 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
  
  
      /* Shadow and stroke params */
@@ -152,7 +152,7 @@ index 7afd921f..5cb47a67 100644
  
      private boolean inAppKeyboardOptimization;
  
-@@ -752,7 +752,9 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
+@@ -756,7 +756,9 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
      }
  
      private boolean isLiquidGlassEffectEnabled() {
@@ -164,10 +164,10 @@ index 7afd921f..5cb47a67 100644
  
      private GlassSource pickSource() {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DebugSettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DebugSettingsActivity.java
-index e4108289..a6946875 100644
+index d5b823d..1721d75 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DebugSettingsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DebugSettingsActivity.java
-@@ -440,7 +440,7 @@ public class DebugSettingsActivity extends UniversalFragment {
+@@ -481,7 +481,7 @@ public class DebugSettingsActivity extends UniversalFragment {
                  break;
              case ID_CLEAR_WIDGET_HEIGHTS:
                  // Chats opened after this lay their widgets out as on first sight.
@@ -177,10 +177,10 @@ index e4108289..a6946875 100644
                  }
                  BulletinFactory.of(this).createSimpleBulletin(R.raw.done, "Widget heights cleared").show();
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index c5951254..9ab77d57 100644
+index 3fbc512..24b5436 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -14195,25 +14195,26 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -14456,25 +14456,26 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                  hasBottomBlur = true;
              }
  
@@ -224,10 +224,10 @@ index c5951254..9ab77d57 100644
      }
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-index 24e8c9d6..5803db5c 100644
+index 63d9385..a9d8c51 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-@@ -2845,6 +2845,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -2848,6 +2848,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                      TLRPC.User user = getMessagesController().getUser(userId);
                      if (AndroidUtilities.addToClipboard(getMessagesController().linkPrefix + "/" + UserObject.getPublicUsername(user))) {
                          BulletinFactory.of(ProfileActivity.this).createCopyLinkBulletin().show();
@@ -235,7 +235,7 @@ index 24e8c9d6..5803db5c 100644
                  } else if (id == nebula_copy_id) {
                      // Формат выбирается в настройках: у человека оба совпадают,
                      // а канал и группа выглядят по-разному в клиенте и в Bot API.
-@@ -5284,7 +5285,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -5281,7 +5282,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                      final float nebulaHeaderBottom = (ActionBar.getCurrentActionBarHeight()
                              + (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0)
                              + extraHeight + searchTransitionOffset) * (1f - mediaHeaderAnimationProgress);
@@ -244,7 +244,7 @@ index 24e8c9d6..5803db5c 100644
                              avatarsViewPager != null ? avatarsViewPager.getCurrentItemView() : null, nebulaHeaderBottom,
                              calculateHeaderExtraDiff(), currentExpandAnimatorValue, mediaHeaderAnimationProgress, 1f, resourcesProvider);
                  } else {
-@@ -11939,8 +11940,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -11968,8 +11969,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                      nameTextView.setRightDrawable(null);
                      nameTextViewRightDrawableContentDescription = null;
                  }
@@ -256,10 +256,10 @@ index 24e8c9d6..5803db5c 100644
                      nameTextView.setLeftDrawableOutside(true);
                      leftIcon = getBotVerificationDrawable(user.bot_verification_icon, false);
 diff --git a/TMessagesProj/src/main/java/org/telegram/utils/twidget/WidgetMedia.java b/TMessagesProj/src/main/java/org/telegram/utils/twidget/WidgetMedia.java
-index f7cbadde..13260f5b 100644
+index 20b46e8..cbd39a8 100644
 --- a/TMessagesProj/src/main/java/org/telegram/utils/twidget/WidgetMedia.java
 +++ b/TMessagesProj/src/main/java/org/telegram/utils/twidget/WidgetMedia.java
-@@ -934,7 +934,8 @@ public final class WidgetMedia {
+@@ -1031,7 +1031,8 @@ public final class WidgetMedia {
      }
  
      /** Accounts whose server has no query types yet (production until the scheme is rolled out): the old form at once. */
@@ -269,7 +269,7 @@ index f7cbadde..13260f5b 100644
  
      /**
       * messages.getBotWidgetQueryAnswer with `type`; a server that does not know the method yet gets a plain data query
-@@ -943,7 +944,7 @@ public final class WidgetMedia {
+@@ -1040,7 +1041,7 @@ public final class WidgetMedia {
       */
      private static void sendQuery(Entry entry, TLRPC.WidgetQueryType type, byte[] data, int[] requestId, Utilities.Callback2<TLRPC.TL_messages_botWidgetQueryAnswer, TLRPC.TL_error> done) {
          final boolean plain = type instanceof TLRPC.TL_widgetQueryTypeData && !((TLRPC.TL_widgetQueryTypeData) type).with_wallet;
@@ -278,7 +278,7 @@ index f7cbadde..13260f5b 100644
          if (legacy && !plain) {
              TLRPC.TL_error error = new TLRPC.TL_error();
              error.code = 400;
-@@ -958,7 +959,7 @@ public final class WidgetMedia {
+@@ -1064,7 +1065,7 @@ public final class WidgetMedia {
          req.data = data;
          requestId[0] = ConnectionsManager.getInstance(entry.account).sendRequestTyped(req, AndroidUtilities::runOnUIThread, (res, err) -> {
              if (!legacy && err != null && err.text != null && (err.text.startsWith("INPUT_METHOD_INVALID") || err.text.startsWith("INPUT_CONSTRUCTOR_INVALID"))) {
@@ -288,10 +288,10 @@ index f7cbadde..13260f5b 100644
                  return;
              }
 diff --git a/TMessagesProj/src/main/java/org/telegram/utils/twidget/WidgetSandboxSession.java b/TMessagesProj/src/main/java/org/telegram/utils/twidget/WidgetSandboxSession.java
-index c4a27aa4..f4530572 100644
+index b0f7f0e..0c7f00a 100644
 --- a/TMessagesProj/src/main/java/org/telegram/utils/twidget/WidgetSandboxSession.java
 +++ b/TMessagesProj/src/main/java/org/telegram/utils/twidget/WidgetSandboxSession.java
-@@ -321,7 +321,7 @@ public final class WidgetSandboxSession {
+@@ -433,7 +433,7 @@ public final class WidgetSandboxSession {
       * widgets off. No native session is created then, so no widget code runs in the client. Any thread.
       */
      public static boolean disabledByConfig() {

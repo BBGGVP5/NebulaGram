@@ -1,5 +1,5 @@
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/BUILD b/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/BUILD
-index 860250c30b..b72bf61048 100644
+index 860250c..b72bf61 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/BUILD
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/BUILD
 @@ -10,6 +10,7 @@ swift_library(
@@ -11,7 +11,7 @@ index 860250c30b..b72bf61048 100644
          "//submodules/Display",
          "//submodules/SSignalKit/SwiftSignalKit",
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
-index 50540f7afe..829d59bf45 100644
+index 6013f52..aade1b4 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
 @@ -1,3 +1,4 @@
@@ -19,7 +19,7 @@ index 50540f7afe..829d59bf45 100644
  import Foundation
  import UIKit
  import AsyncDisplayKit
-@@ -592,6 +593,9 @@ private func mapVisibility(_ visibility: ListViewItemNodeVisibility, boundsSize:
+@@ -609,6 +610,9 @@ private func mapVisibility(_ visibility: ListViewItemNodeVisibility, boundsSize:
  }
  
  public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewItemNode {
@@ -29,7 +29,7 @@ index 50540f7afe..829d59bf45 100644
      public class ContentContainer {
          public let contentMessageStableId: UInt32
          public let sourceNode: ContextExtractedContentContainingNode
-@@ -1408,6 +1412,15 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -1425,6 +1429,15 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
      
      override public func didLoad() {
          super.didLoad()
@@ -45,7 +45,7 @@ index 50540f7afe..829d59bf45 100644
          
          let recognizer = TapLongTapOrDoubleTapGestureRecognizer(target: self, action: #selector(self.tapLongTapOrDoubleTapGesture(_:)))
          recognizer.tapActionAtPoint = { [weak self] point in
-@@ -2211,7 +2224,13 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -2228,7 +2241,13 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          }
  
          var tmpWidth: CGFloat

@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-index 046da13a..23c113c9 100644
+index d6115a9..e0ceb4c 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-@@ -2760,11 +2760,12 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -2789,11 +2789,12 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
              glassDrawableBack.draw(canvas);
          }
          final boolean separateAvatar = nebulaFloatingChatHeader && nebulaChatMenuHidden
@@ -18,10 +18,10 @@ index 046da13a..23c113c9 100644
              }
          } else if (glassDrawableMenu != null && menuWidth > 0 && !glassOnlyBack && !doNotDrawGlassMenu && !isMenuPillInOverlay()) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index 5bfa53b9..ac7995f4 100644
+index 1aaf2be..ead4a71 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -1031,7 +1031,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -1034,7 +1034,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                          drawBlurRect(canvas, 0, blurBounds, actionBarSearchPaint, true);
                      }
                      if (fragmentSearchField != null) {
@@ -30,7 +30,7 @@ index 5bfa53b9..ac7995f4 100644
                      }
                  }
              } else if (!inPreviewMode) {
-@@ -1059,7 +1059,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -1062,7 +1062,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                  if (dialogStoriesCellVisible) {
                      storiesAlpha = 1f - Utilities.clamp(rightSlidingProgress / 0.5f, 1f, 0f);
                  }
@@ -40,7 +40,7 @@ index 5bfa53b9..ac7995f4 100644
                      tabsYOffset -= (1f - animatorFilterTabsVisible.getFloatValue()) * filterTabsView.getMeasuredHeight();
                  }
                  if (fragmentSearchField != null) {
-@@ -1310,7 +1311,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -1313,7 +1314,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                      childTop = actionBar.getMeasuredHeight();
                  } else if (child instanceof ViewPage) {
                      childTop = 0;
@@ -54,7 +54,7 @@ index 5bfa53b9..ac7995f4 100644
                      childTop += actionBar.getMeasuredHeight();
                      childTop += dp(nebulaSearchSlotHeight());
                  } else if (dialogStoriesCell != null && dialogStoriesCell.getPremiumHint() == child) {
-@@ -2076,7 +2082,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -2087,7 +2093,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
              }
              additionalPadding = 0;
  
@@ -62,8 +62,8 @@ index 5bfa53b9..ac7995f4 100644
 +            final float filterTabsVisibility = app.nebulagram.ui.NebulaFolderTabs.bottom() ? 0f : getFilterTabsVisibilityFactor(false);
              final float topPanelsVisibility = topPanelLayout != null ? topPanelLayout.getMetadata().getTotalVisibility() : 0f;
  
-             t += (int) (dp(36 + 14) * filterTabsVisibility);
-@@ -2912,10 +2918,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+             final float filterTabsHeight = dp(36 + 14) + (filterTabsView != null ? filterTabsView.getUnreadOnlyBannerHeight() : 0);
+@@ -2920,10 +2926,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
       * под вкладками, а кнопка записи — на них.
       */
      private void nebulaApplyBottomReserve() {
@@ -75,7 +75,7 @@ index 5bfa53b9..ac7995f4 100644
      }
  
      public static void loadDialogs(AccountInstance accountInstance) {
-@@ -6551,12 +6554,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -6587,12 +6590,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
  
          if (filterTabsView != null) {
              if (app.nebulagram.ui.NebulaFolderTabs.bottom()) {
@@ -90,7 +90,7 @@ index 5bfa53b9..ac7995f4 100644
              } else {
                  filterTabsView.setTranslationY(totalOffset - searchOffset);
                  filtersTabVisibility = filterTabsView.getAlpha();
-@@ -7028,6 +7027,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -7107,6 +7106,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
          }
          nebulaApplyBottomReserve();
          if (fragmentView != null) {
@@ -98,7 +98,7 @@ index 5bfa53b9..ac7995f4 100644
              ViewCompat.requestApplyInsets(fragmentView);
          }
          if (dialogStoriesCell != null) {
-@@ -13801,6 +13801,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -14069,6 +14069,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                  viewPages[0].listView.requestLayout();
              }
          }
@@ -106,7 +106,7 @@ index 5bfa53b9..ac7995f4 100644
          updateContextViewPosition();
      }
  
-@@ -13990,6 +13991,25 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -14258,6 +14259,25 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
          scrollableViewNoiseSuppressor.invalidateResultRenderNodes(iBlur3Capture, fragmentView.getMeasuredWidth(), fragmentView.getMeasuredHeight());
      }
  

@@ -1,8 +1,8 @@
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
-index a0d43d1ead..64c7d1aed7 100644
+index 1c42105..7a6ffe6 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
-@@ -112,6 +112,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -114,6 +114,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
      var expandedAvatarBottomHeight: CGFloat {
          return (self.isSettings || self.isMyProfile) ? 60.0 : 98.0
      }
@@ -10,7 +10,7 @@ index a0d43d1ead..64c7d1aed7 100644
      var skipCollapseCompletion = false
      var ignoreCollapse = false
      
-@@ -422,7 +423,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -425,7 +426,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
          self.nebulaBannerFade.isUserInteractionEnabled = false
          self.nebulaBannerGradient.locations = [0.0, 0.32, 0.72, 1.0]
          self.nebulaBannerFade.layer.addSublayer(self.nebulaBannerGradient)
@@ -19,7 +19,7 @@ index a0d43d1ead..64c7d1aed7 100644
  
          
          self.regularContentNode.addSubnode(self.avatarListNode.listContainerNode.controlsClippingOffsetNode)
-@@ -1905,24 +1906,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -1932,24 +1933,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
          let bottomShadowFrame = CGRect(origin: CGPoint(x: 0.0, y: expandedAvatarHeight - bottomShadowHeight), size: CGSize(width: width, height: bottomShadowHeight))
          transition.updateFrame(node: self.avatarListNode.listContainerNode.bottomShadowNode, frame: bottomShadowFrame, beginWithCurrentState: true)
          self.avatarListNode.listContainerNode.bottomShadowNode.update(size: bottomShadowFrame.size, transition: transition)
@@ -44,7 +44,7 @@ index a0d43d1ead..64c7d1aed7 100644
          
          let singleTitleLockOffset: CGFloat = ((peer?.id == self.context.account.peerId && !self.isMyProfile) || subtitleSize.height.isZero) ? 8.0 : 0.0
          
-@@ -2085,15 +2068,19 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -2112,15 +2095,19 @@ final class PeerInfoHeaderNode: ASDisplayNode {
              transition.updateCornerRadius(node: self.avatarListNode.listContainerNode.controlsClippingNode, cornerRadius: 0.0)
          } else if self.avatarListNode.listContainerNode.cornerRadius != avatarCornerRadius {
              transition.updateCornerRadius(node: self.avatarListNode.listContainerNode.controlsClippingNode, cornerRadius: avatarCornerRadius)
@@ -68,7 +68,7 @@ index a0d43d1ead..64c7d1aed7 100644
                      }
                  }
              })
-@@ -2599,6 +2586,12 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -2626,6 +2613,12 @@ final class PeerInfoHeaderNode: ASDisplayNode {
          }
          
          transition.updateFrame(node: self.regularContentNode, frame: CGRect(origin: CGPoint(), size: CGSize(width: width, height: resolvedHeight)))
@@ -81,7 +81,7 @@ index a0d43d1ead..64c7d1aed7 100644
          
          transition.updateFrameAdditive(node: self.buttonsContainerNode, frame: CGRect(origin: CGPoint(x: 0.0, y: apparentBackgroundHeight - backgroundHeight), size: CGSize(width: width, height: 1000.0)))
          
-@@ -3137,13 +3130,39 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -3164,13 +3157,39 @@ final class PeerInfoHeaderNode: ASDisplayNode {
          return result
      }
      

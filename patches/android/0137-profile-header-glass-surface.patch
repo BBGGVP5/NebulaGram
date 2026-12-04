@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-index 6553728a..3ff88ad0 100644
+index 133c912..d70649f 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 @@ -201,6 +201,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
@@ -23,10 +23,10 @@ index 6553728a..3ff88ad0 100644
          nebulaHomeTabsGlass = enabled;
          invalidate();
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-index 60483fea..bbc32ea5 100644
+index f994a8e..f0f112f 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-@@ -3508,6 +3508,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -3511,6 +3511,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
              // profile artwork, using the same source as the profile's menus.
              actionBar.setupGlass(iBlur3FactoryLiquidGlass, BlurredBackgroundProviderImpl.topPanel(resourcesProvider));
              actionBar.setNebulaHomeGlass(true);

@@ -20,8 +20,8 @@ def verify(repo):
         if missing:raise ValueError('Incomplete submodule working tree: '+str(path)+'; missing '+missing.splitlines()[0])
         count+=1+verify(path)
     if (repo/'.gitmodules').is_file() and 'jlatexmath' in (repo/'.gitmodules').read_text(encoding='utf-8'):
-        required=repo/'TMessagesProj/lib/jlatexmath/jlatexmath/build.gradle'
-        if not required.is_file():raise ValueError('jlatexmath Android build file is missing')
+        candidates=[repo/'TMessagesProj_Modules/jlatexmath/jlatexmath/build.gradle',repo/'TMessagesProj/lib/jlatexmath/jlatexmath/build.gradle']
+        if not any(c.is_file() for c in candidates):raise ValueError('jlatexmath Android build file is missing')
     return count
 
 class CheckoutTests(unittest.TestCase):

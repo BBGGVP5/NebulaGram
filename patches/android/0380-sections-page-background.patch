@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatUsersActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatUsersActivity.java
-index abbde22..9b3ab94 100644
+index 0ec9965..cfecddd 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatUsersActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatUsersActivity.java
 @@ -776,6 +776,7 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
@@ -20,10 +20,10 @@ index abbde22..9b3ab94 100644
  
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ThemeActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ThemeActivity.java
-index ecaf0fe..3d2e21d 100644
+index 97dfcb1..8bf6910 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ThemeActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ThemeActivity.java
-@@ -1209,6 +1209,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
+@@ -1213,6 +1213,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
          if (currentType == THEME_TYPE_BASIC) {
              app.nebulagram.ui.NebulaProfileStyle.sections(listView, getResourceProvider()); // NebulaGram
              if (!app.nebulagram.ui.NebulaAppearance.profileStyle()) listView.setSectionsDrawBackground(true);
@@ -31,7 +31,7 @@ index ecaf0fe..3d2e21d 100644
          } else {
              listView.setSections();
              listView.setSectionsDrawBackground(true);
-@@ -2912,7 +2913,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
+@@ -2922,7 +2923,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
      public ArrayList<ThemeDescription> getThemeDescriptions() {
          ArrayList<ThemeDescription> themeDescriptions = new ArrayList<>();
  

@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
-index 37a4d761..1794595e 100644
+index 20430a0..290d0d6 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
-@@ -1175,7 +1175,7 @@ public class FilterTabsView extends FrameLayout {
+@@ -1314,7 +1314,7 @@ public class FilterTabsView extends FrameLayout {
      }
  
      public void setNebulaBottomPanel(boolean bottom) {
@@ -11,7 +11,7 @@ index 37a4d761..1794595e 100644
          if (nebulaBottomPanel == bottom && nebulaPanelStyle == style && getBackground() != null) return;
          nebulaBottomPanel = bottom;
          nebulaPanelStyle = style;
-@@ -1184,16 +1184,13 @@ public class FilterTabsView extends FrameLayout {
+@@ -1323,16 +1323,13 @@ public class FilterTabsView extends FrameLayout {
      }
  
      private boolean nebulaLiquidSelector() {
@@ -30,13 +30,13 @@ index 37a4d761..1794595e 100644
              }
              setBackground(blurredBackgroundDrawable);
          } else if (nebulaPanelStyle == app.nebulagram.ui.NebulaFolderTabs.ORDINARY) {
-@@ -1668,8 +1665,8 @@ public class FilterTabsView extends FrameLayout {
+@@ -1807,8 +1804,8 @@ public class FilterTabsView extends FrameLayout {
                  return;
              }
  
--            final int y = height / 2 - dp(14);
+-            final int y = listView.getTop() + listView.getMeasuredHeight() / 2 - dp(14);
 -            selectorDrawable.setBounds((int) (indicatorX - dp(TAB_INTERNAL_PADDING) - add), y, (int) (indicatorX + indicatorWidth + dp(TAB_INTERNAL_PADDING) + add), y + dp(28));
-+            final int y = height / 2 - dp(16);
++            final int y = listView.getTop() + listView.getMeasuredHeight() / 2 - dp(16);
 +            selectorDrawable.setBounds((int) (indicatorX - dp(TAB_INTERNAL_PADDING) - add), y, (int) (indicatorX + indicatorWidth + dp(TAB_INTERNAL_PADDING) + add), y + dp(32));
              selectorDrawable.setAlpha(31);
              if (nebulaLiquidSelector()) {

@@ -1,5 +1,5 @@
 diff --git a/submodules/AccountContext/Sources/AccountContext.swift b/submodules/AccountContext/Sources/AccountContext.swift
-index dda93fcc71..a88f07bb7c 100644
+index 6db3900..8d12d88 100644
 --- a/submodules/AccountContext/Sources/AccountContext.swift
 +++ b/submodules/AccountContext/Sources/AccountContext.swift
 @@ -1,6 +1,7 @@

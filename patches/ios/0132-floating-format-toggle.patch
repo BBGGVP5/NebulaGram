@@ -1,8 +1,8 @@
 diff --git a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
-index c4fd97510a..4471a401f0 100644
+index def3e82..7835ef4 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
-@@ -383,6 +383,25 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -418,6 +418,25 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
              state.editMessageState == nil, state.chatLocation.peerId?.namespace != Namespaces.Peer.SecretChat else { return 0 }
          return 44
      }
@@ -26,9 +26,9 @@ index c4fd97510a..4471a401f0 100644
 +        self.requestLayout()
 +    }
      public var isAIEnabled: Bool = false
-     
-     public var inputTextState: ChatTextInputState {
-@@ -1352,7 +1371,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+ 
+     /// A control floating over the panel (the dictation's Enhance control), in the panel: the chat lines its own
+@@ -1511,7 +1530,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
          richTextInputNode.mediaItemViewFactory = self.mediaItemViewFactory
          richTextInputNode.formulaRenderer = self.formulaRenderer
  
@@ -37,7 +37,7 @@ index c4fd97510a..4471a401f0 100644
          var firstButton = true
          for (_, button) in self.accessoryItemButtons {
              if firstButton {
-@@ -1496,7 +1515,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -1690,7 +1709,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
          let textFieldInsets = self.textFieldInsets(metrics: metrics, bottomInset: bottomInset)
          let fieldMaxHeight = self.textFieldMaxHeight(maxHeight, metrics: metrics, bottomInset: bottomInset)
          
@@ -46,7 +46,7 @@ index c4fd97510a..4471a401f0 100644
          var firstButton = true
          for (item, button) in self.accessoryItemButtons {
              if firstButton {
-@@ -2807,7 +2826,10 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -3094,7 +3113,10 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
          
          var nebulaTextMode = false
          if case .text = interfaceState.inputMode { nebulaTextMode = true }
@@ -56,9 +56,9 @@ index c4fd97510a..4471a401f0 100644
 +        }
 +        let formattingHeight: CGFloat = NebulaSettingsStore.shared.formattingToolbar && self.isFocused && nebulaTextMode && self.nebulaFormattingExpanded
              && mediaRecordingState == nil && !hasMediaDraft && !isEditingMedia && !displayBotStartButton && !self.sendingTextDisabled ? 50 : 0
- 
          let baseWidth = width - leftInset - leftMenuInset - rightInset - rightSlowModeInset
-@@ -3534,6 +3556,21 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+         let (accessoryButtonsWidth, textFieldHeight, isTextFieldOverflow) = self.calculateTextFieldMetrics(width: baseWidth, sendActionControlsWidth: sendActionButtonsSize.width, maxHeight: maxHeight, metrics: metrics, bottomInset: bottomInset, interfaceState: interfaceState)
+@@ -3943,6 +3965,21 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
              transition.updateAlpha(layer: button.layer, alpha: audioRecordingItemsAlpha)
              nextButtonTopRight.x -= self.nebulaToolsWidth
          }
@@ -80,7 +80,7 @@ index c4fd97510a..4471a401f0 100644
  
          self.currentTextInputBackgroundWidthOffset = textInputBackgroundWidthOffset
          
-@@ -4200,7 +4237,9 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -4699,7 +4736,9 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
                  self.nebulaFormattingToolbar = toolbar
                  self.view.addSubview(toolbar)
              }

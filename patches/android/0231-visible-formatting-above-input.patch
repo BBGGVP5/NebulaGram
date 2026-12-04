@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-index b63d9fb1..d622da09 100644
+index c4e2c21..97c503a 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-@@ -4964,7 +4964,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -7465,7 +7465,7 @@ public class ChatActivityEnterView extends FrameLayout implements
      protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
          boolean clip = child == topView || child == textFieldContainer;
          if (clip) {
@@ -11,7 +11,7 @@ index b63d9fb1..d622da09 100644
              canvas.save();
              if (child == textFieldContainer) {
                  // The split composer's AI row sits above the native text island.
-@@ -6100,7 +6100,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -8673,7 +8673,7 @@ public class ChatActivityEnterView extends FrameLayout implements
          if (parentFragment != null && isChat) {
              nebulaFormattingToolbar = new app.nebulagram.ui.NebulaFormattingToolbar(getContext(), messageEditText, this::requestLayout);
              addView(nebulaFormattingToolbar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT,
@@ -20,7 +20,7 @@ index b63d9fb1..d622da09 100644
              nebulaDraftTranslation = new app.nebulagram.ui.NebulaDraftTranslation(parentFragment, messageEditText, this, this::setFieldText);
              aiButton.setOnLongClickListener(v -> { openNebulaTools(); return true; });
          }
-@@ -15131,8 +15131,10 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -19754,8 +19754,10 @@ public class ChatActivityEnterView extends FrameLayout implements
                  nebulaSupported && keyboardVisible && messageEditText != null
                  && messageEditText.getVisibility() == VISIBLE && messageEditText.isEnabled() && !isPaused);
          if (nebulaFormattingHeight != formattingHeight) {
@@ -33,7 +33,7 @@ index b63d9fb1..d622da09 100644
              nebulaFormattingHeight = formattingHeight;
          }
          boolean compactBotMenu = nebulaSupported && app.nebulagram.ui.NebulaAppearance.iosComposer()
-@@ -15192,6 +15194,11 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -19815,6 +19817,11 @@ public class ChatActivityEnterView extends FrameLayout implements
          textFieldContainer.setMinimumHeight(app.nebulagram.ui.NebulaComposerSlots.accessoryHeight(
                  nebulaComposerStyle.isActive(), shownAiButton, dp(DEFAULT_HEIGHT), dp(4)));
          super.onMeasure(widthMeasureSpec, heightMeasureSpec);
@@ -45,7 +45,7 @@ index b63d9fb1..d622da09 100644
  
          if (botWebViewButton != null) {
              if (botCommandsMenuButton != null) {
-@@ -15237,8 +15244,8 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -19860,8 +19867,8 @@ public class ChatActivityEnterView extends FrameLayout implements
          super.onLayout(changed, left, top, right, bottom);
          nebulaComposerStyle.layout(emojiButton, attachButton, senderSelectView, aiButton, richButton);
          if (nebulaFormattingToolbar != null && nebulaFormattingHeight > 0) {
@@ -56,7 +56,7 @@ index b63d9fb1..d622da09 100644
          }
  
  
-@@ -16323,7 +16330,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -21093,7 +21100,7 @@ public class ChatActivityEnterView extends FrameLayout implements
          final float visibility = animatorTopViewVisibility.getFloatValue();
  
          if (topView != null) {
@@ -66,10 +66,10 @@ index b63d9fb1..d622da09 100644
              topView.setTranslationY(y - topView.getMeasuredHeight() * visibility);
              topView.setVisibility(visibility > 0 ? VISIBLE : GONE);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/chat/ChatInputViewsContainer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/chat/ChatInputViewsContainer.java
-index 9ef877c1..dfcb94e0 100644
+index 113b4c5..1ac2f86 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/chat/ChatInputViewsContainer.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/chat/ChatInputViewsContainer.java
-@@ -218,7 +218,7 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
+@@ -227,7 +227,7 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
  
      private float inputBubbleHeight;
      private int inputBubbleHeightRound;
@@ -78,7 +78,7 @@ index 9ef877c1..dfcb94e0 100644
      private int inputAccessoryHeightRound;
      public void setInputAccessoryHeight(float height) {
          int value = Math.max(0, Math.round(height));
-@@ -288,10 +288,9 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
+@@ -297,10 +297,9 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
  
          tmpRect.set(
              Math.round(inputBubbleOffsetLeft),

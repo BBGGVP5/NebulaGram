@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/MessageDrawable.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/MessageDrawable.java
-index a5c1589e..3f580f29 100644
+index c4580d2..ebba1c4 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/MessageDrawable.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/MessageDrawable.java
-@@ -588,7 +588,9 @@ public class MessageDrawable extends Drawable {
+@@ -591,7 +591,9 @@ public class MessageDrawable extends Drawable {
              return;
          }
          Rect bounds = getBounds();
@@ -13,7 +13,7 @@ index a5c1589e..3f580f29 100644
              Drawable background = getBackgroundDrawable();
              if (background != null) {
                  background.setBounds(bounds);
-@@ -646,7 +648,10 @@ public class MessageDrawable extends Drawable {
+@@ -649,7 +651,10 @@ public class MessageDrawable extends Drawable {
              generatePath(path, bounds, padding, rad, smallRad, nearRad, top, drawFullBottom, drawFullTop, paintToUse != null);
          }
  
@@ -26,10 +26,10 @@ index a5c1589e..3f580f29 100644
              int color = getColor(Theme.key_chat_outBubbleGradientSelectedOverlay);
              selectedPaint.setColor(ColorUtils.setAlphaComponent(color, (int) (Color.alpha(color) * alpha / 255f)));
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
-index a2ba04a6..d61d392a 100644
+index bca9507..61751df 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
-@@ -8728,6 +8728,11 @@ public class Theme {
+@@ -8356,6 +8356,11 @@ public class Theme {
          }
      }
  
@@ -42,10 +42,10 @@ index a2ba04a6..d61d392a 100644
          applyServiceShaderMatrix(serviceBitmap, serviceBitmapShader, serviceBitmapMatrix, w, h, translationX, translationY);
      }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChannelAdminLogActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChannelAdminLogActivity.java
-index b7b9891c..1aa243a5 100644
+index 9f56775..d848b3d 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChannelAdminLogActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChannelAdminLogActivity.java
-@@ -938,6 +938,10 @@ public class ChannelAdminLogActivity extends BaseFragment implements Notificatio
+@@ -935,6 +935,10 @@ public class ChannelAdminLogActivity extends BaseFragment implements Notificatio
          avatarContainer.setGlassMode();
          avatarContainer.setOccupyStatusBar(!AndroidUtilities.isTablet());
          actionBar.addView(avatarContainer, 0, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, Gravity.TOP | Gravity.LEFT, 54, 0, 52, 0));
@@ -57,10 +57,10 @@ index b7b9891c..1aa243a5 100644
          ActionBarMenu menu = actionBar.createMenu();
          searchItem = menu.addItem(0, R.drawable.outline_header_search).setIsSearchField(true).setActionBarMenuItemSearchListener(new ActionBarMenuItem.ActionBarMenuItemSearchListener() {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index 62672c29..1dfd6894 100644
+index 3c27130..b8a7682 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -4164,7 +4164,6 @@ public class ChatActivity extends BaseFragment implements
+@@ -4246,7 +4246,6 @@ public class ChatActivity extends BaseFragment implements
              @Override
              protected boolean onAvatarClick() {
                  if (app.nebulagram.ui.NebulaAppearance.chatHeader()
@@ -68,7 +68,7 @@ index 62672c29..1dfd6894 100644
                          && chatMode == 0 && !isInPreviewMode() && !inBubbleMode && !searching
                          && headerItem != null && headerItem.hasSubMenu()) {
                      headerItem.toggleSubMenu(null, avatarContainer.getAvatarImageView());
-@@ -4655,7 +4654,9 @@ public class ChatActivity extends BaseFragment implements
+@@ -4737,7 +4736,9 @@ public class ChatActivity extends BaseFragment implements
              actionBar.setForcedMenuWidth(dp(46));
              actionBar.doNotDrawGlassMenu = true;
              avatarContainer.setActionBar(actionBar);
@@ -79,7 +79,7 @@ index 62672c29..1dfd6894 100644
              actionBar.setChatAvatarContainer(avatarContainer);
              actionBar.setForcedMenuMinWidth(dp(46));
              avatarContainer.setActionBar(actionBar);
-@@ -8730,7 +8731,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -8837,7 +8838,7 @@ public class ChatActivity extends BaseFragment implements
              if (getParentActivity() == null || pullingDownOffset != 0) {
                  return;
              }
@@ -88,7 +88,7 @@ index 62672c29..1dfd6894 100644
                  Bundle discussionArgs = new Bundle();
                  discussionArgs.putLong("chat_id", chatInfo.linked_chat_id);
                  presentFragment(new ChatActivity(discussionArgs));
-@@ -29375,6 +29376,9 @@ public class ChatActivity extends BaseFragment implements
+@@ -29987,6 +29988,9 @@ public class ChatActivity extends BaseFragment implements
          bottomOverlayChatText.setTextColorKey(accentTextButton ? Theme.key_featuredStickers_buttonText : Theme.key_glass_defaultText);
  
          boolean separateDiscussion = hasNebulaDiscussion() && bottomChannelButtonsLayout.getVisibility() == View.VISIBLE;
@@ -98,7 +98,7 @@ index 62672c29..1dfd6894 100644
          bottomChannelButtonsLayout.setDiscussionMode(separateDiscussion,
                  getMessagesController().isDialogMuted(dialog_id, getTopicId()), animated);
          if (separateDiscussion) {
-@@ -29390,6 +29394,8 @@ public class ChatActivity extends BaseFragment implements
+@@ -30002,6 +30006,8 @@ public class ChatActivity extends BaseFragment implements
          checkRaiseSensors();
      }
  
@@ -107,7 +107,7 @@ index 62672c29..1dfd6894 100644
      private boolean hasNebulaDiscussion() {
          return app.nebulagram.ui.NebulaAppearance.iosComposer() && chatMode == 0
                  && !isThreadChat() && !isComments && ChatObject.isChannelAndNotMegaGroup(currentChat)
-@@ -33296,6 +33302,8 @@ public class ChatActivity extends BaseFragment implements
+@@ -33949,6 +33955,8 @@ public class ChatActivity extends BaseFragment implements
                      }
                  }
                  app.nebulagram.ui.NebulaMessageMenuSettings.filter(items, icons, options);
@@ -116,7 +116,7 @@ index 62672c29..1dfd6894 100644
                  scrimPopupWindowItems = new ActionBarMenuSubItem[items.size()];
                  scrimPopupRedItem = null;
                  for (int a = 0, N = items.size(); a < N; a++) {
-@@ -33303,6 +33311,9 @@ public class ChatActivity extends BaseFragment implements
+@@ -33956,6 +33964,9 @@ public class ChatActivity extends BaseFragment implements
                      if (option == OPTION_DELETE && showWelcomeMessageRevertOption(selectedObject)) {
                          continue;
                      }
@@ -126,7 +126,7 @@ index 62672c29..1dfd6894 100644
  
                      ActionBarMenuSubItem cell = new ActionBarMenuSubItem(getParentActivity(), a == 0, a == N - 1, themeDelegate);
                      cell.setMinimumWidth(AndroidUtilities.dp(200));
-@@ -33528,6 +33539,17 @@ public class ChatActivity extends BaseFragment implements
+@@ -34181,6 +34192,17 @@ public class ChatActivity extends BaseFragment implements
                          }
                      }
                  }
@@ -144,7 +144,7 @@ index 62672c29..1dfd6894 100644
                  if (selectedObject != null && selectedObject.messageOwner != null && selectedObject.messageOwner.video_processing_pending) {
                      popupLayout.addView(new ActionBarPopupWindow.GapView(contentView.getContext(), themeDelegate), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
                      FrameLayout layout = new FrameLayout(getParentActivity());
-@@ -33863,12 +33885,17 @@ public class ChatActivity extends BaseFragment implements
+@@ -34516,12 +34538,17 @@ public class ChatActivity extends BaseFragment implements
              scrimPopupWindow.setDismissAnimationDuration(220);
              scrimPopupWindow.setOutsideTouchable(true);
              scrimPopupWindow.setClippingEnabled(true);
@@ -163,7 +163,7 @@ index 62672c29..1dfd6894 100644
              scrimPopupWindow.setFocusable(true);
              scrimPopupContainerLayout.measure(View.MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(1000), View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(1000), View.MeasureSpec.AT_MOST));
              scrimPopupWindow.setInputMethodMode(ActionBarPopupWindow.INPUT_METHOD_NOT_NEEDED);
-@@ -34004,6 +34031,13 @@ public class ChatActivity extends BaseFragment implements
+@@ -34657,6 +34684,13 @@ public class ChatActivity extends BaseFragment implements
                  }
                  scrimPopupWindow.showAtLocation(chatListView, Gravity.LEFT | Gravity.TOP, finalPopupX, finalPopupY);
                  keepScrimPopupAboveKeyboard(scrimPopupWindow);

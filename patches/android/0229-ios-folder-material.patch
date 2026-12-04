@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
-index 1794595e..bd311a1c 100644
+index 290d0d6..c5d6095 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
-@@ -1203,6 +1203,7 @@ public class FilterTabsView extends FrameLayout {
+@@ -1342,6 +1342,7 @@ public class FilterTabsView extends FrameLayout {
          // Drawable padding must not change tab measurement when styles switch.
          setPadding(0, dp(7), 0, dp(7));
          invalidate();
@@ -10,7 +10,7 @@ index 1794595e..bd311a1c 100644
      }
  
      private void finishNebulaTabTransition() {
-@@ -1673,20 +1674,22 @@ public class FilterTabsView extends FrameLayout {
+@@ -1812,20 +1813,22 @@ public class FilterTabsView extends FrameLayout {
                  if (nebulaDragging) {
                      nebulaReleaseCenter = nebulaDragX;
                      nebulaReleaseWidth = indicatorWidth;
@@ -39,10 +39,10 @@ index 1794595e..bd311a1c 100644
                      nebulaLens.drawOutline(canvas, outline);
                  } else {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index dcbea248..ed7496af 100644
+index 3f1dc74..dc5b342 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -5199,6 +5199,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -5236,6 +5236,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
              app.nebulagram.ui.NebulaFolderTabs.removeChangeListener(nebulaFolderChangeListener);
              nebulaFolderChangeListener = () -> {
                  if (filterTabsView == null || !(filterTabsView.getLayoutParams() instanceof FrameLayout.LayoutParams)) return;

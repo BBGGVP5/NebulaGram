@@ -1,8 +1,8 @@
 diff --git a/submodules/AccountContext/Sources/AccountContext.swift b/submodules/AccountContext/Sources/AccountContext.swift
-index a88f07bb7c..1db10c7cb8 100644
+index 8d12d88..b6aabe1 100644
 --- a/submodules/AccountContext/Sources/AccountContext.swift
 +++ b/submodules/AccountContext/Sources/AccountContext.swift
-@@ -1486,6 +1486,7 @@ public protocol SharedAccountContext: AnyObject {
+@@ -1560,6 +1560,7 @@ public protocol SharedAccountContext: AnyObject {
      func canTranscribeWithNebula(message: Message) -> Bool
      func presentNebulaAudioTranscription(context: AccountContext, from view: UIView, message: Message)
      func presentNebulaCaptionTools(context: AccountContext, from view: UIView, text: NSAttributedString, apply: @escaping (NSAttributedString) -> Void)
@@ -11,7 +11,7 @@ index a88f07bb7c..1db10c7cb8 100644
      var basePath: String { get }
      var networkArguments: NetworkInitializationArguments { get }
 diff --git a/submodules/TelegramUI/Components/Chat/ChatRecordingPreviewInputPanelNode/BUILD b/submodules/TelegramUI/Components/Chat/ChatRecordingPreviewInputPanelNode/BUILD
-index 1597e34a7d..920e1a62e1 100644
+index 1597e34..920e1a6 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatRecordingPreviewInputPanelNode/BUILD
 +++ b/submodules/TelegramUI/Components/Chat/ChatRecordingPreviewInputPanelNode/BUILD
 @@ -10,6 +10,7 @@ swift_library(
@@ -23,7 +23,7 @@ index 1597e34a7d..920e1a62e1 100644
          "//submodules/Display",
          "//submodules/TelegramCore",
 diff --git a/submodules/TelegramUI/Components/Chat/ChatRecordingPreviewInputPanelNode/Sources/ChatRecordingPreviewInputPanelNode.swift b/submodules/TelegramUI/Components/Chat/ChatRecordingPreviewInputPanelNode/Sources/ChatRecordingPreviewInputPanelNode.swift
-index 56ca3620bf..ccadd99dde 100644
+index ba44d86..6854d4d 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatRecordingPreviewInputPanelNode/Sources/ChatRecordingPreviewInputPanelNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatRecordingPreviewInputPanelNode/Sources/ChatRecordingPreviewInputPanelNode.swift
 @@ -1,4 +1,5 @@
@@ -32,10 +32,10 @@ index 56ca3620bf..ccadd99dde 100644
  import UIKit
  import AsyncDisplayKit
  import Display
-@@ -209,6 +210,64 @@ private final class ClippedWaveformNode: ASDisplayNode, CustomMediaPlayerScrubbi
- }
- 
+@@ -262,6 +263,63 @@ private final class ClippedWaveformNode: ASDisplayNode, CustomMediaPlayerScrubbi
  public final class ChatRecordingPreviewInputPanelNodeImpl: ChatInputPanelNode {
+     /// The voice message's trim handles moved: the part kept (seconds), and whether the drag is over.
+     public var voiceTrimUpdated: ((_ start: Double, _ end: Double, _ isFinal: Bool) -> Void)?
 +    private let nebulaAaNode = ASButtonNode()
 +    private let nebulaDraftFetch = MetaDisposable()
 +    private var nebulaDraftGeneration = 0
@@ -93,11 +93,10 @@ index 56ca3620bf..ccadd99dde 100644
 +            self.nebulaAaNode.isEnabled = true
 +        }
 +    }
-+
+ 
      private let waveformButton: ASButtonNode
      let waveformBackgroundNodeImpl: ASImageNode
-     var waveformBackgroundNode: ASDisplayNode {
-@@ -296,6 +355,8 @@ public final class ChatRecordingPreviewInputPanelNodeImpl: ChatInputPanelNode {
+@@ -355,6 +413,8 @@ public final class ChatRecordingPreviewInputPanelNodeImpl: ChatInputPanelNode {
          
          self.view.addSubview(self.trimViewImpl)
          self.addSubnode(self.playButtonNodeImpl)
@@ -106,7 +105,7 @@ index 56ca3620bf..ccadd99dde 100644
          
          self.playButtonNodeImpl.pressed = { [weak self] in
              guard let self else {
-@@ -328,6 +389,7 @@ public final class ChatRecordingPreviewInputPanelNodeImpl: ChatInputPanelNode {
+@@ -387,6 +447,7 @@ public final class ChatRecordingPreviewInputPanelNodeImpl: ChatInputPanelNode {
      }
      
      deinit {
@@ -114,7 +113,7 @@ index 56ca3620bf..ccadd99dde 100644
          self.mediaPlayer?.pause()
          self.statusDisposable.dispose()
          self.scrubbingDisposable?.dispose()
-@@ -392,11 +454,24 @@ public final class ChatRecordingPreviewInputPanelNodeImpl: ChatInputPanelNode {
+@@ -451,12 +512,25 @@ public final class ChatRecordingPreviewInputPanelNodeImpl: ChatInputPanelNode {
      }
      
      override public func updateLayout(width: CGFloat, leftInset: CGFloat, rightInset: CGFloat, bottomInset: CGFloat, additionalSideInsets: UIEdgeInsets, maxHeight: CGFloat, maxOverlayHeight: CGFloat, isSecondary: Bool, transition: ContainedViewLayoutTransition, interfaceState: ChatPresentationInterfaceState, metrics: LayoutMetrics, deviceMetrics: DeviceMetrics, isMediaInputExpanded: Bool) -> CGFloat {
@@ -131,6 +130,7 @@ index 56ca3620bf..ccadd99dde 100644
 +        let waveformBackgroundFrame = CGRect(origin: CGPoint(x: 3.0, y: 3.0), size: CGSize(width: audioWidth - 3.0 * 2.0, height: 40.0 - 3.0 * 2.0))
          
          if self.presentationInterfaceState != interfaceState {
+             let themeUpdated = self.presentationInterfaceState?.theme !== interfaceState.theme
              var updateWaveform = false
              if self.presentationInterfaceState?.interfaceState.mediaDraftState != interfaceState.interfaceState.mediaDraftState {
 +                self.nebulaDraftGeneration += 1
@@ -140,7 +140,7 @@ index 56ca3620bf..ccadd99dde 100644
                  updateWaveform = true
              }
              if self.presentationInterfaceState?.strings !== interfaceState.strings {
-@@ -577,7 +652,7 @@ public final class ChatRecordingPreviewInputPanelNodeImpl: ChatInputPanelNode {
+@@ -654,7 +728,7 @@ public final class ChatRecordingPreviewInputPanelNodeImpl: ChatInputPanelNode {
          
          transition.updateFrame(node: self.waveformButton, frame: waveformBackgroundFrame)
          
@@ -150,10 +150,10 @@ index 56ca3620bf..ccadd99dde 100644
          transition.updateFrame(node: self.tintWaveformNode, frame: waveformScrubberFrame)
          
 diff --git a/submodules/TelegramUI/Sources/SharedAccountContext.swift b/submodules/TelegramUI/Sources/SharedAccountContext.swift
-index 8a904d44be..069dd6cd6c 100644
+index 878ee96..4797e33 100644
 --- a/submodules/TelegramUI/Sources/SharedAccountContext.swift
 +++ b/submodules/TelegramUI/Sources/SharedAccountContext.swift
-@@ -184,6 +184,19 @@ public final class SharedAccountContextImpl: SharedAccountContext {
+@@ -202,6 +202,19 @@ public final class SharedAccountContextImpl: SharedAccountContext {
          presenter.present(NebulaToolsNavigationController(root: NebulaAudioTranscriptionController(context: context, message: message, file: file)), animated: true)
      }
  

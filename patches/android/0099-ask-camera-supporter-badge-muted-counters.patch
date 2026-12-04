@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
-index e2fb0155..4dc2816c 100644
+index 8c62764..dc7b5bb 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
-@@ -2855,6 +2855,26 @@ public class MessagesStorage extends BaseController {
+@@ -3526,6 +3526,26 @@ public class MessagesStorage extends BaseController {
      private LongSparseArray<Integer> dialogsWithMentions = new LongSparseArray<>();
      private LongSparseArray<Integer> dialogsWithUnread = new LongSparseArray<>();
  
@@ -29,7 +29,7 @@ index e2fb0155..4dc2816c 100644
      private void calcUnreadCounters(boolean apply) {
          SQLiteCursor cursor = null;
          try {
-@@ -3070,6 +3090,12 @@ public class MessagesStorage extends BaseController {
+@@ -3741,6 +3761,12 @@ public class MessagesStorage extends BaseController {
                          flags |= MessagesController.DIALOG_FILTER_FLAG_ONLY_ARCHIVED;
                      }
                  }
@@ -43,10 +43,10 @@ index e2fb0155..4dc2816c 100644
                  if ((flags & MessagesController.DIALOG_FILTER_FLAG_CONTACTS) != 0) {
                      if ((flags & MessagesController.DIALOG_FILTER_FLAG_ONLY_ARCHIVED) == 0) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-index 6672794f..54cc689c 100644
+index 1e92872..68b21bd 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-@@ -11816,7 +11816,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -11845,7 +11845,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                  avatarImage.setAnimateFromImageReceiver(fromAvatarImage.getImageReceiver());
              }
              {

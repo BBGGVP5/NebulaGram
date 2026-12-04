@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
-index 9b011858..db857eb8 100644
+index 46f08ce..9e13fa1 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
-@@ -426,16 +426,11 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
+@@ -480,16 +480,11 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
      }
  
      public static GlassTabView createMainTab(Context context, Theme.ResourcesProvider resourcesProvider, TabAnimation tabAnimation, int stringRes, boolean accountAvatar) {
@@ -20,7 +20,7 @@ index 9b011858..db857eb8 100644
          tab.textView.setText(LocaleController.getString(stringRes));
          tab.checkPlayAnimation(false);
          tab.imageView.setLayoutParams(LayoutHelper.createFrame(24, 24, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 4, 0, 0));
-@@ -446,6 +441,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
+@@ -500,6 +495,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
          // NebulaGram: фабрика переустанавливает разметку значка после
          // конструктора, поэтому подписи прячем здесь — последними.
          app.nebulagram.ui.NebulaBottomBar.applyTabLabel(tab.imageView, tab.textView);
@@ -28,7 +28,7 @@ index 9b011858..db857eb8 100644
          return tab;
      }
  
-@@ -473,6 +469,32 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
+@@ -527,6 +523,32 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
          return tab;
      }
  
@@ -61,7 +61,7 @@ index 9b011858..db857eb8 100644
      public void updateUserAvatar(int currentAccount) {
          TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(UserConfig.getInstance(currentAccount).getClientUserId());
          AvatarDrawable avatarDrawable = new AvatarDrawable(user);
-@@ -686,8 +708,9 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
+@@ -743,8 +765,9 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
  
      /** NebulaGram: применить настройку подписей к этой вкладке. */
      public void nebulaApplyLabel() {
@@ -73,18 +73,18 @@ index 9b011858..db857eb8 100644
  
      public void setText(CharSequence text) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
-index a5ecd6c9..8c8d831b 100644
+index 331a14a..516be4d 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
-@@ -336,6 +336,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
-         tabs[INDEX_CHATS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CHATS, R.string.MainTabsChats);
+@@ -384,6 +384,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+         tabs[INDEX_NEWS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.NEWS, R.string.NewsTitle);
          tabs[INDEX_CONTACTS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CONTACTS, R.string.MainTabsContacts);
          tabs[INDEX_SETTINGS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.SETTINGS, R.string.Settings);
 +        tabs[INDEX_SETTINGS].nebulaUpdateSettingsIcon(currentAccount);
          tabs[INDEX_CALLS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CALLS, R.string.MainTabsCalls);
          tabs[INDEX_PROFILE] = GlassTabView.createAvatar(context, resourceProvider, currentAccount, R.string.MainTabsProfile);
          tabs[INDEX_CHATS].setOnLongClickListener(this::openFoldersSelector);
-@@ -1097,6 +1098,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -1151,6 +1152,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
          } else if (id == NotificationCenter.mainUserInfoChanged) {
              if (tabs != null && tabs[INDEX_PROFILE] != null) {
                  tabs[INDEX_PROFILE].updateUserAvatar(currentAccount);

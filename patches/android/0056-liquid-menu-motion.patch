@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
-index 760d8de3..88eba606 100644
+index 760d8de..88eba60 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
 @@ -896,10 +896,10 @@ public class ActionBarPopupWindow extends PopupWindow {
@@ -33,10 +33,10 @@ index 760d8de3..88eba606 100644
              windowAnimatorSet.setDuration(150 + 16 * visibleCount);
          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
-index 47494249..97347865 100644
+index e3a4202..a206748 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
-@@ -5349,10 +5349,14 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
+@@ -6431,10 +6431,14 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
      protected boolean onCustomOpenAnimation() {
          super.containerView.animate().cancel();
          super.containerView.setScaleX(1f);
@@ -52,13 +52,13 @@ index 47494249..97347865 100644
 +                    .setInterpolator(new android.view.animation.OvershootInterpolator(1.3f)).start();
          }
          photoLayout.setTranslationX(0);
-         mediaPreviewView.setAlpha(0);
+ 
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.java
-index 6682c321..2d20c8e8 100644
+index 6e54896..4a6280e 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.java
-@@ -1370,6 +1370,8 @@ public class ItemOptions {
-             }
+@@ -1488,6 +1488,8 @@ public class ItemOptions {
+             return this;
          }
  
 +        if (app.nebulagram.ui.NebulaAppearance.liquidAnimations()
@@ -66,7 +66,7 @@ index 6682c321..2d20c8e8 100644
          if ((blur || blurForMenu) && scrimBlur3SourceBitmap == null) {
              scrimBlur3SourceBitmap = new GlassSourceBitmap();
          }
-@@ -1599,7 +1601,10 @@ public class ItemOptions {
+@@ -1754,7 +1756,10 @@ public class ItemOptions {
          if (blurForMenu && scrimBlur3SourceBitmap != null) {
              setGapBackgroundColor(Theme.multAlpha(Theme.getColor(Theme.key_actionBarDefaultSubmenuItem, resourcesProvider), 0.06f));
              bindGapBackgroundColor(ThemeBind.multAlpha(Theme.key_actionBarDefaultSubmenuItem, 0.06f));
@@ -79,10 +79,10 @@ index 6682c321..2d20c8e8 100644
                  .setColorProvider(BlurredBackgroundProviderImpl.scrimMenuBackground(resourcesProvider))
                  .setPadding(dp(8))
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java
-index f0822667..97838ffe 100644
+index 166b64f..172629e 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java
-@@ -105,7 +105,8 @@ public class BlurredBackgroundProviderImpl {
+@@ -122,7 +122,8 @@ public class BlurredBackgroundProviderImpl {
                      if (!LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR)) {
                          return Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground);
                      }
@@ -92,7 +92,7 @@ index f0822667..97838ffe 100644
                  })
                  .setStrokeColorTop(0x44FFFFFF, 0)
                  .setStrokeColorBottom(0x22FFFFFF, 0)
-@@ -118,7 +119,8 @@ public class BlurredBackgroundProviderImpl {
+@@ -135,7 +136,8 @@ public class BlurredBackgroundProviderImpl {
      public static BlurredBackgroundProvider scrimMenuBackground(Theme.ResourcesProvider resourcesProvider) {
          return new BlurredBackgroundProviderBuilder(resourcesProvider)
              .setBackgroundColor((r, isDark) ->
@@ -103,10 +103,10 @@ index f0822667..97838ffe 100644
              .setStrokeColorBottom(0x22FFFFFF, 0)
              .setShadowColor(0x26000000, 0)
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
-index 562cedd2..6324571d 100644
+index d850b6b..5769521 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
-@@ -643,7 +643,9 @@ public class MainTabsLayout extends AnimatedLinearLayout {
+@@ -654,7 +654,9 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
      @Override
      public boolean dispatchTouchEvent(MotionEvent ev) {
          int action = ev.getActionMasked();

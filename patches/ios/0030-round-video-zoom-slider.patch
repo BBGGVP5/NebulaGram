@@ -1,8 +1,8 @@
 diff --git a/submodules/TelegramUI/Components/VideoMessageCameraScreen/Sources/VideoMessageCameraScreen.swift b/submodules/TelegramUI/Components/VideoMessageCameraScreen/Sources/VideoMessageCameraScreen.swift
-index 3d84d7ad29..6abbd0c3a5 100644
+index e18edc0..e648d45 100644
 --- a/submodules/TelegramUI/Components/VideoMessageCameraScreen/Sources/VideoMessageCameraScreen.swift
 +++ b/submodules/TelegramUI/Components/VideoMessageCameraScreen/Sources/VideoMessageCameraScreen.swift
-@@ -920,6 +920,7 @@ public class VideoMessageCameraScreen: ViewController {
+@@ -1023,6 +1023,7 @@ public class VideoMessageCameraScreen: ViewController {
          fileprivate var additionalPreviewView: CameraSimplePreviewView
          private var progressView: RecordingProgressView
          private let loadingView: LoadingEffectView
@@ -10,7 +10,7 @@ index 3d84d7ad29..6abbd0c3a5 100644
          
          private var resultPreviewView: ResultPreviewView?
          
-@@ -949,6 +950,10 @@ public class VideoMessageCameraScreen: ViewController {
+@@ -1052,6 +1053,10 @@ public class VideoMessageCameraScreen: ViewController {
                  
          var cameraState: CameraState {
              didSet {
@@ -21,7 +21,7 @@ index 3d84d7ad29..6abbd0c3a5 100644
                  if self.cameraState.isViewOnceEnabled != oldValue.isViewOnceEnabled {
                      if self.cameraState.isViewOnceEnabled {
                          let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }
-@@ -965,6 +970,7 @@ public class VideoMessageCameraScreen: ViewController {
+@@ -1068,6 +1073,7 @@ public class VideoMessageCameraScreen: ViewController {
              didSet {
                  self.previewStatePromise.set(.single(self.previewState))
                  self.resultPreviewView?.isMuted = self.previewState?.isMuted ?? true
@@ -29,7 +29,7 @@ index 3d84d7ad29..6abbd0c3a5 100644
              }
          }
          var previewStatePromise = Promise<PreviewState?>()
-@@ -1020,6 +1026,8 @@ public class VideoMessageCameraScreen: ViewController {
+@@ -1123,6 +1129,8 @@ public class VideoMessageCameraScreen: ViewController {
              self.progressView = RecordingProgressView(frame: .zero)
              
              self.loadingView = LoadingEffectView(effectAlpha: 0.1, borderAlpha: 0.25, duration: 1.0)
@@ -38,7 +38,7 @@ index 3d84d7ad29..6abbd0c3a5 100644
              
              self.previewBlurView = BlurView()
              self.previewBlurView.isUserInteractionEnabled = false
-@@ -1050,6 +1058,12 @@ public class VideoMessageCameraScreen: ViewController {
+@@ -1153,6 +1161,12 @@ public class VideoMessageCameraScreen: ViewController {
              self.backgroundColor = .clear
              
              self.view.addSubview(self.containerView)
@@ -51,7 +51,7 @@ index 3d84d7ad29..6abbd0c3a5 100644
              
              self.containerView.addSubview(self.previewContainerView)
  
-@@ -1182,6 +1196,7 @@ public class VideoMessageCameraScreen: ViewController {
+@@ -1285,6 +1299,7 @@ public class VideoMessageCameraScreen: ViewController {
                  }
                  let scale = gestureRecognizer.scale
                  camera.setZoomDelta(scale)
@@ -59,7 +59,7 @@ index 3d84d7ad29..6abbd0c3a5 100644
                  gestureRecognizer.scale = 1.0
              case .ended:
                  let pinchStartTimestamp = self.pinchStartTimestamp
-@@ -1190,9 +1205,11 @@ public class VideoMessageCameraScreen: ViewController {
+@@ -1293,9 +1308,11 @@ public class VideoMessageCameraScreen: ViewController {
                      return
                  }
                  self.camera?.rampZoom(1.0, rate: 8.0)
@@ -71,7 +71,7 @@ index 3d84d7ad29..6abbd0c3a5 100644
              case .failed:
                  self.pinchStartTimestamp = nil
              default:
-@@ -1594,6 +1611,8 @@ public class VideoMessageCameraScreen: ViewController {
+@@ -1719,6 +1736,8 @@ public class VideoMessageCameraScreen: ViewController {
                  backgroundFrame = CGRect(origin: .zero, size: CGSize(width: layout.size.width, height: layout.size.height - layout.intrinsicInsets.bottom - controller.inputPanelFrame.0.height - 8.0))
              }
                          

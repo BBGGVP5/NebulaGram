@@ -1,10 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+index 3f75063..87216a1 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -5702,16 +5702,24 @@
-                 if (skeletonOutlineGradient != null) {
-                     skeletonOutlineGradient.setLocalMatrix(skeletonOutlineMatrix);
-                 }
+@@ -5804,11 +5804,19 @@ public class ChatActivity extends BaseFragment implements
              }
  
  
@@ -14,22 +12,17 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMe
              protected void dispatchDraw(Canvas canvas) {
                  drawLaterRoundProgressCell = null;
                  invalidated = false;
-+
+ 
 +                // NebulaGram "Header blur": the list is recorded once, then drawn with a
 +                // blurred band under the header. Without the style this is a plain pass.
 +                final Canvas nebulaCanvas = canvas;
 +                final Canvas nebulaRecording = isInPreviewMode() ? null : nebulaHeaderBlur.begin(this, canvas);
 +                if (nebulaRecording != null) canvas = nebulaRecording;
- 
++
                  canvas.save();
                  if ((fragmentTransition == null || (fromPullingDownTransition && !toPullingDownTransition)) && !isInsideContainer) {
                      // canvas.clipRect(0, chatListViewPaddingTop - chatListViewPaddingVisibleOffset - AndroidUtilities.dp(4), getMeasuredWidth(), getMeasuredHeight() - blurredViewBottomOffset);
-                 }
-                 selectorRect.setEmpty();
-@@ -5729,12 +5737,13 @@
-                 } else {
-                     drawChatBackgroundElements(canvas);
-                     super.dispatchDraw(canvas);
+@@ -5831,6 +5839,7 @@ public class ChatActivity extends BaseFragment implements
                      drawChatForegroundElements(canvas);
                  }
                  canvas.restore();
@@ -37,6 +30,3 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMe
              }
  
              protected void drawChatForegroundElements(Canvas canvas, RectF position) {
-                 int size = drawTimeAfter.size();
-                 if (size > 0) {
-                     for (int a = 0; a < size; a++) {

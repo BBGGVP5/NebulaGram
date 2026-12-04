@@ -1,8 +1,8 @@
 diff --git a/submodules/ChatListUI/Sources/ChatListControllerNode.swift b/submodules/ChatListUI/Sources/ChatListControllerNode.swift
-index 9126525f5d..c9a6a67512 100644
+index 281c793..7e06e83 100644
 --- a/submodules/ChatListUI/Sources/ChatListControllerNode.swift
 +++ b/submodules/ChatListUI/Sources/ChatListControllerNode.swift
-@@ -1329,6 +1329,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
+@@ -1440,6 +1440,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
          }
          
          self.nebulaSettingsObservation = NebulaSettingsStore.shared.observe { [weak self] in
@@ -10,16 +10,16 @@ index 9126525f5d..c9a6a67512 100644
              self?.controller?.requestLayout(transition: .immediate)
          }
          self.mainContainerNode.onFilterSwitch = { [weak self] in
-@@ -2574,6 +2575,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
+@@ -2754,6 +2755,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
  }
  
- func shouldDisplayStoriesInChatListHeader(storySubscriptions: EngineStorySubscriptions, isHidden: Bool) -> Bool {
+ public func shouldDisplayStoriesInChatListHeader(storySubscriptions: EngineStorySubscriptions, isHidden: Bool) -> Bool {
 +    guard NebulaSettingsStore.shared.showStories else { return false }
      if !storySubscriptions.items.isEmpty {
          return true
      }
 diff --git a/submodules/SettingsUI/Sources/Search/SettingsSearchItem.swift b/submodules/SettingsUI/Sources/Search/SettingsSearchItem.swift
-index 97c4342ca7..db8b10510d 100644
+index 97c4342..db8b105 100644
 --- a/submodules/SettingsUI/Sources/Search/SettingsSearchItem.swift
 +++ b/submodules/SettingsUI/Sources/Search/SettingsSearchItem.swift
 @@ -1,4 +1,5 @@
@@ -47,7 +47,7 @@ index 97c4342ca7..db8b10510d 100644
                  var map = map
                  map[item.id] = item
 diff --git a/submodules/SettingsUI/Sources/Search/SettingsSearchRecentQueries.swift b/submodules/SettingsUI/Sources/Search/SettingsSearchRecentQueries.swift
-index b8082a755c..cada9ad634 100644
+index b8082a7..cada9ad 100644
 --- a/submodules/SettingsUI/Sources/Search/SettingsSearchRecentQueries.swift
 +++ b/submodules/SettingsUI/Sources/Search/SettingsSearchRecentQueries.swift
 @@ -1,4 +1,5 @@

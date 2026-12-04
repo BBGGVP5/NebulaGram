@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index fbde82d6..400d2eaa 100644
+index 566903e..bd7c7d3 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -1321,7 +1321,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -1324,7 +1324,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                  } else if (child == filterTabsView) {
                      childTop = app.nebulagram.ui.NebulaFolderTabs.bottom()
                              ? app.nebulagram.ui.NebulaFolderTabs.bottomTop(H, height, navigationBarHeight,
@@ -12,7 +12,7 @@ index fbde82d6..400d2eaa 100644
                              : getPaddingTop() + actionBar.getMeasuredHeight() + dp(nebulaSearchSlotHeight());
                  } else if (child == topPanelLayout || child == topBubblesFadeView) {
                      childTop += actionBar.getMeasuredHeight();
-@@ -4839,6 +4840,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -4863,6 +4864,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                  protected void onChangedIslandTotalHeight(float h) {
                      chatInputViewsContainer.setInputBubbleHeight(h);
                      checkUi_chatListViewPaddingsBottom();
@@ -20,7 +20,7 @@ index fbde82d6..400d2eaa 100644
                      checkUi_fadeView();
                  }
  
-@@ -14022,6 +14024,16 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -14290,6 +14292,16 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                  ? Math.round(app.nebulagram.ui.NebulaFolderTabs.reserved() * getFilterTabsVisibilityFactor(true)) : 0;
      }
  
@@ -37,7 +37,7 @@ index fbde82d6..400d2eaa 100644
      private void updateNebulaBottomInsets() {
          int main = hasMainTabs && app.nebulagram.ui.NebulaBottomBar.enabled() ? dp(MAIN_TABS_HEIGHT_WITH_MARGINS) : 0;
          int folders = nebulaFolderTabsReserved();
-@@ -14038,11 +14050,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -14306,11 +14318,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
  
      private int calculateListViewPaddingBottom() {
          if (commentView != null) {

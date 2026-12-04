@@ -1,5 +1,5 @@
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageAnimatedStickerItemNode/Sources/ChatMessageAnimatedStickerItemNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageAnimatedStickerItemNode/Sources/ChatMessageAnimatedStickerItemNode.swift
-index e76b816fdf..9beeab0c4b 100644
+index 8bfffe9..bd3ceb6 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageAnimatedStickerItemNode/Sources/ChatMessageAnimatedStickerItemNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageAnimatedStickerItemNode/Sources/ChatMessageAnimatedStickerItemNode.swift
 @@ -1073,6 +1073,9 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
@@ -34,7 +34,7 @@ index e76b816fdf..9beeab0c4b 100644
                  let attributedText = stringWithAppliedEntities(item.message.text, entities: item.message.textEntitiesAttribute?.entities ?? [], baseColor: textColor, linkColor: textColor, baseFont: font, linkFont: font, boldFont: font, italicFont: font, boldItalicFont: font, fixedFont: font, blockQuoteFont: font, message: item.message, adjustQuoteFontSize: true)
                  textLayoutAndApply = textLayout(TextNodeLayoutArguments(attributedString: attributedText, backgroundColor: nil, maximumNumberOfLines: 0, truncationType: .end, constrainedSize: CGSize(width: maximumContentWidth, height: CGFloat.greatestFiniteMagnitude), alignment: .natural))
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveMediaNode/BUILD b/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveMediaNode/BUILD
-index 2e865e2f95..e53e502d25 100644
+index 2e865e2..e53e502 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveMediaNode/BUILD
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveMediaNode/BUILD
 @@ -11,6 +11,7 @@ swift_library(
@@ -46,7 +46,7 @@ index 2e865e2f95..e53e502d25 100644
          "//submodules/SSignalKit/SwiftSignalKit",
          "//submodules/Display",
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveMediaNode/Sources/ChatMessageInteractiveMediaNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveMediaNode/Sources/ChatMessageInteractiveMediaNode.swift
-index 48c8b520de..a18107d6cd 100644
+index 48c8b52..a18107d 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveMediaNode/Sources/ChatMessageInteractiveMediaNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveMediaNode/Sources/ChatMessageInteractiveMediaNode.swift
 @@ -1,4 +1,5 @@
@@ -72,7 +72,7 @@ index 48c8b520de..a18107d6cd 100644
              var statusApply: ((ListViewItemUpdateAnimation) -> Void)?
              
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageStickerItemNode/Sources/ChatMessageStickerItemNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageStickerItemNode/Sources/ChatMessageStickerItemNode.swift
-index e00e520e9f..38ecb616e9 100644
+index 406ee01..e5d2ba8 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageStickerItemNode/Sources/ChatMessageStickerItemNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageStickerItemNode/Sources/ChatMessageStickerItemNode.swift
 @@ -469,6 +469,9 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
@@ -97,10 +97,10 @@ index e00e520e9f..38ecb616e9 100644
                  imageSize = CGSize(width: textLayoutAndApply!.0.size.width, height: textLayoutAndApply!.0.size.height)
                  isEmoji = true
 diff --git a/submodules/TelegramUI/Sources/ChatController.swift b/submodules/TelegramUI/Sources/ChatController.swift
-index 740879c88a..42f931ba5c 100644
+index a647af1..38ffccb 100644
 --- a/submodules/TelegramUI/Sources/ChatController.swift
 +++ b/submodules/TelegramUI/Sources/ChatController.swift
-@@ -368,6 +368,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -375,6 +375,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
      }
  
      private var nebulaLastSecondsInTime = NebulaSettingsStore.shared.secondsInTime
@@ -108,7 +108,7 @@ index 740879c88a..42f931ba5c 100644
      
      public weak var parentController: ViewController?
      public weak var customNavigationController: NavigationController?
-@@ -944,7 +945,17 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -1003,7 +1004,17 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
              let refreshMessageTimes = self.nebulaLastSecondsInTime != seconds || self.nebulaReplyAppearance != replyAppearance
              self.nebulaReplyAppearance = replyAppearance
              self.nebulaLastSecondsInTime = seconds

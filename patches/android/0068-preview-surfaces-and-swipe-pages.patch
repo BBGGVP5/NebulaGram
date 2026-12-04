@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
-index 830552cf..89289188 100644
+index 3baa32d..8fd37e6 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
-@@ -5227,16 +5227,29 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+@@ -5246,16 +5246,29 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
          overridenDuration = duration;
      }
  
@@ -33,7 +33,7 @@ index 830552cf..89289188 100644
              fullyDraw = previousFullyDraw;
              firstVisibleBlockNum = previousFirst;
              lastVisibleBlockNum = previousLast;
-@@ -14054,10 +14067,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+@@ -14152,10 +14165,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                          if (caption) {
                              rect.set(getCurrentBackgroundLeft() - dp(10), top, currentBackgroundDrawable.getBounds().right + dp(10), bottom);
                          } else {
@@ -46,7 +46,7 @@ index 830552cf..89289188 100644
                                  bottom = (int) (parentHeight - getY());
                              }
                              rect.set(getCurrentBackgroundLeft(), top, currentBackgroundDrawable.getBounds().right, bottom);
-@@ -17423,10 +17436,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+@@ -17668,10 +17681,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                      right += dp(8 + 32);
                  }
              }
@@ -60,18 +60,18 @@ index 830552cf..89289188 100644
              }
              rect.set(left, top, right, bottom);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index a0620330..d15999e2 100644
+index f2f45d7..a6e182e 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -3360,6 +3360,7 @@ public class ChatActivity extends BaseFragment implements
- 
-     @Override
-     public void onFragmentDestroy() {
+@@ -3423,6 +3423,7 @@ public class ChatActivity extends BaseFragment implements
+         if (channelMembershipMenu != null) channelMembershipMenu.dismissImmediately();
+         TranscribeButton.stopLocal(dialog_id); // [DICTATION] on-device transcriptions of this chat's voice messages
+         getMessagesController().setSkipPeerDialogOnLoad(classGuid, false);
 +        clearNebulaAlbumPreview();
          super.onFragmentDestroy();
          if (messageMetricsView != null) {
              messageMetricsView.finish();
-@@ -6613,6 +6614,15 @@ public class ChatActivity extends BaseFragment implements
+@@ -6712,6 +6713,15 @@ public class ChatActivity extends BaseFragment implements
          }
  
          chatLayoutManager = new GridLayoutManagerFixed(context, 1000, LinearLayoutManager.VERTICAL, !reversed) {
@@ -87,7 +87,7 @@ index a0620330..d15999e2 100644
  
              boolean computingScroll;
  
-@@ -11256,7 +11266,81 @@ public class ChatActivity extends BaseFragment implements
+@@ -11411,7 +11421,81 @@ public class ChatActivity extends BaseFragment implements
          dimBehindView(value, false, view != sideControlsButtonsLayout);
      }
  
@@ -169,15 +169,15 @@ index a0620330..d15999e2 100644
          if (this.scrimView == scrimView) {
              return;
          }
-@@ -31027,6 +31111,7 @@ public class ChatActivity extends BaseFragment implements
- 
-     @Override
+@@ -31678,6 +31762,7 @@ public class ChatActivity extends BaseFragment implements
      public void onPause() {
+         if (channelMembershipMenu != null) channelMembershipMenu.dismissImmediately();
+         org.telegram.messenger.FeedReports.pendingLink.left(); // a link cancelled here sends nothing later
 +        clearNebulaAlbumPreview();
          super.onPause();
          scrolling = false;
          if (scrimPopupWindow != null) {
-@@ -31834,6 +31919,9 @@ public class ChatActivity extends BaseFragment implements
+@@ -32485,6 +32570,9 @@ public class ChatActivity extends BaseFragment implements
              factCheckHint.hide(false);
          }
          FileLog.d("open menu msg_id=" + message.getId() + (message.getDocument() != null ? " doc_id=" + message.getDocument().id : ""));
@@ -187,7 +187,7 @@ index a0620330..d15999e2 100644
          final int type = getMessageType(message);
          if (single) {
              boolean isGiveawayResultsMessage = false;
-@@ -33525,6 +33613,9 @@ public class ChatActivity extends BaseFragment implements
+@@ -34178,6 +34266,9 @@ public class ChatActivity extends BaseFragment implements
              }
              int popupY;
              int minY = (int) (chatListView.getY() + dp(24));
@@ -198,7 +198,7 @@ index a0620330..d15999e2 100644
              if (height < totalHeight) {
                  popupY = (int) (chatListView.getY() + v.getTop() + y);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/PopupSwipeBackLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/PopupSwipeBackLayout.java
-index 774f16bc..532788b7 100644
+index 774f16b..532788b 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/PopupSwipeBackLayout.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/PopupSwipeBackLayout.java
 @@ -140,6 +140,10 @@ public class PopupSwipeBackLayout extends FrameLayout {

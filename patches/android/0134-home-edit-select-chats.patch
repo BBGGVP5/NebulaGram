@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-index 96153c69..3b2c989a 100644
+index b3e1793..e006bb1 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 @@ -1722,7 +1722,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
@@ -21,10 +21,10 @@ index 96153c69..3b2c989a 100644
          if (menu != null && menu.getVisibility() != GONE) {
              int menuLeft = menu.searchFieldVisible() ? dp(menuOccupyBack ? 0 : AndroidUtilities.isTablet() ? 74 : 66) : (getMeasuredWidth()) - menu.getMeasuredWidth();
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index 50169c9d..449025c0 100644
+index 0b38c07..1364eb5 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -508,6 +508,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -509,6 +509,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
      public ActionBarMenuItem searchItem;
      private ActionBarMenuItem optionsItem;
      private TextView nebulaHomeEditButton;
@@ -32,7 +32,7 @@ index 50169c9d..449025c0 100644
      private ActionBarMenuItem speedItem;
      public static boolean switchingTheme;
      private ActionBarMenuItem doneItem;
-@@ -3132,8 +3133,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -3142,8 +3143,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
              actionBar.setNebulaHomeTabsGlass(true);
              nebulaHomeEditButton = new TextView(context);
              nebulaHomeEditButton.setText(app.nebulagram.ui.NebulaText.text("Изм.", "Edit"));
@@ -43,7 +43,7 @@ index 50169c9d..449025c0 100644
              nebulaHomeEditButton.setTextColor(getThemedColor(Theme.key_actionBarDefaultTitle));
              nebulaHomeEditButton.setGravity(Gravity.CENTER);
              BlurredBackgroundDrawable editGlass = iBlur3FactoryLiquidGlass.create(nebulaHomeEditButton,
-@@ -3141,8 +3142,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -3151,8 +3152,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
              editGlass.setRadius(dp(22));
              editGlass.setPadding(dp(3));
              nebulaHomeEditButton.setBackground(editGlass);
@@ -59,7 +59,7 @@ index 50169c9d..449025c0 100644
              editLayout.leftMargin = dp(8);
              actionBar.addView(nebulaHomeEditButton, editLayout);
              actionBar.setNebulaHomeLeadingView(nebulaHomeEditButton);
-@@ -3413,7 +3419,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -3423,7 +3429,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
          });
          fragmentSearchFieldWatcher.setDoNotCloseAfterFieldEmpty();
  
@@ -68,7 +68,7 @@ index 50169c9d..449025c0 100644
              if (!onlySelect && folderId == 0) app.nebulagram.ui.NebulaLinkShortcut.install(this, menu);
              optionsItem = menu.addItem(4, R.drawable.ic_ab_other);
              optionsItem.setContentDescription(LocaleController.getString(R.string.AccDescrMoreOptions));
-@@ -3426,6 +3432,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -3436,6 +3442,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                  showItemOptions();
                  return true;
              });
@@ -77,7 +77,7 @@ index 50169c9d..449025c0 100644
          }
  
          searchItem.setSearchFieldHint(getString(R.string.Search));
-@@ -3842,6 +3850,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -3865,6 +3873,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
          actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
              @Override
              public void onItemClick(int id) {
@@ -87,7 +87,7 @@ index 50169c9d..449025c0 100644
                  if ((id == SearchViewPager.forwardItemId || id == SearchViewPager.gotoItemId || id == SearchViewPager.deleteItemId || id == SearchViewPager.speedItemId) && searchViewPager != null) {
                      searchViewPager.onActionBarItemClick(id);
                      return;
-@@ -9105,6 +9116,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -9195,6 +9206,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
      }
  
      private void hideActionMode(boolean animateCheck) {
@@ -95,7 +95,7 @@ index 50169c9d..449025c0 100644
          actionBar.hideActionMode();
          selectedDialogs.clear();
          if (backDrawable != null) {
-@@ -10088,10 +10100,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -10330,10 +10342,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
      }
  
      private void showOrUpdateActionMode(long dialogId, View cell) {
@@ -110,7 +110,7 @@ index 50169c9d..449025c0 100644
                  hideActionMode(true);
                  return;
              }
-@@ -10192,6 +10206,15 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -10434,6 +10448,15 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
          }
          updateCounters(false);
          selectedDialogsCountTextView.setNumber(selectedDialogs.size(), updateAnimated);

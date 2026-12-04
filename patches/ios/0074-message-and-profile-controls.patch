@@ -1,5 +1,5 @@
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageAnimatedStickerItemNode/BUILD b/submodules/TelegramUI/Components/Chat/ChatMessageAnimatedStickerItemNode/BUILD
-index 22010ec131..d7349fd9a6 100644
+index 22010ec..d7349fd 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageAnimatedStickerItemNode/BUILD
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageAnimatedStickerItemNode/BUILD
 @@ -11,6 +11,7 @@ swift_library(
@@ -11,7 +11,7 @@ index 22010ec131..d7349fd9a6 100644
          "//submodules/Display",
          "//submodules/SSignalKit/SwiftSignalKit",
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageAnimatedStickerItemNode/Sources/ChatMessageAnimatedStickerItemNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageAnimatedStickerItemNode/Sources/ChatMessageAnimatedStickerItemNode.swift
-index ec63f5ad0c..78a37ea2a7 100644
+index c059033..a02436b 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageAnimatedStickerItemNode/Sources/ChatMessageAnimatedStickerItemNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageAnimatedStickerItemNode/Sources/ChatMessageAnimatedStickerItemNode.swift
 @@ -1,4 +1,5 @@
@@ -29,10 +29,10 @@ index ec63f5ad0c..78a37ea2a7 100644
              var isEmoji = false
              if let _ = telegramDice {
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
-index 6e80f05aa8..a8c9fc44d1 100644
+index 39906b2..ac54763 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
-@@ -2222,6 +2222,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -2239,6 +2239,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          if bubbleStyle.isBubbleless && !isAd {
              needsShareButton = false
          }
@@ -41,7 +41,7 @@ index 6e80f05aa8..a8c9fc44d1 100644
          var tmpWidth: CGFloat
          let isBroadcastPost: Bool
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/ChatMessageDateAndStatusNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/ChatMessageDateAndStatusNode.swift
-index 67774e5c59..35a8186e20 100644
+index 67774e5..35a8186 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/ChatMessageDateAndStatusNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/ChatMessageDateAndStatusNode.swift
 @@ -1,4 +1,5 @@
@@ -60,7 +60,7 @@ index 67774e5c59..35a8186e20 100644
              }
              if let impressionCount = arguments.impressionCount {
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/StringForMessageTimestampStatus.swift b/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/StringForMessageTimestampStatus.swift
-index 2064b0e741..f9e94f5d8c 100644
+index 2064b0e..f9e94f5 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/StringForMessageTimestampStatus.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/StringForMessageTimestampStatus.swift
 @@ -155,7 +155,7 @@ public func stringForMessageTimestampStatus(
@@ -73,7 +73,7 @@ index 2064b0e741..f9e94f5d8c 100644
          timestamp = forwardInfo.date
      }
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageInstantVideoItemNode/BUILD b/submodules/TelegramUI/Components/Chat/ChatMessageInstantVideoItemNode/BUILD
-index 1dd6a7760c..14fe67419a 100644
+index 1dd6a77..14fe674 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageInstantVideoItemNode/BUILD
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageInstantVideoItemNode/BUILD
 @@ -10,6 +10,7 @@ swift_library(
@@ -85,7 +85,7 @@ index 1dd6a7760c..14fe67419a 100644
          "//submodules/Display",
          "//submodules/SSignalKit/SwiftSignalKit",
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageInstantVideoItemNode/Sources/ChatMessageInstantVideoItemNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageInstantVideoItemNode/Sources/ChatMessageInstantVideoItemNode.swift
-index 48e9f02498..36eef5c645 100644
+index b2b6ebc..4bcbba2 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageInstantVideoItemNode/Sources/ChatMessageInstantVideoItemNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageInstantVideoItemNode/Sources/ChatMessageInstantVideoItemNode.swift
 @@ -1,4 +1,5 @@
@@ -103,7 +103,7 @@ index 48e9f02498..36eef5c645 100644
              var layoutInsets = layoutConstants.instantVideo.insets
              if dateHeaderAtBottom.hasDate && dateHeaderAtBottom.hasTopic {
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageStickerItemNode/BUILD b/submodules/TelegramUI/Components/Chat/ChatMessageStickerItemNode/BUILD
-index 9498ab749d..9a85e3cf95 100644
+index 9498ab7..9a85e3c 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageStickerItemNode/BUILD
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageStickerItemNode/BUILD
 @@ -11,6 +11,7 @@ swift_library(
@@ -115,7 +115,7 @@ index 9498ab749d..9a85e3cf95 100644
          "//submodules/Display",
          "//submodules/SSignalKit/SwiftSignalKit",
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageStickerItemNode/Sources/ChatMessageStickerItemNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageStickerItemNode/Sources/ChatMessageStickerItemNode.swift
-index 928702a1b6..497ce878e6 100644
+index 5e51860..2cddca7 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageStickerItemNode/Sources/ChatMessageStickerItemNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageStickerItemNode/Sources/ChatMessageStickerItemNode.swift
 @@ -1,4 +1,5 @@
@@ -133,10 +133,10 @@ index 928702a1b6..497ce878e6 100644
              var layoutInsets = UIEdgeInsets(top: mergedTop.merged ? layoutConstants.bubble.mergedSpacing : layoutConstants.bubble.defaultSpacing, left: 0.0, bottom: mergedBottom.merged ? layoutConstants.bubble.mergedSpacing : layoutConstants.bubble.defaultSpacing, right: 0.0)
              if dateHeaderAtBottom.hasDate && dateHeaderAtBottom.hasTopic {
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
-index 911feac4e3..a0d43d1ead 100644
+index bf4cc14..1c42105 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
-@@ -1423,7 +1423,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -1426,7 +1426,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                  title = "" //"\u{00A0}"
              }
              if title.isEmpty {
@@ -146,10 +146,10 @@ index 911feac4e3..a0d43d1ead 100644
                  } else if let addressName = peer.addressName {
                      title = "@\(addressName)"
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoProfileItems.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoProfileItems.swift
-index 28eaa0f186..d9a22c481e 100644
+index 15ff221..1d30cee 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoProfileItems.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoProfileItems.swift
-@@ -178,7 +178,7 @@ func infoItems(
+@@ -181,7 +181,7 @@ func infoItems(
              ))
          }
          
@@ -158,7 +158,7 @@ index 28eaa0f186..d9a22c481e 100644
              let formattedPhone = formatPhoneNumber(context: context, number: phone)
              let label: String
              if formattedPhone.hasPrefix("+888 ") {
-@@ -194,6 +194,11 @@ func infoItems(
+@@ -197,6 +197,11 @@ func infoItems(
                  interaction.requestLayout(animated)
              }))
          }
@@ -171,7 +171,7 @@ index 28eaa0f186..d9a22c481e 100644
              var additionalUsernames: String?
              let usernames = user.usernames.filter { $0.isActive && $0.username != mainUsername }
 diff --git a/submodules/TelegramUI/Sources/SharedMediaPlayer.swift b/submodules/TelegramUI/Sources/SharedMediaPlayer.swift
-index 740fdbcb70..cc5d9b1edb 100644
+index fcfa7ce..3c7e891 100644
 --- a/submodules/TelegramUI/Sources/SharedMediaPlayer.swift
 +++ b/submodules/TelegramUI/Sources/SharedMediaPlayer.swift
 @@ -1,4 +1,5 @@
@@ -180,7 +180,7 @@ index 740fdbcb70..cc5d9b1edb 100644
  import UIKit
  import SwiftSignalKit
  import TelegramCore
-@@ -258,6 +259,10 @@ final class SharedMediaPlayer {
+@@ -269,6 +270,10 @@ final class SharedMediaPlayer {
                                              strongSelf.playbackItem?.seek(0.0)
                                              strongSelf.playbackItem?.play()
                                          default:

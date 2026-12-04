@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-index bba28328..60bc911e 100644
+index c8fc5aa..1d5b057 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-@@ -2913,9 +2913,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -2942,9 +2942,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
              } else {
                  glassDrawableBack.setBounds(0, t, nebulaBackWidth, b);
              }
@@ -15,7 +15,7 @@ index bba28328..60bc911e 100644
                  glassDrawableBack.draw(canvas);
              }
          }
-@@ -2926,7 +2926,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -2955,7 +2955,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                  glassDrawableMenu.setBounds(getWidth() - s - p * 2, t, getWidth(), b);
                  glassDrawableMenu.setAlpha(app.nebulagram.ui.NebulaChatStyle.avatarBackdropAlpha(
                          searchFactor, actionModeFactor, nebulaChatAvatarContainer.getAlpha()));
@@ -25,10 +25,10 @@ index bba28328..60bc911e 100644
          }
          if (actionModeFactor > 0f && actionMode != null && !glassOnlyBack && !doNotDrawGlassMenu
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index 5435bdee..ff9f335a 100644
+index cb880b4..46be5b2 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -31114,9 +31114,16 @@ public class ChatActivity extends BaseFragment implements
+@@ -31750,9 +31750,16 @@ public class ChatActivity extends BaseFragment implements
  
      private boolean nebulaWidePosts;
  
@@ -45,7 +45,7 @@ index 5435bdee..ff9f335a 100644
          boolean widePosts = app.nebulagram.ui.NebulaWidePosts.enabled();
          if (nebulaWidePosts != widePosts) {
              nebulaWidePosts = widePosts;
-@@ -34872,6 +34879,9 @@ public class ChatActivity extends BaseFragment implements
+@@ -35525,6 +35532,9 @@ public class ChatActivity extends BaseFragment implements
          }
          boolean preserveDim = false;
          switch (option) {
@@ -55,7 +55,7 @@ index 5435bdee..ff9f335a 100644
              case 7918:
                  app.nebulagram.ui.NebulaSavedTags.open(this, selectedObject);
                  break;
-@@ -47114,6 +47124,10 @@ public class ChatActivity extends BaseFragment implements
+@@ -47834,6 +47844,10 @@ public class ChatActivity extends BaseFragment implements
              items.add(app.nebulagram.ui.NebulaText.text("Сохранить в выбранный чат", "Save to chosen chat"));
              icons.add(R.drawable.msg_saved); options.add(7913);
          }

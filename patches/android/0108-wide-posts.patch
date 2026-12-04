@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
-index 373e4235..09465b62 100644
+index dde246a..e67c952 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
-@@ -355,6 +355,7 @@ public class MessageObject {
+@@ -357,6 +357,7 @@ public class MessageObject {
      public int totalAnimatedEmojiCount;
      private boolean layoutCreated;
      private int generatedWithMinSize;
@@ -10,7 +10,7 @@ index 373e4235..09465b62 100644
      private float generatedWithDensity;
      private boolean generatedWithCompactMode;
      private float generatedWithFontSize;
-@@ -7053,7 +7054,7 @@ public class MessageObject {
+@@ -7083,7 +7084,7 @@ public class MessageObject {
              // A rich message fills its max width, so any change of it must regenerate the layout
              // (e.g. a Fold's inner tablet chat pane is only ~18dp wider than its cover screen).
              final int tolerance = type == TYPE_ARTICLE ? 0 : dp(52);
@@ -19,7 +19,7 @@ index 373e4235..09465b62 100644
                  layoutCreated = false;
              }
          }
-@@ -8734,6 +8735,7 @@ public class MessageObject {
+@@ -8764,6 +8765,7 @@ public class MessageObject {
      public static final int COMPACT_IN_HORIZONTAL_PADDING = 16;
  
      public int getMaxMessageTextWidth() {
@@ -27,7 +27,7 @@ index 373e4235..09465b62 100644
          int maxWidth = 0;
          if (AndroidUtilities.isTablet() && eventId != 0) {
              generatedWithMinSize = dp(530);
-@@ -8775,7 +8777,8 @@ public class MessageObject {
+@@ -8805,7 +8807,8 @@ public class MessageObject {
              }
          } else if (maxWidth == 0) {
              final boolean needDrawAvatarInternal = needDrawAvatarInternal();
@@ -38,10 +38,10 @@ index 373e4235..09465b62 100644
                  // A rich message fills this width: the side menu shifts its bubble as far as the cell
                  // does (ChatMessageCell#getBackgroundDrawableLeft), one dp more as for the avatar.
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
-index a350a8c7..3a8a0311 100644
+index ab59db1..6e408e4 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
-@@ -6275,9 +6275,13 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+@@ -6294,9 +6294,13 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
      }
  
      public MultiLayoutTypingAnimator botDraftTypingAnimator;
@@ -56,7 +56,7 @@ index a350a8c7..3a8a0311 100644
              currentMessageObject = null;
          }
          messageObject.isOutOwnerCached = null;
-@@ -6939,10 +6943,12 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+@@ -6963,10 +6967,12 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                  boolean measuredReactions = false;
  
                  final boolean isArticle = messageObject.type == MessageObject.TYPE_ARTICLE;
@@ -71,7 +71,7 @@ index a350a8c7..3a8a0311 100644
                  }
                  if (isCompactIn()) {
                      // matches MessageObject#getMaxMessageTextWidth: full chat width minus 16dp on each side
-@@ -9167,7 +9173,13 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+@@ -9191,7 +9197,13 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                          documentAttach = messageObject.getDocument();
                          documentAttachType = DOCUMENT_ATTACH_TYPE_ROUND;
                      } else {
@@ -87,10 +87,10 @@ index a350a8c7..3a8a0311 100644
                          } else {
                              if (
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index db056eec..a31ef551 100644
+index 20ffa0e..a349e82 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -30955,9 +30955,16 @@ public class ChatActivity extends BaseFragment implements
+@@ -31591,9 +31591,16 @@ public class ChatActivity extends BaseFragment implements
  
      Bulletin.Delegate bulletinDelegate;
  

@@ -1,5 +1,5 @@
 diff --git a/submodules/AuthorizationUI/BUILD b/submodules/AuthorizationUI/BUILD
-index 4757af3b84..d7dbfe8e0d 100644
+index c26003a..ee8dcde 100644
 --- a/submodules/AuthorizationUI/BUILD
 +++ b/submodules/AuthorizationUI/BUILD
 @@ -10,6 +10,7 @@ swift_library(
@@ -11,7 +11,7 @@ index 4757af3b84..d7dbfe8e0d 100644
          "//submodules/TelegramCore:TelegramCore",
          "//submodules/Display:Display",
 diff --git a/submodules/AuthorizationUI/Sources/AuthorizationSequenceCodeEntryControllerNode.swift b/submodules/AuthorizationUI/Sources/AuthorizationSequenceCodeEntryControllerNode.swift
-index 0bdc697fce..bd56c0854e 100644
+index 4acde3d..d51e6e0 100644
 --- a/submodules/AuthorizationUI/Sources/AuthorizationSequenceCodeEntryControllerNode.swift
 +++ b/submodules/AuthorizationUI/Sources/AuthorizationSequenceCodeEntryControllerNode.swift
 @@ -21,6 +21,9 @@ final class AuthorizationSequenceCodeEntryControllerNode: ASDisplayNode, UITextF
@@ -152,7 +152,7 @@ index 0bdc697fce..bd56c0854e 100644
          self.currentOptionActivateAreaNode.frame = self.currentOptionNode.frame
          self.currentOptionInfoActivateAreaNode.frame = self.currentOptionInfoNode.frame
 diff --git a/submodules/AuthorizationUI/Sources/AuthorizationSequencePasswordEntryControllerNode.swift b/submodules/AuthorizationUI/Sources/AuthorizationSequencePasswordEntryControllerNode.swift
-index cd206f4feb..6c4054ea4d 100644
+index cd206f4..6c4054e 100644
 --- a/submodules/AuthorizationUI/Sources/AuthorizationSequencePasswordEntryControllerNode.swift
 +++ b/submodules/AuthorizationUI/Sources/AuthorizationSequencePasswordEntryControllerNode.swift
 @@ -14,6 +14,8 @@ final class AuthorizationSequencePasswordEntryControllerNode: ASDisplayNode, UIT
@@ -243,7 +243,7 @@ index cd206f4feb..6c4054ea4d 100644
          self.noticeActivateAreaNode.frame = self.noticeNode.frame
      }
 diff --git a/submodules/AuthorizationUI/Sources/AuthorizationSequencePhoneEntryControllerNode.swift b/submodules/AuthorizationUI/Sources/AuthorizationSequencePhoneEntryControllerNode.swift
-index 47bf5e3cff..bf031943bf 100644
+index 47bf5e3..bf03194 100644
 --- a/submodules/AuthorizationUI/Sources/AuthorizationSequencePhoneEntryControllerNode.swift
 +++ b/submodules/AuthorizationUI/Sources/AuthorizationSequencePhoneEntryControllerNode.swift
 @@ -274,7 +274,7 @@ private final class ContactSyncNode: ASDisplayNode {
@@ -348,7 +348,7 @@ index 47bf5e3cff..bf031943bf 100644
          // The notice may carry the "log in using Passkey" link: a link element whose activation is the link's tap.
          self.noticeActivateAreaNode.applyAccessibilityText(self.noticeNode.attributedText ?? NSAttributedString(), linkAttribute: NSAttributedString.Key(rawValue: "URL"), open: { [weak self] _ in
 diff --git a/submodules/AuthorizationUI/Sources/AuthorizationSequenceSplashController.swift b/submodules/AuthorizationUI/Sources/AuthorizationSequenceSplashController.swift
-index c4332216d0..67fd1b9590 100644
+index c433221..67fd1b9 100644
 --- a/submodules/AuthorizationUI/Sources/AuthorizationSequenceSplashController.swift
 +++ b/submodules/AuthorizationUI/Sources/AuthorizationSequenceSplashController.swift
 @@ -8,8 +8,8 @@ import SwiftSignalKit

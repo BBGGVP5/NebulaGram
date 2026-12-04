@@ -1,5 +1,5 @@
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/BUILD b/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/BUILD
-index 7324e75639..5da6671739 100644
+index 7324e75..5da6671 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/BUILD
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/BUILD
 @@ -12,6 +12,7 @@ swift_library(
@@ -11,7 +11,7 @@ index 7324e75639..5da6671739 100644
          "//submodules/TelegramCore",
          "//submodules/Display",
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/StringForMessageTimestampStatus.swift b/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/StringForMessageTimestampStatus.swift
-index 9277df965d..2064b0e741 100644
+index 9277df9..2064b0e 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/StringForMessageTimestampStatus.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/StringForMessageTimestampStatus.swift
 @@ -1,4 +1,5 @@

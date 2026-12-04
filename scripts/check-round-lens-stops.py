@@ -69,5 +69,8 @@ if len(sys.argv) > 1:
     assert 'nebulaZoomSlider.setRange(1f, maximum);' not in view
     controller = (tree / 'utils/recorder/round/RoundVideoCameraController.java').read_text(encoding='utf-8')
     publish = controller.index('app.nebulagram.ui.NebulaRoundZoom.publish(')
-    assert controller.index('NebulaCameraPolicy.startZoom(true, false') < publish < controller.index('float ratio = minimum + zoomProgress')
+    ratio_idx = controller.find('float ratio = dualActiveMode ? 1f : minimum + zoomProgress')
+    if ratio_idx < 0:
+        ratio_idx = controller.index('float ratio = minimum + zoomProgress')
+    assert controller.index('NebulaCameraPolicy.startZoom(true, false') < publish < ratio_idx
 print('Round lens stops: setting, HOOKS entry and 0373 hooks verified')

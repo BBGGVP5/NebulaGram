@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-index 1df658d5..d6a4151a 100644
+index e443159..d61fcb2 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-@@ -903,6 +903,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -1117,6 +1117,7 @@ public class ChatActivityEnterView extends FrameLayout implements
  
      private boolean recordAudioVideoRunnableStarted;
      private boolean calledRecordRunnable;
@@ -10,16 +10,25 @@ index 1df658d5..d6a4151a 100644
      private boolean nebulaCameraChoicePending;
      private boolean nebulaIgnoreCameraChoiceRelease;
      private boolean nebulaCameraChoiceResolved;
-@@ -3181,10 +3182,14 @@ public class ChatActivityEnterView extends FrameLayout implements
-                 if (isLiveComment) return false;
+@@ -4523,10 +4524,11 @@ public class ChatActivityEnterView extends FrameLayout implements
+                 }
                  createRecordCircle();
                  if (motionEvent.getAction() == MotionEvent.ACTION_DOWN) {
 +                    nebulaRecordActionTap = false;
                      if (nebulaCameraChoicePending) return true;
                      nebulaIgnoreCameraChoiceRelease = false;
 -                    if (recordCircle.isSendButtonVisible()) {
--                        if (!hasRecordVideo || calledRecordRunnable) {
+-                        if (dictHoldMode && !isInVideoMode()) { // [DICT-VOICE] the locked circle sends the text, not the voice
 +                    if (recordingAudioVideo || recordCircle.isSendButtonVisible()) {
++                        if (recordCircle.isSendButtonVisible() && dictHoldMode && !isInVideoMode()) { // [DICT-VOICE] the locked circle sends the text, not the voice
+                             // (on the lift, not the press: a long press is the send button's options, as for any text)
+                             dictSendPress = 1;
+                             AndroidUtilities.cancelRunOnUIThread(dictSendLongPress);
+@@ -4534,7 +4536,10 @@ public class ChatActivityEnterView extends FrameLayout implements
+                             getParent().requestDisallowInterceptTouchEvent(true);
+                             return true;
+                         }
+-                        if (!hasRecordVideo || calledRecordRunnable) {
 +                        nebulaRecordActionTap = true;
 +                        AndroidUtilities.cancelRunOnUIThread(recordAudioVideoRunnable);
 +                        recordAudioVideoRunnableStarted = false;
@@ -27,7 +36,7 @@ index 1df658d5..d6a4151a 100644
                              startedDraggingX = -1;
                              if (hasRecordVideo && isInVideoMode()) {
                                  if (AlertsCreator.needsPaidMessageAlert(currentAccount, dialog_id)) {
-@@ -3197,6 +3202,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -4547,6 +4552,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                                      });
                                      return true;
                                  }
@@ -35,7 +44,7 @@ index 1df658d5..d6a4151a 100644
                                  delegate.needStartRecordVideo(1, true, 0, 0, voiceOnce ? 0x7FFFFFFF : 0, effectId, 0);
                                  sendButton.setEffect(effectId = 0);
                              } else {
-@@ -3256,6 +3262,10 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -4621,6 +4627,10 @@ public class ChatActivityEnterView extends FrameLayout implements
                      }
                      return true;
                  } else if (motionEvent.getAction() == MotionEvent.ACTION_UP || motionEvent.getAction() == MotionEvent.ACTION_CANCEL) {
@@ -46,16 +55,16 @@ index 1df658d5..d6a4151a 100644
                      if (nebulaCameraChoicePending || nebulaIgnoreCameraChoiceRelease) {
                          if (!nebulaCameraChoicePending) nebulaIgnoreCameraChoiceRelease = false;
                          return true;
-@@ -3304,6 +3314,8 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -4677,6 +4687,8 @@ public class ChatActivityEnterView extends FrameLayout implements
                      } else {
                          if (recordAudioVideoRunnableStarted) {
                              AndroidUtilities.cancelRunOnUIThread(recordAudioVideoRunnable);
 +                            recordAudioVideoRunnableStarted = false;
 +                            if (motionEvent.getAction() == MotionEvent.ACTION_CANCEL) return true;
-                             if (sendVoiceEnabled && sendRoundEnabled) {
-                                 delegate.onSwitchRecordMode(!isInVideoMode());
-                                 setRecordVideoButtonVisible(!isInVideoMode(), true);
-@@ -4853,6 +4865,10 @@ public class ChatActivityEnterView extends FrameLayout implements
+                             if (dictHoldMode && !dictVideoAllowed) {
+                                 // [DICT-VOICE] a tap: no video mode to switch to (it's forbidden too), nothing to say
+                             } else if ((sendVoiceEnabled || dictHoldMode) && sendRoundEnabled) { // [DICT-HOLD] dictation ⇄ round video
+@@ -7353,6 +7365,10 @@ public class ChatActivityEnterView extends FrameLayout implements
      }
  
      private void startLockTransition() {

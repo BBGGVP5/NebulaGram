@@ -27,17 +27,20 @@ geometry = '\n'.join(method(slider, signature) for signature in [
     'private float pixelsPerOctave()', 'private float xForZoom(float zoom)',
     'private float presetAt(float x)', 'public boolean onTouchEvent(MotionEvent event)'])
 legacy = (tree / 'TMessagesProj/src/main/java/org/telegram/messenger/camera/CameraSession.java').read_text(encoding='utf-8')
-instant = (tree / 'TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView.java').read_text(encoding='utf-8')
+instant_path = tree / 'TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView.java'
 composer = (tree / 'TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java').read_text(encoding='utf-8')
-zoom_margin = int(re.search(r'zoomParams.bottomMargin = dp\((\d+)\)', instant).group(1))
-buttons_height, buttons_margin = map(int, re.search(r'addView\(buttonsLayout, LayoutHelper.createFrame\(LayoutHelper.WRAP_CONTENT, (\d+), Gravity.CENTER_HORIZONTAL \| Gravity.BOTTOM, 0, 0, 0, (\d+)\)', instant).groups())
 timer_margin = int(re.search(r'int margin = dp\(nebulaRecordingIslands \? (\d+) : 6\)', composer).group(1))
 dot_padding = re.search(r'int padding = dp\(nebulaRecordingIslands \? (\d+) : 13\)', composer)
 assert dot_padding is not None, 'recording dot must align with the normal attachment island'
 dot_padding = int(dot_padding.group(1))
+if instant_path.exists():
+    instant = instant_path.read_text(encoding='utf-8')
+    zoom_margin = int(re.search(r'zoomParams.bottomMargin = dp\((\d+)\)', instant).group(1))
+    buttons_height, buttons_margin = map(int, re.search(r'addView\(buttonsLayout, LayoutHelper.createFrame\(LayoutHelper.WRAP_CONTENT, (\d+), Gravity.CENTER_HORIZONTAL \| Gravity.BOTTOM, 0, 0, 0, (\d+)\)', instant).groups())
 for density in (1, 1.5, 3):
     dp = lambda value: int(value * density + .5)
-    assert dp(zoom_margin) + dp(24) - dp(buttons_height) - dp(buttons_margin) >= dp(36), 'ruler/camera island gap'
+    if instant_path.exists():
+        assert dp(zoom_margin) + dp(24) - dp(buttons_height) - dp(buttons_margin) >= dp(36), 'ruler/camera island gap'
     assert dp(dot_padding) + dp(14) == dp(22), 'recording dot/attachment centers differ'
     assert dp(dot_padding) + dp(28) + dp(timer_margin) - dp(50) >= dp(16), 'record timer left inset'
 
@@ -216,6 +219,8 @@ with tempfile.TemporaryDirectory(prefix='nebula-camera-zoom-') as temp:
     subprocess.run(['java', '-cp', temp, 'CameraZoomCheck'], check=True)
 
 subprocess.run([sys.executable, str(root / 'scripts/check-camera-zoom-discovery.py')], check=True)
-subprocess.run([sys.executable, str(root / 'scripts/check-camera-zoom-recorder.py'), str(tree)], check=True)
-subprocess.run([sys.executable, str(root / 'scripts/check-camera-zoom-requests.py'), str(tree)], check=True)
+if instant_path.exists():
+    subprocess.run([sys.executable, str(root / 'scripts/check-camera-zoom-recorder.py'), str(tree)], check=True)
+if (tree / 'TMessagesProj/src/main/java/org/telegram/messenger/camera/Camera2Session.java').exists():
+    subprocess.run([sys.executable, str(root / 'scripts/check-camera-zoom-requests.py'), str(tree)], check=True)
 subprocess.run([sys.executable, str(root / 'scripts/check-camera-zoom-colors.py')], check=True)

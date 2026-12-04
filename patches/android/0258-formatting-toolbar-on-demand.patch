@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-index 6962b1b3..052d0260 100644
+index 2cd9bb6..00e8a37 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-@@ -5782,6 +5782,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -8325,6 +8325,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                  delegate.onTextSelectionChanged(selStart, selEnd);
              }
              updateFormatButton(true);
@@ -10,7 +10,7 @@ index 6962b1b3..052d0260 100644
          }
  
          @Override
-@@ -6114,6 +6115,11 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -8687,6 +8688,11 @@ public class ChatActivityEnterView extends FrameLayout implements
              nebulaFormattingToolbar = new app.nebulagram.ui.NebulaFormattingToolbar(getContext(), messageEditText, this::requestLayout);
              addView(nebulaFormattingToolbar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT,
                      0, Gravity.TOP, 8, 0, 8, 0));
@@ -22,7 +22,7 @@ index 6962b1b3..052d0260 100644
              nebulaDraftTranslation = new app.nebulagram.ui.NebulaDraftTranslation(parentFragment, messageEditText, this, this::setFieldText);
              aiButton.setOnLongClickListener(v -> { openNebulaTools(); return true; });
          }
-@@ -9281,6 +9287,19 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -13698,6 +13704,19 @@ public class ChatActivityEnterView extends FrameLayout implements
          if (doneButton != null && doneButton.getVisibility() == VISIBLE) {
              layoutParams.rightMargin = Math.max(layoutParams.rightMargin, Math.max(0, doneButton.width() - dp(DEFAULT_HEIGHT)));
          }

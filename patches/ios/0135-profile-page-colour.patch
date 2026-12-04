@@ -1,8 +1,8 @@
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
-index bbf7fc0f90..58fa29d4c2 100644
+index db6a744..b8a16a4 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
-@@ -119,6 +119,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -121,6 +121,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
      private let nebulaBannerFade = ASDisplayNode()
      private let nebulaBannerGradient = CAGradientLayer()
      private var nebulaBannerColor: UIColor?
@@ -12,7 +12,7 @@ index bbf7fc0f90..58fa29d4c2 100644
      let avatarClippingNode: SparseNode
      let avatarListNode: PeerInfoAvatarListNode
      
-@@ -2545,10 +2548,25 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -2572,10 +2575,25 @@ final class PeerInfoHeaderNode: ASDisplayNode {
          
          transition.updateFrame(node: self.regularContentNode, frame: CGRect(origin: CGPoint(), size: CGSize(width: width, height: resolvedHeight)))
  
@@ -40,33 +40,11 @@ index bbf7fc0f90..58fa29d4c2 100644
              transition: transition)
          
          transition.updateFrameAdditive(node: self.buttonsContainerNode, frame: CGRect(origin: CGPoint(x: 0.0, y: apparentBackgroundHeight - backgroundHeight), size: CGSize(width: width, height: 1000.0)))
-diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoPaneContainerNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoPaneContainerNode.swift
-index ae80729045..89f7f72769 100644
---- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoPaneContainerNode.swift
-+++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoPaneContainerNode.swift
-@@ -616,6 +616,8 @@ final class PeerInfoPaneContainerNode: ASDisplayNode, ASGestureRecognizerDelegat
-     let isReady = Promise<Bool>()
-     var didSetIsReady = false
-     
-+    /// The profile page colour behind the tabs and panes (Cherrygram style); nil keeps Telegram's.
-+    var nebulaPageColor: UIColor?
-     private var currentParams: (size: CGSize, sideInset: CGFloat, bottomInset: CGFloat, topInset: CGFloat, deviceMetrics: DeviceMetrics, visibleHeight: CGFloat, expansionFraction: CGFloat, presentationData: PresentationData, data: PeerInfoScreenData?, areTabsHidden: Bool, disableTabSwitching: Bool, navigationHeight: CGFloat)?
-     
-     private(set) var currentPaneKey: PeerInfoPaneKey?
-@@ -1005,7 +1007,7 @@ final class PeerInfoPaneContainerNode: ASDisplayNode, ASGestureRecognizerDelegat
-             }
-         }
-         
--        self.backgroundColor = backgroundColor
-+        self.backgroundColor = self.nebulaPageColor ?? backgroundColor
- 
-         let isScrollingLockedAtTop = expansionFraction < 1.0 - CGFloat.ulpOfOne
- 
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
-index 66b006f06d..15d7b00a29 100644
+index a1e7b64..8df3f25 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
-@@ -264,6 +264,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
+@@ -272,6 +272,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
      let cachedDataPromise = Promise<EngineCachedPeerData?>()
      
      let scrollNode: PeerInfoScrollNode
@@ -74,7 +52,7 @@ index 66b006f06d..15d7b00a29 100644
      let edgeEffectView: EdgeEffectView
      
      let headerNode: PeerInfoHeaderNode
-@@ -1368,6 +1369,8 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
+@@ -1386,6 +1387,8 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
          })
          
          self.backgroundColor = self.presentationData.theme.list.blocksBackgroundColor
@@ -83,7 +61,7 @@ index 66b006f06d..15d7b00a29 100644
          
          self.scrollNode.view.showsVerticalScrollIndicator = false
          if #available(iOS 11.0, *) {
-@@ -5711,6 +5714,10 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
+@@ -5736,6 +5739,10 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
          self.ignoreScrolling = true
          
          transition.updateFrame(node: self.scrollNode, frame: CGRect(origin: CGPoint(), size: layout.size))
@@ -94,7 +72,7 @@ index 66b006f06d..15d7b00a29 100644
          
          if self.isSettings {
              let edgeEffectHeight: CGFloat = layout.intrinsicInsets.bottom
-@@ -6096,6 +6103,18 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
+@@ -6123,6 +6130,18 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
          } else {
              color = self.presentationData.theme.list.blocksBackgroundColor.mixedWith(self.presentationData.theme.list.plainBackgroundColor, alpha: self.effectiveAreaExpansionFraction)
          }
@@ -113,3 +91,26 @@ index 66b006f06d..15d7b00a29 100644
          if let expansionBackgroundView = self.expansionBackgroundView {
              expansionBackgroundView.backgroundColor = color
              return
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoPanes/Sources/PeerInfoPaneContainerNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoPanes/Sources/PeerInfoPaneContainerNode.swift
+index f5292ed..a0c8a88 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoPanes/Sources/PeerInfoPaneContainerNode.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoPanes/Sources/PeerInfoPaneContainerNode.swift
+@@ -626,6 +626,9 @@ public final class PeerInfoPaneContainerNode: ASDisplayNode, ASGestureRecognizer
+     
+     public let isReady = Promise<Bool>()
+     public var didSetIsReady = false
++
++    /// The profile page colour behind the tabs and panes (Cherrygram style); nil keeps Telegram's.
++    public var nebulaPageColor: UIColor?
+     
+     private var currentParams: (size: CGSize, sideInset: CGFloat, bottomInset: CGFloat, topInset: CGFloat, deviceMetrics: DeviceMetrics, visibleHeight: CGFloat, expansionFraction: CGFloat, presentationData: PresentationData, data: PeerInfoScreenData?, areTabsHidden: Bool, disableTabSwitching: Bool, navigationHeight: CGFloat)?
+     
+@@ -1109,7 +1112,7 @@ public final class PeerInfoPaneContainerNode: ASDisplayNode, ASGestureRecognizer
+         }
+         
+         if self.drawsBackground {
+-            self.backgroundColor = backgroundColor
++            self.backgroundColor = self.nebulaPageColor ?? backgroundColor
+         } else if self.backgroundColor != nil {
+             self.backgroundColor = nil
+         }

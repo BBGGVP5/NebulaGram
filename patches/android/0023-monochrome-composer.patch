@@ -1,13 +1,13 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-index 8646850a..7202a663 100644
+index 8574497..0d4a0eb 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-@@ -3282,7 +3282,7 @@ public class ChatActivityEnterView extends FrameLayout implements
- 
+@@ -4655,7 +4655,7 @@ public class ChatActivityEnterView extends FrameLayout implements
              @Override
              protected void dispatchDraw(@NonNull Canvas canvas) {
--                if (!audioVideoButtonContainerForbidden) {
-+                if (!audioVideoButtonContainerForbidden && !nebulaComposerStyle.isActive()) {
+                 // a live comment has no voice button: the container stays for the send button's logic, with nothing drawn
+-                if (!audioVideoButtonContainerForbidden && !isLiveComment) {
++                if (!audioVideoButtonContainerForbidden && !isLiveComment && !nebulaComposerStyle.isActive()) {
                      float s = 1;
                      if (expandStickersButton != null) {
                          if (expandStickersButton.getVisibility() == View.VISIBLE) {

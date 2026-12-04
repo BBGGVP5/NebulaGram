@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/CodeFieldContainer.java b/TMessagesProj/src/main/java/org/telegram/ui/CodeFieldContainer.java
-index 9cfc4ddf..bb034823 100644
+index 9cfc4dd..bb03482 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/CodeFieldContainer.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/CodeFieldContainer.java
 @@ -43,6 +43,10 @@ public class CodeFieldContainer extends LinearLayout {
@@ -23,7 +23,7 @@ index 9cfc4ddf..bb034823 100644
          }
          super.dispatchDraw(canvas);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/OutlineTextContainerView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/OutlineTextContainerView.java
-index 4190859e..4e6402a1 100644
+index 4190859..4e6402a 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/OutlineTextContainerView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/OutlineTextContainerView.java
 @@ -214,6 +214,10 @@ public class OutlineTextContainerView extends FrameLayout implements Theme.Color
@@ -47,7 +47,7 @@ index 4190859e..4e6402a1 100644
  
          float left = getPaddingLeft() + AndroidUtilities.dp(PADDING_LEFT - PADDING_TEXT), lineY = getPaddingTop() + stroke,
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java
-index dac59c13..67296e60 100644
+index 9f02676..fda4dfa 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java
 @@ -357,6 +357,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
@@ -58,7 +58,7 @@ index dac59c13..67296e60 100644
      private VerticalPositionAutoAnimator floatingAutoAnimator;
      private int progressRequestId;
      private boolean[] doneButtonVisible = new boolean[] {true, false};
-@@ -622,6 +623,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+@@ -627,6 +628,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                      keyboardView.setVisibility(View.GONE);
                  }
  
@@ -68,7 +68,7 @@ index dac59c13..67296e60 100644
                  super.onMeasure(widthMeasureSpec, heightMeasureSpec);
              }
          };
-@@ -662,7 +666,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+@@ -667,7 +671,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                  for (SlideView slideView : views) {
                      MarginLayoutParams params = (MarginLayoutParams) slideView.getLayoutParams();
                      int childBottom = getHeight() + AndroidUtilities.dp(16);
@@ -77,7 +77,7 @@ index dac59c13..67296e60 100644
                          childBottom += AndroidUtilities.dp(CustomPhoneKeyboardView.KEYBOARD_HEIGHT_DP);
                      }
                      slideView.layout(params.leftMargin, params.topMargin, getWidth() - params.rightMargin, childBottom);
-@@ -673,11 +677,13 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+@@ -678,11 +682,13 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
              protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
                  super.onMeasure(widthMeasureSpec, heightMeasureSpec);
                  int width = getMeasuredWidth(), height = getMeasuredHeight();
@@ -92,7 +92,7 @@ index dac59c13..67296e60 100644
                          childHeight += AndroidUtilities.dp(CustomPhoneKeyboardView.KEYBOARD_HEIGHT_DP);
                      }
                      slideView.measure(MeasureSpec.makeMeasureSpec(width - params.rightMargin - params.leftMargin, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(childHeight, MeasureSpec.EXACTLY));
-@@ -709,6 +715,19 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+@@ -714,6 +720,19 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
          views[VIEW_CODE_PHRASE] = new LoginActivityPhraseView(context, AUTH_TYPE_PHRASE);
          views[VIEW_PAY] = new LoginPayView(context);
  
@@ -112,7 +112,7 @@ index dac59c13..67296e60 100644
          for (int a = 0; a < views.length; a++) {
              views[a].setVisibility(a == 0 ? View.VISIBLE : View.GONE);
              final boolean needsTopMargin = a != VIEW_PAY;
-@@ -811,6 +830,11 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+@@ -816,6 +835,11 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
          floatingButton.addView(floatingButtonIcon, LayoutHelper.createFrame(56, 56, Gravity.CENTER));
          floatingButton.addAdditionalView(floatingButtonIcon);
  
@@ -124,7 +124,7 @@ index dac59c13..67296e60 100644
          if (savedInstanceState != null) {
              restoringState = true;
          }
-@@ -835,9 +859,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+@@ -840,9 +864,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                  currentDoneType = DONE_TYPE_FLOATING;
                  boolean needFloatingButton = a == VIEW_PHONE_INPUT || a == VIEW_REGISTER ||
                          a == VIEW_PASSWORD || a == VIEW_NEW_PASSWORD_STAGE_1 || a == VIEW_NEW_PASSWORD_STAGE_2 ||
@@ -136,7 +136,7 @@ index dac59c13..67296e60 100644
                      currentDoneType = DONE_TYPE_ACTION;
                  }
              } else {
-@@ -1436,6 +1460,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+@@ -1441,6 +1465,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
  
          if (floating) {
              floatingButton.setProgressVisible(show, animated);
@@ -144,7 +144,7 @@ index dac59c13..67296e60 100644
              return;
          }
  
-@@ -1529,7 +1554,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+@@ -1534,7 +1559,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
  
      public void setPage(@ViewNumber int page, boolean animated, Bundle params, boolean back) {
          boolean needFloatingButton = page == VIEW_PHONE_INPUT || page == VIEW_REGISTER || page == VIEW_PASSWORD ||
@@ -154,7 +154,7 @@ index dac59c13..67296e60 100644
          if (page == currentViewNum) {
              animated = false;
          }
-@@ -2117,7 +2143,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+@@ -2122,7 +2148,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
              countryButtonLinearLayout.addView(countryButton, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 0, 0));
              countryButtonLinearLayout.addView(chevronRight, LayoutHelper.createLinearRelatively(24, 24, 0, 0, 0, 14, 0));
  
@@ -163,7 +163,7 @@ index dac59c13..67296e60 100644
              countryOutlineView.setText(getString(R.string.Country));
              countryOutlineView.addView(countryButtonLinearLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP, 0, 0, 0, 0));
              countryOutlineView.setForceUseCenter(true);
-@@ -2139,7 +2165,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+@@ -2144,7 +2170,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
              LinearLayout linearLayout = new LinearLayout(context);
              linearLayout.setOrientation(HORIZONTAL);
  
@@ -172,7 +172,7 @@ index dac59c13..67296e60 100644
              phoneOutlineView.addView(linearLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 16, 8, 16, 8));
              phoneOutlineView.setText(getString(R.string.PhoneNumber));
              addView(phoneOutlineView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 58, 16, 8, 16, 8));
-@@ -3982,7 +4008,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+@@ -3987,7 +4013,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                  addView(confirmTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, sideMargin, 17, sideMargin, 0));
              }
              if (currentType != AUTH_TYPE_MISSED_CALL) {
@@ -181,7 +181,7 @@ index dac59c13..67296e60 100644
                      @Override
                      protected void processNextPressed() {
                          onNextPressed(null);
-@@ -5630,7 +5656,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+@@ -5635,7 +5661,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
              confirmTextView.setText(getString(R.string.LoginPasswordTextShort));
              addView(confirmTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 12, 8, 12, 0));
  
@@ -190,7 +190,7 @@ index dac59c13..67296e60 100644
              outlineCodeField.setText(getString(R.string.EnterPassword));
              codeField = new EditTextBoldCursor(context);
              codeField.setCursorSize(AndroidUtilities.dp(20));
-@@ -8775,6 +8801,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+@@ -8780,6 +8806,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
          }
  
          keyboardView.updateColors();
@@ -198,7 +198,7 @@ index dac59c13..67296e60 100644
          if (phoneNumberConfirmView != null) {
              phoneNumberConfirmView.updateColors();
          }
-@@ -8971,7 +8998,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+@@ -8976,7 +9003,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
          private final PointF pointF = new PointF();
          private void updateFabPosition() {
              ViewPositionWatcher.computeCoordinatesInParent(fabContainer, fragmentView, pointF);

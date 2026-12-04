@@ -1,5 +1,5 @@
 diff --git a/submodules/TelegramUI/Sources/Chat/ChatControllerNavigationButtonAction.swift b/submodules/TelegramUI/Sources/Chat/ChatControllerNavigationButtonAction.swift
-index 46ffa1da85..28a6e7e21f 100644
+index bb7470b..2c26048 100644
 --- a/submodules/TelegramUI/Sources/Chat/ChatControllerNavigationButtonAction.swift
 +++ b/submodules/TelegramUI/Sources/Chat/ChatControllerNavigationButtonAction.swift
 @@ -272,6 +272,14 @@ extension ChatControllerImpl {
@@ -18,7 +18,7 @@ index 46ffa1da85..28a6e7e21f 100644
                      if case .scheduledMessages = strongSelf.presentationInterfaceState.subject {
                          actions.append(AlertScreen.Action(title: strongSelf.presentationData.strings.ScheduledMessages_ClearAllConfirmation, type: .destructive, action: {
 diff --git a/submodules/TelegramUI/Sources/Chat/ChatControllerOpenPeer.swift b/submodules/TelegramUI/Sources/Chat/ChatControllerOpenPeer.swift
-index e1e8b94b03..1445c10a61 100644
+index e358840..e7bb366 100644
 --- a/submodules/TelegramUI/Sources/Chat/ChatControllerOpenPeer.swift
 +++ b/submodules/TelegramUI/Sources/Chat/ChatControllerOpenPeer.swift
 @@ -349,6 +349,14 @@ extension ChatControllerImpl {

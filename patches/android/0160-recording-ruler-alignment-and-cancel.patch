@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-index a590efc1..a5864e7d 100644
+index 68e5345..8be9cfc 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-@@ -9908,7 +9908,9 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -14394,7 +14394,9 @@ public class ChatActivityEnterView extends FrameLayout implements
      }
  
      protected void isRecordingStateChanged() {
@@ -13,7 +13,7 @@ index a590efc1..a5864e7d 100644
      }
  
      private void createRecordPanel() {
-@@ -14815,7 +14817,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -19436,7 +19438,7 @@ public class ChatActivityEnterView extends FrameLayout implements
          boolean nebulaRecordingIslands = nebulaRecordingSupported && app.nebulagram.ui.NebulaAppearance.iosComposer();
          if (recordTimerView != null) {
              MarginLayoutParams timerParams = (MarginLayoutParams) recordTimerView.getLayoutParams();
@@ -22,16 +22,3 @@ index a590efc1..a5864e7d 100644
              if (timerParams.leftMargin != margin) {
                  timerParams.leftMargin = margin;
                  recordTimerView.forceLayout();
-diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView.java
-index fa86ed86..91cf3ddc 100644
---- a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView.java
-+++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView.java
-@@ -332,7 +332,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
-         nebulaZoomSlider = new NebulaZoomSlider(context, this::applyNebulaZoom, resourcesProvider);
-         nebulaZoomSlider.setVisibility(View.GONE);
-         FrameLayout.LayoutParams zoomParams = new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(96), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
--        zoomParams.bottomMargin = dp(104);
-+        zoomParams.bottomMargin = dp(116);
-         addView(nebulaZoomSlider, zoomParams);
- 
- 

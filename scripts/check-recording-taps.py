@@ -26,10 +26,12 @@ class RecordingTapCheck {
  static class MotionEvent {
   static final int ACTION_DOWN=0,ACTION_UP=1,ACTION_MOVE=2,ACTION_CANCEL=3;
   final int action;final float x,y;MotionEvent(int a,float x,float y){action=a;this.x=x;this.y=y;}
-  int getAction(){return action;}float getX(){return x;}float getY(){return y;}
+  int getAction(){return action;}int getActionMasked(){return action;}float getX(){return x;}float getY(){return y;}
  }
  static class Parent {void requestDisallowInterceptTouchEvent(boolean b){}}
+ static class AnimatedFloat {void set(float v,boolean force){}}
  static class View {static final int VISIBLE=0,GONE=8;int visibility=GONE;Parent parent=new Parent();
+  boolean dictCommitFlash;AnimatedFloat dictCommitT=new AnimatedFloat();
   Parent getParent(){return parent;}int getVisibility(){return visibility;}float getX(){return 0;}void invalidate(){}
   int getMeasuredWidth(){return 400;}}
  static class AndroidUtilities {
@@ -99,6 +101,13 @@ class RecordingTapCheck {
   void updateRecordInterface(int state,boolean animate){}void setSlideToCancelProgress(float p){slideToCancelProgress=p;}
   int dp(int n){return n;}Object getContext(){return this;}
   boolean sendMessageInternal(boolean notify,int date,int repeat,long stars,boolean fromKeyboard){paidSends++;return false;}
+  boolean dictGestureCommitted,dictHoldMode,dictExit,dictAiming,dictHover,dictVideoAllowed=true;
+  int dictSendPress,dictAim;float dictDownX,dictDownY;
+  Runnable dictSendLongPress=()->{};
+  static class DictationStub {boolean isActive(){return false;}void finishAll(){}boolean isEmbedded(){return false;}void cancelEmbedded(){}}
+  DictationStub dictation;
+  void dictVoiceSend(){}void dictRefreshHoldMode(){}void startDictationFromRecording(){}void dictRecordingStop(){}
+  boolean updateDictationAim(float x,float y){return false;}void voiceLiveSync(){}
 ''' + touch + chr(10) + lock + r'''
  }
  static void event(Host h,int action){h.onTouchEvent(new MotionEvent(action,10,10));}

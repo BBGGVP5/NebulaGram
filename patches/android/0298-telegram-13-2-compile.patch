@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index 814c5e81..b39ddbdc 100644
+index 2b01ff2..c445ffb 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -18344,7 +18344,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -18771,7 +18771,7 @@ public class ChatActivity extends BaseFragment implements
              if (glassBackgroundSourceRenderNode != null) glassBackgroundSourceRenderNode.invalidateDisplayListForDrawables();
              if (glassBackgroundSourceFrostedRenderNode != null) glassBackgroundSourceFrostedRenderNode.invalidateDisplayListForDrawables();
              if (actionBar != null) actionBar.invalidate();
@@ -11,7 +11,7 @@ index 814c5e81..b39ddbdc 100644
              if (chatActivityFadeView != null) {
                  chatActivityFadeView.setOverlayColor(isCompactMode() ? getThemedColor(Theme.key_chat_compact_backgroundGradient) : 0);
                  chatActivityFadeView.invalidate();
-@@ -19794,7 +19794,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -20221,7 +20221,7 @@ public class ChatActivity extends BaseFragment implements
              notifyHeightChanged();
  
              checkUi_topFade();
@@ -20,7 +20,7 @@ index 814c5e81..b39ddbdc 100644
          }
  
          private void setNonNoveTranslation(float y) {
-@@ -31196,7 +31196,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -31836,7 +31836,7 @@ public class ChatActivity extends BaseFragment implements
          }
          if (contentView != null) {
              contentView.onResume();
@@ -30,7 +30,7 @@ index 814c5e81..b39ddbdc 100644
          checkChecksHint();
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/MediaActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/MediaActivity.java
-index 6c3b4cd9..468764ed 100644
+index 6c3b4cd..468764e 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/MediaActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/MediaActivity.java
 @@ -193,7 +193,7 @@ public class MediaActivity extends BaseFragment implements SharedMediaLayout.Sha
@@ -43,10 +43,10 @@ index 6c3b4cd9..468764ed 100644
                  super.dispatchDraw(canvas);
              }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
-index 16b5939c..5748b0cc 100644
+index 6663344..ccdca83 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
-@@ -3537,6 +3537,18 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
+@@ -3558,6 +3558,18 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
          setSections(isSectionView, isViewTypeSection, padding, roundRadius, this::drawBackgroundRect, topPadding);
      }
  
@@ -66,12 +66,12 @@ index 16b5939c..5748b0cc 100644
              Utilities.CallbackReturn<View, Boolean> isSectionView,
              Utilities.CallbackReturn<Integer, Boolean> isViewTypeSection,
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index 9ab77d57..a06aba6d 100644
+index 24b5436..f8c5e91 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -7139,7 +7139,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
-     public void onResume() {
+@@ -7218,7 +7218,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
          super.onResume();
+         listViewTick();
          updateNebulaAiShortcut();
 -        if (fragmentView != null) fragmentView.post(this::blur3_InvalidateBlur);
 +        if (fragmentView != null) fragmentView.post(() -> glassEngine.invalidate());
@@ -79,10 +79,10 @@ index 9ab77d57..a06aba6d 100644
          if (fragmentView != null) {
              setScrollY(Math.max(scrollYOffset, -getMaxScrollYOffset()));
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-index 6aff0dee..87735b71 100644
+index bd242d3..6499f1d 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-@@ -3511,7 +3511,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -3514,7 +3514,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
          if (app.nebulagram.ui.NebulaAppearance.profileStyle()) {
              // Keep edit and overflow actions as separate glass controls over the
              // profile artwork, using the same source as the profile's menus.
@@ -91,7 +91,7 @@ index 6aff0dee..87735b71 100644
              actionBar.setNebulaHomeGlass(true);
              actionBar.setNebulaProfileGlass(true);
          }
-@@ -4080,7 +4080,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -4083,7 +4083,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
          otherItem.addView(ttlIconView, LayoutHelper.createFrame(12, 12, Gravity.CENTER_VERTICAL | Gravity.LEFT, 8, 2, 0, 0));
          otherItem.setContentDescription(LocaleController.getString(R.string.AccDescrMoreOptions));
          otherItem.setBlurredBackgroundFactory(

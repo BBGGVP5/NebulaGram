@@ -1,8 +1,8 @@
 diff --git a/submodules/ChatListUI/Sources/ChatContextMenus.swift b/submodules/ChatListUI/Sources/ChatContextMenus.swift
-index f753a8eaad..d3668cb4f8 100644
+index 0d32e74..72a43b4 100644
 --- a/submodules/ChatListUI/Sources/ChatContextMenus.swift
 +++ b/submodules/ChatListUI/Sources/ChatContextMenus.swift
-@@ -136,6 +136,20 @@ func chatContextMenuItems(context: AccountContext, peerId: EnginePeer.Id, promoI
+@@ -137,6 +137,20 @@ public func chatContextMenuItems(context: AccountContext, peerId: EnginePeer.Id,
                      }
  
                      var items: [ContextMenuItem] = []
@@ -24,15 +24,15 @@ index f753a8eaad..d3668cb4f8 100644
                      if case let .search(search) = source {
                          switch search {
 diff --git a/submodules/ChatListUI/Sources/Node/ChatListNodeLocation.swift b/submodules/ChatListUI/Sources/Node/ChatListNodeLocation.swift
-index 5ab0a1d305..9c13b3f4b2 100644
+index d2f664c..b935694 100644
 --- a/submodules/ChatListUI/Sources/Node/ChatListNodeLocation.swift
 +++ b/submodules/ChatListUI/Sources/Node/ChatListNodeLocation.swift
-@@ -196,12 +196,51 @@ public func chatListFilterPredicate(filter: ChatListFilterData, accountPeerId: E
+@@ -223,12 +223,51 @@ func chatListUnreadOnlyFilterPredicate(base: ChatListFilterPredicate?) -> ChatLi
  }
  
- public func chatListViewForLocation(chatListLocation: ChatListControllerLocation, location: ChatListNodeLocation, account: Account, shouldLoadCanMessagePeer: Bool) -> Signal<ChatListNodeViewUpdate, NoError> {
+ public func chatListViewForLocation(chatListLocation: ChatListControllerLocation, location: ChatListNodeLocation, account: Account, shouldLoadCanMessagePeer: Bool, unreadOnly: Bool = false, navigationCount: Int = 80) -> Signal<ChatListNodeViewUpdate, NoError> {
 +    guard case let .chatList(groupId) = chatListLocation else {
-+        return nebulaNativeChatListViewForLocation(chatListLocation: chatListLocation, location: location, account: account, shouldLoadCanMessagePeer: shouldLoadCanMessagePeer)
++        return nebulaNativeChatListViewForLocation(chatListLocation: chatListLocation, location: location, account: account, shouldLoadCanMessagePeer: shouldLoadCanMessagePeer, unreadOnly: unreadOnly, navigationCount: navigationCount)
 +    }
 +    let group = groupId._asGroup()
 +    var originalPredicate: ChatListFilterPredicate?
@@ -45,7 +45,7 @@ index 5ab0a1d305..9c13b3f4b2 100644
 +    return NebulaLocalPins.changes
 +    |> mapToSignal { _ -> Signal<ChatListNodeViewUpdate, NoError> in
 +        let state = NebulaLocalPins.snapshot(account: account)
-+        let base = nebulaNativeChatListViewForLocation(chatListLocation: chatListLocation, location: location, account: account, shouldLoadCanMessagePeer: shouldLoadCanMessagePeer)
++        let base = nebulaNativeChatListViewForLocation(chatListLocation: chatListLocation, location: location, account: account, shouldLoadCanMessagePeer: shouldLoadCanMessagePeer, unreadOnly: unreadOnly, navigationCount: navigationCount)
 +        guard state.enabled, !(state.orders[scope] ?? []).isEmpty else { return base }
 +        // Only an enabled nonempty scope adds a dependency view. Rebuild the
 +        // projected view when pin membership changes, never for every message.
@@ -60,20 +60,20 @@ index 5ab0a1d305..9c13b3f4b2 100644
 +        }
 +        |> distinctUntilChanged
 +        return pins |> mapToSignal { ids -> Signal<ChatListNodeViewUpdate, NoError> in
-+            var predicate = originalPredicate ?? ChatListFilterPredicate(includePeerIds: [], excludePeerIds: [], pinnedPeerIds: [], messageTagSummary: nil, includeAdditionalPeerGroupIds: [], include: { _, _, _, _, _ in true })
++            var predicate = originalPredicate ?? ChatListFilterPredicate(includePeerIds: [], excludePeerIds: [], pinnedPeerIds: [], messageCounterKind: nil, includeAdditionalPeerGroupIds: [], include: { _, _, _, _, _ in true })
 +            predicate.pinnedPeerIds = ids
 +            if originalPredicate == nil { predicate.nebulaGroupOnly = group; predicate.nebulaKeepsRootItems = true }
-+            return nebulaNativeChatListViewForLocation(chatListLocation: chatListLocation, location: location, account: account, shouldLoadCanMessagePeer: shouldLoadCanMessagePeer, predicateOverride: predicate)
++            return nebulaNativeChatListViewForLocation(chatListLocation: chatListLocation, location: location, account: account, shouldLoadCanMessagePeer: shouldLoadCanMessagePeer, unreadOnly: unreadOnly, navigationCount: navigationCount, predicateOverride: predicate)
 +        }
 +    }
 +}
 +
-+private func nebulaNativeChatListViewForLocation(chatListLocation: ChatListControllerLocation, location: ChatListNodeLocation, account: Account, shouldLoadCanMessagePeer: Bool, predicateOverride: ChatListFilterPredicate? = nil) -> Signal<ChatListNodeViewUpdate, NoError> {
++private func nebulaNativeChatListViewForLocation(chatListLocation: ChatListControllerLocation, location: ChatListNodeLocation, account: Account, shouldLoadCanMessagePeer: Bool, unreadOnly: Bool = false, navigationCount: Int = 80, predicateOverride: ChatListFilterPredicate? = nil) -> Signal<ChatListNodeViewUpdate, NoError> {
      let accountPeerId = account.peerId
-     
+ 
      switch chatListLocation {
      case let .chatList(groupId):
-         let filterPredicate: ChatListFilterPredicate?
+         var filterPredicate: ChatListFilterPredicate?
 -        if let filter = location.filter, case let .filter(_, _, _, data) = filter {
 +        if let predicateOverride { filterPredicate = predicateOverride }
 +        else if let filter = location.filter, case let .filter(_, _, _, data) = filter {
@@ -81,10 +81,10 @@ index 5ab0a1d305..9c13b3f4b2 100644
          } else {
              filterPredicate = nil
 diff --git a/submodules/Postbox/Sources/ChatListView.swift b/submodules/Postbox/Sources/ChatListView.swift
-index 1d46d10f7b..3233c1089d 100644
+index e85764f..7c1a11f 100644
 --- a/submodules/Postbox/Sources/ChatListView.swift
 +++ b/submodules/Postbox/Sources/ChatListView.swift
-@@ -444,6 +444,9 @@ private enum ChatListEntryType {
+@@ -399,6 +399,9 @@ private enum ChatListEntryType {
  }
  
  public struct ChatListFilterPredicate {
@@ -94,15 +94,15 @@ index 1d46d10f7b..3233c1089d 100644
      public var includePeerIds: Set<PeerId>
      public var excludePeerIds: Set<PeerId>
      public var pinnedPeerIds: [PeerId]
-@@ -461,6 +464,7 @@ public struct ChatListFilterPredicate {
+@@ -418,6 +421,7 @@ public struct ChatListFilterPredicate {
      }
      
-     public func includes(peer: Peer, groupId: PeerGroupId, isRemovedFromTotalUnreadCount: Bool, isUnread: Bool, isContact: Bool, messageTagSummaryResult: Bool?) -> Bool {
+     public func includes(peer: Peer, groupId: PeerGroupId, isRemovedFromTotalUnreadCount: Bool, isUnread: Bool, isContact: Bool, messageCounterResult: Bool?) -> Bool {
 +        if let onlyGroup = self.nebulaGroupOnly, groupId != onlyGroup { return false }
          if self.pinnedPeerIds.contains(peer.id) {
              return false
          }
-@@ -476,7 +480,7 @@ public struct ChatListFilterPredicate {
+@@ -433,7 +437,7 @@ public struct ChatListFilterPredicate {
          if self.includePeerIds.contains(includePeerId) {
              return true
          }
@@ -111,7 +111,7 @@ index 1d46d10f7b..3233c1089d 100644
              if !self.includeAdditionalPeerGroupIds.contains(groupId) {
                  return false
              }
-@@ -637,7 +641,7 @@ final class MutableChatListView {
+@@ -594,7 +598,7 @@ final class MutableChatListView {
          
          self.count = count
          
@@ -120,7 +120,7 @@ index 1d46d10f7b..3233c1089d 100644
              let items = postbox.additionalChatListItemsTable.get()
              self.additionalItems = items
              self.additionalItemIds = Set(items.map { $0.peerId })
-@@ -662,7 +666,7 @@ final class MutableChatListView {
+@@ -619,7 +623,7 @@ final class MutableChatListView {
      
      private func reloadGroups(postbox: PostboxImpl) {
          self.groupEntries.removeAll()
@@ -129,7 +129,7 @@ index 1d46d10f7b..3233c1089d 100644
              for groupId in postbox.chatListTable.existingGroups() {
                  var foundIndices: [(ChatListIndex, MessageIndex)] = []
                  var unpinnedCount = 0
-@@ -814,7 +818,7 @@ final class MutableChatListView {
+@@ -771,7 +775,7 @@ final class MutableChatListView {
              }
          }
          
@@ -138,7 +138,7 @@ index 1d46d10f7b..3233c1089d 100644
              var invalidatedGroups = false
              for (groupId, groupOperations) in operations {
                  if case .group = groupId, !groupOperations.isEmpty {
-@@ -867,7 +871,7 @@ final class MutableChatListView {
+@@ -824,7 +828,7 @@ final class MutableChatListView {
          }
          
          var updateAdditionalItems = false
@@ -148,10 +148,10 @@ index 1d46d10f7b..3233c1089d 100644
              self.additionalItemIds = Set(items.map { $0.peerId })
              updateAdditionalItems = true
 diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Peers/TelegramEnginePeers.swift b/submodules/TelegramCore/Sources/TelegramEngine/Peers/TelegramEnginePeers.swift
-index 37441e5cfb..4763e6f2fc 100644
+index 67433ad..f224ebf 100644
 --- a/submodules/TelegramCore/Sources/TelegramEngine/Peers/TelegramEnginePeers.swift
 +++ b/submodules/TelegramCore/Sources/TelegramEngine/Peers/TelegramEnginePeers.swift
-@@ -893,7 +893,8 @@ public extension TelegramEngine {
+@@ -914,7 +914,8 @@ public extension TelegramEngine {
  
          public func reorderPinnedItemIds(location: TogglePeerChatPinnedLocation, itemIds: [PinnedItemId]) -> Signal<Bool, NoError> {
              return self.account.postbox.transaction { transaction -> Bool in

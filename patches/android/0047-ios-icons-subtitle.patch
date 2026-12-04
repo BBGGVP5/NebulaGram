@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java b/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
-index 9b2b53e4..20f7935f 100644
+index 5f7c200..07efb09 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
 @@ -50,6 +50,14 @@ import java.io.File;
@@ -18,7 +18,7 @@ index 9b2b53e4..20f7935f 100644
      public static ApplicationLoader applicationLoaderInstance;
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BackDrawable.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BackDrawable.java
-index dc1165e7..5414ad51 100644
+index dc1165e..5414ad5 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BackDrawable.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BackDrawable.java
 @@ -134,7 +134,13 @@ public class BackDrawable extends Drawable {
@@ -36,7 +36,7 @@ index dc1165e7..5414ad51 100644
          float endYDiff = AndroidUtilities.dp(AndroidUtilities.lerp(7f, 8f, rotation)) - (paint.getStrokeWidth() / 4f) * (1f - rotation);
          float startXDiff = AndroidUtilities.dp(AndroidUtilities.lerp(-7f - 0.25f, 0f, rotation));
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterViewAnimatedIconView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterViewAnimatedIconView.java
-index de892962..4c76bdef 100644
+index de89296..4c76bde 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterViewAnimatedIconView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterViewAnimatedIconView.java
 @@ -53,6 +53,15 @@ public class ChatActivityEnterViewAnimatedIconView extends RLottieImageView {
@@ -56,10 +56,10 @@ index de892962..4c76bdef 100644
              RLottieDrawable drawable = stateMap.get(getAnyState(currentState));
              drawable.stop();
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
-index 9c5dbe09..4eb638fe 100644
+index ec769d9..7dafb42 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
-@@ -760,7 +760,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+@@ -769,7 +769,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
          this.subtitleTextLargerCopyView.set(subtitleTextLargerCopyView);
          ThemeBind.textColor(subtitleTextLargerCopyView, Theme.key_actionBarDefaultSubtitle, resourcesProvider);
          subtitleTextLargerCopyView.setTag(Theme.key_actionBarDefaultSubtitle);
@@ -68,7 +68,7 @@ index 9c5dbe09..4eb638fe 100644
          subtitleTextLargerCopyView.setGravity(Gravity.LEFT);
          if (subtitleTextView != null) {
              subtitleTextLargerCopyView.setText(subtitleTextView.getText());
-@@ -843,7 +843,12 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+@@ -852,7 +852,12 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
              titleTextView.setTextSizePx(dp(17.5f));
          }
          if (subtitleTextView != null) {
@@ -83,10 +83,10 @@ index 9c5dbe09..4eb638fe 100644
          glassMode = true;
      }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
-index 3d5f28ed..7fc4fd61 100644
+index b66102b..64bc65a 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
-@@ -300,6 +300,16 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
+@@ -308,6 +308,16 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
              updateColors();
              return;
          }
@@ -103,7 +103,7 @@ index 3d5f28ed..7fc4fd61 100644
          final boolean isSelected = isSelectedAnimator.getValue();
  
          if (tabAnimationBot !=  null) {
-@@ -660,6 +670,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
+@@ -717,6 +727,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
  
      /** NebulaGram: применить настройку подписей к этой вкладке. */
      public void nebulaApplyLabel() {
@@ -112,10 +112,10 @@ index 3d5f28ed..7fc4fd61 100644
      }
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
-index 928e8b7e..c3feceb3 100644
+index 9db0d2a..a8ab686 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
-@@ -266,6 +266,14 @@ import java.util.zip.ZipInputStream;
+@@ -265,6 +265,14 @@ import java.util.zip.ZipInputStream;
  import java.util.HashSet;
  
  public class LaunchActivity extends BasePermissionsActivity implements INavigationLayout.INavigationLayoutDelegate, NotificationCenter.NotificationCenterDelegate, DialogsActivity.DialogsActivityDelegate {

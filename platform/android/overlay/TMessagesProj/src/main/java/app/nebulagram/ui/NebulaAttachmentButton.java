@@ -5,7 +5,7 @@ import android.view.MotionEvent;
 import android.widget.ImageView;
 
 /** Keeps the original attachment action in its own circle while typing. */
-public final class NebulaAttachmentButton extends ImageView {
+public class NebulaAttachmentButton extends ImageView {
     private final NebulaComposerStyle style;
     private float nativeAlpha = 1f, nativeScaleX = 1f, nativeScaleY = 1f, nativeTranslationX;
 

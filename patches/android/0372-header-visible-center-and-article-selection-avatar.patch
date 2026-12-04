@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/SimpleTextView.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/SimpleTextView.java
-index 963dcabb..742fc1c5 100644
+index 963dcab..742fc1c 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/SimpleTextView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/SimpleTextView.java
 @@ -257,6 +257,41 @@ public class SimpleTextView extends View implements Drawable.Callback {
@@ -53,10 +53,10 @@ index 963dcabb..742fc1c5 100644
          layoutX = 0;
          layoutY = 0;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
-index 86ffb5cd..c2a53cea 100644
+index 06df8b9..7dc6e2a 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
-@@ -17159,6 +17159,33 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+@@ -17400,6 +17400,33 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
          return checkBoxTranslation;
      }
  
@@ -90,7 +90,7 @@ index 86ffb5cd..c2a53cea 100644
      public boolean shouldDrawAlphaLayer() {
          return (currentMessagesGroup == null || !currentMessagesGroup.transitionParams.backgroundChangeBounds) && getAlpha() != 1f;
      }
-@@ -18198,9 +18225,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+@@ -18445,9 +18472,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                  checkBoxAnimationInProgress = false;
              }
              Interpolator interpolator = checkBoxVisible ? CubicBezierInterpolator.EASE_OUT : CubicBezierInterpolator.EASE_IN;
@@ -101,7 +101,7 @@ index 86ffb5cd..c2a53cea 100644
              if (!currentMessageObject.isOutOwner() || currentMessageObject.hasWideCode) {
                  updateTranslation();
              }
-@@ -23746,9 +23771,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+@@ -24177,9 +24202,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
          if (currentMessageObject != null && !currentMessageObject.isOutOwner()) {
              if (update && (checkBoxVisible || checkBoxAnimationInProgress)) {
                  Interpolator interpolator = checkBoxVisible ? CubicBezierInterpolator.EASE_OUT : CubicBezierInterpolator.EASE_IN;
@@ -113,10 +113,10 @@ index 86ffb5cd..c2a53cea 100644
              tx += checkBoxTranslation;
              if (isCompactLayout()) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index 469cd56a..f73e596c 100644
+index 7f22dc2..319224a 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -6406,7 +6406,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -6505,7 +6505,7 @@ public class ChatActivity extends BaseFragment implements
                          boolean canUpdateTx = false;
                          if (mcell instanceof ChatMessageCell) {
                              final ChatMessageCell cmcell = (ChatMessageCell) mcell;
@@ -126,10 +126,10 @@ index 469cd56a..f73e596c 100644
                                  if (cmcell.getTransitionParams().animatePlayingRound) {
                                      float progressLocal = cmcell.getTransitionParams().animateChangeProgress;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
-index 653dcf5f..6bbed6da 100644
+index 6fa7fed..1e33809 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
-@@ -852,6 +852,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+@@ -861,6 +861,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
          }
          nebulaAvatarHiddenForSavedMessages = hideAvatar;
          titleTextView.setGravity(enabled && app.nebulagram.ui.NebulaAppearance.chatHeader() ? Gravity.CENTER_HORIZONTAL : Gravity.LEFT);
@@ -137,7 +137,7 @@ index 653dcf5f..6bbed6da 100644
          // Длинное имя не влезает в капсулу и обрезалось с двух сторон.
          // Бегущая строка — родной механизм Telegram для этого случая.
          titleTextView.setScrollNonFitText(enabled);
-@@ -1113,6 +1114,18 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+@@ -1122,6 +1123,18 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
              titleTextView.setRightDrawable2(mutedIcon);
          }
          checkActionBar(true);
@@ -156,7 +156,7 @@ index 653dcf5f..6bbed6da 100644
      }
  
      public AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable getBotVerificationDrawable(long icon, boolean animated) {
-@@ -1182,6 +1195,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+@@ -1196,6 +1209,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
              rightDrawableContentDescription = null;
          }
          checkActionBar(animated);

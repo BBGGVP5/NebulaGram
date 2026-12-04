@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-index 6aed2de0..26a8448d 100644
+index 1a8d0df..b07ebe5 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 @@ -786,6 +786,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
@@ -12,10 +12,10 @@ index 6aed2de0..26a8448d 100644
                  || (isSearchFieldVisible && !nebulaHomeTabsGlass)
                  || (getActionModeFactor() != 0 && !nebulaHomeTabsGlass)) return false;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BottomSheet.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BottomSheet.java
-index 6711e4a7..28c19b39 100644
+index 8c59262..50a2295 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BottomSheet.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BottomSheet.java
-@@ -1502,6 +1502,8 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
+@@ -1511,6 +1511,8 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
              }
          }
      }
@@ -24,7 +24,7 @@ index 6711e4a7..28c19b39 100644
  
      @Override
      protected void onCreate(Bundle savedInstanceState) {
-@@ -1564,7 +1566,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
+@@ -1573,7 +1575,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
              containerView.setBackgroundDrawable(shadowDrawable);
              containerView.setPadding(backgroundPaddingLeft, (applyTopPadding ? dp(8) : 0) + backgroundPaddingTop - 1, backgroundPaddingLeft, (applyBottomPadding ? dp(8) : 0));
          }
@@ -34,10 +34,10 @@ index 6711e4a7..28c19b39 100644
              android.app.Activity owner = AndroidUtilities.findActivity(getContext());
              if (owner != null) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/AIEditorAlert.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/AIEditorAlert.java
-index 917e1d6d..9b94fff0 100644
+index 93c3f59..a809543 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/AIEditorAlert.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/AIEditorAlert.java
-@@ -152,6 +152,9 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
+@@ -155,6 +155,9 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
  
      private final FrameLayout bulletinContainer;
  
@@ -45,9 +45,9 @@ index 917e1d6d..9b94fff0 100644
 +    protected boolean useNebulaSheetGlass() { return false; }
 +
      public AIEditorAlert(Context context, Theme.ResourcesProvider resourcesProvider) {
-         super(context, null, true, false, false, false, ActionBarType.SLIDING, resourcesProvider);
- 
-@@ -290,7 +293,9 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
+         // [AI-ALWAYS] stackFromEnd: the sheet's bottom (Apply row) stays put; content changes (loading -> result, the
+         // 50/60dp Always cell) grow / shrink the sheet upward, the item animator moves the top edge smoothly
+@@ -295,7 +298,9 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
          headerMoveTop = dp(12);
          topPadding = 0.35f;
  

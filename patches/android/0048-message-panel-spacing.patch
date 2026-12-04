@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
-index 5dc090fb..7e15010d 100644
+index 112b142..5e63502 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
-@@ -12223,9 +12223,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+@@ -12317,9 +12317,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
  //            pad += dp(4);
  //        }
          if (SharedConfig.bubbleRadius >= 15) {
@@ -15,7 +15,7 @@ index 5dc090fb..7e15010d 100644
          return pad;
      }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityTopPanelLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityTopPanelLayout.java
-index 197aecf8..4360a48c 100644
+index 197aecf..4360a48 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityTopPanelLayout.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityTopPanelLayout.java
 @@ -68,14 +68,14 @@ public class ChatActivityTopPanelLayout extends AnimatedLinearLayout {

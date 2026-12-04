@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-index 8e69c92d..db375d66 100644
+index c52cc7f..3c75ac2 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-@@ -8231,13 +8231,15 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -6256,13 +6256,15 @@ public class MessagesController extends BaseController implements NotificationCe
              FileLog.d("processNewDifferenceParams seq = " + seq + " pts = " + pts + " date = " + date + " pts_count = " + pts_count);
          }
          if (pts != -1) {
@@ -20,7 +20,7 @@ index 8e69c92d..db375d66 100644
                  if (gettingDifference || updatesStartWaitTimePts == 0 || Math.abs(System.currentTimeMillis() - updatesStartWaitTimePts) <= 1500) {
                      if (BuildVars.LOGS_ENABLED) {
                          FileLog.d("ADD UPDATE TO QUEUE pts = " + pts + " pts_count = " + pts_count);
-@@ -8255,7 +8257,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -6280,7 +6282,7 @@ public class MessagesController extends BaseController implements NotificationCe
              }
          }
          if (seq != -1) {
@@ -29,7 +29,7 @@ index 8e69c92d..db375d66 100644
                  if (BuildVars.LOGS_ENABLED) {
                      FileLog.d("APPLY SEQ");
                  }
-@@ -8264,7 +8266,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -6289,7 +6291,7 @@ public class MessagesController extends BaseController implements NotificationCe
                      getMessagesStorage().setLastDateValue(date);
                  }
                  getMessagesStorage().saveDiffParams(getMessagesStorage().getLastSeqValue(), getMessagesStorage().getLastPtsValue(), getMessagesStorage().getLastDateValue(), getMessagesStorage().getLastQtsValue());
@@ -39,12 +39,12 @@ index 8e69c92d..db375d66 100644
                      if (BuildVars.LOGS_ENABLED) {
                          FileLog.d("ADD UPDATE TO QUEUE seq = " + seq);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index ce0d48fd..dcbea248 100644
+index 8a2c408..3f1dc74 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -9770,13 +9770,17 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
-         setDialogsListFrozen(true);
-         checkAnimationFinished();
+@@ -10017,13 +10017,17 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+             }
+         }
          for (int i = 0; i < dialogs.size(); i++) {
 -            long did = dialogs.get(i).id;
              TLRPC.Dialog dialog = dialogs.get(i);
@@ -62,5 +62,5 @@ index ce0d48fd..dcbea248 100644
 +            if (mentions) getMessagesController().markMentionsAsRead(did, 0);
 +            if (unread) getMessagesController().markDialogAsRead(did, dialog.top_message, dialog.top_message, dialog.last_message_date, false, 0, 0, true, 0);
          }
-         if (selectedDialogIndex >= 0) {
-             frozenDialogsList.remove(selectedDialogIndex);
+     }
+ 

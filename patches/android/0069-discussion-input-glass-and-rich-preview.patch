@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/RichMessageLayout.java b/TMessagesProj/src/main/java/org/telegram/messenger/RichMessageLayout.java
-index e641f290..c8b6c8fb 100644
+index 7be35cb..55debe0 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/RichMessageLayout.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/RichMessageLayout.java
-@@ -1497,7 +1497,8 @@ public class RichMessageLayout {
+@@ -1548,7 +1548,8 @@ public class RichMessageLayout {
  
      private void drawInternal(Canvas canvas, ChatMessageTransitionParams tp) {
          float clipTop = 0f, clipBottom = 0f;
@@ -13,7 +13,7 @@ index e641f290..c8b6c8fb 100644
              clipTop = cell.childPosition - cell.textY;
              clipBottom = clipTop + cell.visibleHeight;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-index 7c2fd220..e9c2f0eb 100644
+index f04fb4a..d89234f 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 @@ -1328,7 +1328,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
@@ -36,7 +36,7 @@ index 7c2fd220..e9c2f0eb 100644
          checkMenuItemsWidth();
          if (searchVisibleAnimator != null) {
              searchVisibleAnimator.cancel();
-@@ -2572,7 +2576,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -2601,7 +2605,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
              nebulaChatMenuHidden = hideMenu;
              nebulaSavedMessagesHeader = savedMessages;
              if (menu != null) {
@@ -46,10 +46,10 @@ index 7c2fd220..e9c2f0eb 100644
              updateNebulaAvatarLayout();
              requestLayout();
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
-index 89289188..bd826ba7 100644
+index 8fd37e6..eeb0029 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
-@@ -5229,6 +5229,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+@@ -5248,6 +5248,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
  
      private boolean drawingMenuPreview;
  
@@ -59,7 +59,7 @@ index 89289188..bd826ba7 100644
      public void drawMenuPreview(Canvas canvas) {
          boolean previousPreview = drawingMenuPreview;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ProfileChannelCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ProfileChannelCell.java
-index 8fac4692..fe6d84ec 100644
+index 8fac469..fe6d84e 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ProfileChannelCell.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ProfileChannelCell.java
 @@ -77,7 +77,7 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
@@ -138,10 +138,10 @@ index 8fac4692..fe6d84ec 100644
                              if (thisSearchId != searchId) return;
                              done(true);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index d15999e2..d7049469 100644
+index a6e182e..34056be 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -440,7 +440,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -441,7 +441,7 @@ public class ChatActivity extends BaseFragment implements
      private @NonNull BlurredBackgroundDrawableViewFactory glassBackgroundDrawableFactory;
      private @NonNull BlurredBackgroundDrawableViewFactory glassBackgroundDrawableFactoryFrosted;
      public org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable createNebulaEmojiBackground(View view) {
@@ -150,7 +150,7 @@ index d15999e2..d7049469 100644
                  .setColorProvider(app.nebulagram.ui.NebulaMenuStyle.provider(themeDelegate))
                  .setRadius(dp(22));
      }
-@@ -11098,6 +11098,11 @@ public class ChatActivity extends BaseFragment implements
+@@ -11253,6 +11253,11 @@ public class ChatActivity extends BaseFragment implements
                  super.measureChildWithMargins(child, parentWidthMeasureSpec, widthUsed, parentHeightMeasureSpec, heightUsed);
              }
          };
@@ -162,7 +162,7 @@ index d15999e2..d7049469 100644
          searchContainer.setClickable(false);
          searchContainer.setWillNotDraw(false);
          bottomViewsVisibilityController.setViewVisible(MESSAGE_SEARCH_CONTAINER, false, false);
-@@ -18914,7 +18919,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -19341,7 +19346,7 @@ public class ChatActivity extends BaseFragment implements
                              if (cell != null && scrimGroup == null) {
                                  cell.drawCompactScrimBackground(canvas, scrimViewProgress);
                              }
@@ -172,10 +172,10 @@ index d15999e2..d7049469 100644
                              } else {
                                  child.draw(canvas);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
-index 5daafb3b..8b91aab5 100644
+index 1d3f7e1..38f5c5a 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
-@@ -1152,6 +1152,14 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
+@@ -1549,6 +1549,14 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
      private float chatActivityEnterViewAnimateFromTop;
      private ValueAnimator topBackgroundAnimator;
  
@@ -190,37 +190,16 @@ index 5daafb3b..8b91aab5 100644
      private int attachItemSize = dp(85);
  
      private DecelerateInterpolator decelerateInterpolator = new DecelerateInterpolator();
-@@ -1874,7 +1882,8 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
-                         getActionBarDrawableColor();
-                     shadowDrawable.setAlpha(viewAlpha);
-                     shadowDrawable.setBounds(0, top, getMeasuredWidth(), getMeasuredHeight() + dp(45) + backgroundPaddingTop);
--                    shadowDrawable.draw(canvas);
-+                    if (!hasNebulaSheetGlass() || !nebulaSheetSurface.draw(canvas, shadowDrawable.getBounds(),
-+                            backgroundPaddingLeft, backgroundPaddingTop, viewAlpha, 0)) shadowDrawable.draw(canvas);
-                     if (actionBarType == 2) {
-                         Theme.dialogs_onlineCirclePaint.setColor(backgroundColor);
-                         Theme.dialogs_onlineCirclePaint.setAlpha(viewAlpha);
-@@ -1993,7 +2002,9 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
-                     if (drawBackground) {
-                         shadowDrawable.setAlpha(viewAlpha);
-                         shadowDrawable.setBounds(0, top, getMeasuredWidth(), height);
--                        shadowDrawable.draw(canvas);
-+                        if (!hasNebulaSheetGlass() || !nebulaSheetSurface.draw(canvas, shadowDrawable.getBounds(),
-+                                backgroundPaddingLeft, backgroundPaddingTop, viewAlpha,
-+                                child == nextAttachLayout ? 2 : 1)) shadowDrawable.draw(canvas);
-                         if (actionBarType == 2) {
-                             Theme.dialogs_onlineCirclePaint.setColor(backgroundColor);
-                             Theme.dialogs_onlineCirclePaint.setAlpha(viewAlpha);
-@@ -2179,6 +2190,8 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
+@@ -2229,6 +2237,8 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
+                 setAnchorHostListened(false);
              }
          });
-         containerView = sizeNotifierFrameLayout;
 +        nebulaSheetSurface = app.nebulagram.ui.NebulaSheetSurface.create(containerView,
 +                baseFragment != null ? baseFragment.getFragmentView() : null, resourcesProvider);
          containerView.setWillNotDraw(false);
          containerView.setClipChildren(false);
          containerView.setClipToPadding(false);
-@@ -2601,6 +2614,52 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
+@@ -2574,6 +2584,52 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
              }
          };
          buttonsRecyclerView = new RecyclerListView(context) {
@@ -273,7 +252,7 @@ index 5daafb3b..8b91aab5 100644
              private final BoolAnimator hasFadeLeft = new BoolAnimator(this, CubicBezierInterpolator.EASE_OUT_QUINT, 320L);
              private final BoolAnimator hasFadeRight = new BoolAnimator(this, CubicBezierInterpolator.EASE_OUT_QUINT, 320L);
              private final Shader shaderLeft = new LinearGradient(0, 0, dp(8), 0, new int[]{0, Color.BLACK}, null, Shader.TileMode.CLAMP);
-@@ -2619,6 +2678,7 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
+@@ -2592,6 +2648,7 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
  
              @Override
              protected void dispatchDraw(@NonNull Canvas canvas) {
@@ -282,10 +261,10 @@ index 5daafb3b..8b91aab5 100644
                  super.dispatchDraw(canvas);
                  hasFadeLeft.setValue(mHasFadeLeft, true);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlertLocationLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlertLocationLayout.java
-index 871db86b..ab993ba8 100644
+index 7fee5d8..754dff4 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlertLocationLayout.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlertLocationLayout.java
-@@ -302,7 +302,8 @@ public class ChatAttachAlertLocationLayout extends ChatAttachAlert.AttachAlertLa
+@@ -326,7 +326,8 @@ public class ChatAttachAlertLocationLayout extends ChatAttachAlert.AttachAlertLa
              @Override
              protected void onDraw(Canvas canvas) {
                  backgroundPaint.setColor(getThemedColor(Theme.key_dialogBackground));
@@ -296,7 +275,7 @@ index 871db86b..ab993ba8 100644
  
              @Override
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/EmojiView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/EmojiView.java
-index 92c69bca..969b0558 100644
+index 92c69bc..969b055 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/EmojiView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/EmojiView.java
 @@ -307,6 +307,7 @@ public class EmojiView extends FrameLayout implements
@@ -316,10 +295,10 @@ index 92c69bca..969b0558 100644
              typeTabs.setIndicatorHeight(AndroidUtilities.dp(3));
              typeTabs.setIndicatorColor(ColorUtils.setAlphaComponent(getThemedColor(Theme.key_chat_emojiPanelIconSelected), 20));
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
-index 8f4159cb..12f3b422 100644
+index c47566b..2d1cd0e 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
-@@ -1170,7 +1170,21 @@ public class FilterTabsView extends FrameLayout {
+@@ -1309,7 +1309,21 @@ public class FilterTabsView extends FrameLayout {
          setBackground(blurredBackgroundDrawable = drawable);
      }
  
@@ -341,7 +320,7 @@ index 8f4159cb..12f3b422 100644
          if (tab.isLocked) {
              if (delegate != null) {
                  delegate.onPageSelected(tab, false);
-@@ -1465,6 +1479,7 @@ public class FilterTabsView extends FrameLayout {
+@@ -1604,6 +1618,7 @@ public class FilterTabsView extends FrameLayout {
      private int nebulaHover = -1;
      @Override protected void onDetachedFromWindow() {
          nebulaTracking = nebulaDragging = nebulaReleaseFromDrag = false;
@@ -349,7 +328,7 @@ index 8f4159cb..12f3b422 100644
          stopAnimatingIndicator();
          nebulaHover = -1;
          nebulaLens.reset();
-@@ -1476,7 +1491,7 @@ public class FilterTabsView extends FrameLayout {
+@@ -1615,7 +1630,7 @@ public class FilterTabsView extends FrameLayout {
          float x = event.getX() - listView.getX();
          if (action == android.view.MotionEvent.ACTION_DOWN) {
              View selected = layoutManager.findViewByPosition(currentPosition);
@@ -358,7 +337,7 @@ index 8f4159cb..12f3b422 100644
                      && !delegate.isTabMenuVisible() && x >= selected.getLeft() && x <= selected.getRight()
                      && event.getY() >= listView.getTop() && event.getY() <= listView.getBottom();
              nebulaDragging = nebulaReleaseFromDrag = false;
-@@ -1504,7 +1519,7 @@ public class FilterTabsView extends FrameLayout {
+@@ -1643,7 +1658,7 @@ public class FilterTabsView extends FrameLayout {
              if (dragged) {
                  nebulaReleaseFromDrag = true;
                  if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
@@ -368,7 +347,7 @@ index 8f4159cb..12f3b422 100644
                  }
                  invalidate(); return true;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/PagerSlidingTabStrip.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/PagerSlidingTabStrip.java
-index 83ee65e1..c7650ada 100644
+index 83ee65e..c7650ad 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/PagerSlidingTabStrip.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/PagerSlidingTabStrip.java
 @@ -67,6 +67,48 @@ public class PagerSlidingTabStrip extends HorizontalScrollView implements Theme.
@@ -448,10 +427,10 @@ index 83ee65e1..c7650ada 100644
                  AndroidUtilities.rectTmp.set(lineLeft - AndroidUtilities.dp(11), getPaddingTop(), lineRight  + AndroidUtilities.dp(11), height - getPaddingBottom());
                  AndroidUtilities.rectTmp.offset(getPaddingLeft(), 0);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/chat/ChatInputViewsContainer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/chat/ChatInputViewsContainer.java
-index 3e9f9e09..633d5b26 100644
+index d28a9d2..b1cc6e3 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/chat/ChatInputViewsContainer.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/chat/ChatInputViewsContainer.java
-@@ -251,6 +251,16 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
+@@ -260,6 +260,16 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
          checkInAppKeyboardChild();
      }
  
@@ -468,12 +447,20 @@ index 3e9f9e09..633d5b26 100644
      /* Render */
  
      private final Rect tmpRect = new Rect();
-@@ -277,8 +287,15 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
+@@ -286,16 +296,23 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
          tmpRect.offset(0, blurTop + (int) bubbleInputTranlationY);
  
          blurredBackgroundDrawable.setBounds(tmpRect);
 -        if (drawInputBackground && (nebulaComposerStyle == null || !nebulaComposerStyle.draw(canvas, blurredBackgroundDrawable, this)))
 -            blurredBackgroundDrawable.draw(canvas);
+-        if (dictationDrawer != null && drawInputBackground) { // [DICTATION] glow above the island's glass, under its content
+-            dictationDrawer.draw(canvas, blurredBackgroundDrawable.getPaddedBounds());
+-        }
+-        if (voiceRimDrawer != null && drawInputBackground) { // [VOICE-RIM-WAVES] the same slot: above the glass, under the content
+-            voiceRimDrawer.draw(canvas, blurredBackgroundDrawable.getPaddedBounds());
+-        }
+-        if (aiGlowDrawer != null && drawInputBackground) { // [AI-ALWAYS]
+-            aiGlowDrawer.draw(canvas, blurredBackgroundDrawable.getPaddedBounds());
 +        if (drawInputBackground) {
 +            if (nebulaSearchBackground != null && nebulaSearchView.getVisibility() == VISIBLE
 +                    && nebulaSearchView.getAlpha() > 0) {
@@ -482,15 +469,23 @@ index 3e9f9e09..633d5b26 100644
 +            } else if (nebulaComposerStyle == null || !nebulaComposerStyle.draw(canvas, blurredBackgroundDrawable, this)) {
 +                blurredBackgroundDrawable.draw(canvas);
 +            }
-+        }
++            if (dictationDrawer != null) { // [DICTATION] glow above the island's glass, under its content
++                dictationDrawer.draw(canvas, blurredBackgroundDrawable.getPaddedBounds());
++            }
++            if (voiceRimDrawer != null) { // [VOICE-RIM-WAVES] the same slot: above the glass, under the content
++                voiceRimDrawer.draw(canvas, blurredBackgroundDrawable.getPaddedBounds());
++            }
++            if (aiGlowDrawer != null) { // [AI-ALWAYS]
++                aiGlowDrawer.draw(canvas, blurredBackgroundDrawable.getPaddedBounds());
++            }
+         }
  
          if (needDrawInAppKeyboard) {
-             underKeyboardBackgroundDrawable.draw(canvas);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index 129c1f96..0f23a4e8 100644
+index 6b196e7..e28d619 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -3568,7 +3568,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -3579,7 +3579,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
  
                  @Override
                  public void onPageScrolled(float progress) {
@@ -499,7 +494,7 @@ index 129c1f96..0f23a4e8 100644
                          return;
                      }
                      if (animatingForward) {
-@@ -3582,6 +3582,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -3593,6 +3593,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                          ViewPage tempPage = viewPages[0];
                          viewPages[0] = viewPages[1];
                          viewPages[1] = tempPage;
@@ -509,10 +504,10 @@ index 129c1f96..0f23a4e8 100644
                          updateNebulaFolderTitle();
                          showScrollbars(true);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-index e76e9e77..e328d236 100644
+index 5652c28..c07b90c 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-@@ -4047,7 +4047,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -4050,7 +4050,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
          ttlIconView.setImageResource(R.drawable.msg_mini_autodelete_timer);
          otherItem.addView(ttlIconView, LayoutHelper.createFrame(12, 12, Gravity.CENTER_VERTICAL | Gravity.LEFT, 8, 2, 0, 0));
          otherItem.setContentDescription(LocaleController.getString(R.string.AccDescrMoreOptions));
@@ -524,7 +519,7 @@ index e76e9e77..e328d236 100644
  
          int scrollTo;
          int scrollToPosition = 0;
-@@ -4620,9 +4623,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -4625,9 +4628,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
              } else if (position == bizLocationRow) {
                  openLocation(false);
              } else if (position == channelRow) {
@@ -537,7 +532,7 @@ index e76e9e77..e328d236 100644
                  presentFragment(new ChatActivity(args));
              } else if (position == birthdayRow) {
                  if (birthdayEffect != null && birthdayEffect.start()) {
-@@ -10812,6 +10816,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -10833,6 +10837,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
          return chatId != 0;
      }
  
@@ -550,7 +545,7 @@ index e76e9e77..e328d236 100644
      private void updateRowsIds() {
          updateNotifications(false);
  
-@@ -11222,6 +11232,24 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -11250,6 +11260,24 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                  sharedMediaRow = rowCount++;
              }
          } else if (chatId != 0) {
@@ -575,7 +570,7 @@ index e76e9e77..e328d236 100644
              if (chatInfo != null && (!TextUtils.isEmpty(chatInfo.about) || chatInfo.location instanceof TLRPC.TL_channelLocation) || ChatObject.isPublic(currentChat)) {
                  if (emptyRow < 0 && emptyRow2 < 0) {
                      if (hasMusic || hasBalance || peerColor != null || actionsView == null) {
-@@ -14350,8 +14378,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -14409,8 +14437,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                      break;
                  case VIEW_TYPE_CHANNEL:
                      ((ProfileChannelCell) holder.itemView).set(

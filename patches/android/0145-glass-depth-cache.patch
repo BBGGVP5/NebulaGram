@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
-index 529adfef..1f389658 100644
+index ecbbc09..e1b03b6 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
 @@ -72,6 +72,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
@@ -10,7 +10,7 @@ index 529adfef..1f389658 100644
  
      public BlurredBackgroundDrawable(@NonNull GlassSource source) {
          this(source, source, source);
-@@ -325,6 +326,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
+@@ -329,6 +330,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
          if (colorProvider instanceof BlurredBackgroundColorProviderThemed) {
              ((BlurredBackgroundColorProviderThemed) colorProvider).updateColors();
          }
@@ -18,7 +18,7 @@ index 529adfef..1f389658 100644
  
          backgroundColor = colorProvider.getBackgroundColor();
          float depth = app.nebulagram.ui.NebulaGlass.depth();
-@@ -821,7 +823,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
+@@ -825,7 +827,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
          checkThemeColors();
          checkGlassSettings();
          // Glass settings can change while a menu is open; update its cached shadow before rendering.

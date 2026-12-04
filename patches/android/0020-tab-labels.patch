@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
-index 83cbe6cb..81b6cb54 100644
+index e252496..5571d55 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
-@@ -425,6 +425,9 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
+@@ -479,6 +479,9 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
          tab.colorSelected = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
          tab.colorSelectedText = Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider);
          tab.applyColors();
@@ -12,7 +12,7 @@ index 83cbe6cb..81b6cb54 100644
          return tab;
      }
  
-@@ -446,6 +449,9 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
+@@ -500,6 +503,9 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
          tab.colorSelected = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
          tab.colorSelectedText = Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider);
          tab.applyColors();
@@ -22,7 +22,7 @@ index 83cbe6cb..81b6cb54 100644
          return tab;
      }
  
-@@ -467,6 +473,9 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
+@@ -522,6 +528,9 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
          tab.colorSelected = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
          tab.colorSelectedText = Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider);
          tab.applyColors();
@@ -32,7 +32,7 @@ index 83cbe6cb..81b6cb54 100644
          return tab;
      }
  
-@@ -484,6 +493,9 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
+@@ -539,6 +548,9 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
          tab.colorSelected = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
          tab.colorSelectedText = Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider);
          tab.applyColors();

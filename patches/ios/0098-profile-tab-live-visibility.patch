@@ -1,8 +1,8 @@
 diff --git a/submodules/TabBarUI/Sources/TabBarController.swift b/submodules/TabBarUI/Sources/TabBarController.swift
-index 086859672f..c6e2a9fb0c 100644
+index ff6ddbf..f858bd3 100644
 --- a/submodules/TabBarUI/Sources/TabBarController.swift
 +++ b/submodules/TabBarUI/Sources/TabBarController.swift
-@@ -66,6 +66,8 @@ open class TabBarControllerImpl: ViewController, TabBarController {
+@@ -156,6 +156,8 @@ open class TabBarControllerImpl: ViewController, TabBarController {
          return self._ready
      }
      
@@ -11,7 +11,7 @@ index 086859672f..c6e2a9fb0c 100644
      private var _selectedIndex: Int?
      public var selectedIndex: Int {
          get {
-@@ -445,6 +447,7 @@ open class TabBarControllerImpl: ViewController, TabBarController {
+@@ -1050,6 +1052,7 @@ open class TabBarControllerImpl: ViewController, TabBarController {
      }
      
      override open func viewWillAppear(_ animated: Bool) {
@@ -20,10 +20,10 @@ index 086859672f..c6e2a9fb0c 100644
              currentController.viewWillAppear(animated)
          }
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
-index 744db3af2b..66b006f06d 100644
+index 03cc92d..a1e7b64 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
-@@ -6780,6 +6780,7 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
+@@ -6809,6 +6809,7 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
          
                  
          if isSettings || isMyProfile {
@@ -31,16 +31,16 @@ index 744db3af2b..66b006f06d 100644
              let activeSessionsContextAndCountSignal = deferred { () -> Signal<(ActiveSessionsContext, Int, WebSessionsContext)?, NoError> in
                  let activeSessionsContext = context.engine.privacy.activeSessions()
                  let webSessionsContext = context.engine.privacy.webSessions()
-@@ -6828,7 +6829,7 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
-             
-             let accountTabBarAvatar: Signal<(UIImage, UIImage)?, NoError> = combineLatest(self.accountsAndPeers.get(), context.sharedContext.presentationData)
-             |> map { primaryAndOther, presentationData -> (Account, EnginePeer, PresentationTheme)? in
--                if let primary = primaryAndOther.0, !primaryAndOther.1.isEmpty {
-+                if let primary = primaryAndOther.0, isMyProfileTab || !primaryAndOther.1.isEmpty {
-                     return (primary.0.account, primary.1, presentationData.theme)
-                 } else {
-                     return nil
-@@ -6921,7 +6922,6 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
+@@ -6872,7 +6873,7 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
+                     let (primary, other) = primaryAndOther
+                     var avatarPeer: (Account, EnginePeer)?
+                     var othersBadge: Int32 = 0
+-                    if let primary, !other.isEmpty {
++                    if let primary, isMyProfileTab || !other.isEmpty {
+                         avatarPeer = (primary.0.account, primary.1)
+                         othersBadge = other.reduce(into: 0, { (result, next) in
+                             result += next.2
+@@ -6990,7 +6991,6 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
                  icon = UIImage(bundleImageName: "Chat List/Tabs/IconSettings")
              }
              
@@ -48,7 +48,7 @@ index 744db3af2b..66b006f06d 100644
              let tabBarItem: Signal<(String, UIImage?, UIImage?, String?, String?, Bool, Bool), NoError> = combineLatest(queue: .mainQueue(), self.context.sharedContext.presentationData, notificationsAuthorizationStatus.get(), notificationsWarningSuppressed.get(), context.engine.notices.getServerProvidedSuggestions(), accountTabBarAvatar, accountTabBarAvatarBadge)
              |> map { presentationData, notificationsAuthorizationStatus, notificationsWarningSuppressed, suggestions, accountTabBarAvatar, accountTabBarAvatarBadge -> (String, UIImage?, UIImage?, String?, String?, Bool, Bool) in
                  let notificationsWarning = shouldDisplayNotificationsPermissionWarning(status: notificationsAuthorizationStatus, suppressed:  notificationsWarningSuppressed)
-@@ -6933,8 +6933,10 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
+@@ -7002,8 +7002,10 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
                  }
                  if isMyProfileTab {
                      let title = presentationData.strings.baseLanguageCode.lowercased().hasPrefix("ru") ? "Профиль" : "Profile"
@@ -61,7 +61,7 @@ index 744db3af2b..66b006f06d 100644
                  }
                  let hasWarning = notificationsWarning || phoneNumberWarning || passwordWarning
                  // The numeric badge of the other accounts is read as it shows; the warning mark is not.
-@@ -6946,7 +6948,7 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
+@@ -7015,7 +7017,7 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
                      strongSelf.tabBarItem.title = title
                      strongSelf.tabBarItem.image = image
                      strongSelf.tabBarItem.selectedImage = selectedImage
@@ -71,7 +71,7 @@ index 744db3af2b..66b006f06d 100644
                      strongSelf.tabBarItem.badgeValue = badgeValue
                      strongSelf.tabBarItem.accessibilityValue = badgeAccessibilityValue
 diff --git a/submodules/TelegramUI/Sources/TelegramRootController.swift b/submodules/TelegramUI/Sources/TelegramRootController.swift
-index d4f734c813..904939fc96 100644
+index ef9d4c4..6e9dae9 100644
 --- a/submodules/TelegramUI/Sources/TelegramRootController.swift
 +++ b/submodules/TelegramUI/Sources/TelegramRootController.swift
 @@ -81,6 +81,7 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
@@ -81,8 +81,8 @@ index d4f734c813..904939fc96 100644
 +    private var nebulaNavigationRefreshScheduled = false
      public var rootTabController: TabBarController?
      
-     /// The Contacts screen `openContacts()` pushed; `getContactsController()` returns it while it is open.
-@@ -264,13 +265,26 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
+     public var contactsController: ContactsController?
+@@ -293,13 +294,26 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
          self.newsController = newsController
          self.chatListController = chatListController
          self.rootTabController = tabBarController
@@ -111,7 +111,7 @@ index d4f734c813..904939fc96 100644
      public func updateRootControllers(showCallsTab: Bool, showNewsTab: Bool) {
          self.nebulaShowCalls = showCallsTab
          self.nebulaShowNews = showNewsTab
-@@ -308,17 +322,18 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
+@@ -340,17 +354,18 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
  
      private func nebulaOrderedControllers(_ source: [ViewController]) -> [ViewController] {
          let store = NebulaSettingsStore.shared
