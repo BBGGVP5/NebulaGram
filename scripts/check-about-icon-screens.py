@@ -132,7 +132,7 @@ backgrounds = {}
 for xml in sorted(RES.glob('drawable/nebula_launcher_*_background.xml')):
     colors = [c for c in re.findall(r'Color="#([0-9A-Fa-f]{6,8})"', xml.read_text(encoding='utf-8')) if len(c) == 6][:2]
     backgrounds[xml.name[len('nebula_launcher_'):-len('_background.xml')]] = colors
-assert len(backgrounds) == 16, sorted(backgrounds)
+assert len(backgrounds) == 17, sorted(backgrounds)
 
 color_stub = '''package android.graphics;
 public class Color {

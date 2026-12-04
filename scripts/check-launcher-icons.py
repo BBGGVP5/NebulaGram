@@ -26,7 +26,7 @@ variants = [('DEFAULT', 'DefaultIcon', 'blue'), ('VINTAGE', 'VintageIcon', 'ocea
             ('AQUA', 'AquaIcon', 'aurora'), ('PREMIUM', 'PremiumIcon', 'sunset'),
             ('TURBO', 'TurboIcon', 'graphite'), ('NOX', 'NoxIcon', 'pearl')]
 variants += [(key.upper(), 'Nebula' + key.title() + 'Icon', key) for key in
-             ['ink', 'paper', 'mint', 'lavender', 'tangerine', 'rose', 'orbit', 'blueprint', 'nova', 'monogram']]
+             ['ink', 'paper', 'mint', 'lavender', 'tangerine', 'rose', 'orbit', 'blueprint', 'nova', 'monogram', 'newyear']]
 for enum, component, key in variants:
     expected = f'{enum}("{component}", R.drawable.nebula_launcher_{key}_background, R.mipmap.nebula_launcher_{key}_foreground, R.string.NebulaLauncher{key.title()})'
     assert expected in source, f'Native selector still uses upstream artwork: {enum}'
@@ -45,7 +45,7 @@ for enum, component, key in variants:
         labels = ET.parse(RES / locale / 'nebula_launcher.xml').getroot()
         assert labels.find(f"string[@name='NebulaLauncher{key.title()}']").text
 
-assert len({hashlib.sha256((RES / f'mipmap-xxxhdpi/nebula_launcher_{k}.png').read_bytes()).digest() for _, _, k in variants}) == 16
+assert len({hashlib.sha256((RES / f'mipmap-xxxhdpi/nebula_launcher_{k}.png').read_bytes()).digest() for _, _, k in variants}) == 17
 main = ET.parse(TREE / 'TMessagesProj/src/main/AndroidManifest.xml').getroot().find('application')
 standalone = ET.parse(TREE / 'TMessagesProj/config/release/AndroidManifest_standalone.xml').getroot().find('application')
 for app in [main, standalone]:
@@ -108,4 +108,4 @@ public class LauncherCheck {
     subprocess.run([javac, '-encoding', 'UTF-8', '-d', str(work)] + [str(work / f) for f in files], check=True)
     java = str(Path(javac).with_name('java.exe' if javac.endswith('.exe') else 'java'))
     subprocess.run([java, '-cp', str(work), 'LauncherCheck'], check=True)
-print('PASS: 16 branded previews/aliases, legacy densities, adaptive layers and RU/EN titles')
+print('PASS: 17 branded previews/aliases, legacy densities, adaptive layers and RU/EN titles')

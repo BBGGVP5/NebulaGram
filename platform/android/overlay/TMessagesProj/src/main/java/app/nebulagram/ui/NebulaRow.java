@@ -127,7 +127,7 @@ public class NebulaRow extends FrameLayout {
 
     /** Leading divider inset in dp matching the text start of this row. */
     public int dividerInsetDp() {
-        if (icon.getVisibility() == VISIBLE && artworkLeading) return 70;
+        if (icon.getVisibility() == VISIBLE && artworkLeading) return 66;
         return hasLeadingIcon() ? 64 : 16;
     }
 
@@ -217,7 +217,7 @@ public class NebulaRow extends FrameLayout {
         }
         artworkLeading = true;
         LayoutParams ip = (LayoutParams) icon.getLayoutParams();
-        int size = AndroidUtilities.dp(38);
+        int size = AndroidUtilities.dp(34);
         if (ip.width != size || ip.height != size) {
             ip.width = size;
             ip.height = size;
@@ -229,7 +229,7 @@ public class NebulaRow extends FrameLayout {
         icon.clearColorFilter();
         icon.setBackground(null);
         icon.setPadding(0, 0, 0, 0);
-        indentDp(54);
+        indentDp(50);
         return this;
     }
 

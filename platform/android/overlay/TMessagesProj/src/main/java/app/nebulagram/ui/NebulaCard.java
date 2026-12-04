@@ -84,6 +84,21 @@ public class NebulaCard extends LinearLayout {
         return !hasRows;
     }
 
+    /** Cherrygram-style accented section label rendered cleanly inside the top of a card. */
+    public NebulaCard sectionTitle(CharSequence text) {
+        TextView view = new TextView(getContext());
+        view.setText(text);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        view.setTextColor(NebulaSettingsStyle.headerTextColor(getContext()));
+        view.setTypeface(AndroidUtilities.bold());
+        view.setAllCaps(false);
+        view.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(14),
+                AndroidUtilities.dp(18), AndroidUtilities.dp(4));
+        addView(view, new LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return this;
+    }
+
     @Override
     protected void onMeasure(int width, int height) {
         boolean hasVisibleRow = false;

@@ -3,7 +3,6 @@ package app.nebulagram.ui;
 import android.content.Context;
 import android.graphics.PorterDuff;
 import android.graphics.drawable.Drawable;
-import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -12,15 +11,12 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.TextView;
 
 import org.telegram.messenger.AndroidUtilities;
-import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
-import org.telegram.ui.LauncherIconController;
 
 /**
  * Настройки NebulaGram: входная страница.
@@ -76,8 +72,8 @@ public class NebulaSettingsFragment extends BaseFragment {
 
         content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(8),
-                AndroidUtilities.dp(16), AndroidUtilities.dp(32));
+        content.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(8),
+                AndroidUtilities.dp(14), AndroidUtilities.dp(28));
         scroll.addView(content, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -98,15 +94,10 @@ public class NebulaSettingsFragment extends BaseFragment {
         content.removeAllViews();
         NebulaTheme theme = NebulaTheme.of(context);
 
-        content.addView(buildBanner(context, theme), new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
         FrameLayout searchBox = new FrameLayout(context);
         searchBox.setBackground(NebulaSettingsStyle.searchBackground(context));
-        LinearLayout.LayoutParams searchBoxParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        searchBoxParams.topMargin = AndroidUtilities.dp(12);
-        content.addView(searchBox, searchBoxParams);
+        content.addView(searchBox, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         search = new android.widget.EditText(context);
         search.setSingleLine(true);
@@ -122,9 +113,9 @@ public class NebulaSettingsFragment extends BaseFragment {
         search.setCompoundDrawablePadding(AndroidUtilities.dp(10));
         Drawable searchIcon = search.getCompoundDrawables()[0];
         if (searchIcon != null) {
-            searchIcon.mutate().setColorFilter(theme.primary(), PorterDuff.Mode.SRC_IN);
+            searchIcon.mutate().setColorFilter(theme.onSurfaceVariant(), PorterDuff.Mode.SRC_IN);
         }
-        search.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(12), AndroidUtilities.dp(44), AndroidUtilities.dp(12));
+        search.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(11), AndroidUtilities.dp(42), AndroidUtilities.dp(11));
         searchBox.addView(search, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -140,7 +131,7 @@ public class NebulaSettingsFragment extends BaseFragment {
             AndroidUtilities.hideKeyboard(search);
         });
         FrameLayout.LayoutParams clearParams = new FrameLayout.LayoutParams(
-                AndroidUtilities.dp(36), AndroidUtilities.dp(36), Gravity.CENTER_VERTICAL | Gravity.END);
+                AndroidUtilities.dp(34), AndroidUtilities.dp(34), Gravity.CENTER_VERTICAL | Gravity.END);
         clearParams.setMarginEnd(AndroidUtilities.dp(6));
         searchBox.addView(searchClear, clearParams);
 
@@ -166,83 +157,6 @@ public class NebulaSettingsFragment extends BaseFragment {
         buildSections(context);
     }
 
-    /** Compact identity banner echoing the installed launcher icon and active theme. */
-    private View buildBanner(Context context, NebulaTheme theme) {
-        LinearLayout banner = new LinearLayout(context);
-        banner.setOrientation(LinearLayout.HORIZONTAL);
-        banner.setGravity(Gravity.CENTER_VERTICAL);
-        banner.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(14),
-                AndroidUtilities.dp(14), AndroidUtilities.dp(14));
-        banner.setBackground(NebulaSettingsStyle.bannerBackground(context));
-        banner.setClipToOutline(true);
-        banner.setOnClickListener(v -> presentFragment(new NebulaAboutFragment()));
-
-        LauncherIconController.LauncherIcon currentIcon = NebulaBrandPalette.current();
-        NebulaIconArt art = new NebulaIconArt(context);
-        art.setIcon(currentIcon);
-        art.setElevation(AndroidUtilities.dp(4));
-        art.setContentDescription(NebulaText.text("Иконка приложения", "App icon"));
-        art.setOnClickListener(v -> presentFragment(new NebulaIconPickerFragment()));
-        LinearLayout.LayoutParams artParams = new LinearLayout.LayoutParams(
-                AndroidUtilities.dp(50), AndroidUtilities.dp(50));
-        artParams.setMarginEnd(AndroidUtilities.dp(14));
-        banner.addView(art, artParams);
-
-        LinearLayout info = new LinearLayout(context);
-        info.setOrientation(LinearLayout.VERTICAL);
-
-        TextView title = new TextView(context);
-        title.setText("NebulaGram");
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-        title.setTypeface(AndroidUtilities.bold());
-        title.setTextColor(theme.onSurface());
-        title.setSingleLine(true);
-        title.setEllipsize(TextUtils.TruncateAt.END);
-        info.addView(title, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        LinearLayout meta = new LinearLayout(context);
-        meta.setOrientation(LinearLayout.HORIZONTAL);
-        meta.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams metaParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        metaParams.topMargin = AndroidUtilities.dp(4);
-
-        TextView versionChip = new TextView(context);
-        versionChip.setText(NebulaAboutFragment.versionName(context));
-        versionChip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        versionChip.setTypeface(AndroidUtilities.bold());
-        versionChip.setTextColor(theme.primary());
-        versionChip.setSingleLine(true);
-        versionChip.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(2),
-                AndroidUtilities.dp(8), AndroidUtilities.dp(2));
-        versionChip.setBackground(NebulaSettingsStyle.chipBackground(context));
-        meta.addView(versionChip, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        TextView tgVersion = new TextView(context);
-        tgVersion.setText("TG " + BuildVars.BUILD_VERSION_STRING);
-        tgVersion.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        tgVersion.setTextColor(theme.onSurfaceVariant());
-        tgVersion.setSingleLine(true);
-        LinearLayout.LayoutParams tgParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tgParams.setMarginStart(AndroidUtilities.dp(8));
-        meta.addView(tgVersion, tgParams);
-
-        info.addView(meta, metaParams);
-        banner.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        ImageView chevron = new ImageView(context);
-        chevron.setImageResource(R.drawable.msg_arrowright);
-        chevron.setColorFilter(theme.onSurfaceVariant(), PorterDuff.Mode.SRC_IN);
-        chevron.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        banner.addView(chevron, new LinearLayout.LayoutParams(
-                AndroidUtilities.dp(22), AndroidUtilities.dp(22)));
-
-        return banner;
-    }
-
     private void scheduleSearch(Context context, String query) {
         if (pendingSearch != null) AndroidUtilities.cancelRunOnUIThread(pendingSearch);
         pendingSearch = () -> { pendingSearch = null; showSearch(context, query); };
@@ -265,32 +179,31 @@ public class NebulaSettingsFragment extends BaseFragment {
         searchResults.removeAllViews();
         if (!searching) return;
         java.util.ArrayList<NebulaSettingsSearch.Entry> matches = NebulaSettingsSearch.match(query);
-        searchResults.addView(NebulaCard.header(context, matches.isEmpty()
-                ? NebulaText.text("Ничего не найдено", "No settings found")
-                : NebulaText.text("Результаты поиска", "Search results")));
         NebulaCard results = new NebulaCard(context);
+        results.sectionTitle(matches.isEmpty()
+                ? NebulaText.text("Ничего не найдено", "No settings found")
+                : NebulaText.text("Результаты поиска", "Search results"));
         for (NebulaSettingsSearch.Entry entry : matches) {
             results.add(new NebulaRow(context).icon(entry.icon).title(entry.title)
-                    .subtitle(entry.info, false).trailing(NebulaRow.TRAIL_CHEVRON)
+                    .subtitle(entry.info, false)
                     .withClick(v -> { AndroidUtilities.hideKeyboard(search); entry.open(this); }));
         }
-        if (!matches.isEmpty()) searchResults.addView(results, cardParams());
+        searchResults.addView(results, cardParams());
     }
 
     private void buildSections(Context context) {
-        sections.addView(NebulaCard.header(context, NebulaText.text("Подключение", "Connection")));
         NebulaCard connection = new NebulaCard(context);
+        connection.sectionTitle(NebulaText.text("Подключение", "Connection"));
         connection.add(new NebulaRow(context).artwork(R.drawable.nebula_set_link)
                 .title("NebulaLink")
                 .subtitle(NebulaText.text("Серверы и подписка", "Servers and subscription"), false)
-                .trailing(NebulaRow.TRAIL_CHEVRON)
                 .withClick(v -> presentFragment(new NebulaMenuFragment())));
         sections.addView(connection, cardParams());
 
         // Каждая группа отвечает на один вопрос: как выглядит, что умеет,
-        // чьё это и кто мы. Раньше всё шло одним списком вперемешку.
-        sections.addView(NebulaCard.header(context, NebulaText.text("Интерфейс", "Interface")));
+        // чьё это и кто мы. Заголовки секций внутри карточек, как в Cherrygram.
         NebulaCard look = new NebulaCard(context);
+        look.sectionTitle(NebulaText.text("Интерфейс", "Interface"));
         look.add(hub(context, R.drawable.nebula_set_appearance, "Внешний вид", "Appearance",
                 "Тема, стекло, иконки и анимации", "Theme, glass, icons and motion", NebulaSettingsHubFragment.APPEARANCE));
         look.add(hub(context, R.drawable.nebula_set_chats, "Чаты", "Chats",
@@ -299,22 +212,22 @@ public class NebulaSettingsFragment extends BaseFragment {
                 "Нижняя панель и папки", "Bottom bar and folders", NebulaSettingsHubFragment.NAVIGATION));
         sections.addView(look, cardParams());
 
-        sections.addView(NebulaCard.header(context, NebulaText.text("Функции", "Features")));
         NebulaCard features = new NebulaCard(context);
+        features.sectionTitle(NebulaText.text("Функции", "Features"));
         features.add(hub(context, R.drawable.nebula_set_ai, "ИИ и перевод", "AI and translation",
                 "Ассистент, локальные модели, перевод и голоса", "Assistant, local models, translation and voices", NebulaSettingsHubFragment.TOOLS));
         features.add(new NebulaRow(context).artwork(R.drawable.nebula_set_bots).title(NebulaText.text("Мои боты", "My bots"))
                 .subtitle(NebulaText.text("Профиль, переводы и управление", "Profiles, translations and management"), false)
-                .trailing(NebulaRow.TRAIL_CHEVRON).withClick(v -> presentFragment(new NebulaBotsFragment(currentAccount))));
+                .withClick(v -> presentFragment(new NebulaBotsFragment(currentAccount))));
         features.add(new NebulaRow(context).artwork(R.drawable.nebula_set_stories).title(NebulaText.text("Отложенные истории", "Scheduled stories"))
                 .subtitle(NebulaText.text("Публикует телефон в выбранное время", "Published by this phone at the chosen time"), false)
-                .trailing(NebulaRow.TRAIL_CHEVRON).withClick(v -> presentFragment(new NebulaScheduledStoriesFragment())));
+                .withClick(v -> presentFragment(new NebulaScheduledStoriesFragment())));
         sections.addView(features, cardParams());
 
-        sections.addView(NebulaCard.header(context, NebulaText.text("Аккаунты и безопасность", "Accounts and security")));
         NebulaCard security = new NebulaCard(context);
+        security.sectionTitle(NebulaText.text("Аккаунты и безопасность", "Accounts and security"));
         accountsRow = new NebulaRow(context).artwork(R.drawable.nebula_set_accounts).title(NebulaText.text("Аккаунты", "Accounts"))
-                .subtitle(accountSummary(), false).trailing(NebulaRow.TRAIL_CHEVRON)
+                .subtitle(accountSummary(), false)
                 .withClick(v -> presentFragment(new NebulaAccountsFragment()));
         security.add(accountsRow);
         security.add(hub(context, R.drawable.nebula_set_privacy, "Конфиденциальность", "Privacy",
@@ -323,18 +236,18 @@ public class NebulaSettingsFragment extends BaseFragment {
                 "Поведение приложения и копия настроек", "App behavior and settings backup", NebulaSettingsHubFragment.GENERAL));
         sections.addView(security, cardParams());
 
-        sections.addView(NebulaCard.header(context, "NebulaGram"));
         NebulaCard about = new NebulaCard(context);
+        about.sectionTitle("NebulaGram");
         about.add(new NebulaRow(context).artwork(R.drawable.nebula_set_about).title(NebulaText.text("О приложении", "About"))
                 .subtitle(NebulaText.text("Версия, обновления, значки и поддержка", "Version, updates, badges and support"), false)
-                .trailing(NebulaRow.TRAIL_CHEVRON).withClick(v -> presentFragment(new NebulaAboutFragment())));
+                .withClick(v -> presentFragment(new NebulaAboutFragment())));
 
         // Здесь только то, что существует. Канал у проекта один; бета-канал,
         // форум и аккаунт разработчика появятся, когда появятся сами, а не
         // ссылками в никуда.
         about.add(new NebulaRow(context).artwork(R.drawable.nebula_set_channel)
                 .title(NebulaText.text("Канал", "Channel"))
-                .subtitle("@ngram_official", true).trailing(NebulaRow.TRAIL_CHEVRON)
+                .subtitle("@ngram_official", true)
                 .withClick(v -> org.telegram.messenger.browser.Browser.openUrl(
                         context, "https://t.me/ngram_official")));
         sections.addView(about, cardParams());
@@ -349,7 +262,6 @@ public class NebulaSettingsFragment extends BaseFragment {
                           String detailRu, String detailEn, int category) {
         return new NebulaRow(context).artwork(artwork).title(NebulaText.text(titleRu, titleEn))
                 .subtitle(NebulaText.text(detailRu, detailEn), false)
-                .trailing(NebulaRow.TRAIL_CHEVRON)
                 .withClick(v -> {
                     if (category == NebulaSettingsHubFragment.GENERAL) {
                         presentFragment(new NebulaSectionFragment(NebulaSectionFragment.SECTION_GENERAL));
@@ -422,7 +334,7 @@ public class NebulaSettingsFragment extends BaseFragment {
     private LinearLayout.LayoutParams cardParams() {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.topMargin = AndroidUtilities.dp(6);
+        params.topMargin = NebulaShape.gap(12);
         return params;
     }
 

@@ -1,0 +1,64 @@
+diff --git a/TMessagesProj/config/release/AndroidManifest_standalone.xml b/TMessagesProj/config/release/AndroidManifest_standalone.xml
+index 365c489..f5ce492 100644
+--- a/TMessagesProj/config/release/AndroidManifest_standalone.xml
++++ b/TMessagesProj/config/release/AndroidManifest_standalone.xml
+@@ -320,6 +320,21 @@
+             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+         </activity-alias>
+ 
++        <activity-alias
++            android:enabled="false"
++            android:name="org.telegram.messenger.NebulaNewyearIcon"
++            android:targetActivity="org.telegram.ui.LaunchActivity"
++            android:icon="@mipmap/nebula_launcher_newyear"
++            android:roundIcon="@mipmap/nebula_launcher_newyear"
++            android:exported="true">
++            <intent-filter>
++                <action android:name="android.intent.action.MAIN" />
++                <category android:name="android.intent.category.LAUNCHER" />
++                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
++            </intent-filter>
++            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
++        </activity-alias>
++
+     </application>
+ 
+ </manifest>
+diff --git a/TMessagesProj/src/main/AndroidManifest.xml b/TMessagesProj/src/main/AndroidManifest.xml
+index 6e76f5a..6440f8a 100644
+--- a/TMessagesProj/src/main/AndroidManifest.xml
++++ b/TMessagesProj/src/main/AndroidManifest.xml
+@@ -859,6 +859,21 @@
+             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+         </activity-alias>
+ 
++        <activity-alias
++            android:enabled="false"
++            android:name="org.telegram.messenger.NebulaNewyearIcon"
++            android:targetActivity="org.telegram.ui.LaunchActivity"
++            android:icon="@mipmap/nebula_launcher_newyear"
++            android:roundIcon="@mipmap/nebula_launcher_newyear"
++            android:exported="true">
++            <intent-filter>
++                <action android:name="android.intent.action.MAIN" />
++                <category android:name="android.intent.category.LAUNCHER" />
++                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
++            </intent-filter>
++            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
++        </activity-alias>
++
+         <receiver android:name="app.nebulagram.ui.NebulaTaskReminder" android:exported="false">
+             <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>
+         </receiver>
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java b/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
+index 2f6e853..904a95a 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
+@@ -37,6 +37,7 @@ public class LauncherIconController {
+     // All artworks are original NebulaGram assets, not Telegram Premium icons.
+     public enum LauncherIcon {
+         DEFAULT("DefaultIcon", R.drawable.nebula_launcher_blue_background, R.mipmap.nebula_launcher_blue_foreground, R.string.NebulaLauncherBlue),
++        NEWYEAR("NebulaNewyearIcon", R.drawable.nebula_launcher_newyear_background, R.mipmap.nebula_launcher_newyear_foreground, R.string.NebulaLauncherNewyear),
+         VINTAGE("VintageIcon", R.drawable.nebula_launcher_ocean_background, R.mipmap.nebula_launcher_ocean_foreground, R.string.NebulaLauncherOcean),
+         AQUA("AquaIcon", R.drawable.nebula_launcher_aurora_background, R.mipmap.nebula_launcher_aurora_foreground, R.string.NebulaLauncherAurora),
+         PREMIUM("PremiumIcon", R.drawable.nebula_launcher_sunset_background, R.mipmap.nebula_launcher_sunset_foreground, R.string.NebulaLauncherSunset),

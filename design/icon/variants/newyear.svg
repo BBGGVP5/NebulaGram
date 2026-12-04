@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="1024" height="1024">
+<defs>
+  <linearGradient id="nyBg" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#1E529E"/>
+    <stop offset="55%" stop-color="#113169"/>
+    <stop offset="100%" stop-color="#091A3C"/>
+  </linearGradient>
+  <radialGradient id="nyGlow" cx="52%" cy="46%" r="52%">
+    <stop offset="0%" stop-color="#58A6FF" stop-opacity="0.34"/>
+    <stop offset="65%" stop-color="#2B6FD6" stop-opacity="0.08"/>
+    <stop offset="100%" stop-color="#091A3C" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="hatRed" x1="15%" y1="5%" x2="85%" y2="95%">
+    <stop offset="0%" stop-color="#FF4B4B"/>
+    <stop offset="55%" stop-color="#E52D32"/>
+    <stop offset="100%" stop-color="#B71C24"/>
+  </linearGradient>
+  <linearGradient id="planeBody" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#FFFFFF"/>
+    <stop offset="100%" stop-color="#DCEBFF"/>
+  </linearGradient>
+  <linearGradient id="hatTrim" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#FFFFFF"/>
+    <stop offset="100%" stop-color="#DCE8FA"/>
+  </linearGradient>
+</defs>
+
+<rect width="200" height="200" fill="url(#nyBg)"/><rect width="200" height="200" fill="url(#nyGlow)"/>
+<g transform="translate(8, 8) scale(0.92)"><g stroke="#DCEBFF" stroke-width="2.2" stroke-linecap="round" opacity="0.72"><line x1="35.8" y1="47.2" x2="52.2" y2="56.8"/><line x1="44.0" y1="42.5" x2="44.0" y2="61.5"/><line x1="52.2" y1="47.2" x2="35.8" y2="56.8"/></g>
+<g stroke="#DCEBFF" stroke-width="2.0" stroke-linecap="round" opacity="0.65"><line x1="148.1" y1="140.0" x2="161.9" y2="148.0"/><line x1="155.0" y1="136.0" x2="155.0" y2="152.0"/><line x1="161.9" y1="140.0" x2="148.1" y2="148.0"/></g>
+<g stroke="#DCEBFF" stroke-width="1.6" stroke-linecap="round" opacity="0.48"><line x1="153.7" y1="101.5" x2="162.3" y2="106.5"/><line x1="158.0" y1="99.0" x2="158.0" y2="109.0"/><line x1="162.3" y1="101.5" x2="153.7" y2="106.5"/></g>
+<path d="M76,34.0 Q76,40 82.0,40 Q76,40 76,46.0 Q76,40 70.0,40 Q76,40 76,34.0 Z" fill="#FFE082" opacity="0.92"/>
+<path d="M132,152.8 Q132,158 137.2,158 Q132,158 132,163.2 Q132,158 126.8,158 Q132,158 132,152.8 Z" fill="#FFE082" opacity="0.85"/>
+<path d="M48,78.4 Q48,82 51.6,82 Q48,82 48,85.6 Q48,82 44.4,82 Q48,82 48,78.4 Z" fill="#BAE0FF" opacity="0.75"/>
+<circle cx="164" cy="126" r="2.2" fill="#E6F2FF" opacity="0.65"/>
+<circle cx="34" cy="108" r="2.0" fill="#E6F2FF" opacity="0.55"/>
+<circle cx="104" cy="166" r="2.2" fill="#FFE082" opacity="0.60"/>
+<g transform="translate(8, 16) scale(0.88)">
+  <path d="M44 148c14-6 26-9 38-9" fill="none" stroke="#99C8FF" stroke-width="9" stroke-linecap="round" opacity="0.90"/>
+  <path d="M40 124c9-4 17-6 25-6" fill="none" stroke="#C5E0FF" stroke-width="7" stroke-linecap="round" opacity="0.62"/>
+  <path d="M148 52 96 138 88 104 54 96Z" fill="url(#planeBody)" stroke="url(#planeBody)" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/>
+  <g transform="translate(139, 54) rotate(26)">
+    <rect x="-25" y="-6" width="48" height="11" rx="5.5" fill="#102C60" opacity="0.16"/>
+    <path d="M-21,-5 C-18,-28 2,-38 22,-27 C30,-22 33,-14 31,-7 C24,-14 16,-15 8,-10 L20,-5 Z" fill="url(#hatRed)"/>
+    <path d="M-15,-9 C-11,-23 1,-30 14,-25" fill="none" stroke="#FF8A8A" stroke-width="2.4" stroke-linecap="round" opacity="0.45"/>
+    <rect x="-24" y="-9" width="46" height="12" rx="6" fill="url(#hatTrim)"/>
+    <circle cx="33" cy="-8" r="7.2" fill="url(#hatTrim)"/>
+  </g>
+</g></g>
+</svg>
