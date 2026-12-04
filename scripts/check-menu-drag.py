@@ -133,6 +133,6 @@ clear_deleted = chat.index('headerItem.lazilyAddSubItem(0x4e4443')
 section_start = chat.rfind('if (headerItem != null) {', 0, navigation)
 assert 'headerItem.lazilyAddColoredGap()' in chat[section_start:navigation]
 assert section_start < navigation < clear_deleted
-assert tabs.count('NebulaMenuDivider.add(o, getContext(), getResourceProvider())') == 6
+assert tabs.count('NebulaMenuDivider.add(o, getContext(), getResourceProvider())') == 7
 assert 'if (child instanceof GapView) {' in popup, 'The upstream animation must skip only native gaps'
 print('Shared content geometry and copied/recycled touch dispatch are wired')
