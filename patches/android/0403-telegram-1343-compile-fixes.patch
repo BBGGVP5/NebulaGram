@@ -1,0 +1,295 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/FeedReports.java b/TMessagesProj/src/main/java/org/telegram/messenger/FeedReports.java
+index 3f4df5c..b79b887 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/FeedReports.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/FeedReports.java
+@@ -348,7 +348,7 @@ public final class FeedReports {
+         @Override public void cancel(Runnable r) { queue.cancelRunnable(r); }
+         @Override public int wallSeconds() { // the age on the events' own clock: the user's slot's, else the selected one's
+             int account = UserConfig.selectedAccount;
+-            for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) if (owner.equals(owner(a))) account = a;
++            for (int a : AccountDirectory.ids()) if (owner.equals(owner(a))) account = a;
+             return now(account);
+         }
+         @Override public String load() { return prefs().getString("outbox" + owner, ""); }
+@@ -357,7 +357,7 @@ public final class FeedReports {
+ 
+         @Override public Runnable send(List<FeedTelemetry.Event> batch, FeedTelemetry.Outbox.Done done) {
+             int account = -1; // the slot the user is signed in to now (none: kept, up to the hour)
+-            for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) if (owner.equals(owner(a))) account = a;
++            for (int a : AccountDirectory.ids()) if (owner.equals(owner(a))) account = a;
+             if (account < 0) {
+                 queue.postRunnable(() -> done.done(FeedTelemetry.Outbox.RETRY), 0);
+                 return null;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+index 87216a1..3e9c596 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -15935,7 +15935,7 @@ public class ChatActivity extends BaseFragment implements
+         ReplyQuote quote = null;
+         if (app.nebulagram.ui.NebulaFeatureSettings.enabled("quote_full_reply") && !isTopic && messageObjectToReply != null
+                 && messageObjectToReply.messageOwner != null && !TextUtils.isEmpty(messageObjectToReply.messageOwner.message)) {
+-            int end = app.nebulagram.ui.NebulaFeaturePolicy.quoteEnd(messageObjectToReply.messageOwner.message, getMessagesController().quoteLengthMax);
++            int end = app.nebulagram.ui.NebulaFeaturePolicy.quoteEnd(messageObjectToReply.messageOwner.message, getMessagesController().config.quoteLengthMax.get());
+             if (end > 0) quote = ReplyQuote.from(messageObjectToReply, 0, end);
+         }
+         showFieldPanel(true, messageObjectToReply, null, null, null, true, 0, quote, false, 0, true);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+index 7c613b4..74c29e0 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+@@ -4624,7 +4624,6 @@ public class ChatActivityEnterView extends FrameLayout implements
+                                     });
+                                     return true;
+                                 }
+-                                CameraController.getInstance().cancelOnInitRunnable(onFinishInitCameraRunnable);
+                                 delegate.needStartRecordVideo(1, true, 0, 0, voiceOnce ? 0x7FFFFFFF : 0, effectId, 0);
+                                 sendButton.setEffect(effectId = 0);
+                             } else {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlertPhotoLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlertPhotoLayout.java
+index e2abe73..c00df53 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlertPhotoLayout.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlertPhotoLayout.java
+@@ -5530,8 +5530,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+             super(context, frontface, lazy);
+             app.nebulagram.ui.NebulaExposureControl exposure = app.nebulagram.ui.NebulaExposureControl.attach(this, value -> {
+                 Object session = getCameraSessionObject();
+-                if (session instanceof org.telegram.messenger.camera.Camera2Session) ((org.telegram.messenger.camera.Camera2Session) session).setExposure(value);
+-                else if (session instanceof org.telegram.messenger.camera.CameraSession) ((org.telegram.messenger.camera.CameraSession) session).setExposure(value);
++                if (session instanceof org.telegram.messenger.camera.CameraSession) ((org.telegram.messenger.camera.CameraSession) session).setExposure(value);
+             });
+             if (exposure != null) {
+                 exposure.setVisibility(View.GONE);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
+index 6816337..61034bc 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
+@@ -264,9 +264,6 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
+     public int getBackgroundTint() { return backgroundColor; }
+     public BlurredBackgroundColorProvider getColorProvider() { return colorProvider; }
+ 
+-    public BlurredBackgroundColorProvider getColorProvider() {
+-        return colorProvider;
+-    }
+ 
+     public BlurredBackgroundDrawable setColorProvider(BlurredBackgroundColorProvider colorProvider) {
+         this.colorProvider = colorProvider;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Dictation/SpeechSettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/Dictation/SpeechSettingsActivity.java
+index d8f3755..afddfb3 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Dictation/SpeechSettingsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Dictation/SpeechSettingsActivity.java
+@@ -375,7 +375,7 @@ public class SpeechSettingsActivity extends UniversalFragment {
+                 if (local == DictationAsr.isLocalTranscription(currentAccount)) return;
+                 DictationAsr.setLocalTranscription(currentAccount, local);
+                 // open transcriptions made the other way close; opening one again makes it the new way
+-                for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
++                for (int a : org.telegram.messenger.AccountDirectory.ids()) {
+                     if (UserConfig.getInstance(a).isClientActivated()) {
+                         NotificationCenter.getInstance(a).postNotificationName(NotificationCenter.updateTranscriptionLock);
+                     }
+@@ -392,7 +392,7 @@ public class SpeechSettingsActivity extends UniversalFragment {
+                 DictationAsr.deleteAll();
+                 break; // the row leaves with the models
+             case ID_DELETE_TRANSCRIPTIONS:
+-                for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
++                for (int a : org.telegram.messenger.AccountDirectory.ids()) {
+                     if (!UserConfig.getInstance(a).isClientActivated()) continue;
+                     final boolean current = a == currentAccount;
+                     org.telegram.messenger.MessagesStorage.getInstance(a).deleteLocalVoiceTranscriptions(count -> {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
+index 06ffc7e..6b7ca64 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
+@@ -335,8 +335,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+         checkUi_callTabVisible(getUserConfig().showCallsTab, false);
+         checkUi_tabsPosition();
+         checkUi_fadeView();
+-        if (!app.nebulagram.ui.NebulaBottomBar.enabled() && viewPager.getCurrentPosition() != POSITION_CHATS) {
+-            viewPager.scrollToPosition(POSITION_CHATS);
++        if (!app.nebulagram.ui.NebulaBottomBar.enabled() && viewPager.getCurrentPosition() != positionChats()) {
++            viewPager.scrollToPosition(positionChats());
+         }
+ 
+         showAccountChangeHint();
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+index 0329afb..471ce63 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -5310,16 +5310,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+             private boolean nebulaForegroundDrawn;
+             CanvasButton canvasButton;
+ 
+-            @Override
+-            protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
+-                if (!isInLandscapeMode && !nebulaForegroundDrawn
+-                        && child != giftsView && child != avatarGooey
+-                        && child != avatarsViewPager && child != avatarsBlurView && child != overlaysView) {
+-                    nebulaForegroundDrawn = true;
+-                    nebulaHero.drawForeground(canvas);
+-                }
+-                return super.drawChild(canvas, child, drawingTime);
+-            }
+ 
+             @Override
+             protected void dispatchDraw(Canvas canvas) {
+@@ -5391,6 +5381,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+ 
+             @Override
+             protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
++                if (!isInLandscapeMode && !nebulaForegroundDrawn
++                        && child != giftsView && child != avatarGooey
++                        && child != avatarsViewPager && child != avatarsBlurView && child != overlaysView) {
++                    nebulaForegroundDrawn = true;
++                    nebulaHero.drawForeground(canvas);
++                }
+                 // the selection of the media hides the profile's titles, the buttons under them stay
+                 if (headerTitlesAlpha < 1f && child != actionsView && child != musicView && child != balanceView) {
+                     if (headerTitlesAlpha <= 0f) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/TON/GramEarningsWithdraw.java b/TMessagesProj/src/main/java/org/telegram/ui/TON/GramEarningsWithdraw.java
+index b22de0f..11dcd5a 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/TON/GramEarningsWithdraw.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/TON/GramEarningsWithdraw.java
+@@ -214,14 +214,14 @@ public class GramEarningsWithdraw {
+     }
+ 
+     /** A withdrawal under way, by account: a second "Done" on the password screen must not start another one. */
+-    private static final boolean[] withdrawing = new boolean[UserConfig.MAX_ACCOUNT_COUNT];
++    private static final android.util.SparseBooleanArray withdrawing = new android.util.SparseBooleanArray();
+ 
+     /** @param onWithdrawn instead of the history animation and the toast: a purchase waits for the Grams */
+     private static void withdraw(BaseFragment fragment, long amount, TLRPC.InputCheckPasswordSRP password, TwoStepVerificationActivity passwordFragment,
+                                  Utilities.Callback2<TLRPC.InputCheckPasswordSRP, TwoStepVerificationActivity> fallbackToFragment, Runnable onWithdrawn) {
+         final int currentAccount = fragment.getCurrentAccount();
+-        if (withdrawing[currentAccount]) return;
+-        withdrawing[currentAccount] = true;
++        if (withdrawing.get(currentAccount)) return;
++        withdrawing.put(currentAccount, true);
+         doWithdraw(fragment, amount, password, passwordFragment, fallbackToFragment, onWithdrawn);
+     }
+ 
+@@ -263,14 +263,14 @@ public class GramEarningsWithdraw {
+                             doWithdraw(fragment, amount, passwordFragment.getNewSrpPassword(), passwordFragment, fallbackToFragment, onWithdrawn);
+                         } else {
+                             // or the password screen keeps its progress forever
+-                            withdrawing[currentAccount] = false;
++                            withdrawing.put(currentAccount, false);
+                             passwordFragment.needHideProgress();
+                             BulletinFactory.showError(error2);
+                         }
+                     }), ConnectionsManager.RequestFlagWithoutLogin);
+                     return;
+                 }
+-                withdrawing[currentAccount] = false;
++                withdrawing.put(currentAccount, false);
+                 passwordFragment.needHideProgress();
+                 if (showTooFresh(tmpError, passwordFragment)) return;
+                 if ("PASSWORD_MISSING".equals(tmpError.text)) {
+@@ -294,7 +294,7 @@ public class GramEarningsWithdraw {
+             req.peer = MessagesController.getInstance(currentAccount).getInputPeer(UserConfig.getInstance(currentAccount).getClientUserId());
+             req.tmp_password = ((TL_account.tmpPassword) tmpResponse).tmp_password;
+             connections.sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+-                withdrawing[currentAccount] = false;
++                withdrawing.put(currentAccount, false);
+                 final boolean featureDisabled = error != null && ("API_WITHDRAWAL_FEATURE_DISABLED".equals(error.text) || "FEATURE_DISABLED".equals(error.text));
+                 if (featureDisabled && fallbackToFragment != null) {
+                     fallbackToFragment.run(password, passwordFragment);
+@@ -399,22 +399,24 @@ public class GramEarningsWithdraw {
+         }
+     }
+ 
+-    private static final Tracked[] tracked = new Tracked[UserConfig.MAX_ACCOUNT_COUNT];
+-    @SuppressWarnings("unchecked")
+-    private static final java.util.HashSet<String>[] remembered = new java.util.HashSet[UserConfig.MAX_ACCOUNT_COUNT];
++    private static final android.util.SparseArray<Tracked> tracked = new android.util.SparseArray<>();
++    private static final android.util.SparseArray<java.util.HashSet<String>> remembered = new android.util.SparseArray<>();
+ 
+     private static void track(BaseFragment fragment, long amount) {
+         final int account = fragment.getCurrentAccount();
+-        final Tracked t = tracked[account] = new Tracked(account, amount, fragment);
++        final Tracked t = new Tracked(account, amount, fragment);
++        tracked.put(account, t);
+         notifyHistory(account);
+         AndroidUtilities.runOnUIThread(() -> poll(t), 1000);
+     }
+ 
+     private static java.util.HashSet<String> remembered(int account) {
+-        if (remembered[account] == null) {
+-            remembered[account] = new java.util.HashSet<>(MessagesController.getMainSettings(account).getStringSet(PREF_WALLET_WITHDRAWS, java.util.Collections.emptySet()));
++        java.util.HashSet<String> set = remembered.get(account);
++        if (set == null) {
++            set = new java.util.HashSet<>(MessagesController.getMainSettings(account).getStringSet(PREF_WALLET_WITHDRAWS, java.util.Collections.emptySet()));
++            remembered.put(account, set);
+         }
+-        return remembered[account];
++        return set;
+     }
+ 
+     private static void remember(int account, String id) {
+@@ -438,9 +440,9 @@ public class GramEarningsWithdraw {
+ 
+     /** Polls the first page of the history until the server row of the withdrawal is confirmed. */
+     private static void poll(Tracked t) {
+-        if (tracked[t.account] != t || t.confirmed) return;
++        if (tracked.get(t.account) != t || t.confirmed) return;
+         if (t.expired()) {
+-            tracked[t.account] = null;
++            tracked.remove(t.account);
+             notifyHistory(t.account);
+             return;
+         }
+@@ -450,7 +452,7 @@ public class GramEarningsWithdraw {
+         req.offset = "";
+         req.limit = 10;
+         ConnectionsManager.getInstance(t.account).sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
+-            if (tracked[t.account] != t) return;
++            if (tracked.get(t.account) != t) return;
+             if (res instanceof TL_stars.StarsStatus) {
+                 final TL_stars.StarsStatus status = (TL_stars.StarsStatus) res;
+                 MessagesController.getInstance(t.account).putUsers(status.users, false);
+@@ -517,7 +519,7 @@ public class GramEarningsWithdraw {
+      */
+     public static void fillHistory(int account, int type, java.util.List<TL_stars.StarsTransaction> transactions,
+                                    java.util.ArrayList<org.telegram.ui.Components.UItem> items, TransactionCell.SmartWalletAddressFormatter formatter) {
+-        final Tracked t = tracked[account];
++        final Tracked t = tracked.get(account);
+         final String address = GramWallet.getInstance(account).getAddress();
+         formatter.clear();
+         formatter.add(address);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Wallet/GramWalletStaking.java b/TMessagesProj/src/main/java/org/telegram/ui/Wallet/GramWalletStaking.java
+index be3d469..cf2f425 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Wallet/GramWalletStaking.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Wallet/GramWalletStaking.java
+@@ -51,19 +51,10 @@ public class GramWalletStaking {
+     /** A change of the position smaller than this is the pool's accrual, not the operation being followed. */
+     private static final long POLL_CHANGE_MIN = 10_000_000L;
+ 
+-    private static final GramWalletStaking[] instances = new GramWalletStaking[UserConfig.MAX_ACCOUNT_COUNT];
++    private static final org.telegram.messenger.AccountInstanceRegistry<GramWalletStaking> instances = new org.telegram.messenger.AccountInstanceRegistry<>();
+ 
+     public static GramWalletStaking getInstance(int account) {
+-        GramWalletStaking instance = instances[account];
+-        if (instance == null) {
+-            synchronized (GramWalletStaking.class) {
+-                instance = instances[account];
+-                if (instance == null) {
+-                    instances[account] = instance = new GramWalletStaking(account);
+-                }
+-            }
+-        }
+-        return instance;
++        return instances.get(account, GramWalletStaking::new);
+     }
+ 
+     public final int currentAccount;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/WidgetConformanceActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/WidgetConformanceActivity.java
+index 1a25dbd..f8c9aa8 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/WidgetConformanceActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/WidgetConformanceActivity.java
+@@ -64,7 +64,7 @@ public final class WidgetConformanceActivity extends Activity {
+ 
+     private static boolean clearHeights(android.content.Intent intent) {
+         if (!intent.getBooleanExtra("clearHeights", false)) return false;
+-        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
++        for (int a : org.telegram.messenger.AccountDirectory.ids()) {
+             if (UserConfig.getInstance(a).isClientActivated()) MessagesStorage.getInstance(a).clearWidgetHeights();
+         }
+         android.util.Log.i("WidgetConformance", "widget heights cleared");

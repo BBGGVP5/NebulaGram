@@ -2103,3 +2103,15 @@ Android 12+), `NebulaProgressiveBlur.begin` даёт `RecordingCanvas`. Спис
 - `NotificationsController.cleanup()`: очищает кэш дедупликации аккаунта при выходе/сбросе.
 
 Проверка: `check-account-notifications.py`.
+
+### 0403 — исправления компиляции под Telegram Android 13.4.3
+
+`0403-telegram-1343-compile-fixes.patch`:
+- `BlurredBackgroundDrawable.java`: удалён дубликат `getColorProvider()` (добавлен в 13.4.3 апстримом).
+- `ProfileActivity.java`: объединён дублирующий `drawChild` внутри `avatarContainer2` с новым `headerTitlesAlpha` из 13.4.3.
+- `ChatActivityEnterView.java`: убран вызов удалённого в 13.4.3 `onFinishInitCameraRunnable`.
+- `ChatActivity.java`: `getMessagesController().quoteLengthMax` → `getMessagesController().config.quoteLengthMax.get()`.
+- `MainTabsActivity.java`: `POSITION_CHATS` → `positionChats()`.
+- `ChatAttachAlertPhotoLayout.java`: убрана ветка удалённого `Camera2Session`.
+- `FeedReports.java`, `GramWalletStaking.java`, `GramEarningsWithdraw.java`, `SpeechSettingsActivity.java`, `WidgetConformanceActivity.java`: новые классы 13.4.3 переведены с удалённого `UserConfig.MAX_ACCOUNT_COUNT` на `AccountDirectory.ids()`, `AccountInstanceRegistry` и `SparseArray`/`SparseBooleanArray`.
+- Оверлей: удалён неиспользуемый `NebulaCameraXSession.java` (наследовал удалённый `Camera2Session`), `NebulaQuickSend.java` переведён на `GalleryStore`/`GalleryPhotoPool`, `NebulaCameraFragment.java` адаптирован под постоянный Camera2-движок кружков 13.4.3.

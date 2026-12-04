@@ -25,7 +25,6 @@ public final class NebulaCameraFragment extends BaseFragment {
         content.addView(new NebulaSettingsHero(c,"🎬",text("Камера", "Camera"),text("Фото, видео и кружки в вашем стиле", "Photos, videos and round messages your way")));
         preview = new NebulaCameraPreview(c, backend -> {
             NebulaCameraSettings.set("backend", backend);
-            if (backend == NebulaCameraSettings.LEGACY || backend == NebulaCameraSettings.CAMERAX) SharedSettings.roundVideoCamera2Enabled.set(false);
             rebuild();
         });
         content.addView(preview);
@@ -63,14 +62,7 @@ public final class NebulaCameraFragment extends BaseFragment {
         body.addView(NebulaFormUi.note(c,text("Применяется при следующем открытии камеры. Недоступное разрешение заменяется ближайшим поддерживаемым.","Applies the next time the camera opens. Unavailable resolution falls back to a supported size.")));
 
         NebulaCard round = new NebulaCard(c);
-        boolean modern = org.telegram.ui.Components.InstantCameraViewBase.isCamera2Enabled(UserConfig.selectedAccount);
-        round.add(new NebulaRow(c).title(text("Новый движок кружков","New round-video engine"))
-            .subtitle(text("Camera2 · запись, пауза и монтаж Telegram","Camera2 · Telegram recording, pause and trimming"),false)
-            .trailing(NebulaRow.TRAIL_SWITCH).checked(modern).withClick(v -> {
-                boolean enabled=((NebulaRow)v).toggleChecked(); SharedSettings.roundVideoCamera2Enabled.set(enabled);
-                if(enabled && (NebulaCameraSettings.backend()==1 || NebulaCameraSettings.backend()==3)) NebulaCameraSettings.set("backend",2);
-                rebuild();
-            }));
+        boolean modern = true;
         NebulaRow dual=toggle("dual","Две камеры одновременно","Concurrent cameras","Быстрее переключать стороны; расходует больше энергии","Faster facing changes; uses more power");
         if(modern || !capabilities.dual) { dual.setEnabled(false); dual.setAlpha(.55f); dual.subtitle(text(modern?"Совместимый движок · при поддержке устройства":"Устройство не сообщает поддержку двух камер",modern?"Compatibility engine · supported devices only":"Device does not report concurrent camera support"),false); }
         round.add(dual);

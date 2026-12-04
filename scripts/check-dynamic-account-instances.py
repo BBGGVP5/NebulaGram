@@ -154,10 +154,10 @@ with tempfile.TemporaryDirectory(prefix='nebula-accounts-') as directory:
             calls.append(f'if ({name}.getInstance(id{arg}).account != id || {name}.getInstance(id{arg}) != {name}.getInstance(id{arg})) throw new AssertionError("{name}");')
             if name == 'StarsController':
                 calls.append('if (StarsController.getInstance(id, false) == StarsController.getInstance(id, true)) throw new AssertionError("Currencies shared");')
-        assert len(files) == 36, len(files)
+        assert len(files) == 37, len(files)
         test = work / 'ControllerFactoriesCheck.java'
         test.write_text('public class ControllerFactoriesCheck { public static void main(String[] args) { for (int id = 0; id < 128; id++) { '
                         + '\n'.join(calls) + ' } NotificationCenter.sanitize(); if (NotificationCenter.sanitized != 129) throw new AssertionError("Sanitize must visit existing accounts and the global center"); } }', encoding='utf-8')
         subprocess.run([javac, '--release', '8', '-cp', str(work), '-d', str(work), *files, str(test)], check=True)
         subprocess.run([java, '-cp', str(work), 'ControllerFactoriesCheck'], check=True, timeout=45)
-        print('All 36 production singleton getters compiled and exercised with 128 synthetic IDs; currencies isolated')
+        print('All 37 production singleton getters compiled and exercised with 128 synthetic IDs; currencies isolated')

@@ -14,13 +14,15 @@ def check(native: str) -> None:
     method = native[start:end]
     code = '''import java.util.*;
 class View {final String name;View(String n){name=n;}}
-class Canvas {final List<String> events=new ArrayList<>();}
+class Canvas {static final int ALL_SAVE_FLAG=31;final List<String> events=new ArrayList<>();int saveLayerAlpha(float l,float t,float r,float b,int a,int f){return 0;}void restore(){}}
 class Parent {protected boolean drawChild(Canvas c,View v,long time){c.events.add(v.name);return true;}}
 class Hero {void drawForeground(Canvas c){c.events.add("fade");}}
 public class NativeHeaderCheck extends Parent {
- boolean isInLandscapeMode,nebulaForegroundDrawn;final Hero nebulaHero=new Hero();
+ boolean isInLandscapeMode,nebulaForegroundDrawn;float headerTitlesAlpha=1f;final Hero nebulaHero=new Hero();
  final View giftsView=new View("gifts"),avatarGooey=new View("avatar"),avatarsViewPager=new View("gallery"),avatarsBlurView=new View("blur"),overlaysView=new View("overlays");
  final View actions=new View("actions"),music=new View("music"),title=new View("title");
+ final View actionsView=actions,musicView=music,balanceView=new View("balance");
+ int getWidth(){return 400;}int getHeight(){return 400;}
  METHOD
  void frame(boolean expanded,boolean hasActions,boolean hasMusic,boolean landscape){
   isInLandscapeMode=landscape;nebulaForegroundDrawn=false;Canvas c=new Canvas();

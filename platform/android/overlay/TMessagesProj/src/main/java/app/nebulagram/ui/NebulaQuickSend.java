@@ -78,13 +78,13 @@ public final class NebulaQuickSend {
     @SuppressWarnings("unchecked")
     public static boolean photos(View anchor, boolean allowed, Pick<MediaController.PhotoEntry> send) {
         if (!enabled() || !allowed || anchor == null || !galleryAllowed(anchor.getContext())) return false;
-        MediaController.AlbumEntry album = MediaController.allPhotosAlbumEntry;
-        if (album == null) {
+        org.telegram.utils.gallery.GallerySnapshot snapshot = org.telegram.utils.gallery.GalleryStore.getInstance().snapshot();
+        if (snapshot == null || snapshot.allPhotos == null) {
             // First use in this process: Telegram loads the gallery in the background for next time.
             MediaController.loadGalleryPhotosAlbums(0);
             return false;
         }
-        List<MediaController.PhotoEntry> photos = recentPhotos(album.photos);
+        List<MediaController.PhotoEntry> photos = recentPhotos(new org.telegram.messenger.GalleryPhotoPool().listOf(snapshot.allPhotos.items));
         if (photos.isEmpty()) return false;
         show(anchor, new ArrayList<Object>(photos), (Pick<Object>) (Pick<?>) send, true);
         return true;
