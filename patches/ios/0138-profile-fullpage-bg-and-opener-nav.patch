@@ -1,0 +1,103 @@
+diff --git a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
+index d4c65ec..1949b7b 100644
+--- a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
+@@ -426,6 +426,8 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+         return button
+     }()
+     private var nebulaFormattingExpanded = false
++    /// Whether the floating "A" button is currently shown in the top strip of the input panel.
++    public private(set) var nebulaFormatToggleVisible = false
+     @objc private func nebulaFormatTogglePressed() {
+         self.nebulaFormattingExpanded = !self.nebulaFormattingExpanded
+         self.hapticFeedback.impact(.light)
+@@ -4706,6 +4708,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+         }
+ 
+         if isAgentLayout && !isAgentCollapsed {
++            self.nebulaFormatToggleVisible = false
+             return contentHeight + self.agentContainerExtraBottomInset
+         }
+         self.nebulaArithmeticHint.update(input: audioRecordingItemsAlpha > 0 ? self.richTextInputNode?.inputView : nil, container: self.textInputNodeClippingContainer, color: interfaceState.theme.chat.inputPanel.inputPlaceholderColor)
+@@ -4714,7 +4717,9 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+         let nebulaRightButton = mediaActionButtonsFrame.minX < width ? mediaActionButtonsFrame : sendActionButtonsFrame
+         let nebulaToggleCenter = CGPoint(x: min(width - rightInset - 26, max(leftInset + 26, nebulaRightButton.midX)), y: 25)
+         if nebulaToggle.superview !== self.view { self.view.addSubview(nebulaToggle) }
+-        nebulaToggle.isHidden = formattingHeight == 0 || audioRecordingItemsAlpha == 0
++        let nebulaToggleHidden = formattingHeight == 0 || audioRecordingItemsAlpha == 0
++        nebulaToggle.isHidden = nebulaToggleHidden
++        self.nebulaFormatToggleVisible = !nebulaToggleHidden
+         nebulaToggle.setExpanded(self.nebulaFormattingExpanded)
+         nebulaToggle.tintColor = interfaceState.theme.chat.inputPanel.inputControlColor
+         nebulaToggle.update(fill: interfaceState.theme.chat.inputPanel.inputBackgroundColor)
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoPanes/Sources/PeerInfoPaneContainerNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoPanes/Sources/PeerInfoPaneContainerNode.swift
+index a0c8a88..6b274f2 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoPanes/Sources/PeerInfoPaneContainerNode.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoPanes/Sources/PeerInfoPaneContainerNode.swift
+@@ -628,7 +628,16 @@ public final class PeerInfoPaneContainerNode: ASDisplayNode, ASGestureRecognizer
+     public var didSetIsReady = false
+ 
+     /// The profile page colour behind the tabs and panes (Cherrygram style); nil keeps Telegram's.
+-    public var nebulaPageColor: UIColor?
++    public var nebulaPageColor: UIColor? {
++        didSet {
++            if self.nebulaPageColor != oldValue {
++                if self.drawsBackground, let color = self.nebulaPageColor {
++                    self.backgroundColor = color
++                }
++                self.updateIslandMaskColor(self.nebulaPageColor, transition: .immediate)
++            }
++        }
++    }
+     
+     private var currentParams: (size: CGSize, sideInset: CGFloat, bottomInset: CGFloat, topInset: CGFloat, deviceMetrics: DeviceMetrics, visibleHeight: CGFloat, expansionFraction: CGFloat, presentationData: PresentationData, data: PeerInfoScreenData?, areTabsHidden: Bool, disableTabSwitching: Bool, navigationHeight: CGFloat)?
+     
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
+index 8df3f25..d10275d 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
+@@ -6132,21 +6132,22 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
+         }
+         // Cherrygram-style page: the profile colour runs on under the cards and the media tabs.
+         let nebulaPage = self.headerNode.nebulaPageColor
+-        self.paneContainerNode.nebulaPageColor = nebulaPage.map { NebulaProfilePage.bottom($0, base: color, dark: self.presentationData.theme.overallDarkAppearance) }
++        let nebulaPaneColor = nebulaPage.map { NebulaProfilePage.bottom($0, base: color, dark: self.presentationData.theme.overallDarkAppearance) }
++        self.paneContainerNode.nebulaPageColor = nebulaPaneColor
+         CATransaction.begin()
+         CATransaction.setDisableActions(true)
+         if let nebulaPage {
+             self.nebulaPageGradient.isHidden = false
+-            self.nebulaPageGradient.colors = [nebulaPage.cgColor, (self.paneContainerNode.nebulaPageColor ?? nebulaPage).cgColor]
++            self.nebulaPageGradient.colors = [nebulaPage.cgColor, (nebulaPaneColor ?? nebulaPage).cgColor]
+         } else {
+             self.nebulaPageGradient.isHidden = true
+         }
+         CATransaction.commit()
+         if let expansionBackgroundView = self.expansionBackgroundView {
+-            expansionBackgroundView.backgroundColor = color
++            expansionBackgroundView.backgroundColor = nebulaPaneColor ?? color
+             return
+         }
+-        self.backgroundColor = color
++        self.backgroundColor = nebulaPaneColor ?? color
+     }
+         
+     private var hasQrButton = false
+diff --git a/submodules/TelegramUI/Sources/ChatControllerNode.swift b/submodules/TelegramUI/Sources/ChatControllerNode.swift
+index ea9b3ab..aff1ac7 100644
+--- a/submodules/TelegramUI/Sources/ChatControllerNode.swift
++++ b/submodules/TelegramUI/Sources/ChatControllerNode.swift
+@@ -3122,7 +3122,12 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
+         if let inputPanelFrame, let textInputPanelNode = self.inputPanelNode as? ChatTextInputPanelNode, let floatingControlFrame = textInputPanelNode.floatingControlFrame {
+             // Level with a control floating over the input panel (dictation's Enhance): the scroll button sits at the
+             // bottom of the buttons. Before the band below is read, which depends on where they are.
+-            navigateButtonsMinY = inputPanelFrame.minY + floatingControlFrame.maxY - navigateButtonsSize.height
++            var alignedMinY = inputPanelFrame.minY + floatingControlFrame.maxY - navigateButtonsSize.height
++            if textInputPanelNode.nebulaFormatToggleVisible {
++                // NebulaGram: never overlap the floating "A" button sitting in the top strip of the input panel.
++                alignedMinY = min(alignedMinY, inputPanelFrame.minY - navigateButtonsSize.height - 8.0)
++            }
++            navigateButtonsMinY = alignedMinY
+         }
+         // iPhone Duo: beside a free bottom corner the input panel runs into the strip; the buttons follow it
+         // (and keep the strip beside the column). Without corner blocks this is the plain safe inset.

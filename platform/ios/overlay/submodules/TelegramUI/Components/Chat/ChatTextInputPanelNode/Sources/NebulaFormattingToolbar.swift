@@ -212,7 +212,10 @@ final class NebulaFormattingToggleButton: UIButton {
         guard expanded != value else { return }
         expanded = value
         accessibilityValue = value ? (Locale.preferredLanguages.first?.hasPrefix("ru") == true ? "открыто" : "open") : nil
-        let changes = { self.imageView?.transform = value ? CGAffineTransform(scaleX: 1.12, y: 1.12) : .identity; self.alpha = value ? 1 : 0.85 }
+        let symbol = value ? "xmark" : "textformat"
+        let config = UIImage.SymbolConfiguration(pointSize: value ? 15 : 17, weight: .medium)
+        setImage(UIImage(systemName: symbol, withConfiguration: config), for: .normal)
+        let changes = { self.imageView?.transform = value ? CGAffineTransform(scaleX: 1.08, y: 1.08) : .identity; self.alpha = value ? 1 : 0.85 }
         if UIAccessibility.isReduceMotionEnabled { changes() } else { UIView.animate(withDuration: 0.2, animations: changes) }
     }
 }

@@ -560,3 +560,11 @@ the open state.
 - `0033-navigation-parity.patch` переносит флаг `showsSettingsButton` в выделенный апстримом метод `PeerInfoScreenNode.updateNavigationButtonSets`.
 - `0082-link-and-delete-defaults.patch` адаптирован под `AlertCheckComponent(initialValue:)` в `ChatControllerAdminBanUsers.swift`.
 - `0113-local-chat-pins.patch` сохраняет новый параметр `unreadOnly`/`navigationCount` и переименованный `messageCounterKind`/`messageCounterResult`.
+
+## 0138 — profile island masks on page colour and scroll-to-bottom clearance over «A»
+
+`0138-profile-fullpage-bg-and-opener-nav.patch`:
+- `PeerInfoPaneContainerNode.swift` (`nebulaPageColor`): прокидывает цвет страницы профиля через `updateIslandMaskColor` во все вкладки-островки (`PeerInfoMembersPaneNode`, `PeerInfoVisualMediaPaneNode`, `PeerInfoGroupsInCommonPaneNode`, `PeerInfoGiftsPaneNode`), чтобы под вкладками и вокруг списка участников/медиа не оставалась чёрная маска `blocksBackgroundColor`.
+- `PeerInfoScreen.swift` (`updateBackgroundColor`): передаёт цвет страницы и в `expansionBackgroundView` / `backgroundColor`.
+- `ChatTextInputPanelNode.swift` (`nebulaFormatToggleVisible`) + `ChatControllerNode.swift` (`navigateButtonsMinY`): гарантирует, что кнопка прокрутки вниз не накладывается на плавающую кнопку форматирования «A» даже при активном `floatingControlFrame`.
+- `NebulaFormattingToolbar.swift` (`NebulaFormattingToggleButton`): при раскрытой панели кнопка «A» переключается на «✕» (`xmark`), как на Android.
