@@ -690,8 +690,8 @@ public class NebulaMenuFragment extends BaseFragment {
                 if (status.ok && status.data != null) {
                     out.append("\n\nNebulaLink: ").append(status.data.optString("state", "unknown"));
                 }
-                String calls = NebulaCallState.report();
-                if (calls != null && !calls.isEmpty()) {
+                CharSequence calls = NebulaCallState.report();
+                if (calls != null && calls.length() > 0) {
                     out.append("\n\n").append(calls);
                 }
                 String text = out.toString().trim();
