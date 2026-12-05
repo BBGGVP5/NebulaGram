@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-index c09794c..1d9754e 100644
+index c09794c..29c9b7d 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 @@ -462,7 +462,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
@@ -42,7 +42,7 @@ index c09794c..1d9754e 100644
              animators.add(ObjectAnimator.ofFloat(nebulaChatAvatarContainer, View.ALPHA, 1));
          }
          if (actionBarColor == 0 || glassMode) {
-@@ -2987,22 +2993,24 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -2987,22 +2993,26 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
              canvas.restore();
          }
  
@@ -66,11 +66,13 @@ index c09794c..1d9754e 100644
 +        final int nebulaUnreadBackWidth = (nebulaFloatingChatHeader || nebulaClassicSavedHeader)
                  ? app.nebulagram.ui.NebulaHeaderCounter.backWidth(org.telegram.messenger.MessagesController.getInstance(nebulaHeaderAccount).unreadUnmutedDialogs)
                  : s + p * 2;
-+        final int nebulaBackWidth = lerp(nebulaUnreadBackWidth, s + p * 2, Math.max(actionModeFactor, searchFactor));
++        final int nebulaBackWidth = actionModeFactor == 0f && searchFactor == 0f
++                ? nebulaUnreadBackWidth
++                : lerp(nebulaUnreadBackWidth, s + p * 2, Math.max(actionModeFactor, searchFactor));
          final int menuWidthA = hasForcedMenuWidth ? forcedMenuWidth : (int) animatorMenuItemsWidth.getFactor();
          final int menuWidth = hasForcedMenuMinWidth ? Math.max((int) (forcedMenuMinWidth * (1f - searchFactor)), menuWidthA) : menuWidthA;
  
-@@ -3047,7 +3055,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -3047,7 +3057,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                      // Поиск раскрывает панель так же, как режим выделения, и закрывается
                      // так же — значит и возвращаться должен тем же переходом, а не
                      // схлопываться в капсулу последним кадром.
@@ -79,7 +81,7 @@ index c09794c..1d9754e 100644
                      final int width = lerp(capsule, widthDefault, nebulaExpand);
                      left = lerp(app.nebulagram.ui.NebulaChatStyle.headerLeft(getWidth(), capsule), leftDefault, nebulaExpand);
                      right = left + width;
-@@ -3155,7 +3163,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -3155,7 +3165,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                  && (nebulaFloatingChatHeader || nebulaClassicSavedHeader || nebulaSavedMessagesHeader)) {
              nebulaSelectionGlass.drawActions(canvas, actionMode, glassDrawableMenu,
                      getWidth(), t, b, actionModeFactor);
