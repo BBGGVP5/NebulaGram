@@ -33,7 +33,8 @@ stubs = {
      public void draw(android.graphics.Canvas c){c.nodes.add(this);}}''',
     'org/telegram/ui/Components/blur3/drawable/color/BlurredBackgroundColorProvider.java': 'package org.telegram.ui.Components.blur3.drawable.color;public class BlurredBackgroundColorProvider {}',
     'org/telegram/ui/Components/blur3/BlurredBackgroundDrawableViewFactory.java': '''package org.telegram.ui.Components.blur3;public class BlurredBackgroundDrawableViewFactory {
-     public int created;public org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable create(){created++;return new org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable();}}''',
+     public int created;public org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable create(){created++;return new org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable();}
+     public org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable create(android.view.View host){return create();}}''',
     'Check.java': '''import app.nebulagram.ui.*;import android.view.View;import android.graphics.*;import org.telegram.ui.ActionBar.*;
      import org.telegram.messenger.*;import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
      class Check {static void check(boolean b,String why){if(!b)throw new AssertionError(why);}public static void main(String[] args){

@@ -10,11 +10,3 @@ index bf5b9ab..32d749e 100644
  )
  
  plist_fragment(
-@@ -1405,6 +1406,7 @@ ios_unit_test(
-     visibility = [
-         "//visibility:public",
-     ],
-+    visibility = ["//submodules/NebulaIntegrationChecks:__pkg__"],
- )
- 
- genrule(

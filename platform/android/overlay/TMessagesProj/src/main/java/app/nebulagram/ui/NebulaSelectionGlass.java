@@ -30,8 +30,8 @@ public final class NebulaSelectionGlass {
         for (int i = 0; i < menu.getChildCount(); i++) {
             View child = menu.getChildAt(i);
             if (!(child instanceof ActionBarMenuItem) || child.getVisibility() != View.VISIBLE
-                    || child.getWidth() == 0) continue;
-            edge = Math.min(edge, Math.round(menu.getX() + child.getX()) - AndroidUtilities.dp(8));
+                    || child.getAlpha() <= 0f || child.getWidth() == 0) continue;
+            edge = Math.min(edge, Math.round(menu.getX() + child.getX()) - AndroidUtilities.dp(4));
         }
         return edge;
     }
@@ -43,25 +43,22 @@ public final class NebulaSelectionGlass {
         for (int i = 0; i < menu.getChildCount(); i++) {
             View child = menu.getChildAt(i);
             if (!(child instanceof ActionBarMenuItem) || child.getVisibility() != View.VISIBLE
-                    || child.getWidth() == 0) continue;
+                    || child.getAlpha() <= 0f || child.getWidth() == 0) continue;
             int left = Math.round(menu.getX() + child.getX()), right = left + child.getWidth();
             first = Math.min(first, left); last = Math.max(last, right);
         }
         if (first < last) {
-            final int pad = AndroidUtilities.dp(6);
-            final int left = Math.max(0, first - pad);
-            final int right = Math.min(width, last + pad);
             if (actions == null) {
                 actions = (host != null ? factory.create(host) : factory.create())
                         .setColorProvider(provider).setRadius(AndroidUtilities.dp(23))
-                        .setPadding(pad);
+                        .setPadding(AndroidUtilities.dp(6));
             }
             actions.setSourceOffset(material.getSourceOffsetX(), material.getSourceOffsetY());
-            actions.setBounds(left, top, right, bottom);
+            actions.setBounds(first, top, last, bottom);
             actions.setAlpha(Math.round(255 * factor));
             actions.draw(canvas);
             // The ActionBar uses this union only for its initial touch dispatch check.
-            material.setBounds(left, top, right, bottom);
+            material.setBounds(first, top, last, bottom);
         } else {
             material.setBounds(0, top, 0, bottom);
         }

@@ -40,7 +40,7 @@ public abstract class BlurredBackgroundDrawable extends android.graphics.drawabl
  public void setSourceOffset(float x,float y){}public float getSourceOffsetX(){return 0;}public float getSourceOffsetY(){return 0;}
  public void setThickness(float x){}public void setIntensity(float x){}public void updateColors(){} }''',
     'org/telegram/ui/Components/blur3/BlurredBackgroundDrawableViewFactory.java': '''package org.telegram.ui.Components.blur3;
-public class BlurredBackgroundDrawableViewFactory {public org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable create(){return null;}}''',
+public class BlurredBackgroundDrawableViewFactory {public org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable create(){return null;}public org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable create(android.view.View host){return null;}}''',
     'androidx/dynamicanimation/animation/FloatPropertyCompat.java': '''package androidx.dynamicanimation.animation;
 public abstract class FloatPropertyCompat<T> {public FloatPropertyCompat(String name){}public abstract float getValue(T x);public abstract void setValue(T x,float v);}''',
     'androidx/dynamicanimation/animation/SpringAnimation.java': '''package androidx.dynamicanimation.animation;
