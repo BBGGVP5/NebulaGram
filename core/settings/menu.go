@@ -207,7 +207,7 @@ func aboutScreen() Screen {
 	return Screen{
 		ID: ScreenAbout, TitleKey: "nl_about", Title: "About NebulaLink",
 		Sections: []Section{{Rows: []Row{
-			{Key: "versions", Type: RowInfo, Icon: "info", TitleKey: "nl_versions", Title: "Component versions"},
+			{Key: "versions", Type: RowAction, Command: "core.versions", Icon: "info", TitleKey: "nl_versions", Title: "Component versions"},
 			{Key: "logs", Type: RowAction, Command: "log.export", Icon: "download",
 				TitleKey: "nl_export_logs", Title: "Export logs"},
 			{Key: "reset", Type: RowAction, Command: "settings.reset", Icon: "trash", Destructive: true,

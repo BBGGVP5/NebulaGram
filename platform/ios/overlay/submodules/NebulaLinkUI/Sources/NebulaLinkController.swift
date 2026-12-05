@@ -26,6 +26,7 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
     /// Last auto-select state from the core ("auto.status").
     private var autoState: [String: Any] = [:]
     private var autoEnabled: Bool { autoState["enabled"] as? Bool ?? false }
+    private var componentVersions: [String: String] = [:]
     private let service = NebulaLinkService.shared
 
     public init(russian: Bool, theme: NebulaLinkTheme? = nil, introduction: UIView? = nil, introductionVisibility: ((Bool) -> Void)? = nil, continueAction: (() -> Void)? = nil) {
@@ -118,6 +119,7 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
         reloadServers()
         reloadAuto()
         reloadSort()
+        reloadVersions()
     }
     private func reloadPresentation() {
         overview.update(state: service.state, busy: busy, hasSelection: !selected.isEmpty, russian: ru)
@@ -296,6 +298,71 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
             }
         }
     }
+    private func reloadVersions() {
+        service.call("core.versions") { [weak self] result in
+            guard let self = self, case let .success(data) = result,
+                  let raw = data as? [String: Any] else { return }
+            var mapped: [String: String] = [:]
+            for (k, v) in raw {
+                if let s = v as? String, !s.isEmpty { mapped[k] = s }
+            }
+            self.componentVersions = mapped
+            let path = IndexPath(row: 2, section: 3)
+            if self.tableView.indexPathsForVisibleRows?.contains(path) == true {
+                self.tableView.reloadRows(at: [path], with: .none)
+            }
+        }
+    }
+    private func componentLabel(_ key: String) -> String {
+        switch key.lowercased() {
+        case "nebulalink": return "NebulaLink"
+        case "xray": return "Xray"
+        case "singbox", "sing-box": return "sing-box"
+        default: return key.prefix(1).uppercased() + key.dropFirst()
+        }
+    }
+    private var sortedVersionPairs: [(String, String)] {
+        componentVersions.sorted { lhs, rhs in
+            if lhs.key == "nebulalink" { return true }
+            if rhs.key == "nebulalink" { return false }
+            return lhs.key.localizedCaseInsensitiveCompare(rhs.key) == .orderedAscending
+        }
+    }
+    private var versionsSummary: String {
+        let joined = sortedVersionPairs.map { "\(componentLabel($0.0)) \($0.1)" }.joined(separator: " · ")
+        return joined.isEmpty ? text("Показать версии ядра и модулей", "Show core and engine versions") : joined
+    }
+    private func showComponentVersions() {
+        let presentReport: () -> Void = { [weak self] in
+            guard let self = self else { return }
+            var lines: [String] = []
+            if let appVer = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String, !appVer.isEmpty {
+                lines.append("NebulaGram: \(appVer)")
+            }
+            for (key, value) in self.sortedVersionPairs {
+                lines.append("\(self.componentLabel(key)): \(value)")
+            }
+            let body = lines.isEmpty ? self.text("Данные недоступны", "Unavailable") : lines.joined(separator: "\n")
+            let alert = UIAlertController(title: self.text("Версии компонентов", "Component versions"), message: body, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: self.text("Скопировать", "Copy"), style: .default) { _ in
+                UIPasteboard.general.string = body
+            })
+            alert.addAction(UIAlertAction(title: "OK", style: .cancel))
+            self.present(alert, animated: true)
+        }
+        if componentVersions.isEmpty {
+            service.call("core.versions") { [weak self] result in
+                if let self = self, case let .success(data) = result, let raw = data as? [String: Any] {
+                    var mapped: [String: String] = [:]
+                    for (k, v) in raw { if let s = v as? String, !s.isEmpty { mapped[k] = s } }
+                    self.componentVersions = mapped
+                }
+                presentReport()
+            }
+        } else {
+            presentReport()
+        }
+    }
     private func chooseSort() {
         let choice = NebulaServerSortController(russian: ru, selected: serverSort) { [weak self] value in
             guard let self = self, value != self.serverSort else { return }
@@ -410,7 +477,7 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
         case 0: return 4
         case 1: return 4
         case 2: return max(1, servers.count + (pages > 1 ? 1 : 0))
-        case 3: return 2
+        case 3: return 3
         default: return 1
         }
     }
@@ -505,12 +572,18 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
                 cell.detailTextLabel?.text = autoDetail
                 cell.accessoryType = autoEnabled ? .checkmark : .none
                 cell.accessibilityIdentifier = "NebulaLink.Auto"
-            } else {
+            } else if indexPath.row == 1 {
                 cell.textLabel?.text = text("Маршрутизация", "Routing")
                 cell.imageView?.image = UIImage(systemName: "arrow.triangle.branch")
                 cell.detailTextLabel?.text = text("Что идёт напрямую, что через прокси, что блокируется", "What goes direct, through the proxy or nowhere")
                 cell.accessoryType = .disclosureIndicator
                 cell.accessibilityIdentifier = "NebulaLink.Routing"
+            } else {
+                cell.textLabel?.text = text("Версии компонентов", "Component versions")
+                cell.imageView?.image = UIImage(systemName: "info.circle")
+                cell.detailTextLabel?.text = versionsSummary
+                cell.accessoryType = .disclosureIndicator
+                cell.accessibilityIdentifier = "NebulaLink.Versions"
             }
         } else {
             cell.textLabel?.text = service.state == "connected" ? text("Продолжить с NebulaLink", "Continue with NebulaLink") : text("Продолжить без NebulaLink", "Continue without NebulaLink")
@@ -560,6 +633,7 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
             }
         case (3, 0): chooseAuto(from: tableView.cellForRow(at: indexPath))
         case (3, 1): navigationController?.pushViewController(NebulaRoutingController(russian: ru), animated: true)
+        case (3, 2): showComponentVersions()
         case (4, _):
             if service.state == "connected" { finish() }
             else { request("tunnel.stop") { [weak self] _ in self?.finish() } }

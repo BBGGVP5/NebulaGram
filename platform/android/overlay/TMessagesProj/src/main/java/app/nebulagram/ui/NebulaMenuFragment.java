@@ -397,6 +397,10 @@ public class NebulaMenuFragment extends BaseFragment {
                     view.destructive();
                 }
                 String command = row.optString("command");
+                if ("core.versions".equals(command)) {
+                    view.trailing(NebulaRow.TRAIL_CHEVRON);
+                    loadVersionsSummary(view);
+                }
                 view.setOnClickListener(v -> {
                     // Часть команд без данных бессмысленна: подписку и ключ
                     // сначала надо куда-то вставить. Раньше строка молча
@@ -412,6 +416,10 @@ public class NebulaMenuFragment extends BaseFragment {
                     } else if ("calls.stats".equals(command)) {
                         // Клиентская команда: о звонках знает устройство, а не ядро.
                         showCallState(context);
+                    } else if ("core.versions".equals(command)) {
+                        showComponentVersions(context, title);
+                    } else if ("log.export".equals(command)) {
+                        exportDiagnostics(context, title);
                     } else {
                         runCommand(command, title);
                     }
@@ -424,6 +432,11 @@ public class NebulaMenuFragment extends BaseFragment {
             case "info":
             default:
                 view.subtitle(hint, false);
+                if ("versions".equals(key)) {
+                    view.trailing(NebulaRow.TRAIL_CHEVRON);
+                    loadVersionsSummary(view);
+                    view.setOnClickListener(v -> showComponentVersions(context, title));
+                }
                 break;
         }
         return view;
@@ -637,6 +650,117 @@ public class NebulaMenuFragment extends BaseFragment {
         builder.setMessage(NebulaCallState.report());
         builder.setPositiveButton(LocaleController.getString(R.string.OK), null);
         showDialog(builder.create());
+    }
+
+    private void loadVersionsSummary(NebulaRow row) {
+        NebulaLink.call("core.versions", null, result -> {
+            if (!result.ok || result.data == null) return;
+            String summary = formatVersionsSummary(result.data);
+            if (!summary.isEmpty()) {
+                row.subtitle(summary, false);
+            }
+        });
+    }
+
+    private void showComponentVersions(Context context, String title) {
+        NebulaLink.call("core.versions", null, result -> {
+            if (!result.ok || result.data == null) {
+                report(result.error != null && !result.error.isEmpty()
+                        ? result.error : LocaleController.getString(R.string.NebulaLinkUnavailable));
+                return;
+            }
+            String details = formatVersionsReport(context, result.data);
+            NebulaDialog.Builder builder = new NebulaDialog.Builder(context);
+            builder.setTitle(title);
+            builder.setMessage(details);
+            builder.setPositiveButton(LocaleController.getString(R.string.OK), null);
+            builder.setNeutralButton(LocaleController.getString(R.string.Copy), (d, w) -> {
+                AndroidUtilities.addToClipboard(details);
+                report(NebulaText.text("Скопировано в буфер обмена", "Copied to clipboard"));
+            });
+            showDialog(builder.create());
+        });
+    }
+
+    private void exportDiagnostics(Context context, String title) {
+        NebulaLink.call("core.versions", null, versions -> {
+            NebulaLink.call("tunnel.status", null, status -> {
+                StringBuilder out = new StringBuilder();
+                out.append(formatVersionsReport(context, versions.ok ? versions.data : null));
+                if (status.ok && status.data != null) {
+                    out.append("\n\nNebulaLink: ").append(status.data.optString("state", "unknown"));
+                }
+                String calls = NebulaCallState.report();
+                if (calls != null && !calls.isEmpty()) {
+                    out.append("\n\n").append(calls);
+                }
+                String text = out.toString().trim();
+                AndroidUtilities.addToClipboard(text);
+                NebulaDialog.Builder builder = new NebulaDialog.Builder(context);
+                builder.setTitle(title);
+                builder.setMessage(text);
+                builder.setPositiveButton(LocaleController.getString(R.string.OK), null);
+                builder.setNeutralButton(LocaleController.getString(R.string.Copy), (d, w) -> {
+                    AndroidUtilities.addToClipboard(text);
+                    report(NebulaText.text("Журнал скопирован в буфер", "Diagnostics copied to clipboard"));
+                });
+                showDialog(builder.create());
+            });
+        });
+    }
+
+    private static String formatVersionsSummary(JSONObject data) {
+        java.util.List<String> keys = sortedKeys(data);
+        StringBuilder sb = new StringBuilder();
+        for (String key : keys) {
+            String value = data.optString(key, "").trim();
+            if (value.isEmpty()) continue;
+            if (sb.length() > 0) sb.append(" · ");
+            sb.append(componentLabel(key)).append(' ').append(value);
+        }
+        return sb.toString();
+    }
+
+    private static String formatVersionsReport(Context context, JSONObject data) {
+        StringBuilder sb = new StringBuilder();
+        try {
+            android.content.pm.PackageInfo info = context.getPackageManager()
+                    .getPackageInfo(context.getPackageName(), 0);
+            if (info != null && info.versionName != null && !info.versionName.isEmpty()) {
+                sb.append("NebulaGram: ").append(info.versionName).append('\n');
+            }
+        } catch (Exception ignored) {
+        }
+        sb.append("Telegram: ").append(org.telegram.messenger.BuildVars.BUILD_VERSION_STRING);
+        if (data != null) {
+            for (String key : sortedKeys(data)) {
+                String value = data.optString(key, "").trim();
+                if (value.isEmpty()) continue;
+                sb.append('\n').append(componentLabel(key)).append(": ").append(value);
+            }
+        }
+        return sb.toString();
+    }
+
+    private static java.util.List<String> sortedKeys(JSONObject data) {
+        java.util.ArrayList<String> keys = new java.util.ArrayList<>();
+        if (data == null) return keys;
+        java.util.Iterator<String> it = data.keys();
+        while (it.hasNext()) keys.add(it.next());
+        java.util.Collections.sort(keys, (a, b) -> {
+            if ("nebulalink".equals(a)) return -1;
+            if ("nebulalink".equals(b)) return 1;
+            return a.compareToIgnoreCase(b);
+        });
+        return keys;
+    }
+
+    private static String componentLabel(String key) {
+        if ("nebulalink".equalsIgnoreCase(key)) return "NebulaLink";
+        if ("xray".equalsIgnoreCase(key)) return "Xray";
+        if ("singbox".equalsIgnoreCase(key) || "sing-box".equalsIgnoreCase(key)) return "sing-box";
+        if (key == null || key.isEmpty()) return "";
+        return Character.toUpperCase(key.charAt(0)) + key.substring(1);
     }
 
     private void runCommand(String command, String title) {
