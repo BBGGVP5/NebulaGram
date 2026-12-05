@@ -19,7 +19,7 @@ with tempfile.TemporaryDirectory(prefix='nebula-settings-routes-') as work:
  static void check(boolean b){if(!b)throw new AssertionError();}
  public static void main(String[]args){BaseFragment host=new BaseFragment();int checked=0;
  for(int id=0;id<=12;id++){check(NebulaSettingsSearch.openSection(host,id,"focus",3));Target target=(Target)host.last;check(target instanceof NebulaSectionFragment&&target.row==3&&(int)target.args[0]==id);checked++;}
- int[]ids={-1,-10,-11,-12,-13,-14,-15,-16,-17,-18,-19,-20,-21,-22,-23,-24,-25,-26,-27,-28,-29,-30,-31,-32,-33,-34,-35,-36,-62};
+ int[]ids={-1,-10,-11,-12,-13,-14,-15,-16,-17,-18,-19,-20,-21,-22,-23,-24,-25,-26,-27,-28,-29,-30,-31,-32,-33,-34,-35,-36,-62,-63,-64,-65};
  for(int id:ids){check(NebulaSettingsSearch.openSection(host,id,"focus",-1));check(host.last!=null);checked++;}
  check(NebulaSettingsSearch.openSection(host,-15,"privacy",-1));check(((Target)host.last).focus.equals("privacy"));
  check(NebulaSettingsSearch.openSection(host,-23,null,-1));check(((Target)host.last).args[0].equals(127));

@@ -46,9 +46,9 @@ public final class NebulaSettingsSearch {
         else if (section == -35) f.presentFragment(new NebulaBotsFragment(f.getCurrentAccount()));
         else if (section == -62) f.presentFragment(new NebulaInlineResultsFragment());
         else if (section == -63) f.presentFragment(new NebulaAboutFragment());
+        else if (section == -64) f.presentFragment(new NebulaScheduledStoriesFragment());
+        else if (section == -65) f.presentFragment(new NebulaMenuFragment());
         else if (section == -36) f.presentFragment(new NebulaFeedFragment(f.getCurrentAccount()));
-        else if (section == -37) f.presentFragment(new NebulaScheduledStoriesFragment());
-        else if (section == -38) f.presentFragment(new NebulaMenuFragment());
         else if (section == -13) NebulaUpdateSettingsSheet.show(f);
         else if (section == -14) f.presentFragment(new NebulaMenuFragment(NebulaMenuFragment.SCREEN_ADVANCED));
         else if (section == -15) f.presentFragment(row >= 0 ? new NebulaPrivacyFragment().focusRowIndex(row) : new NebulaPrivacyFragment().focus(focus));
@@ -180,8 +180,8 @@ public final class NebulaSettingsSearch {
         result.add(new Entry(-23, NebulaText.text("Языки перевода", "Translation languages"), NebulaText.text("Язык входящих и моего текста", "Incoming and outgoing language"), R.drawable.msg_customize));
         result.add(new Entry(12, NebulaText.text("Качество жидкого стекла", "Liquid Glass quality"), NebulaText.text("Оптимизация, размытие, блики, прозрачность", "Performance, blur, highlights, transparency"), R.drawable.msg_customize));
         result.add(new Entry(7, NebulaText.text("Баннер профиля", "Profile banner"), NebulaText.text("Фото, фон, плавный переход", "Photo, background, gradient"), R.drawable.msg_customize));
-        result.add(new Entry(-37, NebulaText.text("Отложенные истории", "Scheduled stories"), NebulaText.text("Публикует телефон в выбранное время", "Published by this phone at the chosen time"), R.drawable.msg_recent));
-        result.add(new Entry(-38, "NebulaLink", NebulaText.text("Туннель, серверы, подписки и подключение", "Tunnel, servers, subscriptions and connection"), R.drawable.nebula_link_shield));
+        result.add(new Entry(-64, NebulaText.text("Отложенные истории", "Scheduled stories"), NebulaText.text("Публикует телефон в выбранное время", "Published by this phone at the chosen time"), R.drawable.msg_recent));
+        result.add(new Entry(-65, "NebulaLink", NebulaText.text("Туннель, серверы, подписки и подключение", "Tunnel, servers, subscriptions and connection"), R.drawable.nebula_link_shield));
         result.add(new Entry(-15, NebulaText.text("Удалённые сообщения", "Deleted messages"), NebulaText.text("Сохранение удалённых сообщений и значок", "Keep deleted messages and marker"), R.drawable.msg_delete));
         return result;
     }

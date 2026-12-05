@@ -88,9 +88,11 @@ public final class NebulaDeletedArchive {
         if (owner == 0) throw new IllegalArgumentException("No account");
         return new File(ApplicationLoader.applicationContext.getNoBackupFilesDir(), "deleted-" + owner + ".enc");
     }
-    /** Есть ли что защищать: кэшированный флаг наличия непустого файла архива без синхронного stat(). */
+    /** Есть ли что защищать: кэшированный флаг наличия непустого архива без синхронного stat(). */
     private static boolean present(long owner) {
         if (owner == 0) return false;
+        java.util.Set<String> loaded = markers.get(owner);
+        if (loaded != null) return !loaded.isEmpty();
         Boolean cached = presentCache.get(owner);
         if (cached != null) return cached;
         boolean exists;
@@ -508,11 +510,7 @@ public final class NebulaDeletedArchive {
     /** Есть ли у аккаунта архив, которому нужны события удаления. Дёшево: кэш в памяти без диска. */
     public static boolean active(int account) {
         long owner = owner(account);
-        if (owner == 0) return false;
-        if (enabled(owner)) return true;
-        if (!present(owner)) return false;
-        java.util.Set<String> loaded = markers.get(owner);
-        return loaded == null || !loaded.isEmpty();
+        return owner != 0 && (enabled(owner) || present(owner));
     }
 
     /**
