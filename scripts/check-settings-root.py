@@ -64,6 +64,9 @@ public class View {
     'app/nebulagram/ui/NebulaTheme.java': '''package app.nebulagram.ui; public class NebulaTheme {
  public static NebulaTheme of(android.content.Context c){return new NebulaTheme();} public int surface(){return 0;}public int opaqueSurface(){return 0;}public int surfaceContainer(){return 0;}public int onSurface(){return 0;}public static int stateLayer(int c,float a){return 0;}
 }''',
+    'app/nebulagram/ui/NebulaSettingsStyle.java': '''package app.nebulagram.ui; public class NebulaSettingsStyle {
+ public static int basePageColor(android.content.Context c){return 0;} public static int topPageColor(android.content.Context c){return 0;} public static int cardFillColor(android.content.Context c){return 0;}
+}''',
     'app/nebulagram/ui/NebulaSettingsLinks.java': '''package app.nebulagram.ui; public class NebulaSettingsLinks {
  public static int calls,section;public static android.view.View body;
  public static void bind(android.view.View view,int destination){calls++;body=view;section=destination;}

@@ -41,7 +41,7 @@ public class NebulaSubscriptionsFragment extends BaseFragment {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(true);
         actionBar.setTitle(LocaleController.getString(R.string.nl_add_sub));
-        actionBar.setBackgroundColor(theme.surface());
+        actionBar.setBackgroundColor(NebulaSettingsStyle.topPageColor(context));
         actionBar.setTitleColor(theme.onSurface());
         actionBar.setItemsColor(theme.onSurface(), false);
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
@@ -54,7 +54,7 @@ public class NebulaSubscriptionsFragment extends BaseFragment {
         });
 
         FrameLayout root = new FrameLayout(context);
-        root.setBackgroundColor(theme.surface());
+        NebulaSettingsStyle.applyPageBackground(root);
 
         ScrollView scroll = new ScrollView(context);
         scroll.setVerticalScrollBarEnabled(false);

@@ -61,7 +61,7 @@ public final class NebulaSettingsHero extends LinearLayout {
         if(icon==R.drawable.msg_folders||icon==R.drawable.files_folder)return "🗂";
         if(icon==R.drawable.msg_language)return "🌐";
         if(icon==R.drawable.msg_notifications)return "🔔";
-        if(icon==R.drawable.msg_emoji_smiles||icon==R.drawable.nebula_ai_spark)return "🤖";
+        if(icon==R.drawable.msg_emoji_smiles||icon==R.drawable.nebula_ai_spark||icon==R.drawable.msg_bots)return "🤖";
         if(icon==R.drawable.msg_calendar)return "🗓";
         if(icon==R.drawable.msg_customize)return "🎨";
         if(icon==R.drawable.msg_recent)return "💬";

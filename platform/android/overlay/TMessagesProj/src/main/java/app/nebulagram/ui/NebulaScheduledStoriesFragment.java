@@ -32,7 +32,7 @@ public final class NebulaScheduledStoriesFragment extends BaseFragment {
         LinearLayout body = NebulaFormUi.column(c);
         ScrollView scroll = new ScrollView(c);
         scroll.addView(body);
-        hero = new NebulaSettingsHero(c, R.drawable.msg_recent, text("Отложенные истории", "Scheduled stories"),
+        hero = new NebulaSettingsHero(c, "⏰", text("Отложенные истории", "Scheduled stories"),
                 text("Telegram не умеет откладывать истории на сервере, поэтому их публикует этот телефон. "
                                 + "В назначенное время он должен быть включён и в сети; если он был выключен, "
                                 + "история выйдет сразу после включения или запуска NebulaGram.",

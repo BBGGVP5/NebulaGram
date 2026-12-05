@@ -127,8 +127,7 @@ public class NebulaRow extends FrameLayout {
 
     /** Leading divider inset in dp matching the text start of this row. */
     public int dividerInsetDp() {
-        if (icon.getVisibility() == VISIBLE && artworkLeading) return 66;
-        return hasLeadingIcon() ? 64 : 16;
+        return hasLeadingIcon() ? 66 : 16;
     }
 
     private android.animation.ValueAnimator highlightAnimation;
@@ -185,9 +184,10 @@ public class NebulaRow extends FrameLayout {
         }
         if (resource == 0) {
             icon.setVisibility(GONE);
+            indent(false);
         } else {
             LayoutParams ip = (LayoutParams) icon.getLayoutParams();
-            int size = AndroidUtilities.dp(32);
+            int size = AndroidUtilities.dp(34);
             if (ip.width != size || ip.height != size) {
                 ip.width = size;
                 ip.height = size;
@@ -198,10 +198,9 @@ public class NebulaRow extends FrameLayout {
             icon.setImageResource(NebulaSettingsIcons.resource(resource));
             icon.setColorFilter(theme.onSurfaceVariant(), PorterDuff.Mode.SRC_IN);
             icon.setBackground(null);
-            icon.setPadding(AndroidUtilities.dp(4), AndroidUtilities.dp(4),
-                    AndroidUtilities.dp(4), AndroidUtilities.dp(4));
+            NebulaSettingsStyle.styleRowIcon(icon, resource);
+            indentDp(50);
         }
-        indent(resource != 0);
         return this;
     }
 
@@ -384,14 +383,18 @@ public class NebulaRow extends FrameLayout {
         int accent = connected ? theme.success() : theme.primary();
         title.setTextColor(connected ? accent : theme.onSurface());
         subtitle.setTextColor(connected ? accent : theme.onSurfaceVariant());
-        icon.setColorFilter(accent, PorterDuff.Mode.SRC_IN);
+        if (connected) {
+            NebulaSettingsStyle.tintRowIcon(icon, 0xFF34C759, 0xFF1E9B42);
+        } else {
+            NebulaSettingsStyle.tintRowIcon(icon, 0xFF5594FA, 0xFF3264E2);
+        }
         return this;
     }
 
     public NebulaRow destructive() {
         int color = theme.isDark() ? 0xFFFF8585 : 0xFFC43838;
         title.setTextColor(color);
-        icon.setColorFilter(color, PorterDuff.Mode.SRC_IN);
+        NebulaSettingsStyle.tintRowIcon(icon, 0xFFEF5350, 0xFFC62828);
         return this;
     }
 

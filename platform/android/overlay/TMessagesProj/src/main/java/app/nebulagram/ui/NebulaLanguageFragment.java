@@ -65,7 +65,7 @@ public final class NebulaLanguageFragment extends BaseFragment
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(true);
         actionBar.setTitle(NebulaText.text("Язык приложения", "App language"));
-        actionBar.setBackgroundColor(theme.surface());
+        actionBar.setBackgroundColor(NebulaSettingsStyle.topPageColor(context));
         actionBar.setTitleColor(theme.onSurface());
         actionBar.setItemsColor(theme.onSurface(), false);
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
@@ -78,7 +78,7 @@ public final class NebulaLanguageFragment extends BaseFragment
         ScrollView scroll = new ScrollView(context);
         scroll.setFillViewport(true);
         scroll.setVerticalScrollBarEnabled(false);
-        scroll.setBackgroundColor(theme.surface());
+        NebulaSettingsStyle.applyPageBackground(scroll);
         // Nebula's custom onboarding copy falls back to English outside Russian;
         // keep headers, the search field and mixed-script language names aligned.
         scroll.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);

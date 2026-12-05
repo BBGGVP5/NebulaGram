@@ -131,7 +131,7 @@ public final class NebulaFeedFragment extends BaseFragment {
 
         LinearLayout body = new LinearLayout(context);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setBackgroundColor(theme.surface());
+        NebulaSettingsStyle.applyPageBackground(body);
 
         HorizontalScrollView chipsScroll = new HorizontalScrollView(context);
         chipsScroll.setHorizontalScrollBarEnabled(false);

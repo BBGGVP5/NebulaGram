@@ -30,9 +30,9 @@ public final class NebulaUpdatesFragment extends BaseFragment {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setTitle(text("Обновления NebulaGram", "NebulaGram updates"));
         NebulaTheme theme = NebulaTheme.of(c);
-        actionBar.setBackgroundColor(theme.surface()); actionBar.setTitleColor(theme.onSurface()); actionBar.setItemsColor(theme.onSurface(), false);
+        actionBar.setBackgroundColor(NebulaSettingsStyle.topPageColor(c)); actionBar.setTitleColor(theme.onSurface()); actionBar.setItemsColor(theme.onSurface(), false);
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() { @Override public void onItemClick(int id) { if (id == -1) finishFragment(); } });
-        ScrollView scroll = new ScrollView(c); scroll.setFillViewport(true); scroll.setBackgroundColor(theme.surface());
+        ScrollView scroll = new ScrollView(c); scroll.setFillViewport(true); NebulaSettingsStyle.applyPageBackground(scroll);
         LinearLayout content = new LinearLayout(c); content.setOrientation(LinearLayout.VERTICAL); content.setPadding(dp(16), dp(12), dp(16), dp(28)); scroll.addView(content);
         NebulaCard installed = new NebulaCard(c);
         installed.add(new NebulaRow(c).icon(R.drawable.msg_info).title("NebulaGram " + NebulaTelegramUpdates.installedVersion())

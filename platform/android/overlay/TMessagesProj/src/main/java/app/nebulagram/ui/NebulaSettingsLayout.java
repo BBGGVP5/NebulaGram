@@ -45,7 +45,7 @@ public final class NebulaSettingsLayout extends FrameLayout {
         initialTopPadding = scroll == null ? 0 : scroll.getPaddingTop();
         if (scroll != null) scroll.setClipToPadding(false);
         if (overlayHeader) bar.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-        setBackgroundColor(NebulaTheme.of(context).surface());
+        setBackgroundColor(NebulaSettingsStyle.basePageColor(context));
         setClipChildren(true);
         // Telegram must not add a second sibling bar or reserve its height twice.
         bar.setAddToContainer(false);
@@ -57,7 +57,7 @@ public final class NebulaSettingsLayout extends FrameLayout {
         if (back != null) {
             android.graphics.drawable.GradientDrawable circle = new android.graphics.drawable.GradientDrawable();
             circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-            circle.setColor(NebulaTheme.of(context).surfaceContainer());
+            circle.setColor(NebulaSettingsStyle.cardFillColor(context));
             android.graphics.drawable.RippleDrawable ripple = new android.graphics.drawable.RippleDrawable(
                     android.content.res.ColorStateList.valueOf(NebulaTheme.stateLayer(NebulaTheme.of(context).onSurface(), .12f)), circle, null);
             back.setBackground(new android.graphics.drawable.InsetDrawable(ripple, org.telegram.messenger.AndroidUtilities.dp(7)));
@@ -98,10 +98,10 @@ public final class NebulaSettingsLayout extends FrameLayout {
         drawChild(canvas, body, getDrawingTime());
         int height = bar.getMeasuredHeight();
         if (canvas.isHardwareAccelerated() && NebulaProfileGlass.supported()) {
-            if (backdrop == null) backdrop = new NebulaSettingsBackdrop(NebulaTheme.of(getContext()).surface());
+            if (backdrop == null) backdrop = new NebulaSettingsBackdrop(NebulaSettingsStyle.topPageColor(getContext()));
             backdrop.draw(canvas, body, getWidth(), height);
         } else {
-            fallbackPaint.setColor(NebulaTheme.of(getContext()).surface() | 0xFF000000);
+            fallbackPaint.setColor(NebulaSettingsStyle.topPageColor(getContext()) | 0xFF000000);
             canvas.drawRect(0, 0, getWidth(), height, fallbackPaint);
         }
         drawChild(canvas, bar, getDrawingTime());

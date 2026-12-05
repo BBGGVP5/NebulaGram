@@ -19,9 +19,9 @@ public final class NebulaAiHistoryFragment extends BaseFragment {
         NebulaTheme theme = NebulaTheme.of(context);
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setTitle(NebulaText.text("История ИИ-чата", "AI chat history"));
-        actionBar.setBackgroundColor(theme.surface()); actionBar.setTitleColor(theme.onSurface()); actionBar.setItemsColor(theme.onSurface(), false);
+        actionBar.setBackgroundColor(NebulaSettingsStyle.topPageColor(context)); actionBar.setTitleColor(theme.onSurface()); actionBar.setItemsColor(theme.onSurface(), false);
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() { @Override public void onItemClick(int id) { if (id == -1) finishFragment(); } });
-        ScrollView scroll = new ScrollView(context); scroll.setFillViewport(true); scroll.setBackgroundColor(theme.surface());
+        ScrollView scroll = new ScrollView(context); scroll.setFillViewport(true); NebulaSettingsStyle.applyPageBackground(scroll);
         content = new LinearLayout(context); content.setOrientation(LinearLayout.VERTICAL); content.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(12), AndroidUtilities.dp(16), AndroidUtilities.dp(28));
         scroll.addView(content); build(context);
         return fragmentView = NebulaSettingsLayout.wrap(context, actionBar, scroll);

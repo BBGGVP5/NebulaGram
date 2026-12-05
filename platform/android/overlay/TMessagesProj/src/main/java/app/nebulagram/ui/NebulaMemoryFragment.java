@@ -27,9 +27,9 @@ public final class NebulaMemoryFragment extends BaseFragment {
     @Override public View createView(Context context) {
         NebulaTheme theme = NebulaTheme.of(context);
         actionBar.setBackButtonImage(R.drawable.ic_ab_back); actionBar.setTitle(text("Память приложения", "App memory"));
-        actionBar.setBackgroundColor(theme.surface()); actionBar.setTitleColor(theme.onSurface()); actionBar.setItemsColor(theme.onSurface(), false);
+        actionBar.setBackgroundColor(NebulaSettingsStyle.topPageColor(context)); actionBar.setTitleColor(theme.onSurface()); actionBar.setItemsColor(theme.onSurface(), false);
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() { @Override public void onItemClick(int id) { if (id == -1) finishFragment(); } });
-        ScrollView scroll = new ScrollView(context); scroll.setBackgroundColor(theme.surface());
+        ScrollView scroll = new ScrollView(context); NebulaSettingsStyle.applyPageBackground(scroll);
         LinearLayout body = new LinearLayout(context); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(12), AndroidUtilities.dp(16), AndroidUtilities.dp(24)); scroll.addView(body);
         NebulaCard card = new NebulaCard(context);
         used = new NebulaRow(context).title(text("Использовано Java heap", "Used Java heap")); card.add(used);

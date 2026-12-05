@@ -47,7 +47,7 @@ public class NebulaRoutingFragment extends BaseFragment {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(true);
         actionBar.setTitle(NebulaText.text("Маршрутизация", "Routing"));
-        actionBar.setBackgroundColor(theme.surface());
+        actionBar.setBackgroundColor(NebulaSettingsStyle.topPageColor(context));
         actionBar.setTitleColor(theme.onSurface());
         actionBar.setItemsColor(theme.onSurface(), false);
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
@@ -60,7 +60,7 @@ public class NebulaRoutingFragment extends BaseFragment {
         });
 
         FrameLayout root = new FrameLayout(context);
-        root.setBackgroundColor(theme.surface());
+        NebulaSettingsStyle.applyPageBackground(root);
         ScrollView scroll = new ScrollView(context);
         scroll.setVerticalScrollBarEnabled(false);
         root.addView(scroll, new FrameLayout.LayoutParams(

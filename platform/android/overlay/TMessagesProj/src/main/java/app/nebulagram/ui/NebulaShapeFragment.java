@@ -36,7 +36,7 @@ public final class NebulaShapeFragment extends BaseFragment {
         NebulaTheme theme = NebulaTheme.of(context);
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setTitle(text("Форма", "Shape"));
-        actionBar.setBackgroundColor(theme.surface());
+        actionBar.setBackgroundColor(NebulaSettingsStyle.topPageColor(context));
         actionBar.setTitleColor(theme.onSurface());
         actionBar.setItemsColor(theme.onSurface(), false);
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
@@ -44,7 +44,7 @@ public final class NebulaShapeFragment extends BaseFragment {
         });
 
         ScrollView scroll = new ScrollView(context);
-        scroll.setBackgroundColor(theme.surface());
+        NebulaSettingsStyle.applyPageBackground(scroll);
         content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(0, dp(12), 0, dp(28));

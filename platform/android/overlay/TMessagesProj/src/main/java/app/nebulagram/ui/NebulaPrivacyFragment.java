@@ -38,7 +38,7 @@ public final class NebulaPrivacyFragment extends BaseFragment {
         actionBar.setTitle(text("Конфиденциальность", "Privacy"));
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(true);
-        actionBar.setBackgroundColor(theme.surface());
+        actionBar.setBackgroundColor(NebulaSettingsStyle.topPageColor(context));
         actionBar.setTitleColor(theme.onSurface());
         actionBar.setItemsColor(theme.onSurface(), false);
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
@@ -51,7 +51,7 @@ public final class NebulaPrivacyFragment extends BaseFragment {
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(12),
                 AndroidUtilities.dp(16), AndroidUtilities.dp(28));
-        scroll.setBackgroundColor(theme.surface());
+        NebulaSettingsStyle.applyPageBackground(scroll);
         scroll.addView(content, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         fragmentView = scroll;

@@ -23,11 +23,11 @@ public final class NebulaDesignFragment extends BaseFragment {
         NebulaTheme t = NebulaTheme.of(c);
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setTitle(avatars ? text("Закругление аватарок", "Avatar corners") : text("Наборы иконок", "Icon packs"));
-        actionBar.setBackgroundColor(t.surface()); actionBar.setTitleColor(t.onSurface()); actionBar.setItemsColor(t.onSurface(), false);
+        actionBar.setBackgroundColor(NebulaSettingsStyle.topPageColor(c)); actionBar.setTitleColor(t.onSurface()); actionBar.setItemsColor(t.onSurface(), false);
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override public void onItemClick(int id) { if (id == -1) finishFragment(); }
         });
-        ScrollView scroll = new ScrollView(c); scroll.setBackgroundColor(t.surface());
+        ScrollView scroll = new ScrollView(c); NebulaSettingsStyle.applyPageBackground(scroll);
         content = new LinearLayout(c); content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(16), dp(12), dp(16), dp(28)); scroll.addView(content);
         if (avatars) buildAvatars(c); else buildPacks(c);
