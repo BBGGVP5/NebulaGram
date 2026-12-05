@@ -82,6 +82,27 @@ public final class NebulaSettingsStyle {
         return cardBackgroundPx(context, NebulaShape.radius(radiusDp));
     }
 
+    /** Perfect circular header button background (40dp) centered inside non-square ActionBar slots. */
+    public static android.graphics.drawable.Drawable headerCircleBackground(Context context) {
+        int fill = cardFillColor(context);
+        int rippleColor = NebulaTheme.stateLayer(NebulaTheme.of(context).onSurface(), .12f);
+        GradientDrawable circle = new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(fill);
+        int diameter = AndroidUtilities.dp(40);
+        int margin = AndroidUtilities.dp(4);
+        return new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(rippleColor), circle, null) {
+            @Override protected void onBoundsChange(android.graphics.Rect bounds) {
+                int side = Math.min(diameter, Math.max(0, Math.min(bounds.width() - margin * 2, bounds.height() - margin * 2)));
+                int cx = bounds.centerX();
+                int cy = bounds.centerY();
+                int half = side / 2;
+                super.onBoundsChange(new android.graphics.Rect(cx - half, cy - half, cx - half + side, cy - half + side));
+            }
+        };
+    }
+
     /** Rounded themed card background with an already-computed pixel radius. */
     public static GradientDrawable cardBackgroundPx(Context context, int radiusPx) {
         GradientDrawable background = new GradientDrawable();

@@ -63,7 +63,7 @@ public enum NebulaSettingsStyle {
         let bottom = UIColor(hue: hue, saturation: min(1, sat * 1.06), brightness: max(0, bri * 0.84), alpha: alpha)
         return UIGraphicsImageRenderer(size: CGSize(width: 30, height: 30)).image { context in
             let rect = CGRect(x: 0, y: 0, width: 30, height: 30)
-            let path = UIBezierPath(roundedRect: rect, cornerRadius: 8.5)
+            let path = UIBezierPath(roundedRect: rect, cornerRadius: 9)
             path.addClip()
             if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
                                          colors: [top.cgColor, bottom.cgColor] as CFArray,
@@ -71,7 +71,7 @@ public enum NebulaSettingsStyle {
                 context.cgContext.drawLinearGradient(gradient, start: CGPoint(x: 0, y: 0), end: CGPoint(x: 30, y: 30), options: [])
             } else {
                 accent.setFill()
-                path.fill()
+                UIBezierPath(roundedRect: rect, cornerRadius: 9).fill()
             }
             if let glyph = glyph {
                 context.cgContext.translateBy(x: 5, y: 5)

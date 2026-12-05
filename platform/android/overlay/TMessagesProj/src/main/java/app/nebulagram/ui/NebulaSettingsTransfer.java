@@ -21,13 +21,7 @@ public final class NebulaSettingsTransfer {
     private NebulaSettingsTransfer() { }
     public static void menu(BaseFragment f) {
         ActionBarMenuItem menu = f.getActionBar().createMenu().addItem(9700, R.drawable.ic_ab_other);
-        Context context = menu.getContext();
-        android.graphics.drawable.GradientDrawable circle = new android.graphics.drawable.GradientDrawable();
-        circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        circle.setColor(NebulaSettingsStyle.cardFillColor(context));
-        android.graphics.drawable.RippleDrawable ripple = new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(NebulaTheme.stateLayer(NebulaTheme.of(context).onSurface(), .12f)), circle, null);
-        menu.setBackground(new android.graphics.drawable.InsetDrawable(ripple, AndroidUtilities.dp(7)));
+        menu.setBackground(NebulaSettingsStyle.headerCircleBackground(menu.getContext()));
         f.getActionBar().setMenuRise(AndroidUtilities.dp(4));
         menu.setSubMenuOverlayProvider(f::getSimpleMenuOverlay);
         menu.addSubItem(EXPORT, R.drawable.msg_share, text("Экспорт настроек", "Export settings"));
