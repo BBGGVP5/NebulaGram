@@ -14,9 +14,13 @@ public final class NebulaSelectionGlass {
     private BlurredBackgroundDrawable actions;
     private BlurredBackgroundDrawableViewFactory factory;
     private BlurredBackgroundColorProvider provider;
+    private View host;
     private ActionBarMenu owner;
     public void setup(BlurredBackgroundDrawableViewFactory factory, BlurredBackgroundColorProvider provider) {
-        this.factory = factory; this.provider = provider; owner = null; actions = null;
+        setup(null, factory, provider);
+    }
+    public void setup(View host, BlurredBackgroundDrawableViewFactory factory, BlurredBackgroundColorProvider provider) {
+        this.host = host; this.factory = factory; this.provider = provider; owner = null; actions = null;
     }
     public void updateColors() {
         if (actions != null) actions.updateColors();
@@ -26,8 +30,8 @@ public final class NebulaSelectionGlass {
         for (int i = 0; i < menu.getChildCount(); i++) {
             View child = menu.getChildAt(i);
             if (!(child instanceof ActionBarMenuItem) || child.getVisibility() != View.VISIBLE
-                    || child.getWidth() == 0 || child.getAlpha() <= 0f) continue;
-            edge = Math.min(edge, Math.round(menu.getX() + child.getX()) - AndroidUtilities.dp(4));
+                    || child.getWidth() == 0) continue;
+            edge = Math.min(edge, Math.round(menu.getX() + child.getX()) - AndroidUtilities.dp(8));
         }
         return edge;
     }
@@ -36,26 +40,30 @@ public final class NebulaSelectionGlass {
         if (material == null || factory == null) return;
         if (owner != menu) { actions = null; owner = menu; }
         int first = width, last = 0;
-        float alpha = 0;
         for (int i = 0; i < menu.getChildCount(); i++) {
             View child = menu.getChildAt(i);
             if (!(child instanceof ActionBarMenuItem) || child.getVisibility() != View.VISIBLE
-                    || child.getWidth() == 0 || child.getAlpha() <= 0f) continue;
+                    || child.getWidth() == 0) continue;
             int left = Math.round(menu.getX() + child.getX()), right = left + child.getWidth();
             first = Math.min(first, left); last = Math.max(last, right);
-            alpha = Math.max(alpha, child.getAlpha());
         }
         if (first < last) {
+            final int pad = AndroidUtilities.dp(6);
+            final int left = Math.max(0, first - pad);
+            final int right = Math.min(width, last + pad);
             if (actions == null) {
-                actions = factory.create().setColorProvider(provider).setRadius(AndroidUtilities.dp(23))
-                        .setPadding(AndroidUtilities.dp(6));
+                actions = (host != null ? factory.create(host) : factory.create())
+                        .setColorProvider(provider).setRadius(AndroidUtilities.dp(23))
+                        .setPadding(pad);
             }
             actions.setSourceOffset(material.getSourceOffsetX(), material.getSourceOffsetY());
-            actions.setBounds(first, top, last, bottom);
-            actions.setAlpha(Math.round(255 * factor * alpha));
+            actions.setBounds(left, top, right, bottom);
+            actions.setAlpha(Math.round(255 * factor));
             actions.draw(canvas);
+            // The ActionBar uses this union only for its initial touch dispatch check.
+            material.setBounds(left, top, right, bottom);
+        } else {
+            material.setBounds(0, top, 0, bottom);
         }
-        // The ActionBar uses this union only for its initial touch dispatch check.
-        material.setBounds(first < last ? first : 0, top, first < last ? last : 0, bottom);
     }
 }

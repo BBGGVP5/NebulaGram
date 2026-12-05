@@ -1,0 +1,102 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
+index c09794c..1d9754e 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
+@@ -462,7 +462,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+             colorProvider = app.nebulagram.ui.NebulaMenuStyle.provider(resourcesProvider);
+         }
+ 
+-        nebulaSelectionGlass.setup(factory, colorProvider);
++        nebulaSelectionGlass.setup(this, factory, colorProvider);
+ 
+         glassDrawable = factory.create(this)
+                 .setColorProvider(colorProvider)
+@@ -1302,6 +1302,12 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+             return;
+         }
+         actionModeVisible = true;
++        if (glassMode) {
++            if (itemsActionModeColor == 0) {
++                itemsActionModeColor = getThemedColor(Theme.key_actionBarActionModeDefaultIcon);
++            }
++            actionMode.updateItemsColor();
++        }
+         checkMenuItemsWidth();
+         if (animated) {
+             ArrayList<Animator> animators = new ArrayList<>();
+@@ -1341,7 +1347,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+                 // РџР»Р°РІР°СЋС‰Р°СЏ С€Р°РїРєР° С‡Р°С‚Р° вЂ” С‚Р°РєРѕР№ Р¶Рµ СЂРµР±С‘РЅРѕРє РїР°РЅРµР»Рё, РєР°Рє Р·Р°РіРѕР»РѕРІРѕРє,
+                 // Рё СЂРµР¶РёРј РІС‹РґРµР»РµРЅРёСЏ РµС‘ РЅРёС‡РµРј РЅРµ Р·Р°РєСЂС‹РІР°РµС‚: РѕРЅ СЂРёСЃСѓРµС‚ СЃРІРѕСЋ СЃС‚СЂРѕРєСѓ
+                 // РїРѕРІРµСЂС…, Рё В«Р’С‹Р±СЂР°РЅРѕ 1В» Р»РѕР¶РёР»РѕСЃСЊ РїСЂСЏРјРѕ РЅР° РЅР°Р·РІР°РЅРёРµ РєР°РЅР°Р»Р°.
+-                if (nebulaChatAvatarContainer != null) {
++                if (nebulaChatAvatarContainer != null && doOnActionModeFactorChanged == null) {
+                     animators.add(ObjectAnimator.ofFloat(nebulaChatAvatarContainer, View.ALPHA, 0));
+                 }
+             }
+@@ -1514,7 +1520,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+         if (menu != null) {
+             animators.add(ObjectAnimator.ofFloat(menu, View.ALPHA, 1));
+         }
+-        if (nebulaChatAvatarContainer != null) {
++        if (nebulaChatAvatarContainer != null && doOnActionModeFactorChanged == null) {
+             animators.add(ObjectAnimator.ofFloat(nebulaChatAvatarContainer, View.ALPHA, 1));
+         }
+         if (actionBarColor == 0 || glassMode) {
+@@ -2987,22 +2993,24 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+             canvas.restore();
+         }
+ 
+-        if ((nebulaFloatingChatHeader || nebulaClassicSavedHeader) && getActionModeFactor() == 0f && searchFactor == 0f) {
++        final float nebulaShadeFactor = Math.max(0f, 1f - Math.max(getActionModeFactor(), searchFactor));
++        if ((nebulaFloatingChatHeader || nebulaClassicSavedHeader) && nebulaShadeFactor > 0f) {
+             if (nebulaShadeHeight != getHeight()) {
+                 nebulaShadeHeight = getHeight();
+                 nebulaHeaderShade.setShader(new android.graphics.LinearGradient(0, 0, 0, Math.max(1, nebulaShadeHeight),
+                         new int[] {0x70000000, 0x35000000, 0x00000000}, new float[] {0, .45f, 1}, android.graphics.Shader.TileMode.CLAMP));
+             }
++            nebulaHeaderShade.setAlpha(Math.round(255 * nebulaShadeFactor));
+             canvas.drawRect(0, 0, getWidth(), getHeight(), nebulaHeaderShade);
+         }
+         final int p = dp(6);
+         final int s = dp(46);
+ 
+         final float actionModeFactor = getActionModeFactor();
+-        final int nebulaBackWidth = (nebulaFloatingChatHeader || nebulaClassicSavedHeader)
+-                && actionModeFactor == 0f && searchFactor == 0f
++        final int nebulaUnreadBackWidth = (nebulaFloatingChatHeader || nebulaClassicSavedHeader)
+                 ? app.nebulagram.ui.NebulaHeaderCounter.backWidth(org.telegram.messenger.MessagesController.getInstance(nebulaHeaderAccount).unreadUnmutedDialogs)
+                 : s + p * 2;
++        final int nebulaBackWidth = lerp(nebulaUnreadBackWidth, s + p * 2, Math.max(actionModeFactor, searchFactor));
+         final int menuWidthA = hasForcedMenuWidth ? forcedMenuWidth : (int) animatorMenuItemsWidth.getFactor();
+         final int menuWidth = hasForcedMenuMinWidth ? Math.max((int) (forcedMenuMinWidth * (1f - searchFactor)), menuWidthA) : menuWidthA;
+ 
+@@ -3047,7 +3055,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+                     // Поиск раскрывает панель так же, как режим выделения, и закрывается
+                     // так же — значит и возвращаться должен тем же переходом, а не
+                     // схлопываться в капсулу последним кадром.
+-                    final float nebulaExpand = Math.max(searchFactor, actionModeFactor);
++                    final float nebulaExpand = searchFactor;
+                     final int width = lerp(capsule, widthDefault, nebulaExpand);
+                     left = lerp(app.nebulagram.ui.NebulaChatStyle.headerLeft(getWidth(), capsule), leftDefault, nebulaExpand);
+                     right = left + width;
+@@ -3155,7 +3163,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+                 && (nebulaFloatingChatHeader || nebulaClassicSavedHeader || nebulaSavedMessagesHeader)) {
+             nebulaSelectionGlass.drawActions(canvas, actionMode, glassDrawableMenu,
+                     getWidth(), t, b, actionModeFactor);
+-            nebulaActionsBacking(canvas, actionModeFactor);
+         }
+         // Normal header controls remain without independent material.
+         if (glassDrawableMenu != null && menuWidth > 0 && !glassOnlyBack && !doNotDrawGlassMenu && !isMenuPillInOverlay()
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+index 218fd33..dfc0495 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -48867,7 +48867,7 @@ public class ChatActivity extends BaseFragment implements
+ 
+     private void checkUi_avatarContainerVisibility() {
+         if (avatarContainer != null) {
+-            final float factor1 = 1f - actionBar.getActionModeFactor();
++            final float factor1 = Math.max(0f, 1f - actionBar.getActionModeFactor() * 2.5f);
+             final float factor2 = 1f - animatorSearchFieldVisibility.getFloatValue();
+             final float factor = factor1 * factor2;
+             final float scale = lerp(0.95f, 1f, factor);

@@ -18,7 +18,7 @@ public class NebulaIconArt extends View {
     /** 108 / 72: how far the adaptive layers reach past the visible shape. */
     private static final float BLEED = 0.25f;
     private LauncherIconController.LauncherIcon icon;
-    private Drawable background, foreground;
+    private Drawable background, foreground, fullPreview;
     private float cornerFraction = 0.3f;
 
     public NebulaIconArt(Context context) {
@@ -38,11 +38,21 @@ public class NebulaIconArt extends View {
     public void setIcon(LauncherIconController.LauncherIcon value) {
         if (value == icon) return;
         icon = value;
+        fullPreview = null;
         try {
-            background = getContext().getDrawable(value.background).mutate();
-            foreground = getContext().getDrawable(value.foreground).mutate();
+            if (value == LauncherIconController.LauncherIcon.DEFAULT || value == LauncherIconController.LauncherIcon.NEWYEAR) {
+                String resName = value == LauncherIconController.LauncherIcon.NEWYEAR ? "nebula_preview_newyear" : "nebula_preview_blue";
+                int resId = getContext().getResources().getIdentifier(resName, "drawable", getContext().getPackageName());
+                if (resId != 0) fullPreview = getContext().getDrawable(resId);
+            }
+            if (fullPreview != null) {
+                background = foreground = null;
+            } else {
+                background = getContext().getDrawable(value.background).mutate();
+                foreground = getContext().getDrawable(value.foreground).mutate();
+            }
         } catch (Exception e) {
-            background = foreground = null;
+            background = foreground = fullPreview = null;
         }
         invalidate();
     }
@@ -59,6 +69,11 @@ public class NebulaIconArt extends View {
 
     @Override protected void onDraw(Canvas canvas) {
         int w = getWidth(), h = getHeight();
+        if (fullPreview != null) {
+            fullPreview.setBounds(0, 0, w, h);
+            fullPreview.draw(canvas);
+            return;
+        }
         int dx = Math.round(w * BLEED), dy = Math.round(h * BLEED);
         if (background != null) {
             background.setBounds(-dx, -dy, w + dx, h + dy);
