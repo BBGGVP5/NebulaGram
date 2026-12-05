@@ -26,7 +26,7 @@ final class NebulaMissedPromptTests: XCTestCase {
     func testBulletParsingAndLanguageSanitization() {
         let parsed = NebulaMissedPrompt.bullets("Summary:\n- **Decision**: ship Friday\n2. Ask Alex about build\n• Check link\n")
         XCTAssertEqual(parsed, ["Decision: ship Friday", "Ask Alex about build", "Check link"])
-        XCTAssertTrue(NebulaMissedPrompt.instruction("ru").contains("'ru'"))
-        XCTAssertTrue(NebulaMissedPrompt.instruction("bad;inject").contains("'en'"))
+        XCTAssertTrue(NebulaMissedPrompt.instruction(language: "ru").contains("'ru'"))
+        XCTAssertTrue(NebulaMissedPrompt.instruction(language: "bad;inject").contains("'en'"))
     }
 }
