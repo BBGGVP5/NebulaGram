@@ -261,6 +261,19 @@ public final class NebulaFormattingToolbar extends HorizontalScrollView {
         return 0;
     }
 
+    /**
+     * Сколько высоты над полем ввода сейчас занимает плавающая «A» сверх
+     * раскрытой панели: поднимает боковые кнопки чата («вниз», «@», реакции),
+     * чтобы «A» не накладывалась на кнопку прокрутки вниз.
+     */
+    public float openerSideControlsOffset() {
+        if (opener == null || !openerVisible() || opener.getVisibility() != VISIBLE) return 0f;
+        float visible = 1f - Math.max(0f, Math.min(1f, opener.tuck));
+        if (visible <= 0f) return 0f;
+        float needed = AndroidUtilities.dp(OPENER_DP + 6) * visible;
+        return Math.max(0f, needed - reservedHeight);
+    }
+
     /** Нажатие на плавающую «A»: открыть или свернуть панель. */
     private void toggleManually() {
         if (expanded) {
@@ -634,6 +647,7 @@ public final class NebulaFormattingToolbar extends HorizontalScrollView {
                 setAlpha(0f);
                 setVisibility(GONE);
             }
+            host.invalidate();
         }
 
         private final int[] hostLocation = new int[2], composerLocation = new int[2], anchorLocation = new int[2], toolbarLocation = new int[2];
@@ -643,7 +657,10 @@ public final class NebulaFormattingToolbar extends HorizontalScrollView {
             if (composer == null || !shown) return true;
             // Поле ввода скрыто (другой экран поверх, режим записи): кнопку не показываем.
             int wanted = composer.isShown() && composer.getAlpha() > 0f ? VISIBLE : INVISIBLE;
-            if (getVisibility() != wanted) setVisibility(wanted);
+            if (getVisibility() != wanted) {
+                setVisibility(wanted);
+                host.invalidate();
+            }
             if (wanted != VISIBLE) return true;
             host.getLocationInWindow(hostLocation);
             composer.getLocationInWindow(composerLocation);

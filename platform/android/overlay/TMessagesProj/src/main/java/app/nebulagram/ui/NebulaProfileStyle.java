@@ -143,7 +143,7 @@ public final class NebulaProfileStyle {
 
     private static void invalidateTree(View view, int depth) {
         view.invalidate();
-        if (depth > 4 || !(view instanceof ViewGroup)) return;
+        if (depth > 5 || !(view instanceof ViewGroup)) return;
         ViewGroup group = (ViewGroup) view;
         for (int i = 0; i < group.getChildCount(); i++) invalidateTree(group.getChildAt(i), depth + 1);
     }

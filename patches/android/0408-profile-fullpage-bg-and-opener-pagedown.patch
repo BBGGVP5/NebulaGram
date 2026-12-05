@@ -1,0 +1,95 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+index 3e9c596..218fd33 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -11858,8 +11858,12 @@ public class ChatActivity extends BaseFragment implements
+ 
+     private void updatePagedownButtonsPosition() {
+         if (sideControlsButtonsLayout != null) {
++            float nebulaOpenerOffset = chatActivityEnterView != null
++                ? chatActivityEnterView.getNebulaFormattingOpenerOffset() * bottomViewsVisibilityController.getVisibility(MESSAGE_INPUT_CONTAINER)
++                : 0f;
+             float baseTranslationY2 = -windowInsetsStateHolder.getAnimatedMaxBottomInset()
+                 - chatInputViewsContainer.getInputBubbleHeight()
++                - nebulaOpenerOffset
+                 - getTopicTabsSideSize(TopicsTabsView.Position.BOTTOM)
+                 - dp(ChatInputViewsContainer.INPUT_BUBBLE_BOTTOM + 4);
+             sideControlsButtonsLayout.setTranslationY(baseTranslationY2);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+index 74cb711..6f5ee64 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+@@ -241,6 +241,8 @@ public class ChatActivityEnterView extends FrameLayout implements
+     private int nebulaFormattingHeight;
+     private boolean nebulaFormattingKeyboardVisible;
+     public int getNebulaFormattingHeight() { return nebulaFormattingHeight + nebulaOpenerRow(); }
++    /** Сколько высоты над полем ввода сейчас занимает плавающая «A» сверх раскрытой панели. */
++    public float getNebulaFormattingOpenerOffset() { return nebulaFormattingToolbar == null ? 0f : nebulaFormattingToolbar.openerSideControlsOffset(); }
+     /** Ряд плавающей «A»: поднимает список сообщений, но не поле ввода. */
+     private int nebulaOpenerRow() { return nebulaFormattingToolbar == null ? 0 : nebulaFormattingToolbar.openerRow(); }
+     private final app.nebulagram.ui.NebulaMathHint nebulaMathHint = new app.nebulagram.ui.NebulaMathHint();
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
+index c77e6e9..84f7ba3 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
+@@ -7241,6 +7241,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
+             }
+             updateProgressViewLayout(mediaPages[a]);
+             if (sections && viewType == VIEW_TYPE_PROFILE_ACTIVITY) {
++                mediaPages[a].listView.setLegacySections(app.nebulagram.ui.NebulaAppearance.profileStyle());
+                 app.nebulagram.ui.NebulaProfileStyle.sections(mediaPages[a].listView, resourcesProvider); // NebulaGram
+             } else if (sections) {
+                 mediaPages[a].listView.setSections(false);
+@@ -11158,7 +11159,9 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
+         @Override
+         public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
+             ManageChatUserCell view = new ManageChatUserCell(mContext, 9, 5, true, resourcesProvider);
+-            ThemeBind.backgroundColor(view, Theme.key_windowBackgroundWhite, SharedMediaLayout.this.resourcesProvider);
++            if (SharedMediaLayout.this.viewType != VIEW_TYPE_PROFILE_ACTIVITY || app.nebulagram.ui.NebulaProfileStyle.cellBackgrounds()) {
++                ThemeBind.backgroundColor(view, Theme.key_windowBackgroundWhite, SharedMediaLayout.this.resourcesProvider);
++            }
+             view.setDelegate((cell, click) -> {
+                 TLObject object = getItem((Integer) cell.getTag());
+                 if (object instanceof TLRPC.ChannelParticipant) {
+@@ -11949,8 +11952,16 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
+      */
+     private void updatePageBackground(MediaPage page) {
+         final boolean sections = page.listView.hasSections();
++        final boolean nebulaProfileSections = sections && viewType == VIEW_TYPE_PROFILE_ACTIVITY
++                && app.nebulagram.ui.NebulaAppearance.profileStyle();
+         if (sections) {
+-            page.listView.setSectionsDrawBackground(pagesFullscreen);
++            // NebulaGram: на странице профиля секции вкладок («Участники», «Файлы» и т.д.)
++            // рисуются полупрозрачными карточками поверх общего фона страницы (PageBackground),
++            // без непрозрачной заливки под вкладками и списком.
++            page.listView.setSectionsDrawBackground(pagesFullscreen && !nebulaProfileSections);
++            if (nebulaProfileSections) {
++                page.listView.setLegacySections(true);
++            }
+         }
+         page.setDrawPageBackground(pagesFullscreen && !sections && page.selectedType != TAB_POLL);
+         if (page.selectedType == TAB_POLL) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+index 471ce63..abce0b8 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -3351,7 +3351,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                 if (app.nebulagram.ui.NebulaChatLocks.draw(canvas, this)) return;
+                 if (headerBlurFactor > 0) {
+                     // the colored header fades out: the rows go under the header, on the screen's background
+-                    grayPaint.setColor(getThemedColor(Theme.key_windowBackgroundGray));
++                    final int nebulaHeaderBg = app.nebulagram.ui.NebulaProfileStyle.pageColor(listView);
++                    grayPaint.setColor(nebulaHeaderBg != 0 ? nebulaHeaderBg : getThemedColor(Theme.key_windowBackgroundGray));
+                     canvas.drawRect(0, 0, getMeasuredWidth(), getHeaderBarHeight(), grayPaint);
+                 }
+                 whitePaint.setColor(getThemedColor(Theme.key_windowBackgroundGray));
+@@ -6029,7 +6030,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+             // NebulaGram: цветной фон страницы тоже под стеклом. Без него стекло
+             // над цветной страницей размывало пустоту и резко темнело.
+             final android.graphics.drawable.Drawable nebulaPage = listView.getBackground();
+-            if (nebulaPage instanceof app.nebulagram.ui.NebulaProfileStyle.PageBackground) {
++            if (nebulaPage instanceof app.nebulagram.ui.NebulaProfileStyle.PageBackground
++                    || (nebulaPage != null && app.nebulagram.ui.NebulaAppearance.profileStyle())) {
+                 Blur3Utils.captureRelativeParent((canvas, position) -> nebulaPage.draw(canvas), c, p, listView, root);
+             }
+             if (mediaProgress < 1f) {
