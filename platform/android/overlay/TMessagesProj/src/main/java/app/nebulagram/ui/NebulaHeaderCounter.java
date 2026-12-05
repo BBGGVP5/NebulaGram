@@ -21,7 +21,12 @@ public final class NebulaHeaderCounter {
     }
 
     public static void draw(Canvas canvas, Context context, float left, float centerY, int count) {
-        if (!NebulaAppearance.headerUnread() || count <= 0) return;
+        draw(canvas, context, left, centerY, count, 1f);
+    }
+
+    public static void draw(Canvas canvas, Context context, float left, float centerY, int count, float alpha) {
+        if (!NebulaAppearance.headerUnread() || count <= 0 || alpha <= 0.01f) return;
+        int a = Math.round(255f * Math.max(0f, Math.min(1f, alpha)));
         NebulaTheme theme = NebulaTheme.of(context);
         boolean ios = NebulaAppearance.iosUnread();
         String text = count > 99 ? "99+" : Integer.toString(count);
@@ -34,8 +39,11 @@ public final class NebulaHeaderCounter {
         float y = centerY - AndroidUtilities.dp(ios ? 0 : 17);
         bounds.set(x - width / 2, y - height / 2, x + width / 2, y + height / 2);
         paint.setColor(ios ? theme.onSurface() : theme.primary());
+        paint.setAlpha(a);
         canvas.drawRoundRect(bounds, height / 2, height / 2, paint);
         paint.setColor(ios ? theme.surface() : theme.onPrimary());
+        paint.setAlpha(a);
         canvas.drawText(text, x, y - (paint.ascent() + paint.descent()) / 2, paint);
+        paint.setAlpha(255);
     }
 }

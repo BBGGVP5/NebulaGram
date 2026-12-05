@@ -16,14 +16,34 @@ public final class NebulaSelectionGlass {
     private BlurredBackgroundColorProvider provider;
     private View host;
     private ActionBarMenu owner;
+    private int touchLeft, touchTop, touchRight, touchBottom;
     public void setup(BlurredBackgroundDrawableViewFactory factory, BlurredBackgroundColorProvider provider) {
         setup(null, factory, provider);
     }
     public void setup(View host, BlurredBackgroundDrawableViewFactory factory, BlurredBackgroundColorProvider provider) {
         this.host = host; this.factory = factory; this.provider = provider; owner = null; actions = null;
+        touchLeft = touchTop = touchRight = touchBottom = 0;
     }
     public void updateColors() {
         if (actions != null) actions.updateColors();
+    }
+    public boolean contains(int x, int y) {
+        return touchLeft < touchRight && x >= touchLeft && x < touchRight && y >= touchTop && y < touchBottom;
+    }
+    /** Keep the selection counter centered inside the morphing title capsule and fade it in after the title hides. */
+    public static void alignCounter(ActionBarMenu menu, android.graphics.Rect capsule, int fallbackRight, float factor) {
+        if (menu == null || capsule == null || menu.getChildCount() == 0) return;
+        View counter = menu.getChildAt(0);
+        if (counter instanceof ActionBarMenuItem) return;
+        if (factor > 0f) {
+            int targetRight = counterRight(menu, fallbackRight);
+            float targetCenter = (AndroidUtilities.dp(52) + Math.max(AndroidUtilities.dp(52), targetRight)) / 2f;
+            counter.setTranslationX((capsule.left + capsule.right) / 2f - targetCenter);
+            counter.setAlpha(Math.max(0f, Math.min(1f, (factor - 0.30f) / 0.55f)));
+        } else {
+            counter.setTranslationX(0f);
+            counter.setAlpha(1f);
+        }
     }
     public static int counterRight(ActionBarMenu menu, int fallback) {
         int edge = fallback;
@@ -57,10 +77,18 @@ public final class NebulaSelectionGlass {
             actions.setBounds(first, top, last, bottom);
             actions.setAlpha(Math.round(255 * factor));
             actions.draw(canvas);
-            // The ActionBar uses this union only for its initial touch dispatch check.
-            material.setBounds(first, top, last, bottom);
+            touchLeft = first; touchTop = top; touchRight = last; touchBottom = bottom;
+            // Mutating material.setBounds in the same frame after material.draw(canvas)
+            // resizes its live RenderNode on the GPU and stretches the fading avatar glass
+            // off the right edge. Only update the native touch union once material is transparent.
+            if (material.getAlpha() == 0) {
+                material.setBounds(first, top, last, bottom);
+            }
         } else {
-            material.setBounds(0, top, 0, bottom);
+            touchLeft = touchRight = 0; touchTop = top; touchBottom = bottom;
+            if (material.getAlpha() == 0) {
+                material.setBounds(0, top, 0, bottom);
+            }
         }
     }
 }

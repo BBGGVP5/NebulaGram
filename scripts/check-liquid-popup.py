@@ -13,9 +13,11 @@ stubs = {
     'android/graphics/Shader.java': 'package android.graphics;public class Shader {public enum TileMode {CLAMP}}',
     'android/graphics/RenderEffect.java': '''package android.graphics;public class RenderEffect {public static int created;public float radius;
      public static RenderEffect createBlurEffect(float x,float y,Shader.TileMode mode){created++;RenderEffect e=new RenderEffect();e.radius=x;return e;}}''',
-    'android/view/View.java': '''package android.view;public class View {public static final int VISIBLE=0;public int visibility,width=48;public float x,alpha=1;public boolean hardware=true;
+    'android/graphics/Rect.java': 'package android.graphics;public class Rect {public int left,top,right,bottom;}',
+    'android/view/View.java': '''package android.view;public class View {public static final int VISIBLE=0;public int visibility,width=48;public float x,alpha=1,translationX;public boolean hardware=true;
      public android.graphics.RenderEffect effect;public boolean isHardwareAccelerated(){return hardware;}public void setRenderEffect(android.graphics.RenderEffect e){effect=e;}
-     public int getVisibility(){return visibility;}public int getWidth(){return width;}public float getX(){return x;}public float getAlpha(){return alpha;}}''',
+     public int getVisibility(){return visibility;}public int getWidth(){return width;}public float getX(){return x;}public float getAlpha(){return alpha;}
+     public void setAlpha(float a){alpha=a;}public void setTranslationX(float tx){translationX=tx;}}''',
     'org/telegram/messenger/AndroidUtilities.java': 'package org.telegram.messenger;public class AndroidUtilities {public static float density=1;public static int dp(float v){return Math.round(v*density);}public static float dpf2(float v){return v*density;}}',
     'org/telegram/messenger/LiteMode.java': 'package org.telegram.messenger;public class LiteMode {public static int FLAG_CHAT_BLUR=1;public static boolean enabled=true;public static boolean isEnabled(int n){return enabled;}}',
     'app/nebulagram/ui/NebulaMenuStyle.java': 'package app.nebulagram.ui;public class NebulaMenuStyle {public static boolean enabled=true;public static boolean animated(){return enabled;}}',
@@ -25,7 +27,7 @@ stubs = {
      public java.util.ArrayList<android.view.View> children=new java.util.ArrayList<>();public int getChildCount(){return children.size();}public android.view.View getChildAt(int i){return children.get(i);}}''',
     'org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java': '''package org.telegram.ui.Components.blur3.drawable;public class BlurredBackgroundDrawable {
      public int left,top,right,bottom,alpha;public java.util.ArrayList<int[]> draws=new java.util.ArrayList<>();
-     public void setBounds(int l,int t,int r,int b){left=l;top=t;right=r;bottom=b;}public void setAlpha(int a){alpha=a;}
+     public void setBounds(int l,int t,int r,int b){left=l;top=t;right=r;bottom=b;}public void setAlpha(int a){alpha=a;}public int getAlpha(){return alpha;}
      public float ox,oy; public void setSourceOffset(float x,float y){ox=x;oy=y;}public float getSourceOffsetX(){return ox;}public float getSourceOffsetY(){return oy;}
      public BlurredBackgroundDrawable setColorProvider(Object p){return this;}public BlurredBackgroundDrawable setRadius(float r){return this;}
      public BlurredBackgroundDrawable setPadding(int p){return this;}
