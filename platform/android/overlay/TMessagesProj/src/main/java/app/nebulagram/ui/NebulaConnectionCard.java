@@ -188,7 +188,8 @@ public class NebulaConnectionCard extends LinearLayout {
         }
 
         GradientDrawable haloBg = new GradientDrawable();
-        haloBg.setShape(GradientDrawable.OVAL);
+        haloBg.setShape(GradientDrawable.RECTANGLE);
+        haloBg.setCornerRadius(NebulaShape.radius(20));
         haloBg.setColor(NebulaTheme.stateLayer(accent, connected ? .20f : .11f));
         badgeHalo.setBackground(haloBg);
 
