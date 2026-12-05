@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ SplashScreen icon: the PNG already keeps the logo inside the
+     system's visible circle (radius = 1/3 of the canvas), so no extra inset. -->
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
     android:drawable="@drawable/nebula_splash_icon"
-    android:inset="16%" />
+    android:inset="0dp" />
