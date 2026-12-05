@@ -63,27 +63,29 @@ public final class NebulaDraftVoiceTranscription {
         this.inline=inline;
         this.field=inline instanceof FieldHost?(FieldHost)inline:null;
         Context context=host.getParentActivity();
-        LinearLayout body=NebulaAiPanelUi.column(context,inline!=null);
+        org.telegram.ui.ActionBar.Theme.ResourcesProvider rp=host.getResourceProvider();
+        LinearLayout body=NebulaAiPanelUi.column(context,inline!=null,rp);
+        if(inline==null)NebulaAiPanelUi.addDragHandle(body,rp,12);
         LinearLayout header=NebulaAiPanelUi.header(context,NebulaAiPanelUi.VOICE,
-                NebulaText.text("Голосовое в текст","Voice to text"),NebulaAudioPreferences.title(false),this::cancel);
+                NebulaText.text("Голосовое в текст","Voice to text"),NebulaAudioPreferences.title(false),this::cancel,rp);
         glyph=(NebulaAiPanelUi.Glyph)header.getChildAt(0);
         LinearLayout labels=(LinearLayout)header.getChildAt(1);
-        ((TextView)labels.getChildAt(0)).setTextSize(inline==null?20:17);
+        ((TextView)labels.getChildAt(0)).setTextSize(inline==null?19:17);
         labels.setOnClickListener(v->{cancel();host.presentFragment(new NebulaAudioSettingsFragment());});
         labels.setContentDescription(NebulaText.text("Выбрать сервис распознавания","Choose recognition service"));
         body.addView(header);
-        TextView voice=NebulaAiPanelUi.button(context,NebulaText.text("Голосовое","Voice"),false,v->{textSelected=false;cancel();});
-        TextView text=NebulaAiPanelUi.button(context,NebulaText.text("Текст","Text"),true,v->{textSelected=true;transcript.requestFocus();});
+        TextView voice=NebulaAiPanelUi.button(context,NebulaText.text("Голосовое","Voice"),false,v->{textSelected=false;cancel();},rp);
+        TextView text=NebulaAiPanelUi.button(context,NebulaText.text("Текст","Text"),true,v->{textSelected=true;transcript.requestFocus();},rp);
         text.setSelected(true);
         LinearLayout choices=NebulaAiPanelUi.actions(context,voice,text);
-        NebulaAiPanelUi.add(body,choices,10);
-        transcript=NebulaAiPanelUi.editor(context,NebulaText.text("Здесь появится текст записи","The transcript appears here"),3);
+        NebulaAiPanelUi.add(body,choices,12);
+        transcript=NebulaAiPanelUi.editor(context,NebulaText.text("Здесь появится текст записи","The transcript appears here"),3,rp);
         transcript.setMaxLines(inline==null?8:4);transcript.setText(cached==null?"":cached);
         if(inline!=null) { transcript.setHeight(NebulaAiPanelUi.dp(96));transcript.setVerticalScrollBarEnabled(true); }
         NebulaAiPanelUi.add(body,transcript,10);
-        status=NebulaAiPanelUi.caption(context,changed?NebulaText.text("Запись или сервис изменились. Распознайте заново.","The recording or service changed. Transcribe again."):cached!=null?NebulaText.text("Проверьте текст перед отправкой","Review the text before sending"):"");
+        status=NebulaAiPanelUi.caption(context,changed?NebulaText.text("Запись или сервис изменились. Распознайте заново.","The recording or service changed. Transcribe again."):cached!=null?NebulaText.text("Проверьте текст перед отправкой","Review the text before sending"):"",rp);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        retry=NebulaAiPanelUi.button(context,NebulaText.text("Распознать","Transcribe"),false,v->start());
+        retry=NebulaAiPanelUi.button(context,NebulaText.text("Распознать","Transcribe"),false,v->start(),rp);
         retry.setTextSize(13);
         LinearLayout footer=new LinearLayout(context);footer.setGravity(android.view.Gravity.CENTER_VERTICAL);
         footer.addView(status,new LinearLayout.LayoutParams(0,-2,1));
@@ -144,8 +146,9 @@ public final class NebulaDraftVoiceTranscription {
         else {
             apply=NebulaAiPanelUi.button(context,NebulaText.text("Использовать текст","Use text"),true,v->{
                 String value=textForSend();if(value==null)return;cancel();useText.accept(value);
-            });NebulaAiPanelUi.add(body,apply,12);
-            sheet=new BottomSheet.Builder(context,false,host.getResourceProvider()).setCustomView(NebulaAiPanelUi.scroll(context,body)).create();
+            },rp);NebulaAiPanelUi.add(body,apply,12);
+            sheet=new BottomSheet.Builder(context,false,rp).setCustomView(NebulaAiPanelUi.scroll(context,body)).create();
+            sheet.setBackgroundColor(NebulaAiPanelUi.sheetBg(context,rp));
             sheet.setOnDismissListener(d->{closed=true;stop();});host.showDialog(sheet);
         }
         refresh();

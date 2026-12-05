@@ -16,13 +16,16 @@ public final class NebulaRoundCameraSheet {
         // Поверхность и краски — диалоговые, как у самого Telegram. Карточка
         // при этом остаётся привязанной к полю ввода: выбор камеры делают в тот
         // момент, когда смотрят на кадр, и центр экрана закрыл бы именно его.
-        scroll.setBackground(NebulaAiPanelUi.shape(
-                Theme.getColor(Theme.key_dialogBackground, provider), 24));
-        LinearLayout body = NebulaAiPanelUi.column(c, true);
+        int bg = Theme.getColor(Theme.key_dialogBackground, provider);
+        scroll.setBackground(NebulaAiPanelUi.strokedShape(
+                bg != 0 ? (bg | 0xff000000) : NebulaAiPanelUi.sheetBg(c, provider),
+                NebulaAiPanelUi.hairline(c, provider), 24));
+        LinearLayout body = NebulaAiPanelUi.column(c, false, provider);
+        body.setPadding(NebulaAiPanelUi.dp(14), NebulaAiPanelUi.dp(14), NebulaAiPanelUi.dp(14), NebulaAiPanelUi.dp(12));
         scroll.addView(body, new ScrollView.LayoutParams(-1, -2));
         body.addView(NebulaAiPanelUi.header(c, NebulaAiPanelUi.CAMERA,
                 NebulaText.text("Камера кружка", "Round video camera"),
-                NebulaText.text("С какой стороны начать запись?", "Which camera should start recording?"), close),
+                NebulaText.text("С какой стороны начать запись?", "Which camera should start recording?"), close, provider),
                 new LinearLayout.LayoutParams(-1, -2));
         // Это выбор, а не два действия: Telegram показывает такое кружками,
         // и вместе с его ячейкой достаются цвета по теме и роль для озвучки.

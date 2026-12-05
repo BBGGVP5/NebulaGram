@@ -2,15 +2,13 @@ package app.nebulagram.ui;
 
 import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
-import android.view.Gravity;
-import android.view.View;
 import android.view.WindowManager;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.BottomSheet;
+import org.telegram.ui.ActionBar.Theme;
 
 /** Opt-in home shortcut: the native glass camera button opens a transient conversation. */
 public final class NebulaAiSheet {
@@ -20,9 +18,9 @@ public final class NebulaAiSheet {
     }
     public static void show(BaseFragment host) {
         Context c = host.getParentActivity(); if (c == null) return;
-        NebulaTheme theme = NebulaTheme.of(c);
-        int surface = theme.modalSurface();
-        BottomSheet sheet = new BottomSheet.Builder(c, true, surface).create();
+        Theme.ResourcesProvider rp = host.getResourceProvider();
+        int surface = NebulaAiPanelUi.sheetBg(c, rp);
+        BottomSheet sheet = new BottomSheet.Builder(c, true, rp).create();
         sheet.setBackgroundColor(android.graphics.Color.TRANSPARENT);
         sheet.setApplyTopPadding(false); sheet.setApplyBottomPadding(false); sheet.setCanDismissWithSwipe(true);
         LinearLayout root = new LinearLayout(c) {
@@ -32,25 +30,24 @@ public final class NebulaAiSheet {
                 super.onMeasure(w, MeasureSpec.makeMeasureSpec(available > 0 ? Math.min(desired, available) : desired, MeasureSpec.EXACTLY));
             }
         };
-        root.setOrientation(LinearLayout.VERTICAL); root.setPadding(dp(16), dp(12), dp(16), dp(12));
-        GradientDrawable background = new GradientDrawable(); background.setColor(surface); background.setCornerRadius(dp(28));
+        root.setOrientation(LinearLayout.VERTICAL); root.setPadding(dp(16), dp(10), dp(16), dp(12));
+        GradientDrawable background = NebulaAiPanelUi.strokedShape(surface, NebulaAiPanelUi.hairline(c, rp), 28);
         root.setBackground(background); root.setClipToOutline(true);
-        LinearLayout header = NebulaAiPanelUi.header(c,NebulaAiPanelUi.CHAT,"Nebula AI",
-                NebulaText.text("Чат и инструменты","Chat and tools"),sheet::dismiss);
+        NebulaAiPanelUi.addDragHandle(root, rp, 10);
+        LinearLayout header = NebulaAiPanelUi.header(c, NebulaAiPanelUi.CHAT, "Nebula AI",
+                NebulaText.text("Чат и инструменты", "Chat and tools"), sheet::dismiss, rp);
         root.addView(header);
         Runnable setup = () -> { sheet.dismiss(); host.presentFragment(new NebulaAiFragment().openConnection()); };
         header.getChildAt(1).setOnClickListener(v -> setup.run());
-        header.getChildAt(1).setContentDescription(NebulaText.text("Настройки ИИ","AI settings"));
+        header.getChildAt(1).setContentDescription(NebulaText.text("Настройки ИИ", "AI settings"));
         NebulaAiChatView chat = new NebulaAiChatView(c, "", setup);
         chat.setBackgroundColor(surface);
-        root.addView(chat, new LinearLayout.LayoutParams(-1, 0, 1));
+        LinearLayout.LayoutParams chatLp = new LinearLayout.LayoutParams(-1, 0, 1);
+        chatLp.topMargin = dp(8);
+        root.addView(chat, chatLp);
         sheet.setCustomView(root); sheet.setOnDismissListener((Runnable) chat::dispose);
         host.showDialog(sheet);
         if (sheet.getWindow() != null) sheet.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-    }
-    private static TextView button(Context c, String text, int color) {
-        TextView v = new TextView(c); v.setText(text); v.setTextSize(13); v.setTextColor(color);
-        v.setGravity(Gravity.CENTER); v.setMinWidth(dp(48)); v.setMinHeight(dp(48)); v.setPadding(dp(8), 0, dp(8), 0); return v;
     }
     private static int dp(int n) { return AndroidUtilities.dp(n); }
 }

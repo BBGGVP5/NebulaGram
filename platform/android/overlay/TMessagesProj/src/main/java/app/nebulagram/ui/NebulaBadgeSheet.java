@@ -29,29 +29,32 @@ public final class NebulaBadgeSheet {
         Context context = fragment.getParentActivity();
         if (context == null || NebulaBadges.title(kind) == null) return;
         Theme.ResourcesProvider resources = fragment.getResourceProvider();
-        int text = Theme.getColor(Theme.key_dialogTextBlack, resources);
-        int secondary = Theme.getColor(Theme.key_dialogTextGray3, resources);
-        int accent = Theme.getColor(Theme.key_featuredStickers_addButton, resources);
-        int accentText = Theme.getColor(Theme.key_featuredStickers_buttonText, resources);
-        int card = Theme.multAlpha(text, .06f);
+        int surface = NebulaAiPanelUi.sheetBg(context, resources);
+        int text = NebulaAiPanelUi.onSurface(context, resources);
+        int secondary = NebulaAiPanelUi.muted(context, resources);
+        int accent = NebulaAiPanelUi.accent(context, resources);
+        int accentText = NebulaAiPanelUi.onAccent(accent);
+        int card = NebulaAiPanelUi.cardFill(context, resources);
 
         BottomSheet.Builder builder = new BottomSheet.Builder(context, false, resources);
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(20), dp(8), dp(20), dp(16));
+        root.setPadding(dp(18), dp(10), dp(18), dp(16));
+        NebulaAiPanelUi.addDragHandle(root, resources, 10);
 
         FrameLayout halo = new FrameLayout(context);
         GradientDrawable circle = new GradientDrawable();
         circle.setShape(GradientDrawable.OVAL);
-        circle.setColor(Theme.multAlpha(accent, .12f));
+        circle.setColor(NebulaAiPanelUi.accentSurface(context, resources));
+        circle.setStroke(Math.max(1, dp(0.8f)), NebulaAiPanelUi.tint(accent, .22f));
         halo.setBackground(circle);
         ImageView artwork = new ImageView(context);
         artwork.setImageResource(icon(kind));
         artwork.setScaleType(ImageView.ScaleType.FIT_CENTER);
         halo.addView(artwork, new FrameLayout.LayoutParams(dp(64), dp(64), Gravity.CENTER));
-        LinearLayout.LayoutParams haloParams = new LinearLayout.LayoutParams(dp(104), dp(104));
+        LinearLayout.LayoutParams haloParams = new LinearLayout.LayoutParams(dp(100), dp(100));
         haloParams.gravity = Gravity.CENTER_HORIZONTAL;
-        haloParams.topMargin = dp(8);
+        haloParams.topMargin = dp(4);
         root.addView(halo, haloParams);
         artwork.setScaleX(.6f);
         artwork.setScaleY(.6f);
@@ -68,18 +71,17 @@ public final class NebulaBadgeSheet {
         LinearLayout how = new LinearLayout(context);
         how.setOrientation(LinearLayout.VERTICAL);
         how.setPadding(dp(16), dp(12), dp(16), dp(12));
-        GradientDrawable howBackground = new GradientDrawable();
-        howBackground.setColor(card);
-        howBackground.setCornerRadius(dp(16));
-        how.setBackground(howBackground);
+        how.setBackground(NebulaAiPanelUi.cardDrawable(context, resources, 18));
         how.addView(label(context, NebulaText.text("Как получить", "How to get it"), 13, accent, true));
         how.addView(label(context, NebulaBadges.howToGet(kind), 14, text, false), margins(dp(2), 0));
-        root.addView(how, margins(dp(18), 0));
+        root.addView(how, margins(dp(16), 0));
 
-        root.addView(label(context, NebulaText.text("Все значки NebulaGram", "All NebulaGram badges"), 13, secondary, true), margins(dp(18), 0));
+        root.addView(label(context, NebulaText.text("Все значки NebulaGram", "All NebulaGram badges"), 13, secondary, true), margins(dp(16), 0));
         LinearLayout all = new LinearLayout(context);
         all.setOrientation(LinearLayout.HORIZONTAL);
         all.setGravity(Gravity.CENTER);
+        all.setPadding(dp(8), dp(6), dp(8), dp(6));
+        all.setBackground(NebulaAiPanelUi.cardDrawable(context, resources, 18));
         for (String other : NebulaBadges.kinds()) {
             ImageView item = new ImageView(context);
             item.setImageResource(icon(other));
@@ -93,7 +95,7 @@ public final class NebulaBadgeSheet {
             });
             all.addView(item, new LinearLayout.LayoutParams(0, dp(40), 1f));
         }
-        root.addView(all, margins(dp(6), 0));
+        root.addView(all, margins(dp(8), 0));
 
         BottomSheet[] sheet = new BottomSheet[1];
         if (NebulaBadges.donation(kind)) {
@@ -102,15 +104,17 @@ public final class NebulaBadgeSheet {
                 if (sheet[0] != null) sheet[0].dismiss();
                 fragment.presentFragment(new NebulaSupportFragment());
             });
-            root.addView(support, margins(dp(18), dp(48)));
+            root.addView(support, margins(dp(16), dp(48)));
         }
         TextView close = button(context, NebulaText.text("Понятно", "Got it"),
                 NebulaBadges.donation(kind) ? card : accent, NebulaBadges.donation(kind) ? text : accentText);
         close.setOnClickListener(v -> { if (sheet[0] != null) sheet[0].dismiss(); });
-        root.addView(close, margins(dp(NebulaBadges.donation(kind) ? 8 : 18), dp(48)));
+        root.addView(close, margins(dp(NebulaBadges.donation(kind) ? 8 : 16), dp(48)));
 
         builder.setCustomView(root);
         sheet[0] = builder.create();
+        sheet[0].setBackgroundColor(surface);
+        sheet[0].fixNavigationBar(surface);
         fragment.showDialog(sheet[0]);
     }
 
@@ -140,9 +144,10 @@ public final class NebulaBadgeSheet {
         view.setEllipsize(TextUtils.TruncateAt.END);
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(background);
-        shape.setCornerRadius(dp(14));
+        shape.setCornerRadius(dp(24));
         view.setBackground(new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(Theme.multAlpha(color, .15f)), shape, null));
+                android.content.res.ColorStateList.valueOf(NebulaAiPanelUi.tint(color, .16f)), shape,
+                NebulaAiPanelUi.shape(0xffffffff, 24)));
         return view;
     }
 

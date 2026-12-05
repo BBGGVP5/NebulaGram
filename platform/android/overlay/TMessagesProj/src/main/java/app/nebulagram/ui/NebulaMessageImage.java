@@ -148,37 +148,40 @@ public final class NebulaMessageImage {
             this.chat = chat;
             this.source = messages;
             Context context = activity;
-            NebulaTheme theme = NebulaTheme.of(context);
+            Theme.ResourcesProvider rp = chat.getResourceProvider();
+            int surface = NebulaAiPanelUi.sheetBg(context, rp);
+            int fg = NebulaAiPanelUi.onSurface(context, rp);
+            int muted = NebulaAiPanelUi.muted(context, rp);
+            setBackgroundColor(surface);
+            fixNavigationBar(surface);
             dark = Theme.isCurrentThemeDark();
             LinearLayout root = new LinearLayout(context);
             root.setOrientation(LinearLayout.VERTICAL);
             int side = AndroidUtilities.dp(16);
-            root.setPadding(side, AndroidUtilities.dp(12), side, AndroidUtilities.dp(16));
+            root.setPadding(side, AndroidUtilities.dp(10), side, AndroidUtilities.dp(16));
+            NebulaAiPanelUi.addDragHandle(root, rp, 8);
 
             FrameLayout head = new FrameLayout(context);
             TextView title = new TextView(context);
             title.setText(NebulaText.text("Поделиться красиво", "Share it beautifully"));
-            title.setTextColor(theme.onSurface());
+            title.setTextColor(fg);
             title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 19);
             title.setTypeface(AndroidUtilities.bold());
             title.setGravity(Gravity.CENTER);
-            head.addView(title, new FrameLayout.LayoutParams(-1, AndroidUtilities.dp(48), Gravity.CENTER));
+            head.addView(title, new FrameLayout.LayoutParams(-1, AndroidUtilities.dp(44), Gravity.CENTER));
             TextView night = new TextView(context);
             night.setText("☾");
-            night.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
+            night.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
             night.setGravity(Gravity.CENTER);
-            night.setTextColor(theme.onSurface());
+            night.setTextColor(fg);
             night.setContentDescription(NebulaText.text("Ночной режим", "Night mode"));
-            GradientDrawable circle = new GradientDrawable();
-            circle.setShape(GradientDrawable.OVAL);
-            circle.setColor(theme.surfaceContainer());
-            night.setBackground(circle);
+            night.setBackground(NebulaAiPanelUi.strokedShape(NebulaAiPanelUi.cardStrongFill(context, rp), NebulaAiPanelUi.hairline(context, rp), 19));
             night.setOnClickListener(v -> { dark = !dark; rebuild(); });
-            head.addView(night, new FrameLayout.LayoutParams(AndroidUtilities.dp(40), AndroidUtilities.dp(40), Gravity.END | Gravity.CENTER_VERTICAL));
-            root.addView(head, new LinearLayout.LayoutParams(-1, AndroidUtilities.dp(48)));
+            head.addView(night, new FrameLayout.LayoutParams(AndroidUtilities.dp(38), AndroidUtilities.dp(38), Gravity.END | Gravity.CENTER_VERTICAL));
+            root.addView(head, new LinearLayout.LayoutParams(-1, AndroidUtilities.dp(44)));
 
             frame = new FrameLayout(context);
-            background.setCornerRadius(AndroidUtilities.dp(24));
+            background.setCornerRadius(AndroidUtilities.dp(22));
             frame.setBackground(background);
             frame.setPadding(0, AndroidUtilities.dp(18), 0, AndroidUtilities.dp(14));
             bubbles = new LinearLayout(context);
@@ -209,8 +212,8 @@ public final class NebulaMessageImage {
 
             LinearLayout chips = new LinearLayout(context);
             chips.setOrientation(LinearLayout.HORIZONTAL);
-            textChip = action(context, theme, "", false, () -> { hideText = !hideText; rebuild(); });
-            timeChip = action(context, theme, "", false, () -> { hideTime = !hideTime; rebuild(); });
+            textChip = action(context, rp, "", false, () -> { hideText = !hideText; rebuild(); });
+            timeChip = action(context, rp, "", false, () -> { hideTime = !hideTime; rebuild(); });
             chips.addView(textChip, new LinearLayout.LayoutParams(0, AndroidUtilities.dp(40), 1));
             View chipGap = new View(context);
             chips.addView(chipGap, new LinearLayout.LayoutParams(AndroidUtilities.dp(8), 1));
@@ -221,7 +224,7 @@ public final class NebulaMessageImage {
             if (messages.size() > 1) {
                 TextView hint = new TextView(context);
                 hint.setText(NebulaText.text("Нажмите на сообщение, чтобы убрать его с картинки", "Tap a message to leave it out of the picture"));
-                hint.setTextColor(theme.onSurfaceVariant());
+                hint.setTextColor(muted);
                 hint.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
                 hint.setGravity(Gravity.CENTER);
                 root.addView(hint, new LinearLayout.LayoutParams(-1, -2));
@@ -229,41 +232,43 @@ public final class NebulaMessageImage {
 
             LinearLayout actions = new LinearLayout(context);
             actions.setOrientation(LinearLayout.HORIZONTAL);
-            actions.addView(action(context, theme, NebulaText.text("Сохранить", "Save"), false, this::save), new LinearLayout.LayoutParams(0, AndroidUtilities.dp(48), 1));
+            actions.addView(action(context, rp, NebulaText.text("Сохранить", "Save"), false, this::save), new LinearLayout.LayoutParams(0, AndroidUtilities.dp(46), 1));
             View gap = new View(context);
             actions.addView(gap, new LinearLayout.LayoutParams(AndroidUtilities.dp(8), 1));
-            actions.addView(action(context, theme, NebulaText.text("Поделиться", "Share"), false, this::share), new LinearLayout.LayoutParams(0, AndroidUtilities.dp(48), 1));
+            actions.addView(action(context, rp, NebulaText.text("Поделиться", "Share"), false, this::share), new LinearLayout.LayoutParams(0, AndroidUtilities.dp(46), 1));
             LinearLayout.LayoutParams actionsParams = new LinearLayout.LayoutParams(-1, -2);
-            actionsParams.topMargin = AndroidUtilities.dp(16);
+            actionsParams.topMargin = AndroidUtilities.dp(14);
             root.addView(actions, actionsParams);
             LinearLayout as = new LinearLayout(context);
             as.setOrientation(LinearLayout.HORIZONTAL);
-            as.addView(action(context, theme, NebulaText.text("Отправить файлом", "Send as file"), false, this::sendFile), new LinearLayout.LayoutParams(0, AndroidUtilities.dp(48), 1));
+            as.addView(action(context, rp, NebulaText.text("Отправить файлом", "Send as file"), false, this::sendFile), new LinearLayout.LayoutParams(0, AndroidUtilities.dp(46), 1));
             View asGap = new View(context);
             as.addView(asGap, new LinearLayout.LayoutParams(AndroidUtilities.dp(8), 1));
-            as.addView(action(context, theme, NebulaText.text("Отправить стикером", "Send as sticker"), false, this::sendSticker), new LinearLayout.LayoutParams(0, AndroidUtilities.dp(48), 1));
+            as.addView(action(context, rp, NebulaText.text("Отправить стикером", "Send as sticker"), false, this::sendSticker), new LinearLayout.LayoutParams(0, AndroidUtilities.dp(46), 1));
             LinearLayout.LayoutParams asParams = new LinearLayout.LayoutParams(-1, -2);
             asParams.topMargin = AndroidUtilities.dp(8);
             root.addView(as, asParams);
-            LinearLayout.LayoutParams sendParams = new LinearLayout.LayoutParams(-1, AndroidUtilities.dp(50));
+            LinearLayout.LayoutParams sendParams = new LinearLayout.LayoutParams(-1, AndroidUtilities.dp(48));
             sendParams.topMargin = AndroidUtilities.dp(8);
-            root.addView(action(context, theme, NebulaText.text("Отправить в этот чат", "Send to this chat"), true, this::send), sendParams);
+            root.addView(action(context, rp, NebulaText.text("Отправить в этот чат", "Send to this chat"), true, this::send), sendParams);
 
             setCustomView(root);
             rebuild();
         }
 
-        private TextView action(Context context, NebulaTheme theme, String label, boolean primary, Runnable run) {
+        private TextView action(Context context, Theme.ResourcesProvider rp, String label, boolean primary, Runnable run) {
             TextView button = new TextView(context);
             button.setText(label);
             button.setGravity(Gravity.CENTER);
-            button.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+            button.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14.5f);
             button.setTypeface(AndroidUtilities.bold());
-            button.setTextColor(primary ? Color.WHITE : theme.onSurface());
-            GradientDrawable shape = new GradientDrawable();
-            shape.setCornerRadius(AndroidUtilities.dp(25));
-            shape.setColor(primary ? theme.primary() : theme.surfaceContainer());
-            button.setBackground(shape);
+            int acc = NebulaAiPanelUi.accent(context, rp);
+            int fg = NebulaAiPanelUi.onSurface(context, rp);
+            button.setTextColor(primary ? NebulaAiPanelUi.onAccent(acc) : fg);
+            GradientDrawable shape = primary ? NebulaAiPanelUi.shape(acc, 24) : NebulaAiPanelUi.cardDrawable(context, rp, 24);
+            button.setBackground(new android.graphics.drawable.RippleDrawable(
+                    android.content.res.ColorStateList.valueOf(NebulaAiPanelUi.tint(primary ? NebulaAiPanelUi.onAccent(acc) : fg, 0.14f)),
+                    shape, NebulaAiPanelUi.shape(0xffffffff, 24)));
             button.setOnClickListener(v -> run.run());
             return button;
         }
@@ -274,7 +279,7 @@ public final class NebulaMessageImage {
             for (int i = 0; i < swatches.size(); i++) {
                 GradientDrawable swatch = new GradientDrawable(GradientDrawable.Orientation.TL_BR, colors(i, dark));
                 swatch.setShape(GradientDrawable.OVAL);
-                if (i == selected) swatch.setStroke(AndroidUtilities.dp(3), NebulaTheme.of(getContext()).primary());
+                if (i == selected) swatch.setStroke(AndroidUtilities.dp(3), NebulaAiPanelUi.accent(getContext(), chat.getResourceProvider()));
                 swatches.get(i).setBackground(swatch);
             }
             if (textChip != null) textChip.setText((hideText ? "✓ " : "") + NebulaText.text("Скрыть текст", "Hide text"));

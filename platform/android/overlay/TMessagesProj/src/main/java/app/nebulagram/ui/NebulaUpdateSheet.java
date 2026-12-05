@@ -35,64 +35,59 @@ public final class NebulaUpdateSheet extends BottomSheet implements Notification
         this.activity = activity; this.updates = updates;
         NebulaRelease release = updates.release();
         offeredCode = release.versionCode; offeredDocument = updates.document().id;
-        NebulaTheme theme = NebulaTheme.of(activity);
-        setBackgroundColor(theme.surface()); fixNavigationBar(theme.surface());
+        int surface = NebulaAiPanelUi.sheetBg(activity, null);
+        int fg = NebulaAiPanelUi.onSurface(activity, null);
+        int muted = NebulaAiPanelUi.muted(activity, null);
+        int accent = NebulaAiPanelUi.accent(activity, null);
+        setBackgroundColor(surface); fixNavigationBar(surface);
         setApplyTopPadding(false); setApplyBottomPadding(false);
         // The body owns scroll gestures; Back/outside/Later still dismiss the sheet.
         setCanDismissWithSwipe(false); // BottomSheet handles the nested scroll drag and dismissal.
 
-        LinearLayout body = column(activity); body.setPadding(dp(16), dp(12), dp(16), dp(4));
-        View handle = new View(activity);
-        GradientDrawable handleShape = new GradientDrawable(); handleShape.setColor(theme.onSurfaceVariant()); handleShape.setCornerRadius(dp(2));
-        handle.setBackground(handleShape); handle.setAlpha(.35f);
-        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(dp(34), dp(4)); hp.gravity = Gravity.CENTER_HORIZONTAL; hp.bottomMargin = dp(16);
-        body.addView(handle, hp);
+        LinearLayout body = column(activity); body.setPadding(dp(16), dp(10), dp(16), dp(4));
+        NebulaAiPanelUi.addDragHandle(body, null, 14);
 
         LinearLayout hero = column(activity); hero.setPadding(dp(18), dp(18), dp(18), dp(18));
         GradientDrawable background = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{theme.primaryContainer(), theme.surfaceContainer()});
-        background.setCornerRadius(dp(24)); background.setStroke(dp(1), NebulaTheme.stateLayer(theme.primary(), .18f));
+                new int[]{NebulaAiPanelUi.accentSurface(activity, null), NebulaAiPanelUi.cardFill(activity, null)});
+        background.setCornerRadius(dp(22)); background.setStroke(Math.max(1, dp(1)), NebulaAiPanelUi.tint(accent, .22f));
         hero.setBackground(background);
         LinearLayout titleRow = new LinearLayout(activity); titleRow.setGravity(Gravity.CENTER_VERTICAL);
         NebulaUpdateMascot mascot = new NebulaUpdateMascot(activity);
-        titleRow.addView(mascot, new LinearLayout.LayoutParams(dp(64), dp(64)));
+        titleRow.addView(mascot, new LinearLayout.LayoutParams(dp(60), dp(60)));
         LinearLayout titles = column(activity);
-        titles.addView(label(activity, text("ОБНОВЛЕНИЕ ГОТОВО", "UPDATE AVAILABLE"), 11, theme.primary(), true));
-        TextView title = label(activity, text("Новая версия\nNebulaGram", "A new\nNebulaGram"), 24, theme.onSurface(), true);
-        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1,-2); titleParams.topMargin = dp(6); titles.addView(title,titleParams);
-        LinearLayout.LayoutParams titlesParams = new LinearLayout.LayoutParams(0,-2,1f); titlesParams.setMarginStart(dp(16)); titleRow.addView(titles,titlesParams);
+        titles.addView(label(activity, text("ОБНОВЛЕНИЕ ГОТОВО", "UPDATE AVAILABLE"), 11, accent, true));
+        TextView title = label(activity, text("Новая версия\nNebulaGram", "A new\nNebulaGram"), 23, fg, true);
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1,-2); titleParams.topMargin = dp(5); titles.addView(title,titleParams);
+        LinearLayout.LayoutParams titlesParams = new LinearLayout.LayoutParams(0,-2,1f); titlesParams.setMarginStart(dp(14)); titleRow.addView(titles,titlesParams);
         hero.addView(titleRow);
-        TextView version = label(activity, NebulaTelegramUpdates.installedVersion() + "  →  " + release.versionName, 16, theme.onSurface(), true);
-        LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(-1,-2); vp.topMargin = dp(18); hero.addView(version,vp);
+        TextView version = label(activity, NebulaTelegramUpdates.installedVersion() + "  →  " + release.versionName, 16, fg, true);
+        LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(-1,-2); vp.topMargin = dp(16); hero.addView(version,vp);
         String detail = "Telegram " + release.telegramVersion + " · " + AndroidUtilities.formatFileSize(updates.document().size);
         if (updates.post() != null && updates.post().date > 0) detail += "\n" + DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date(updates.post().date * 1000L));
-        TextView details = label(activity, detail, 13, theme.onSurfaceVariant(), false);
-        LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(-1,-2); dp.topMargin = dp(6); hero.addView(details,dp);
+        TextView details = label(activity, detail, 13, muted, false);
+        LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(-1,-2); dp.topMargin = dp(5); hero.addView(details,dp);
         body.addView(hero, new LinearLayout.LayoutParams(-1,-2));
 
-        TextView heading = label(activity,text("Что нового", "What's new"),18,theme.onSurface(),true);
-        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(-1,-2); np.setMargins(dp(8),dp(22),dp(8),dp(10)); body.addView(heading,np);
-        // Список изменений — такая же поверхность, как шапка: без карточки он
-        // висел прямо на фоне листа и читался как продолжение служебных строк.
+        TextView heading = label(activity,text("Что нового", "What's new"),17,fg,true);
+        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(-1,-2); np.setMargins(dp(8),dp(20),dp(8),dp(10)); body.addView(heading,np);
         LinearLayout notesCard = column(activity); notesCard.setPadding(dp(14),dp(12),dp(14),dp(12));
-        GradientDrawable notesShape = new GradientDrawable();
-        notesShape.setColor(theme.surfaceContainer()); notesShape.setCornerRadius(dp(20));
-        notesCard.setBackground(notesShape);
+        notesCard.setBackground(NebulaAiPanelUi.cardDrawable(activity, null, 18));
         NebulaChangelogView notes = new NebulaChangelogView(activity); notes.setPost(updates.post()); notes.setLineSpacing(dp(4),1f);
         notesCard.addView(notes,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout.LayoutParams ncp = new LinearLayout.LayoutParams(-1,-2); ncp.bottomMargin = dp(14);
         body.addView(notesCard,ncp);
-        status = label(activity,"",13,theme.onSurfaceVariant(),false);
+        status = label(activity,"",13,muted,false);
         status.setPadding(dp(8),dp(8),dp(8),dp(8)); body.addView(status);
         progress = new ProgressBar(activity,null,android.R.attr.progressBarStyleHorizontal); progress.setMax(100);
-        progress.setProgressTintList(ColorStateList.valueOf(theme.primary()));
+        progress.setProgressTintList(ColorStateList.valueOf(accent));
         LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(-1,dp(4)); pp.setMargins(dp(8),dp(4),dp(8),dp(12)); body.addView(progress,pp);
         retry = button(activity,text("Скачать заново", "Download again"),false);
         retry.setOnClickListener(v -> { if (valid()) updates.redownload(); else dismiss(); }); body.addView(retry,new LinearLayout.LayoutParams(-1,-2));
 
         NestedScrollView scroll = new NestedScrollView(activity); scroll.setNestedScrollingEnabled(true); scroll.setVerticalScrollBarEnabled(false); scroll.addView(body);
-        LinearLayout footer = column(activity); footer.setPadding(dp(20),dp(12),dp(20),dp(8));
-        action = button(activity,"",true); action.setOnClickListener(v -> performAction()); footer.addView(action,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout footer = column(activity); footer.setPadding(dp(16),dp(12),dp(16),dp(10));
+        action = button(activity,"",true); NebulaAiPanelUi.styleButton(action, true, null); action.setOnClickListener(v -> performAction()); footer.addView(action,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout secondary = new LinearLayout(activity);
         NebulaButton translate = button(activity,text("Перевести", "Translate"),false);
         translate.setOnClickListener(v -> translateNotes());

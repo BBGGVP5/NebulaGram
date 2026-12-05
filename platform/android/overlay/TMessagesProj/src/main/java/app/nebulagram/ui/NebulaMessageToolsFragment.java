@@ -213,60 +213,78 @@ public final class NebulaMessageToolsFragment extends BaseFragment {
     }
     /** Compact editor sheet: modes above the text, Apply always within reach. */
     private View createAudioPopup(Context c) {
-        NebulaTheme theme=NebulaTheme.of(c);
+        Theme.ResourcesProvider rp = getResourceProvider();
+        int fg = NebulaAiPanelUi.onSurface(c, rp);
+        int muted = NebulaAiPanelUi.muted(c, rp);
+        int accent = NebulaAiPanelUi.accent(c, rp);
         actionBar.setTitle(t("Распознавание","Transcription"));
-        LinearLayout root=NebulaAiPanelUi.column(c,false);
+        actionBar.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        actionBar.setTitleColor(fg);
+        actionBar.setItemsColor(fg, false);
+        LinearLayout root=NebulaAiPanelUi.column(c,false,rp);
         LinearLayout header=NebulaAiPanelUi.header(c,NebulaAiPanelUi.VOICE,
                 message.isVoice()?t("Голосовое в текст","Voice to text"):t("Речь из видео","Speech from video"),
-                NebulaAudioPreferences.title(false),null);
+                NebulaAudioPreferences.title(false),null,rp);
         audioGlyph=(NebulaAiPanelUi.Glyph)header.getChildAt(0);
         header.getChildAt(1).setOnClickListener(v->presentFragment(new NebulaAudioSettingsFragment()));
         header.getChildAt(1).setContentDescription(t("Выбрать сервис распознавания","Choose recognition service"));
         root.addView(header);
         LinearLayout column=new LinearLayout(c);column.setOrientation(LinearLayout.VERTICAL);
         contentScroll=NebulaAiPanelUi.scroll(c,column);
-        LinearLayout.LayoutParams scrollParams=new LinearLayout.LayoutParams(-1,0,1);scrollParams.topMargin=dp(16);
+        LinearLayout.LayoutParams scrollParams=new LinearLayout.LayoutParams(-1,0,1);scrollParams.topMargin=dp(14);
         root.addView(contentScroll,scrollParams);
-        input=NebulaAiPanelUi.editor(c,t("Исходная расшифровка","Original transcript"),3);
+        input=NebulaAiPanelUi.editor(c,t("Исходная расшифровка","Original transcript"),3,rp);
         input.setText(sourceText(input));input.setVisibility(View.GONE);column.addView(input);
         if(targetLanguage==null)targetLanguage=TranslateController.currentLanguage();
         if(targetLanguage==null||targetLanguage.isEmpty())targetLanguage="en";
         target=new NebulaRow(c).title(t("Язык перевода","Translation language")).subtitle(languageLabel(),true)
-                .trailing(NebulaRow.TRAIL_CHEVRON).withClick(v->chooseLanguage());
+                .trailing(NebulaRow.TRAIL_CHEVRON).themeAccent(fg,muted,accent).withClick(v->chooseLanguage());
+        target.setBackground(NebulaAiPanelUi.cardDrawable(c,rp,18));
+        target.setClipToOutline(true);
         NebulaAiPanelUi.add(column,target,0);
         resultSection=new LinearLayout(c);resultSection.setOrientation(LinearLayout.VERTICAL);
-        NebulaCard result=new NebulaCard(c);result.setBackground(NebulaAiPanelUi.shape(theme.surfaceContainer(),22));
+        NebulaCard result=new NebulaCard(c);result.setBackground(NebulaAiPanelUi.cardDrawable(c,rp,18));
         LinearLayout resultHeader=new LinearLayout(c);resultHeader.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        TextView label=NebulaAiPanelUi.caption(c,t("Расшифровка","Transcript"));label.setTypeface(AndroidUtilities.bold());
-        label.setPadding(dp(16),dp(12),0,dp(10));resultHeader.addView(label,new LinearLayout.LayoutParams(0,-2,1));
-        ImageView copy=new ImageView(c);copy.setImageResource(R.drawable.msg_copy);copy.setColorFilter(theme.primary());
+        TextView label=NebulaAiPanelUi.caption(c,t("Расшифровка","Transcript"),rp);label.setTypeface(AndroidUtilities.bold());
+        label.setPadding(dp(16),dp(12),0,dp(6));resultHeader.addView(label,new LinearLayout.LayoutParams(0,-2,1));
+        ImageView copy=new ImageView(c);copy.setImageResource(R.drawable.msg_copy);copy.setColorFilter(accent);
         copy.setScaleType(ImageView.ScaleType.CENTER);copy.setContentDescription(t("Скопировать текст","Copy text"));
+        copy.setBackground(Theme.createSelectorDrawable(NebulaAiPanelUi.tint(accent,.14f),1));
         copy.setOnClickListener(v->{if(!lastResult.isEmpty())AndroidUtilities.addToClipboard(lastRichResult);});
-        copyResult=copy;copy.setVisibility(View.GONE);resultHeader.addView(copy,new LinearLayout.LayoutParams(dp(48),dp(48)));
-        result.addView(resultHeader);output=resultView(c);output.setTextSize(17);output.setMinHeight(dp(120));
+        copyResult=copy;copy.setVisibility(View.GONE);resultHeader.addView(copy,new LinearLayout.LayoutParams(dp(44),dp(44)));
+        result.addView(resultHeader);output=resultView(c);output.setTextColor(fg);output.setTextSize(16);output.setMinHeight(dp(112));
         output.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         result.addView(output,new LinearLayout.LayoutParams(-1,-2));addAudioResultActions(result,c);
-        resultSection.addView(result);NebulaAiPanelUi.add(column,resultSection,12);
+        resultSection.addView(result);NebulaAiPanelUi.add(column,resultSection,10);
         NebulaButton stop=new NebulaButton(c,NebulaButton.STYLE_TEXT);stop.setText(t("Остановить","Stop"));
-        stop.setOnClickListener(v->cancel());NebulaAiPanelUi.styleButton(stop,false);stop.setVisibility(View.GONE);
+        stop.setOnClickListener(v->cancel());NebulaAiPanelUi.styleButton(stop,false,rp);stop.setVisibility(View.GONE);
         stopAction=stop;NebulaAiPanelUi.add(root,stop,10);
-        primaryAction=new NebulaButton(c,NebulaButton.STYLE_FILLED);NebulaAiPanelUi.styleButton(primaryAction,true);
+        primaryAction=new NebulaButton(c,NebulaButton.STYLE_FILLED);NebulaAiPanelUi.styleButton(primaryAction,true,rp);
         primaryAction.setOnClickListener(v->transcribe());NebulaAiPanelUi.add(root,primaryAction,10);
         updatePrimary();observeInput();
-        return fragmentView=NebulaSettingsLayout.wrap(c,actionBar,root);
+        fragmentView=NebulaSettingsLayout.wrap(c,actionBar,root);
+        fragmentView.setBackgroundColor(NebulaAiPanelUi.sheetBg(c,rp));
+        NebulaMenuBackdrop.attachSheet(fragmentView,backdropAnchor,rp);
+        return fragmentView;
     }
     private View createPopup(Context c) {
-        NebulaTheme theme = NebulaTheme.of(c);
+        Theme.ResourcesProvider rp = getResourceProvider();
+        int fg = NebulaAiPanelUi.onSurface(c, rp);
+        int muted = NebulaAiPanelUi.muted(c, rp);
+        int accent = NebulaAiPanelUi.accent(c, rp);
         actionBar.setTitle("Nebula AI");
+        actionBar.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        actionBar.setTitleColor(fg);
+        actionBar.setItemsColor(fg, false);
         actionBar.createMenu().addItem(1, R.drawable.ic_ab_other);
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override public void onItemClick(int id) { if (id == -1) finishFragment(); else if (id == 1) showMore(); }
         });
         LinearLayout root = new LinearLayout(c); root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(12), dp(16), dp(12), dp(12));
+        root.setPadding(dp(16), dp(8), dp(16), dp(14));
         String[] names = {t("Перевод", "Translate"), t("Стили", "Styles"), t("Исправить", "Correct")};
         int[] icons = {R.drawable.msg_translate, R.drawable.msg_customize, R.drawable.msg_edit};
-        NebulaEditorTabs tabs = new NebulaEditorTabs(c, names, icons, selectedTool, mode -> {
+        NebulaEditorTabs tabs = new NebulaEditorTabs(c, names, icons, selectedTool, rp, mode -> {
             cancel(); selectedTool = mode; clearResult();
             target.setVisibility(mode == 0 ? View.VISIBLE : View.GONE);
             styleOptions.setVisibility(mode == 1 ? View.VISIBLE : View.GONE);
@@ -279,46 +297,56 @@ public final class NebulaMessageToolsFragment extends BaseFragment {
         scroll.setClipToPadding(true);
         column.setPadding(0, 0, 0, dp(8));
         LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(-1, 0, 1);
-        scrollParams.topMargin = dp(14);
+        scrollParams.topMargin = dp(12);
         root.addView(scroll, scrollParams);
         if (targetLanguage == null) targetLanguage = TranslateController.currentLanguage();
         if (targetLanguage == null || targetLanguage.isEmpty()) targetLanguage = "en";
         target = new NebulaRow(c).title(t("Язык результата", "Result language"))
-            .subtitle(languageLabel(), true).trailing(NebulaRow.TRAIL_CHEVRON).withClick(v -> chooseLanguage());
+            .subtitle(languageLabel(), true).trailing(NebulaRow.TRAIL_CHEVRON)
+            .themeAccent(fg, muted, accent).withClick(v -> chooseLanguage());
+        target.setBackground(NebulaAiPanelUi.cardDrawable(c, rp, 18));
+        target.setClipToOutline(true);
         column.addView(target, new LinearLayout.LayoutParams(-1, -2));
         target.setVisibility(selectedTool == 0 ? View.VISIBLE : View.GONE);
         styleOptions = createStyleOptions(c);
         styleOptions.setVisibility(selectedTool == 1 ? View.VISIBLE : View.GONE);
         column.addView(styleOptions, new LinearLayout.LayoutParams(-1, -2));
         NebulaCard original = new NebulaCard(c);
-        TextView originalTitle = NebulaFormUi.note(c, t("Оригинал", "Original"));
-        originalTitle.setTypeface(AndroidUtilities.bold()); original.addView(originalTitle);
-        original.setBackground(rounded(Theme.multAlpha(theme.surfaceContainer(), .86f), 20));
-        input = NebulaAiPanelUi.editor(c, t("Введите или вставьте текст", "Type or paste text"), 3);
+        TextView originalTitle = NebulaAiPanelUi.caption(c, t("Оригинал", "Original"), rp);
+        originalTitle.setTypeface(AndroidUtilities.bold());
+        originalTitle.setPadding(dp(16), dp(12), dp(16), dp(2));
+        original.addView(originalTitle);
+        original.setBackground(NebulaAiPanelUi.cardDrawable(c, rp, 18));
+        input = NebulaAiPanelUi.editor(c, t("Введите или вставьте текст", "Type or paste text"), 3, rp);
         input.setBackground(null); input.setSingleLine(false); input.setMinLines(3); input.setMaxLines(7);
+        input.setPadding(dp(16), dp(8), dp(16), dp(14));
         input.setText(sourceText(input)); original.addView(input, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout.LayoutParams originalParams = new LinearLayout.LayoutParams(-1, -2);
         originalParams.topMargin = dp(10);
         column.addView(original, originalParams);
         resultSection = new LinearLayout(c); resultSection.setOrientation(LinearLayout.VERTICAL); resultSection.setVisibility(View.GONE);
         NebulaCard result = new NebulaCard(c);
+        result.setBackground(NebulaAiPanelUi.cardDrawable(c, rp, 18));
         LinearLayout resultHeader = new LinearLayout(c); resultHeader.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        TextView resultTitle = NebulaFormUi.note(c, t("Результат", "Result")); resultTitle.setTypeface(AndroidUtilities.bold());
+        TextView resultTitle = NebulaAiPanelUi.caption(c, t("Результат", "Result"), rp);
+        resultTitle.setTypeface(AndroidUtilities.bold());
+        resultTitle.setPadding(dp(16), dp(12), 0, dp(4));
         resultHeader.addView(resultTitle, new LinearLayout.LayoutParams(0, -2, 1));
-        ImageView copy = new ImageView(c); copy.setImageResource(R.drawable.msg_copy); copy.setColorFilter(theme.primary());
+        ImageView copy = new ImageView(c); copy.setImageResource(R.drawable.msg_copy); copy.setColorFilter(accent);
         copy.setScaleType(ImageView.ScaleType.CENTER); copy.setContentDescription(t("Скопировать результат", "Copy result"));
-        copy.setBackground(Theme.createSelectorDrawable(theme.outline(), 1));
+        copy.setBackground(Theme.createSelectorDrawable(NebulaAiPanelUi.tint(accent, .14f), 1));
         copy.setOnClickListener(v -> { if (!lastResult.isEmpty()) AndroidUtilities.addToClipboard(lastRichResult); });
-        copyResult = copy; copyResult.setVisibility(View.GONE); resultHeader.addView(copy, new LinearLayout.LayoutParams(dp(48), dp(48)));
-        result.addView(resultHeader); output = resultView(c); result.addView(output, new LinearLayout.LayoutParams(-1, -2)); addAudioResultActions(result, c);
+        copyResult = copy; copyResult.setVisibility(View.GONE); resultHeader.addView(copy, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        result.addView(resultHeader); output = resultView(c); output.setTextColor(fg); result.addView(output, new LinearLayout.LayoutParams(-1, -2)); addAudioResultActions(result, c);
         resultSection.addView(result, new LinearLayout.LayoutParams(-1, -2));
-        LinearLayout.LayoutParams resultParams = new LinearLayout.LayoutParams(-1, -2); resultParams.topMargin = dp(12);
+        LinearLayout.LayoutParams resultParams = new LinearLayout.LayoutParams(-1, -2); resultParams.topMargin = dp(10);
         column.addView(resultSection, resultParams);
         NebulaButton stop = new NebulaButton(c, NebulaButton.STYLE_TEXT); stop.setText(t("Остановить", "Stop"));
+        NebulaAiPanelUi.styleButton(stop, false, rp);
         stop.setOnClickListener(v -> cancel()); stopAction = stop; stop.setVisibility(View.GONE);
-        root.addView(stop, new LinearLayout.LayoutParams(-1, -2));
+        NebulaAiPanelUi.add(root, stop, 8);
         primaryAction = new NebulaButton(c, NebulaButton.STYLE_FILLED); primaryAction.setMinHeight(dp(48));
-        NebulaAiPanelUi.styleButton(primaryAction,true);
+        NebulaAiPanelUi.styleButton(primaryAction,true,rp);
         primaryAction.setOnClickListener(v -> {
             if (!lastResult.isEmpty() && applyDraft != null) { applyResult(); }
             else if (selectedTool == 0) request(false);
@@ -329,12 +357,16 @@ public final class NebulaMessageToolsFragment extends BaseFragment {
         root.addView(primaryAction, actionParams); updatePrimary();
         observeInput();
         fragmentView = NebulaSettingsLayout.wrap(c, actionBar, root);
-        actionBar.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-        NebulaMenuBackdrop.attachSheet(fragmentView, backdropAnchor, getResourceProvider());
+        fragmentView.setBackgroundColor(NebulaAiPanelUi.sheetBg(c, rp));
+        NebulaMenuBackdrop.attachSheet(fragmentView, backdropAnchor, rp);
         return fragmentView;
     }
     private LinearLayout createStyleOptions(Context c) {
-        NebulaTheme theme = NebulaTheme.of(c);
+        Theme.ResourcesProvider rp = getResourceProvider();
+        int fg = NebulaAiPanelUi.onSurface(c, rp);
+        int accent = NebulaAiPanelUi.accent(c, rp);
+        int activeFill = NebulaAiPanelUi.accentSurface(c, rp);
+        int activeStroke = NebulaAiPanelUi.tint(accent, NebulaAiPanelUi.isDark(c, rp) ? .30f : .22f);
         LinearLayout group = new LinearLayout(c); group.setOrientation(LinearLayout.VERTICAL);
         HorizontalScrollView scroll = new HorizontalScrollView(c); scroll.setHorizontalScrollBarEnabled(false);
         LinearLayout styles = new LinearLayout(c); styles.setPadding(0, dp(2), 0, dp(8));
@@ -342,17 +374,23 @@ public final class NebulaMessageToolsFragment extends BaseFragment {
             t("✂️ Кратко", "✂️ Concise"), t("✨ Живой", "✨ Lively"), t("🪶 Поэтично", "🪶 Poetic"), t("✍️ Свой", "✍️ Custom")};
         for (int i = 0; i < names.length; i++) {
             final int index = i;
-            TextView chip = new TextView(c); chip.setTextSize(14); chip.setTextColor(theme.onSurface());
+            TextView chip = new TextView(c); chip.setTextSize(14);
+            chip.setTypeface(i == selectedStyle ? AndroidUtilities.bold() : android.graphics.Typeface.DEFAULT);
+            chip.setTextColor(i == selectedStyle ? accent : fg);
             chip.setText(Emoji.replaceEmoji(names[i], chip.getPaint().getFontMetricsInt(), false));
-            chip.setPadding(dp(14), dp(12), dp(14), dp(12)); chip.setMinHeight(dp(48));
+            chip.setPadding(dp(14), dp(10), dp(14), dp(10)); chip.setMinHeight(dp(42));
             chip.setGravity(android.view.Gravity.CENTER); chip.setFocusable(true); chip.setSelected(i == selectedStyle);
-            chip.setBackground(rounded(i == selectedStyle ? theme.primaryContainer() : theme.surfaceContainer(), 16));
+            chip.setBackground(i == selectedStyle ? NebulaAiPanelUi.strokedShape(activeFill, activeStroke, 20) : NebulaAiPanelUi.cardDrawable(c, rp, 20));
             chip.setOnClickListener(v -> {
                 if (selectedStyle == index) return;
                 cancel(); selectedStyle = index; clearResult();
                 for (int n = 0; n < styles.getChildCount(); n++) {
-                    styles.getChildAt(n).setSelected(n == index);
-                    styles.getChildAt(n).setBackground(rounded(n == index ? theme.primaryContainer() : theme.surfaceContainer(), 16));
+                    TextView item = (TextView) styles.getChildAt(n);
+                    boolean active = n == index;
+                    item.setSelected(active);
+                    item.setTextColor(active ? accent : fg);
+                    item.setTypeface(active ? AndroidUtilities.bold() : android.graphics.Typeface.DEFAULT);
+                    item.setBackground(active ? NebulaAiPanelUi.strokedShape(activeFill, activeStroke, 20) : NebulaAiPanelUi.cardDrawable(c, rp, 20));
                 }
                 customStyle.setVisibility(index == 5 ? View.VISIBLE : View.GONE);
             });
@@ -360,7 +398,7 @@ public final class NebulaMessageToolsFragment extends BaseFragment {
             styles.addView(chip, params);
         }
         scroll.addView(styles); group.addView(scroll);
-        customStyle = NebulaFormUi.field(c, t("Опишите свой стиль", "Describe your style"), 2, 500);
+        customStyle = NebulaAiPanelUi.editor(c, t("Опишите свой стиль", "Describe your style"), 2, rp);
         customStyle.setVisibility(selectedStyle == 5 ? View.VISIBLE : View.GONE);
         customStyle.addTextChangedListener(new android.text.TextWatcher() {
             public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
@@ -586,7 +624,7 @@ public final class NebulaMessageToolsFragment extends BaseFragment {
         }
         for(int i=0;i<names.length;i++){
             final int action=i; NebulaButton button=new NebulaButton(c,NebulaButton.STYLE_TEXT);button.setText(names[i]);
-            if(audioPopup){NebulaAiPanelUi.styleButton(button,false);button.setText(shortNames[i]);button.setContentDescription(names[i]);}
+            if(audioPopup){NebulaAiPanelUi.styleButton(button,false,getResourceProvider());button.setText(shortNames[i]);button.setContentDescription(names[i]);}
             button.setOnClickListener(v->{
                 if(originalTranscript.isEmpty())return;
                 if(action==3){speak();return;}

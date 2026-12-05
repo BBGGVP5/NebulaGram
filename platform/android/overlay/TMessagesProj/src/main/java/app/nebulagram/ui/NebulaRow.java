@@ -44,6 +44,8 @@ public class NebulaRow extends FrameLayout {
     private TextView badge;
     private boolean valueMode;
     private boolean artworkLeading;
+    private int customText, customMuted, customAccent;
+    private ImageView chevronView;
     private NebulaSwitch toggle;
 
     private View.OnLongClickListener featureLongClick, settingsLinkLongClick;
@@ -375,7 +377,26 @@ public class NebulaRow extends FrameLayout {
         subtitle.setVisibility(VISIBLE);
         setMinimumHeight(AndroidUtilities.dp(64));
         subtitle.setText(value);
-        subtitle.setTextColor(isValue ? theme.primary() : theme.onSurfaceVariant());
+        int accent = customAccent != 0 ? customAccent : theme.primary();
+        int muted = customMuted != 0 ? customMuted : theme.onSurfaceVariant();
+        subtitle.setTextColor(isValue ? accent : muted);
+        return this;
+    }
+
+    /** Aligns row text, accent value and chevron to a sheet's ResourcesProvider palette. */
+    public NebulaRow themeAccent(int textColor, int mutedColor, int accentColor) {
+        customText = textColor;
+        customMuted = mutedColor;
+        customAccent = accentColor;
+        title.setTextColor(textColor);
+        if (subtitle.getVisibility() == VISIBLE) {
+            subtitle.setTextColor(accentColor);
+        }
+        if (chevronView != null) {
+            chevronView.setColorFilter(mutedColor, PorterDuff.Mode.SRC_IN);
+        }
+        setForeground(new RippleDrawable(
+                ColorStateList.valueOf(NebulaTheme.stateLayer(accentColor, 0.10f)), null, null));
         return this;
     }
 
@@ -402,8 +423,9 @@ public class NebulaRow extends FrameLayout {
         if (kind == TRAIL_CHEVRON) {
             ImageView chevron = new ImageView(getContext());
             chevron.setImageResource(org.telegram.messenger.R.drawable.msg_arrowright);
-            chevron.setColorFilter(theme.onSurfaceVariant(), PorterDuff.Mode.SRC_IN);
+            chevron.setColorFilter(customMuted != 0 ? customMuted : theme.onSurfaceVariant(), PorterDuff.Mode.SRC_IN);
             chevron.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            chevronView = chevron;
             LayoutParams params = new LayoutParams(AndroidUtilities.dp(24), AndroidUtilities.dp(24));
             params.gravity = Gravity.CENTER_VERTICAL | Gravity.END;
             addView(chevron, params);

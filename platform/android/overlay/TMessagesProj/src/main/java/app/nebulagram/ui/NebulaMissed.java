@@ -126,31 +126,37 @@ public final class NebulaMissed {
         }
         Context c = chat.getParentActivity();
         Theme.ResourcesProvider resources = chat.getResourceProvider();
-        int primary = Theme.getColor(Theme.key_dialogTextBlack, resources), secondary = Theme.getColor(Theme.key_dialogTextGray3, resources);
+        int surface = NebulaAiPanelUi.sheetBg(c, resources);
+        int primary = NebulaAiPanelUi.onSurface(c, resources), secondary = NebulaAiPanelUi.muted(c, resources);
+        int accent = NebulaAiPanelUi.accent(c, resources);
         BottomSheet.Builder builder = new BottomSheet.Builder(c, false, resources);
         LinearLayout root = new LinearLayout(c);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(20), dp(12), dp(20), dp(16));
+        root.setPadding(dp(18), dp(10), dp(18), dp(16));
+        NebulaAiPanelUi.addDragHandle(root, resources, 12);
         root.addView(label(c, text("Кратко о пропущенном", "What you missed"), 20, primary, true));
         TextView provider = label(c, text("Текст сообщений без медиа отправляется в: ", "Message text, no media, is sent to: ") + providerLabel(), 13, secondary, false);
         root.addView(provider, top(dp(4)));
         LinearLayout body = new LinearLayout(c);
         body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(14), dp(12), dp(14), dp(12));
+        body.setBackground(NebulaAiPanelUi.cardDrawable(c, resources, 18));
         TextView status = label(c, text("Загружаю непрочитанные…", "Loading unread messages…"), 15, primary, false);
         body.addView(status);
         root.addView(body, top(dp(14)));
-        TextView jump = label(c, text("К первому непрочитанному", "Go to first unread"), 15, Theme.getColor(Theme.key_featuredStickers_buttonText, resources), true);
+        TextView jump = label(c, text("К первому непрочитанному", "Go to first unread"), 15, NebulaAiPanelUi.onAccent(accent), true);
         jump.setGravity(Gravity.CENTER);
-        GradientDrawable jumpBg = new GradientDrawable();
-        jumpBg.setCornerRadius(dp(12));
-        jumpBg.setColor(Theme.getColor(Theme.key_featuredStickers_addButton, resources));
-        jump.setBackground(jumpBg);
+        jump.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(NebulaAiPanelUi.tint(NebulaAiPanelUi.onAccent(accent), .16f)),
+                NebulaAiPanelUi.shape(accent, 24), NebulaAiPanelUi.shape(0xffffffff, 24)));
         jump.setVisibility(View.GONE);
         LinearLayout.LayoutParams jumpParams = new LinearLayout.LayoutParams(-1, dp(48));
-        jumpParams.topMargin = dp(18);
+        jumpParams.topMargin = dp(16);
         root.addView(jump, jumpParams);
         builder.setCustomView(root);
         BottomSheet sheet = builder.create();
+        sheet.setBackgroundColor(surface);
+        sheet.fixNavigationBar(surface);
         sheet.setOnDismissListener(d -> { if (client != null) client.cancel(); if (request != 0) ConnectionsManager.getInstance(account).cancelRequest(request, true); request = 0; });
         chat.showDialog(sheet);
         load(new ArrayList<>(), readMax + 1, messages -> {

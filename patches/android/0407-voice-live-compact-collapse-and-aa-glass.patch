@@ -1,0 +1,300 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+index 74c29e09..74cb7115 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+@@ -2301,18 +2301,36 @@ public class ChatActivityEnterView extends FrameLayout implements
+             nebulaAaRect.setEmpty();
+             if (!isPaused && !isInVideoMode() && parentFragment != null && sendButtonVisible && s > .1f
+                     && app.nebulagram.ui.NebulaDraftVoiceTranscription.enabled()) {
++                float aaSize = pauseRect.height() > 0 ? pauseRect.height() : dp(36);
++                float aaRadius = aaSize / 2f;
+                 float aaRight = pauseRect.left - dp(8);
+-                nebulaAaRect.set(aaRight - dp(44), pauseRect.centerY() - dp(22), aaRight, pauseRect.centerY() + dp(22));
+-                int alpha = (int) (255 * Math.max(0, Math.min(1, s)));
+-                nebulaAaBackground.setColor(getThemedColor(Theme.key_chat_messagePanelVoiceLockBackground));
+-                nebulaAaBackground.setAlpha(alpha);
++                nebulaAaRect.set(aaRight - aaSize, pauseRect.centerY() - aaRadius, aaRight, pauseRect.centerY() + aaRadius);
++                float aaAlpha = Math.max(0f, Math.min(1f, s));
++                int alpha = (int) (255 * aaAlpha);
++                if (useGlassDesign) {
++                    drawFloatPill(canvas, nebulaAaRect, aaRadius, 0, 0, 0, aaAlpha);
++                } else if (lockBackgroundDrawable != null) {
++                    lockBackgroundDrawable.setBounds(
++                            (int) (nebulaAaRect.left - dpf2(3)), (int) (nebulaAaRect.top - dpf2(3)),
++                            (int) (nebulaAaRect.right + dpf2(3)), (int) (nebulaAaRect.bottom + dpf2(3))
++                    );
++                    lockBackgroundDrawable.draw(canvas);
++                } else {
++                    lockShadowDrawable.setBounds(
++                            (int) (nebulaAaRect.left - dpf2(3)), (int) (nebulaAaRect.top - dpf2(3)),
++                            (int) (nebulaAaRect.right + dpf2(3)), (int) (nebulaAaRect.bottom + dpf2(3))
++                    );
++                    lockShadowDrawable.draw(canvas);
++                    nebulaAaBackground.setColor(getThemedColor(Theme.key_chat_messagePanelVoiceLockBackground));
++                    nebulaAaBackground.setAlpha(alpha);
++                    canvas.drawRoundRect(nebulaAaRect, aaRadius, aaRadius, nebulaAaBackground);
++                }
+                 nebulaAaText.setColor(getThemedColor(useGlassDesign ? Theme.key_glass_defaultIcon : Theme.key_chat_messagePanelVoiceLock));
+                 nebulaAaText.setAlpha(alpha);
+-                nebulaAaText.setTextSize(dp(18));
++                nebulaAaText.setTextSize(dp(14.5f));
+                 nebulaAaText.setTypeface(AndroidUtilities.getTypeface("fonts/rmedium.ttf"));
+                 nebulaAaText.setTextAlign(Paint.Align.CENTER);
+-                canvas.drawRoundRect(nebulaAaRect, dp(22), dp(22), nebulaAaBackground);
+-                float baseline = nebulaAaRect.centerY() - (nebulaAaText.ascent() + nebulaAaText.descent()) / 2;
++                float baseline = nebulaAaRect.centerY() - (nebulaAaText.ascent() + nebulaAaText.descent()) / 2f;
+                 canvas.drawText(nebulaVoicePending ? "…" : "Aa", nebulaAaRect.centerX(), baseline, nebulaAaText);
+             }
+             drawNewVoiceOverlay(canvas);
+@@ -10367,7 +10385,13 @@ public class ChatActivityEnterView extends FrameLayout implements
+                     if (controlsView != null && !pauseRect.isEmpty() && controlsView.getVisibility() == View.VISIBLE) {
+                         final int[] c = new int[2];
+                         controlsView.getLocationInWindow(c);
+-                        right = c[0] - b[0] + pauseRect.left - dp(8);
++                        float anchorLeft = !nebulaAaRect.isEmpty() ? Math.min(pauseRect.left, nebulaAaRect.left) : pauseRect.left;
++                        if (nebulaAaRect.isEmpty() && !isPaused && !isInVideoMode() && parentFragment != null && sendButtonVisible
++                                && app.nebulagram.ui.NebulaDraftVoiceTranscription.enabled()) {
++                            float aaSize = pauseRect.height() > 0 ? pauseRect.height() : dp(36);
++                            anchorLeft = pauseRect.left - dp(8) - aaSize;
++                        }
++                        right = c[0] - b[0] + anchorLeft - dp(8);
+                     }
+                     // user 11-14: 6 dp closer to the recording / audio island; the left edge = the composer's from the start
+                     // (as when paused), so a pause only widens it to the right
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/VoiceLive/VoiceFieldOverlay.java b/TMessagesProj/src/main/java/org/telegram/ui/VoiceLive/VoiceFieldOverlay.java
+index db83c335..322a7675 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/VoiceLive/VoiceFieldOverlay.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/VoiceLive/VoiceFieldOverlay.java
+@@ -97,7 +97,7 @@ public class VoiceFieldOverlay extends View {
+     }
+ 
+     private static final long FADE_MS = 360, TINT_MS = 1500, STAGGER_MS = 40, CROSS_MS = 220;
+-    private static final int MAX_LINES = 6;
++    private static final int MAX_LINES = 4;
+ 
+     private final Delegate delegate;
+     private final Theme.ResourcesProvider rp;
+@@ -335,6 +335,8 @@ public class VoiceFieldOverlay extends View {
+             // a send preview of the previous voice may have left them hidden (sent from it: never shown back)
+             previewTextHidden = false;
+             previewSendHidden = false;
++            nebulaCollapsed = false;
++            nebulaCollapseRect.setEmpty();
+         }
+         setVisibility(VISIBLE);
+         invalidate();
+@@ -356,6 +358,8 @@ public class VoiceFieldOverlay extends View {
+         if (!shown) return;
+         shown = false;
+         pressed = -1;
++        nebulaCollapsed = false;
++        nebulaCollapseRect.setEmpty();
+         invalidate();
+     }
+ 
+@@ -802,11 +806,11 @@ public class VoiceFieldOverlay extends View {
+         }
+         final float lineH = hintLayout.getHeight();
+         maxTextH = lineH * MAX_LINES;
+-        final float padV = Math.max(dp(6), (dp(44) - lineH) / 2f);
++        final float padV = Math.max(dp(5), (dp(38) - lineH) / 2f);
+         final float editH = delegate.getEditContentHeight();
+         final float textH = editH >= 0 ? Math.max(lineH, editH) : layout != null ? layout.getHeight() : lineH;
+         final float visibleH = Math.min(textH, lineH * MAX_LINES);
+-        final float targetH = Math.max(dp(44), visibleH + padV * 2);
++        final float targetH = Math.max(dp(38), visibleH + padV * 2);
+         if (!haveFrame || hTo < 0) {
+             curH = hFrom = hTo = targetH;
+             pendH = -1;
+@@ -858,6 +862,26 @@ public class VoiceFieldOverlay extends View {
+         coverT = approach(coverT, shown && delegate.isCovered() ? 1f : 0f, dt, .04f);
+         // user 11-25: no hiding under the message menu (it hid / popped back abruptly): the field stays, darkened like the chat
+         final float alpha = shown ? ev : ev * ev;
++        pressCollapse = approach(pressCollapse, pressed == 9 ? 1f : 0f, dt, .05f);
++        if (nebulaCollapsed) {
++            field.setEmpty();
++            pill.setEmpty();
++            send.setEmpty();
++            revert.setEmpty();
++            langRect.setEmpty();
++            gearRect.setEmpty();
++            sendTextRect.setEmpty();
++            delegate.onMicLine(Float.NaN, 0);
++            delegate.onMicFade(shown ? 1f : ev * ev);
++            drawNebulaCollapsedChip(canvas, curL + dp(2), curB, alpha);
++            final boolean collapsedAnim = visT < 1f || !shown || pressCollapse > .01f || frameMovedB || pressed >= 0;
++            if (collapsedAnim) postInvalidateOnAnimation();
++            else {
++                lastFrame = 0;
++                postInvalidateDelayed(120);
++            }
++            return;
++        }
+         canvas.save();
+         final float sc = (.94f + .06f * ev) * (1f - .015f * pressField);
+         if (shown) {
+@@ -1138,13 +1162,14 @@ public class VoiceFieldOverlay extends View {
+         pressSendText = approach(pressSendText, pressed == 8 ? 1f : 0f, dt, .05f);
+         if (langT > .01f) {
+             drawLangPill(canvas, alpha * langT, dt, hasText);
+-            org.telegram.ui.Dictation.DictationOverlay.drawDetectedPill(canvas, detected, field.left + dp(2), field.top - dp(8) - dp(36) - dp(8), labelPaint.getColor(), dark, alpha * langT);
++            org.telegram.ui.Dictation.DictationOverlay.drawDetectedPill(canvas, detected, field.left + dp(2), field.top - dp(8) - dp(32) - dp(8), labelPaint.getColor(), dark, alpha * langT);
+         } else {
+             langRect.setEmpty();
+             gearRect.setEmpty();
+             sendTextRect.setEmpty();
+             sendTextT = 0f;
+         }
++        drawNebulaCollapseButton(canvas, alpha);
+ 
+         final boolean animating = visT < 1f || !shown || listenT > .01f || pausedT > 0f && pausedT < 1f || fadesRunning() || oldLayout != null
+             || Math.abs(sendT - (paused && hasText ? 1f : 0f)) > .01f || editingNow || busyT > .01f || rbActive || rbTail || tmActive || rbGlowT > .01f || sendBusyV > .01f || rbDust.isAlive()
+@@ -1155,7 +1180,7 @@ public class VoiceFieldOverlay extends View {
+             || frameMovedB
+             || Math.abs(drawnDim - delegate.getScrimDim()) > .002f || drawnDim > 0f && delegate.isCovered() // [VOICE-FIELD-SCRIM]
+             || Math.abs(curH - targetH) > .5f || Math.abs(scroll - targetScroll) > .5f || Math.abs(curL - frame.left) > .5f
+-            || Math.abs(curR - frame.right) > .5f || Math.abs(curB - frame.bottom) > .5f || pressSend > .01f || pressPill > .01f || pressField > .01f || pressed >= 0;
++            || Math.abs(curR - frame.right) > .5f || Math.abs(curB - frame.bottom) > .5f || pressSend > .01f || pressPill > .01f || pressField > .01f || pressCollapse > .01f || pressed >= 0;
+         if (animating) {
+             postInvalidateOnAnimation();
+         } else {
+@@ -1177,7 +1202,7 @@ public class VoiceFieldOverlay extends View {
+ 
+     private void drawPill(Canvas canvas, float alpha) {
+         final float v = pausedT;
+-        final float h = dp(36);
++        final float h = dp(32);
+         final String label = busy ? org.telegram.messenger.LocaleController.getString(org.telegram.messenger.R.string.SpeechToTextEnhancing) : org.telegram.messenger.LocaleController.getString(org.telegram.messenger.R.string.SpeechToTextEnhance);
+         final float w = enhanceWidth();
+         // user 11-14: Enhance comes to the right of the language pill (which stays put), above it if the row doesn't fit
+@@ -1333,7 +1358,7 @@ public class VoiceFieldOverlay extends View {
+     private boolean langHidden;
+     private final RectF langRect = new RectF(), gearRect = new RectF(), sendTextRect = new RectF();
+     private Drawable globeIcon, gearIcon, sendTextIcon;
+-    private final int GEAR_W = dp(36);
++    private final int GEAR_W = dp(32);
+     private LinearGradient detectGlint, detectHue;
+     private final Matrix detectHueM = new Matrix();
+     private final TextPaint detectHuePaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+@@ -1396,7 +1421,7 @@ public class VoiceFieldOverlay extends View {
+         final String label = languageShown != null ? languageShown : DETECTING;
+         final float lw = labelPaint.measureText(label);
+         langLabelW = langLabelW <= 0 ? lw : approach(langLabelW, lw, dt, .11f);
+-        final float h = dp(36);
++        final float h = dp(32);
+         final float bottom = field.top - dp(8);
+         final float e = langT * langT * (3 - 2 * langT);
+         final int fg = labelPaint.getColor();
+@@ -1505,6 +1530,91 @@ public class VoiceFieldOverlay extends View {
+         }
+     }
+ 
++    private boolean nebulaCollapsed;
++    private final RectF nebulaCollapseRect = new RectF();
++    private BlurredBackgroundDrawable nebulaCollapseGlass;
++    private float pressCollapse;
++
++    private void ensureChevronPath() {
++        if (chevronPath.isEmpty()) {
++            chevronPath.moveTo(-dpf2(3.8f), dpf2(1.9f));
++            chevronPath.lineTo(0, -dpf2(1.9f));
++            chevronPath.lineTo(dpf2(3.8f), dpf2(1.9f));
++            chevronPaint.setStyle(Paint.Style.STROKE);
++            chevronPaint.setStrokeWidth(dpf2(1.75f));
++            chevronPaint.setStrokeCap(Paint.Cap.ROUND);
++            chevronPaint.setStrokeJoin(Paint.Join.ROUND);
++        }
++    }
++
++    private void drawNebulaCollapseButton(Canvas canvas, float a) {
++        if (a < .01f || field.isEmpty()) {
++            nebulaCollapseRect.setEmpty();
++            return;
++        }
++        final float h = dp(32);
++        final float bottom = field.top - dp(8);
++        float after = field.left + dp(2);
++        if (!sendTextRect.isEmpty()) after = Math.max(after, sendTextRect.right + dp(6));
++        else if (!langRect.isEmpty()) after = Math.max(after, langRect.right + dp(6));
++        else if (!revert.isEmpty()) after = Math.max(after, revert.right + dp(6));
++        else if (!pill.isEmpty()) after = Math.max(after, pill.right + dp(6));
++        else if (!gearRect.isEmpty()) after = Math.max(after, gearRect.right + dp(6));
++        final float maxRight = Math.max(field.right, getWidth() - dp(8));
++        float left = after;
++        if (left + h > maxRight) left = Math.max(field.left + dp(2), maxRight - h);
++        nebulaCollapseRect.set(left, bottom - h, left + h, bottom);
++        if (nebulaCollapseGlass == null) nebulaCollapseGlass = delegate.createGlass(this);
++        canvas.save();
++        final float sc = 1f - .06f * pressCollapse;
++        canvas.scale(sc, sc, nebulaCollapseRect.centerX(), nebulaCollapseRect.centerY());
++        drawIsland(canvas, nebulaCollapseGlass, nebulaCollapseRect, a);
++        ensureChevronPath();
++        chevronPaint.setColor(labelPaint.getColor());
++        chevronPaint.setAlpha((int) (255 * a));
++        canvas.save();
++        canvas.translate(nebulaCollapseRect.centerX(), nebulaCollapseRect.centerY() + dpf2(0.5f));
++        canvas.rotate(180f);
++        canvas.drawPath(chevronPath, chevronPaint);
++        canvas.restore();
++        canvas.restore();
++    }
++
++    private void drawNebulaCollapsedChip(Canvas canvas, float left, float bottom, float a) {
++        if (a < .01f) {
++            nebulaCollapseRect.setEmpty();
++            return;
++        }
++        final org.telegram.messenger.LocaleController.LocaleInfo info = org.telegram.messenger.LocaleController.getInstance().getCurrentLocaleInfo();
++        final boolean ru = info != null && info.shortName != null && info.shortName.startsWith("ru");
++        final String text = ru ? "Голос" : "Voice";
++        final float h = dp(30);
++        final float oldSize = labelPaint.getTextSize();
++        labelPaint.setTextSize(dp(13.5f));
++        final float tw = labelPaint.measureText(text);
++        final float w = dp(12) + tw + dp(8) + dp(10) + dp(10);
++        nebulaCollapseRect.set(left, bottom - h - dp(2), left + w, bottom - dp(2));
++        if (nebulaCollapseGlass == null) nebulaCollapseGlass = delegate.createGlass(this);
++        canvas.save();
++        final float sc = 1f - .05f * pressCollapse;
++        canvas.scale(sc, sc, nebulaCollapseRect.centerX(), nebulaCollapseRect.centerY());
++        drawIsland(canvas, nebulaCollapseGlass, nebulaCollapseRect, a);
++        final int la = labelPaint.getAlpha();
++        labelPaint.setAlpha((int) (255 * a));
++        final Paint.FontMetrics fm = labelPaint.getFontMetrics();
++        canvas.drawText(text, nebulaCollapseRect.left + dp(12), nebulaCollapseRect.centerY() - (fm.ascent + fm.descent) / 2f, labelPaint);
++        labelPaint.setAlpha(la);
++        labelPaint.setTextSize(oldSize);
++        ensureChevronPath();
++        chevronPaint.setColor(labelPaint.getColor());
++        chevronPaint.setAlpha((int) (255 * a));
++        canvas.save();
++        canvas.translate(nebulaCollapseRect.right - dp(14), nebulaCollapseRect.centerY());
++        canvas.drawPath(chevronPath, chevronPaint);
++        canvas.restore();
++        canvas.restore();
++    }
++
+     private void drawLangContent(Canvas canvas, RectF r, float a) {
+         if (globeIcon == null) {
+             globeIcon = getContext().getResources().getDrawable(R.drawable.msg_language).mutate();
+@@ -2558,6 +2668,9 @@ public class VoiceFieldOverlay extends View {
+     private int hit(float x, float y) {
+         if (!shown || visT < .6f || coverT > .3f) return -1;
+         final float slop = dp(6);
++        if (!nebulaCollapseRect.isEmpty() && x >= nebulaCollapseRect.left - slop && x <= nebulaCollapseRect.right + slop
++                && y >= nebulaCollapseRect.top - slop && y <= nebulaCollapseRect.bottom + slop) return 9;
++        if (nebulaCollapsed) return -1;
+         if (langT > .7f) {
+             if (!gearRect.isEmpty() && x >= gearRect.left - slop && x < gearRect.right + dp(4) && y >= gearRect.top - slop && y <= gearRect.bottom + slop) return 7;
+             if (!paused && !langRect.isEmpty() && !langHidden && x >= langRect.left - dp(4) && x < langRect.right + dp(4) && y >= langRect.top - slop && y <= langRect.bottom + slop) return 6;
+@@ -2627,6 +2740,10 @@ public class VoiceFieldOverlay extends View {
+                     else if (p == 6) delegate.onLanguageClick();
+                     else if (p == 7) delegate.onSpeechSettingsClick();
+                     else if (p == 8) delegate.onSendText();
++                    else if (p == 9) {
++                        nebulaCollapsed = !nebulaCollapsed;
++                        invalidate();
++                    }
+                     else delegate.onFieldTap();
+                 }
+                 return true;

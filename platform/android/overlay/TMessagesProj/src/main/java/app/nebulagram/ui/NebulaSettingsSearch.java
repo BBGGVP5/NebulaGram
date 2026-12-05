@@ -183,6 +183,7 @@ public final class NebulaSettingsSearch {
         result.add(new Entry(-64, NebulaText.text("Отложенные истории", "Scheduled stories"), NebulaText.text("Публикует телефон в выбранное время", "Published by this phone at the chosen time"), R.drawable.msg_recent));
         result.add(new Entry(-65, "NebulaLink", NebulaText.text("Туннель, серверы, подписки и подключение", "Tunnel, servers, subscriptions and connection"), R.drawable.nebula_link_shield));
         result.add(new Entry(-15, NebulaText.text("Удалённые сообщения", "Deleted messages"), NebulaText.text("Сохранение удалённых сообщений и значок", "Keep deleted messages and marker"), R.drawable.msg_delete));
+        result.add(new Entry(-30, NebulaText.text("Живой голосовой ввод", "Live voice input"), NebulaText.text("Отключить автотранскрибацию при записи голосовых", "Disable live transcription while recording voice"), R.drawable.msg_voice_unmuted));
         return result;
     }
     private static String normalize(String s) { return s.toLowerCase(Locale.ROOT).replace('ё', 'е').trim(); }
