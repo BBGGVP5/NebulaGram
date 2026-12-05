@@ -83,8 +83,11 @@ private final class NebulaRoundCameraController: UIViewController {
             let checked = front == (index == 0)
             let button = UIButton(type: .system)
             var style = UIButton.Configuration.filled(); style.title = name
+            var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 1
+            theme.list.itemAccentColor.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+            let onAccent: UIColor = (0.299 * red + 0.587 * green + 0.114 * blue) > 0.62 ? .black : .white
             style.baseBackgroundColor = checked ? theme.list.itemAccentColor : theme.list.itemAccentColor.withAlphaComponent(theme.overallDarkAppearance ? 0.16 : 0.10)
-            style.baseForegroundColor = checked ? theme.list.itemCheckColors.foregroundColor : theme.list.itemAccentColor
+            style.baseForegroundColor = checked ? onAccent : theme.list.itemAccentColor
             style.cornerStyle = .capsule; style.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 10, bottom: 12, trailing: 10)
             button.configuration = style; button.titleLabel?.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: .systemFont(ofSize: 15, weight: .semibold))
             button.titleLabel?.adjustsFontForContentSizeCategory = true; button.titleLabel?.numberOfLines = 2; button.titleLabel?.textAlignment = .center
