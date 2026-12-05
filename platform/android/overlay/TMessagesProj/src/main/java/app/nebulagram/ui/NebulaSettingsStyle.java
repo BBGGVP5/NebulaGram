@@ -45,19 +45,14 @@ public final class NebulaSettingsStyle {
     public static int basePageColor(Context context) {
         NebulaTheme theme = NebulaTheme.of(context);
         int surface = theme.surface() | 0xFF000000;
-        int container = theme.surfaceContainer() | 0xFF000000;
         int tint = themeTint(context);
         if (theme.isDark()) {
-            // If the installed dark theme already has a distinct colored/slate background
-            // (like Telegram Dark Blue #151E27 or a custom purple theme), keep it authentic.
+            // Keep rich dark themes (e.g. Telegram Dark Blue #151E27 or custom purple/slate) as-is.
             if (ColorUtils.calculateLuminance(surface) >= 0.014) {
                 return surface;
             }
-            // Otherwise (pure #000000 AMOLED / Night), gently lift into the installed theme's slate/tint.
-            int base = ColorUtils.calculateLuminance(container) >= 0.022
-                    ? ColorUtils.blendARGB(surface, container, 0.58f)
-                    : 0xFF151C24;
-            return ColorUtils.blendARGB(base, tint, 0.08f) | 0xFF000000;
+            // Pure black / near-black AMOLED themes get a calm Cherrygram-like slate tinted by the theme.
+            return ColorUtils.blendARGB(0xFF151E27, tint, 0.14f) | 0xFF000000;
         }
         return surface;
     }
@@ -75,33 +70,36 @@ public final class NebulaSettingsStyle {
     /** Frosted top ActionBar backdrop colour when scrolling under the native bar. */
     public static int headerBackdropTint(Context context) {
         NebulaTheme theme = NebulaTheme.of(context);
-        return ColorUtils.setAlphaComponent(topPageColor(context), theme.isDark() ? 204 : 216);
+        return ColorUtils.setAlphaComponent(topPageColor(context), theme.isDark() ? 214 : 220);
     }
 
-    /** Clean elevated card fill matching the installed Telegram theme. */
+    /** Clean elevated card fill matching the installed Telegram theme (never flat black). */
     public static int cardFillColor(Context context) {
         NebulaTheme theme = NebulaTheme.of(context);
         int container = theme.surfaceContainer() | 0xFF000000;
         int page = basePageColor(context);
         int tint = themeTint(context);
         if (theme.isDark()) {
-            // Ensure cards clearly separate from the page background.
-            if (ColorUtils.calculateContrast(container, page) < 1.09) {
-                int lifted = ColorUtils.blendARGB(page, Color.WHITE, 0.075f);
-                return ColorUtils.blendARGB(lifted, tint, 0.05f) | 0xFF000000;
+            double pageLum = ColorUtils.calculateLuminance(page);
+            double cardLum = ColorUtils.calculateLuminance(container);
+            // Guarantee cards are visibly elevated above the page background (like Cherrygram #1D2733 over #151E27)
+            // and never stay near-black charcoal when the user's dark theme has a pitch-black surfaceContainer.
+            if (cardLum < Math.max(0.022, pageLum + 0.008) || ColorUtils.calculateContrast(container, page) < 1.16) {
+                int lifted = ColorUtils.blendARGB(page, Color.WHITE, 0.085f);
+                return ColorUtils.blendARGB(lifted, tint, 0.08f) | 0xFF000000;
             }
             return container;
         }
         return container;
     }
 
-    /** Subtle hairline border for cards on dark themes (none needed on crisp white light cards). */
+    /** Subtle hairline border for cards on dark themes (minimal and calm, like Cherrygram). */
     public static int cardStrokeColor(Context context) {
         NebulaTheme theme = NebulaTheme.of(context);
         if (theme.isDark()) {
-            return ColorUtils.setAlphaComponent(theme.onSurface(), NebulaGlass.highlights() ? 18 : 10);
+            return ColorUtils.setAlphaComponent(theme.onSurface(), NebulaGlass.highlights() ? 14 : 8);
         }
-        return ColorUtils.setAlphaComponent(theme.outline(), 16);
+        return ColorUtils.setAlphaComponent(theme.outline(), 14);
     }
 
     /** Rounded themed card background honoring NebulaShape. */
@@ -180,11 +178,11 @@ public final class NebulaSettingsStyle {
                 || res == R.drawable.menu_reply || res == R.drawable.nebula_settings_chat || res == R.drawable.nebula_settings_messages) {
             return new int[]{0xFFFBC130, 0xFFEA8A10};
         }
-        if (res == R.drawable.msg_list || res == R.drawable.files_folder || res == R.drawable.msg_folders
+        if (res == R.drawable.msg_list || res == R.drawable.msg_folders
                 || res == R.drawable.nebula_settings_navigation || res == R.drawable.nebula_settings_folder) {
             return new int[]{0xFF3EB8F6, 0xFF1D81E5};
         }
-        if (res == R.drawable.nebula_ai_spark || res == R.drawable.msg_emoji_smiles
+        if (res == R.drawable.nebula_ai_spark || res == R.drawable.msg_emoji_smiles || res == R.drawable.msg_copy
                 || res == R.drawable.nebula_settings_ai || res == R.drawable.nebula_settings_text_tools) {
             return new int[]{0xFFAD6FFA, 0xFF7A45EE};
         }
@@ -209,13 +207,13 @@ public final class NebulaSettingsStyle {
                 || res == R.drawable.msg_contacts || res == R.drawable.nebula_settings_profile) {
             return new int[]{0xFF7E82F9, 0xFF5559E2};
         }
-        if (res == R.drawable.msg_bots) {
+        if (res == R.drawable.msg_bots || res == R.drawable.msg_retry) {
             return new int[]{0xFF29C2D4, 0xFF128EA8};
         }
         if (res == R.drawable.msg_recent || res == R.drawable.msg_calendar || res == R.drawable.nebula_settings_tasks) {
             return new int[]{0xFFF26386, 0xFFD23862};
         }
-        if (res == R.drawable.msg_saved || res == R.drawable.msg_pin
+        if (res == R.drawable.msg_saved || res == R.drawable.msg_pin || res == R.drawable.files_folder
                 || res == R.drawable.nebula_settings_sync || res == R.drawable.nebula_settings_saved) {
             return new int[]{0xFFFA983A, 0xFFE06F1A};
         }
@@ -225,10 +223,13 @@ public final class NebulaSettingsStyle {
         if (res == R.drawable.msg_channel || res == R.drawable.msg_share || res == R.drawable.msg_forward) {
             return new int[]{0xFF42A8F5, 0xFF207DD6};
         }
+        if (res == R.drawable.msg_speed || res == R.drawable.msg_stats) {
+            return new int[]{0xFF30D19B, 0xFF18A46D};
+        }
         if (res == R.drawable.msg_notifications) {
             return new int[]{0xFFF5A623, 0xFFDF7C12};
         }
-        if (res == R.drawable.msg_delete || res == R.drawable.msg_clearcache || res == R.drawable.msg_report) {
+        if (res == R.drawable.msg_delete || res == R.drawable.delete || res == R.drawable.msg_clearcache || res == R.drawable.msg_report) {
             return new int[]{0xFFEF5350, 0xFFC62828};
         }
         if (res == R.drawable.msg_calls) {

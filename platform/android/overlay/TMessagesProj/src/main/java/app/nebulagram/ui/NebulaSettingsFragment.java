@@ -192,56 +192,43 @@ public class NebulaSettingsFragment extends BaseFragment {
     }
 
     private void buildSections(Context context) {
-        NebulaCard connection = new NebulaCard(context);
-        connection.sectionTitle(NebulaText.text("Подключение", "Connection"));
-        connection.add(new NebulaRow(context).artwork(R.drawable.nebula_set_link)
-                .title("NebulaLink")
-                .subtitle(NebulaText.text("Серверы и подписка", "Servers and subscription"), false)
-                .withClick(v -> presentFragment(new NebulaMenuFragment())));
-        sections.addView(connection, cardParams());
-
-        // Каждая группа отвечает на один вопрос: как выглядит, что умеет,
-        // чьё это и кто мы. Заголовки секций внутри карточек, как в Cherrygram.
-        NebulaCard look = new NebulaCard(context);
-        look.sectionTitle(NebulaText.text("Интерфейс", "Interface"));
-        look.add(hub(context, R.drawable.nebula_set_appearance, "Внешний вид", "Appearance",
+        // Единая компактная структура в стиле Cherrygram: главная карточка «Настройки»,
+        // блок инструментов аккаунта, сообщество и отдельная чистая плашка NebulaLink.
+        NebulaCard main = new NebulaCard(context);
+        main.sectionTitle(NebulaText.text("Настройки", "Settings"));
+        main.add(hub(context, R.drawable.nebula_set_general, "Основные", "General",
+                "Поведение приложения и копия настроек", "App behavior and settings backup", NebulaSettingsHubFragment.GENERAL));
+        main.add(hub(context, R.drawable.nebula_set_appearance, "Внешний вид", "Appearance",
                 "Тема, стекло, иконки и анимации", "Theme, glass, icons and motion", NebulaSettingsHubFragment.APPEARANCE));
-        look.add(hub(context, R.drawable.nebula_set_chats, "Чаты", "Chats",
+        main.add(hub(context, R.drawable.nebula_set_chats, "Чаты", "Chats",
                 "Шапка, пузыри, поле ввода и меню сообщений", "Header, bubbles, composer and message menu", NebulaSettingsHubFragment.CHATS));
-        look.add(hub(context, R.drawable.nebula_set_navigation, "Навигация", "Navigation",
+        main.add(hub(context, R.drawable.nebula_set_navigation, "Навигация", "Navigation",
                 "Нижняя панель и папки", "Bottom bar and folders", NebulaSettingsHubFragment.NAVIGATION));
-        sections.addView(look, cardParams());
-
-        NebulaCard features = new NebulaCard(context);
-        features.sectionTitle(NebulaText.text("Функции", "Features"));
-        features.add(hub(context, R.drawable.nebula_set_ai, "ИИ и перевод", "AI and translation",
+        main.add(hub(context, R.drawable.nebula_set_ai, "ИИ и перевод", "AI and translation",
                 "Ассистент, локальные модели, перевод и голоса", "Assistant, local models, translation and voices", NebulaSettingsHubFragment.TOOLS));
-        features.add(new NebulaRow(context).artwork(R.drawable.nebula_set_bots).title(NebulaText.text("Мои боты", "My bots"))
-                .subtitle(NebulaText.text("Профиль, переводы и управление", "Profiles, translations and management"), false)
-                .withClick(v -> presentFragment(new NebulaBotsFragment(currentAccount))));
-        features.add(new NebulaRow(context).artwork(R.drawable.nebula_set_stories).title(NebulaText.text("Отложенные истории", "Scheduled stories"))
-                .subtitle(NebulaText.text("Публикует телефон в выбранное время", "Published by this phone at the chosen time"), false)
-                .withClick(v -> presentFragment(new NebulaScheduledStoriesFragment())));
-        sections.addView(features, cardParams());
+        main.add(hub(context, R.drawable.nebula_set_privacy, "Конфиденциальность", "Privacy",
+                "Удалённые сообщения, пароли чатов и защита", "Deleted messages, chat passwords and protection", NebulaSettingsHubFragment.PRIVACY));
+        main.add(new NebulaRow(context).artwork(R.drawable.nebula_set_about).title(NebulaText.text("О приложении", "About"))
+                .subtitle(NebulaText.text("Версия, обновления, значки и поддержка", "Version, updates, badges and support"), false)
+                .withClick(v -> presentFragment(new NebulaAboutFragment())));
+        sections.addView(main, cardParams());
 
-        NebulaCard security = new NebulaCard(context);
-        security.sectionTitle(NebulaText.text("Аккаунты и безопасность", "Accounts and security"));
+        NebulaCard tools = new NebulaCard(context);
+        tools.sectionTitle(NebulaText.text("Аккаунт и инструменты", "Account and tools"));
         accountsRow = new NebulaRow(context).artwork(R.drawable.nebula_set_accounts).title(NebulaText.text("Аккаунты", "Accounts"))
                 .subtitle(accountSummary(), false)
                 .withClick(v -> presentFragment(new NebulaAccountsFragment()));
-        security.add(accountsRow);
-        security.add(hub(context, R.drawable.nebula_set_privacy, "Конфиденциальность", "Privacy",
-                "Удалённые сообщения, пароли чатов и защита", "Deleted messages, chat passwords and protection", NebulaSettingsHubFragment.PRIVACY));
-        security.add(hub(context, R.drawable.nebula_set_general, "Основные", "General",
-                "Поведение приложения и копия настроек", "App behavior and settings backup", NebulaSettingsHubFragment.GENERAL));
-        sections.addView(security, cardParams());
+        tools.add(accountsRow);
+        tools.add(new NebulaRow(context).artwork(R.drawable.nebula_set_bots).title(NebulaText.text("Мои боты", "My bots"))
+                .subtitle(NebulaText.text("Профиль, переводы и управление", "Profiles, translations and management"), false)
+                .withClick(v -> presentFragment(new NebulaBotsFragment(currentAccount))));
+        tools.add(new NebulaRow(context).artwork(R.drawable.nebula_set_stories).title(NebulaText.text("Отложенные истории", "Scheduled stories"))
+                .subtitle(NebulaText.text("Публикует телефон в выбранное время", "Published by this phone at the chosen time"), false)
+                .withClick(v -> presentFragment(new NebulaScheduledStoriesFragment())));
+        sections.addView(tools, cardParams());
 
         NebulaCard about = new NebulaCard(context);
         about.sectionTitle("NebulaGram");
-        about.add(new NebulaRow(context).artwork(R.drawable.nebula_set_about).title(NebulaText.text("О приложении", "About"))
-                .subtitle(NebulaText.text("Версия, обновления, значки и поддержка", "Version, updates, badges and support"), false)
-                .withClick(v -> presentFragment(new NebulaAboutFragment())));
-
         // Здесь только то, что существует. Канал у проекта один; бета-канал,
         // форум и аккаунт разработчика появятся, когда появятся сами, а не
         // ссылками в никуда.
@@ -251,6 +238,13 @@ public class NebulaSettingsFragment extends BaseFragment {
                 .withClick(v -> org.telegram.messenger.browser.Browser.openUrl(
                         context, "https://t.me/ngram_official")));
         sections.addView(about, cardParams());
+
+        NebulaCard connection = new NebulaCard(context).noDividers();
+        connection.add(new NebulaRow(context).artwork(R.drawable.nebula_set_link)
+                .title("NebulaLink")
+                .subtitle(NebulaText.text("Серверы, подписка и подключение", "Servers, subscription and connection"), false)
+                .withClick(v -> presentFragment(new NebulaMenuFragment())));
+        sections.addView(connection, cardParams());
     }
 
     private String accountSummary() {

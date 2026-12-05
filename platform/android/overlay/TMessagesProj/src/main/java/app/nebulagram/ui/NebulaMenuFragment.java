@@ -162,11 +162,21 @@ public class NebulaMenuFragment extends BaseFragment {
         scroll.addView(content, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        if (SCREEN_HOME.equals(screenId)) content.addView(new NebulaSettingsHero(context, "🔗", "NebulaLink",
-                NebulaText.text("Подключение, серверы и настройки соединения.", "Connection, servers and connection settings.")));
+        if (SCREEN_HOME.equals(screenId)) content.addView(new NebulaSettingsHero(context, "🛡️", "NebulaLink",
+                NebulaText.text("Защищённый туннель, серверы и подписки.", "Encrypted tunnel, servers and subscriptions.")));
 
         rebuild();
         return fragmentView = NebulaSettingsLayout.wrap(context, actionBar, root, SCREEN_ADVANCED.equals(screenId) ? -14 : -100);
+    }
+
+    @Override
+    public boolean isLightStatusBar() {
+        return !NebulaTheme.of(getContext()).isDark();
+    }
+
+    @Override
+    public int getNavigationBarColor() {
+        return NebulaSettingsStyle.bottomPageColor(getContext());
     }
 
     /** Draws the screen from scratch; cheap enough to call after every change. */
@@ -190,6 +200,7 @@ public class NebulaMenuFragment extends BaseFragment {
         if (sections == null) {
             return;
         }
+        boolean quickActionsAdded = false;
         for (int s = 0; s < sections.length(); s++) {
             JSONObject section = sections.optJSONObject(s);
             if (section == null) {
@@ -197,29 +208,111 @@ public class NebulaMenuFragment extends BaseFragment {
             }
             String header = localized(section.optString("title_key"), section.optString("title"));
             if (SCREEN_HOME.equals(screenId) && (header == null || header.isEmpty())) {
-                header = s == 0 ? NebulaText.text("Подключение", "Connection")
-                        : NebulaText.text("Серверы и сервис", "Servers and service");
-            }
-            if (header != null && header.length() > 0) {
-                content.addView(NebulaCard.header(context, header));
+                header = s == 0 ? NebulaText.text("Сервер", "Server")
+                        : NebulaText.text("Управление и сервис", "Management and service");
             }
 
             NebulaCard card = new NebulaCard(context);
+            boolean hasSectionTitle = false;
             JSONArray rows = section.optJSONArray("rows");
             for (int r = 0; rows != null && r < rows.length(); r++) {
                 View view = buildRow(context, rows.optJSONObject(r));
-                if (view != null) {
-                    card.add(view);
+                if (view == null) continue;
+                if (view instanceof NebulaConnectionCard) {
+                    // Render the connection hero as its own standalone card — never double-nested inside NebulaCard.
+                    LinearLayout.LayoutParams heroParams = new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    heroParams.topMargin = AndroidUtilities.dp(4);
+                    heroParams.bottomMargin = AndroidUtilities.dp(12);
+                    content.addView(view, heroParams);
+                    if (SCREEN_HOME.equals(screenId) && !quickActionsAdded) {
+                        quickActionsAdded = true;
+                        content.addView(buildQuickActions(context), quickActionsParams());
+                    }
+                    continue;
                 }
+                if (!hasSectionTitle && header != null && header.length() > 0) {
+                    card.sectionTitle(header);
+                    hasSectionTitle = true;
+                }
+                card.add(view);
             }
             if (!card.isEmpty()) {
                 LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                params.topMargin = AndroidUtilities.dp(6);
-                params.bottomMargin = AndroidUtilities.dp(8);
+                params.topMargin = NebulaShape.gap(10);
+                params.bottomMargin = AndroidUtilities.dp(4);
                 content.addView(card, params);
             }
         }
+    }
+
+    private LinearLayout.LayoutParams quickActionsParams() {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.bottomMargin = AndroidUtilities.dp(4);
+        return params;
+    }
+
+    /** 3-tile quick action strip directly under the connection hero on NebulaLink home. */
+    private View buildQuickActions(Context context) {
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.addView(quickTile(context, R.drawable.msg_language,
+                NebulaText.text("Серверы", "Servers"),
+                v -> presentFragment(new NebulaServersFragment())), quickTileParams(false));
+        row.addView(quickTile(context, R.drawable.files_folder,
+                NebulaText.text("Подписки", "Subscriptions"),
+                v -> presentFragment(new NebulaSubscriptionsFragment())), quickTileParams(true));
+        row.addView(quickTile(context, R.drawable.msg_copy,
+                NebulaText.text("Из буфера", "Paste link"),
+                v -> {
+                    String pasted = NebulaLinkClipboard.read(context);
+                    if (pasted.isEmpty()) report(NebulaLinkClipboard.empty());
+                    else askAndRun(context, NebulaText.text("Добавить из буфера", "Import from clipboard"),
+                            "onboarding.import", "input", pasted);
+                }), quickTileParams(true));
+        return row;
+    }
+
+    private LinearLayout.LayoutParams quickTileParams(boolean marginStart) {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        if (marginStart) params.setMarginStart(AndroidUtilities.dp(8));
+        return params;
+    }
+
+    private View quickTile(Context context, int iconRes, String title, View.OnClickListener click) {
+        NebulaTheme theme = NebulaTheme.of(context);
+        LinearLayout tile = new LinearLayout(context);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setGravity(Gravity.CENTER_HORIZONTAL);
+        tile.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(14),
+                AndroidUtilities.dp(8), AndroidUtilities.dp(12));
+        tile.setBackground(NebulaSettingsStyle.cardBackgroundPx(context, NebulaShape.radius(18)));
+        tile.setForeground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(NebulaTheme.stateLayer(theme.primary(), 0.12f)), null, null));
+        tile.setClipToOutline(true);
+        tile.setOnClickListener(click);
+
+        android.widget.ImageView icon = new android.widget.ImageView(context);
+        icon.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+        icon.setImageResource(NebulaSettingsIcons.resource(iconRes));
+        NebulaSettingsStyle.styleRowIcon(icon, iconRes);
+        tile.addView(icon, new LinearLayout.LayoutParams(AndroidUtilities.dp(36), AndroidUtilities.dp(36)));
+
+        TextView label = new TextView(context);
+        label.setText(title);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        label.setTypeface(AndroidUtilities.bold());
+        label.setTextColor(theme.onSurface());
+        label.setSingleLine(true);
+        label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        label.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = AndroidUtilities.dp(8);
+        tile.addView(label, lp);
+        return tile;
     }
 
     /** Экран не загрузился: объясняем и даём повторить, а не молчим. */
@@ -349,6 +442,19 @@ public class NebulaMenuFragment extends BaseFragment {
         if ("selected_server".equals(key) || "server_list".equals(key)) {
             row.subtitle(NebulaText.text("Выбор сервера и проверка отклика", "Choose a server and check latency"), false);
             row.setOnClickListener(v -> presentFragment(new NebulaServersFragment()));
+            NebulaLink.call("tunnel.status", null, result -> {
+                if (!result.ok || result.data == null) return;
+                JSONObject server = result.data.optJSONObject("server");
+                if (server == null) return;
+                String name = NebulaLinkRow.serverLabel(server);
+                if (name == null || name.isEmpty()) return;
+                int latency = server.optInt("latency_ms");
+                String label = NebulaLatency.isMeasured(latency, server.optLong("checked_at"))
+                        ? name + " · " + NebulaLatency.format(latency, server.optString("latency_method"),
+                                server.optLong("checked_at"), LocaleController.getString(R.string.NebulaMs), "", "")
+                        : name;
+                row.subtitle(label, "connected".equals(result.data.optString("state")));
+            });
         }
         return row;
     }
@@ -579,6 +685,7 @@ public class NebulaMenuFragment extends BaseFragment {
         }
         switch (name) {
             case "shield":
+                return R.drawable.nebula_link_shield;
             case "lock":
                 return R.drawable.msg_secret;
             case "globe":
@@ -608,7 +715,7 @@ public class NebulaMenuFragment extends BaseFragment {
             case "filter":
                 return R.drawable.msg_customize;
             case "route":
-                return R.drawable.msg_permissions;
+                return R.drawable.msg_forward;
             case "key":
                 return R.drawable.msg_reset;
             case "info":

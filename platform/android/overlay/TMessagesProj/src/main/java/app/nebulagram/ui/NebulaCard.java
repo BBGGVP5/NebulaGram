@@ -22,6 +22,7 @@ public class NebulaCard extends LinearLayout {
 
     private final NebulaTheme theme;
     private boolean hasRows;
+    private boolean suppressDividers;
 
     public NebulaCard(@NonNull Context context) {
         super(context);
@@ -86,6 +87,7 @@ public class NebulaCard extends LinearLayout {
 
     /** Cherrygram-style accented section label rendered cleanly inside the top of a card. */
     public NebulaCard sectionTitle(CharSequence text) {
+        suppressDividers = true;
         TextView view = new TextView(getContext());
         view.setText(text);
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
@@ -93,9 +95,15 @@ public class NebulaCard extends LinearLayout {
         view.setTypeface(AndroidUtilities.bold());
         view.setAllCaps(false);
         view.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(14),
-                AndroidUtilities.dp(18), AndroidUtilities.dp(4));
+                AndroidUtilities.dp(18), AndroidUtilities.dp(6));
         addView(view, new LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return this;
+    }
+
+    /** Hides hairline dividers inside this card so rows breathe with whitespace like Cherrygram. */
+    public NebulaCard noDividers() {
+        suppressDividers = true;
         return this;
     }
 
@@ -106,7 +114,7 @@ public class NebulaCard extends LinearLayout {
             View child = getChildAt(i);
             if ("nebula-divider".equals(child.getTag())) {
                 boolean nextVisible = i + 1 < getChildCount() && getChildAt(i + 1).getVisibility() != GONE;
-                child.setVisibility(hasVisibleRow && nextVisible && !NebulaAppearance.hideDividers() ? VISIBLE : GONE);
+                child.setVisibility(!suppressDividers && hasVisibleRow && nextVisible && !NebulaAppearance.hideDividers() ? VISIBLE : GONE);
             } else if (child.getVisibility() != GONE) hasVisibleRow = true;
         }
         super.onMeasure(width, height);

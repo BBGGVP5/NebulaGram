@@ -4,12 +4,11 @@ root=Path(__file__).resolve().parents[1]
 ui=root/'platform/android/overlay/TMessagesProj/src/main/java/app/nebulagram/ui'
 home=(ui/'NebulaSettingsFragment.java').read_text(encoding='utf-8')
 body=home[home.index('private void buildSections('):home.index('private NebulaRow hub(')]
-# 2026-11-08 release layout: one question per group — how it looks, what it can do,
-# whose it is, who we are. Each group is its own card, in this order.
-groups=['"Интерфейс"','"Функции"','"Аккаунты и безопасность"','"NebulaGram"']
+# Cherrygram-style compact settings groups: main Settings card, Account & tools, NebulaGram, and NebulaLink.
+groups=['"Настройки"','"Аккаунт и инструменты"','"NebulaGram"','"NebulaLink"']
 positions=[body.index(g) for g in groups]
 assert positions==sorted(positions),positions
-assert body.index('artwork(R.drawable.nebula_set_about)') > positions[-1] and 'sections.addView(about,' in body
+assert body.index('artwork(R.drawable.nebula_set_about)') > positions[0] and 'sections.addView(about,' in body
 assert 'NebulaFeedFragment' not in body and 'Лента каналов' not in body
 assert 'NebulaSupportFragment' not in body and 'NebulaMessageToolsFragment' not in body
 assert '"Чаты", "Chats"' in body and 'Браузер и блокировка рекламы' not in body
