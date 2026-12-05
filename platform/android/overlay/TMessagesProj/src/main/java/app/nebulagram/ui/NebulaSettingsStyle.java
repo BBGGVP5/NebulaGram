@@ -180,13 +180,31 @@ public final class NebulaSettingsStyle {
         if (res == R.drawable.msg_settings || res == R.drawable.msg_settings_old || res == R.drawable.nebula_settings_general) {
             return new int[]{0xFFF45E4E, 0xFFDA3A2C};
         }
-        if (res == R.drawable.msg_customize || res == R.drawable.msg_palette || res == R.drawable.msg_photo_settings
-                || res == R.drawable.nebula_settings_appearance || res == R.drawable.nebula_settings_app_icon) {
+        if (res == R.drawable.msg_customize || res == R.drawable.nebula_settings_appearance
+                || res == R.drawable.msg_msgbubble || res == R.drawable.nebula_settings_messages
+                || res == R.drawable.nebula_settings_chat_lock) {
             return new int[]{0xFF30D19B, 0xFF18A46D};
         }
-        if (res == R.drawable.msg_discussion || res == R.drawable.msg_discuss || res == R.drawable.msg_msgbubble
-                || res == R.drawable.menu_reply || res == R.drawable.nebula_settings_chat || res == R.drawable.nebula_settings_messages) {
+        if (res == R.drawable.msg_theme) {
+            return new int[]{0xFF36CBEF, 0xFF148FD6};
+        }
+        if (res == R.drawable.nebula_settings_app_icon) {
+            return new int[]{0xFF4E9AF8, 0xFF2464E0};
+        }
+        if (res == R.drawable.nebula_cupertino_photo) {
+            return new int[]{0xFFB06DFA, 0xFF7C42EC};
+        }
+        if (res == R.drawable.nebula_cupertino_person) {
+            return new int[]{0xFFF56A89, 0xFFD43860};
+        }
+        if (res == R.drawable.msg_palette || res == R.drawable.msg_photo_settings) {
+            return new int[]{0xFFFBA632, 0xFFE27314};
+        }
+        if (res == R.drawable.msg_discussion || res == R.drawable.msg_discuss || res == R.drawable.nebula_settings_chat) {
             return new int[]{0xFFFBC130, 0xFFEA8A10};
+        }
+        if (res == R.drawable.menu_reply || res == R.drawable.msg_instant) {
+            return new int[]{0xFFFA8A3A, 0xFFDF5C18};
         }
         if (res == R.drawable.msg_list || res == R.drawable.msg_folders
                 || res == R.drawable.nebula_settings_navigation || res == R.drawable.nebula_settings_folder) {
@@ -199,32 +217,36 @@ public final class NebulaSettingsStyle {
         if (res == R.drawable.msg_translate || res == R.drawable.msg_language || res == R.drawable.nebula_cupertino_globe) {
             return new int[]{0xFF4F8FF7, 0xFF2D65DE};
         }
-        if (res == R.drawable.msg_voicechat || res == R.drawable.msg_voice_unmuted
-                || res == R.drawable.msg_filled_data_music || res == R.drawable.msg_played) {
+        if (res == R.drawable.msg_filled_data_music || res == R.drawable.msg_played) {
+            return new int[]{0xFF29C2D4, 0xFF128EA8};
+        }
+        if (res == R.drawable.msg_voicechat || res == R.drawable.msg_voice_unmuted || res == R.drawable.msg_pin) {
             return new int[]{0xFFD956B8, 0xFFA7328E};
         }
         if (res == R.drawable.msg_videocall || res == R.drawable.msg_camera || res == R.drawable.msg_gallery || res == R.drawable.msg_photos) {
             return new int[]{0xFFEC4D8E, 0xFFC62666};
         }
-        if (res == R.drawable.msg_secret || res == R.drawable.msg_permissions
-                || res == R.drawable.nebula_settings_privacy || res == R.drawable.nebula_settings_chat_lock) {
+        if (res == R.drawable.msg_secret || res == R.drawable.msg_permissions || res == R.drawable.nebula_settings_privacy) {
             return new int[]{0xFF3BC2EB, 0xFF1992C9};
         }
         if (res == R.drawable.nebula_link_shield || res == R.drawable.msg_link || res == R.drawable.nebula_settings_link) {
             return new int[]{0xFF5594FA, 0xFF3264E2};
         }
         if (res == R.drawable.msg_openprofile || res == R.drawable.settings_account
-                || res == R.drawable.msg_contacts || res == R.drawable.nebula_settings_profile) {
+                || res == R.drawable.msg_contacts || res == R.drawable.nebula_settings_profile
+                || res == R.drawable.msg_speed) {
             return new int[]{0xFF7E82F9, 0xFF5559E2};
         }
         if (res == R.drawable.msg_bots || res == R.drawable.msg_retry) {
             return new int[]{0xFF29C2D4, 0xFF128EA8};
         }
         if (res == R.drawable.msg_recent || res == R.drawable.msg_calendar || res == R.drawable.nebula_settings_tasks) {
-            return new int[]{0xFFF26386, 0xFFD23862};
+            return new int[]{0xFFF25C6E, 0xFFCF324A};
         }
-        if (res == R.drawable.msg_saved || res == R.drawable.msg_pin || res == R.drawable.files_folder
-                || res == R.drawable.nebula_settings_sync || res == R.drawable.nebula_settings_saved) {
+        if (res == R.drawable.msg_saved || res == R.drawable.nebula_settings_saved) {
+            return new int[]{0xFF4F8FF7, 0xFF2B62DE};
+        }
+        if (res == R.drawable.files_folder || res == R.drawable.nebula_settings_sync) {
             return new int[]{0xFFFA983A, 0xFFE06F1A};
         }
         if (res == R.drawable.msg_info || res == R.drawable.nebula_settings_about || res == R.drawable.nebula_settings_support) {
@@ -233,7 +255,7 @@ public final class NebulaSettingsStyle {
         if (res == R.drawable.msg_channel || res == R.drawable.msg_share || res == R.drawable.msg_forward) {
             return new int[]{0xFF42A8F5, 0xFF207DD6};
         }
-        if (res == R.drawable.msg_speed || res == R.drawable.msg_stats) {
+        if (res == R.drawable.msg_stats) {
             return new int[]{0xFF30D19B, 0xFF18A46D};
         }
         if (res == R.drawable.msg_notifications) {

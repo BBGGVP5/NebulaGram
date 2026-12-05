@@ -221,7 +221,7 @@ public class NebulaSectionFragment extends BaseFragment {
     private void buildChatSections(Context context) {
         NebulaCard card = new NebulaCard(context);
         card.add(link(context, R.drawable.msg_discussion, R.string.NebulaSectionChats, R.string.NebulaChatHeaderSection, SECTION_CHATS));
-        card.add(link(context, R.drawable.menu_reply, R.string.NebulaSectionMessages, R.string.NebulaSectionMessages, SECTION_MESSAGES));
+        card.add(link(context, R.drawable.msg_msgbubble, R.string.NebulaSectionMessages, R.string.NebulaSectionMessages, SECTION_MESSAGES));
         card.add(link(context, R.drawable.msg_openprofile, R.string.NebulaSectionProfile, R.string.NebulaSectionProfile, SECTION_PROFILE));
         content.addView(card, cardParams());
     }
@@ -237,7 +237,7 @@ public class NebulaSectionFragment extends BaseFragment {
 
     private void buildAppearance(Context context, NebulaTheme theme) {
         NebulaCard glass = new NebulaCard(context);
-        glass.add(new NebulaRow(context).icon(R.drawable.msg_customize)
+        glass.add(new NebulaRow(context).icon(R.drawable.msg_theme)
                 .title(NebulaText.text("Стекло", "Glass"))
                 .subtitle(NebulaText.text("Материал, прозрачность и качество", "Material, transparency and quality"), false)
                 .trailing(NebulaRow.TRAIL_CHEVRON)
@@ -251,7 +251,7 @@ public class NebulaSectionFragment extends BaseFragment {
         // Material You имеет смысл только там, где система отдаёт палитру;
         // на Android 11 и старше строка была бы обманом.
         if (NebulaTheme.supportsDynamic()) {
-            card.add(toggle(context, R.drawable.msg_customize,
+            card.add(toggle(context, R.drawable.nebula_ai_spark,
                     R.string.NebulaMaterialYou, R.string.NebulaMaterialYouSub,
                     NebulaTheme.materialYouEnabled(),
                     value -> {
@@ -267,7 +267,7 @@ public class NebulaSectionFragment extends BaseFragment {
         card.add(toggle(context, R.drawable.msg_list,
                 R.string.NebulaHideDividers, R.string.NebulaHideDividersSub,
                 NebulaAppearance.hideDividers(), NebulaAppearance::setHideDividers));
-        card.add(new NebulaRow(context).icon(R.drawable.msg_customize)
+        card.add(new NebulaRow(context).icon(R.drawable.msg_speed)
                 .title(NebulaText.text("Анимация переходов", "Transition animation"))
                 .subtitle(transitionName(NebulaTransitions.style()), false)
                 .trailing(NebulaRow.TRAIL_CHEVRON)
@@ -331,7 +331,7 @@ public class NebulaSectionFragment extends BaseFragment {
      */
     private void addPictureAccent(Context context, NebulaCard card) {
         String title = NebulaText.text("Цвета из аватарки / обоев", "Colours from avatar / wallpaper");
-        NebulaRow row = new NebulaRow(context).icon(R.drawable.msg_palette).title(title)
+        NebulaRow row = new NebulaRow(context).icon(R.drawable.msg_photos).title(title)
                 .subtitle(NebulaPictureTheme.names()[NebulaPictureTheme.source()], true)
                 .trailing(NebulaRow.TRAIL_CHEVRON);
         NebulaPictureAccentPreview preview = new NebulaPictureAccentPreview(context);

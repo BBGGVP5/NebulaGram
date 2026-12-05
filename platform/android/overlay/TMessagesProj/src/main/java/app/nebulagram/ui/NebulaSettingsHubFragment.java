@@ -69,7 +69,7 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
             case APPEARANCE:
                 card.add(section(context, R.drawable.msg_customize, "Оформление", "Appearance",
                         NebulaSectionFragment.SECTION_APPEARANCE));
-                card.add(row(context, R.drawable.msg_customize, "Форма", "Shape", "Скругления и фото профиля", "Corners and profile photos",
+                card.add(row(context, R.drawable.msg_palette, "Форма", "Shape", "Скругления и фото профиля", "Corners and profile photos",
                         () -> presentFragment(new NebulaShapeFragment())));
                 card.add(row(context, R.drawable.nebula_settings_app_icon, "Иконка приложения", "App icon", "Значки NebulaGram", "NebulaGram icons",
                         () -> presentFragment(new NebulaIconPickerFragment())));
@@ -77,7 +77,7 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
             case CHATS:
                 card.add(section(context, R.drawable.msg_discussion, "Оформление чата", "Chat appearance",
                         NebulaSectionFragment.SECTION_CHATS));
-                card.add(section(context, R.drawable.menu_reply, "Сообщения", "Messages",
+                card.add(section(context, R.drawable.msg_msgbubble, "Сообщения", "Messages",
                         NebulaSectionFragment.SECTION_MESSAGES));
                 card.add(row(context, R.drawable.msg_list, "Меню сообщения", "Message menu", "Быстрые действия, анимация и пункты", "Quick actions, animation and items",
                         () -> presentFragment(new NebulaMessageMenuFragment())));
@@ -119,7 +119,7 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
             NebulaFormUi.group(content, NebulaText.text("Медиа", "Media"), media);
             NebulaCard tools = new NebulaCard(context);
             tools.add(row(context, R.drawable.nebula_settings_text_tools, "Инструменты текста", "Text tools", "Перевод, сокращение, озвучивание и задачи", "Translation, summaries, speech and tasks", () -> presentFragment(new NebulaMessageToolsFragment(null))));
-            tools.add(row(context, R.drawable.menu_reply, "Быстрые ответы", "Quick replies", "Личные шаблоны для текущего аккаунта", "Personal templates for this account", () -> presentFragment(new NebulaQuickRepliesFragment(currentAccount, null, null))));
+            tools.add(row(context, R.drawable.msg_instant, "Быстрые ответы", "Quick replies", "Личные шаблоны для текущего аккаунта", "Personal templates for this account", () -> presentFragment(new NebulaQuickRepliesFragment(currentAccount, null, null))));
             tools.add(row(context, R.drawable.msg_calendar, "Список дел", "Tasks", "Задачи и напоминания", "Tasks and reminders", () -> presentFragment(new NebulaTasksFragment())));
             tools.add(row(context, R.drawable.msg_saved, "Метки в Избранном", "Saved Messages labels", "Ваши метки и сохранённые сообщения", "Your labels and saved messages", () -> presentFragment(new NebulaSavedTagsFragment(currentAccount, 0, null))));
             NebulaFormUi.group(content, NebulaText.text("Инструменты сообщений", "Message tools"), tools);
