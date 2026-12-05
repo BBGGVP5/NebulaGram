@@ -220,7 +220,7 @@ public class NebulaSectionFragment extends BaseFragment {
 
     private void buildChatSections(Context context) {
         NebulaCard card = new NebulaCard(context);
-        card.add(link(context, R.drawable.msg_discussion, R.string.NebulaSectionChats, R.string.NebulaChatHeaderSection, SECTION_CHATS));
+        card.add(link(context, R.drawable.msg_palette, R.string.NebulaSectionChats, R.string.NebulaChatHeaderSection, SECTION_CHATS));
         card.add(link(context, R.drawable.msg_msgbubble, R.string.NebulaSectionMessages, R.string.NebulaSectionMessages, SECTION_MESSAGES));
         card.add(link(context, R.drawable.msg_openprofile, R.string.NebulaSectionProfile, R.string.NebulaSectionProfile, SECTION_PROFILE));
         content.addView(card, cardParams());

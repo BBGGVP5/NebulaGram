@@ -359,7 +359,12 @@ public class NebulaMenuFragment extends BaseFragment {
             return null;
         }
 
-        NebulaRow view = new NebulaRow(context).icon(iconFor(row.optString("icon"))).title(title);
+        int rowIcon = iconFor(row.optString("icon"));
+        if (SCREEN_HOME.equals(screenId)) {
+            if ("source".equals(key)) rowIcon = R.drawable.msg_link2;
+            else if ("guard".equals(key)) rowIcon = R.drawable.msg_fave;
+        }
+        NebulaRow view = new NebulaRow(context).icon(rowIcon).title(title);
 
         switch (type) {
             case "nav":
@@ -453,7 +458,7 @@ public class NebulaMenuFragment extends BaseFragment {
             return connectionCard;
         }
         NebulaRow row = new NebulaRow(context)
-                .icon(iconFor("globe"))
+                .icon(R.drawable.msg_speed)
                 .title(title)
                 .trailing(NebulaRow.TRAIL_CHEVRON);
         if ("selected_server".equals(key) || "server_list".equals(key)) {

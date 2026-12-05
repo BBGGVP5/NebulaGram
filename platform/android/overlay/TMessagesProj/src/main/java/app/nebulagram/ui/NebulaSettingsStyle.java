@@ -217,8 +217,11 @@ public final class NebulaSettingsStyle {
         if (res == R.drawable.msg_translate || res == R.drawable.msg_language || res == R.drawable.nebula_cupertino_globe) {
             return new int[]{0xFF4F8FF7, 0xFF2D65DE};
         }
-        if (res == R.drawable.msg_filled_data_music || res == R.drawable.msg_played) {
+        if (res == R.drawable.msg_filled_data_music || res == R.drawable.msg_played || res == R.drawable.msg_link2) {
             return new int[]{0xFF29C2D4, 0xFF128EA8};
+        }
+        if (res == R.drawable.msg_fave) {
+            return new int[]{0xFF30D19B, 0xFF18A46D};
         }
         if (res == R.drawable.msg_voicechat || res == R.drawable.msg_voice_unmuted || res == R.drawable.msg_pin) {
             return new int[]{0xFFD956B8, 0xFFA7328E};

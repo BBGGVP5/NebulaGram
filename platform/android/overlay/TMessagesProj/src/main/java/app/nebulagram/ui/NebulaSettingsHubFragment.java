@@ -75,7 +75,7 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
                         () -> presentFragment(new NebulaIconPickerFragment())));
                 break;
             case CHATS:
-                card.add(section(context, R.drawable.msg_discussion, "Оформление чата", "Chat appearance",
+                card.add(section(context, R.drawable.msg_palette, "Оформление чата", "Chat appearance",
                         NebulaSectionFragment.SECTION_CHATS));
                 card.add(section(context, R.drawable.msg_msgbubble, "Сообщения", "Messages",
                         NebulaSectionFragment.SECTION_MESSAGES));
