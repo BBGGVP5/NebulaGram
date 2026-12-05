@@ -16,9 +16,11 @@ import org.telegram.ui.ActionBar.Theme;
 /**
  * Clean, calm surface and card styling for NebulaGram settings.
  *
- * <p>Follows the active Telegram theme directly (matching Cherrygram / native
- * Telegram Settings surfaces) while gently lifting pure #000000 AMOLED dark
- * backgrounds into the installed theme's tint so settings never look flat black.
+ * <p>Follows the user's actually installed Telegram theme directly
+ * ({@link Theme#key_windowBackgroundGray}, {@link Theme#key_windowBackgroundWhite},
+ * {@link Theme#key_windowBackgroundWhiteBlueHeader}) so NebulaGram settings
+ * match native Telegram Settings screens under any light, dark, AMOLED, Monet,
+ * or custom theme without overriding the user's palette.
  */
 public final class NebulaSettingsStyle {
     private NebulaSettingsStyle() { }
@@ -27,34 +29,10 @@ public final class NebulaSettingsStyle {
         return NebulaTheme.of(context).primary() | 0xFF000000;
     }
 
-    /** Theme tint derived from the active Telegram header or accent. */
-    private static int themeTint(Context context) {
-        int primary = accent(context);
-        if (Theme.getActiveTheme() != null) {
-            int bar = Theme.getColor(Theme.key_actionBarDefault) | 0xFF000000;
-            float[] barHsl = new float[3];
-            ColorUtils.colorToHSL(bar, barHsl);
-            if (barHsl[1] >= 0.16f && barHsl[2] >= 0.10f && barHsl[2] <= 0.78f) {
-                return ColorUtils.blendARGB(primary, bar, 0.55f) | 0xFF000000;
-            }
-        }
-        return primary;
-    }
-
-    /** Page background directly following the active Telegram theme (never flat pitch-black). */
+    /** Page background directly following the active Telegram theme. */
     public static int basePageColor(Context context) {
         NebulaTheme theme = NebulaTheme.of(context);
-        int surface = theme.surface() | 0xFF000000;
-        int tint = themeTint(context);
-        if (theme.isDark()) {
-            // Keep rich dark themes (e.g. Telegram Dark Blue #151E27 or custom purple/slate) as-is.
-            if (ColorUtils.calculateLuminance(surface) >= 0.014) {
-                return surface;
-            }
-            // Pure black / near-black AMOLED themes get a calm Cherrygram-like slate tinted by the theme.
-            return ColorUtils.blendARGB(0xFF151E27, tint, 0.14f) | 0xFF000000;
-        }
-        return surface;
+        return theme.surface() | 0xFF000000;
     }
 
     /** ActionBar and top area background matching the page cleanly. */
@@ -73,33 +51,30 @@ public final class NebulaSettingsStyle {
         return ColorUtils.setAlphaComponent(topPageColor(context), theme.isDark() ? 214 : 220);
     }
 
-    /** Clean elevated card fill matching the installed Telegram theme (never flat black). */
+    /** Clean elevated card fill directly following the installed Telegram theme. */
     public static int cardFillColor(Context context) {
         NebulaTheme theme = NebulaTheme.of(context);
         int container = theme.surfaceContainer() | 0xFF000000;
         int page = basePageColor(context);
-        int tint = themeTint(context);
-        if (theme.isDark()) {
-            double pageLum = ColorUtils.calculateLuminance(page);
-            double cardLum = ColorUtils.calculateLuminance(container);
-            // Guarantee cards are visibly elevated above the page background (like Cherrygram #1D2733 over #151E27)
-            // and never stay near-black charcoal when the user's dark theme has a pitch-black surfaceContainer.
-            if (cardLum < Math.max(0.022, pageLum + 0.008) || ColorUtils.calculateContrast(container, page) < 1.16) {
-                int lifted = ColorUtils.blendARGB(page, Color.WHITE, 0.085f);
-                return ColorUtils.blendARGB(lifted, tint, 0.08f) | 0xFF000000;
-            }
-            return container;
+        if (container == page) {
+            // Only if a custom theme sets windowBackgroundWhite == windowBackgroundGray,
+            // nudge cards neutrally toward the theme's own foreground so cards stay legible
+            // without injecting any foreign hue.
+            return ColorUtils.blendARGB(page, theme.onSurface() | 0xFF000000, theme.isDark() ? 0.055f : 0.035f) | 0xFF000000;
         }
         return container;
     }
 
-    /** Subtle hairline border for cards on dark themes (minimal and calm, like Cherrygram). */
+    /** Subtle hairline border only when cards and page are very close in luminance. */
     public static int cardStrokeColor(Context context) {
         NebulaTheme theme = NebulaTheme.of(context);
+        int page = basePageColor(context);
+        int card = cardFillColor(context);
+        boolean close = ColorUtils.calculateContrast(card, page) < 1.12;
         if (theme.isDark()) {
-            return ColorUtils.setAlphaComponent(theme.onSurface(), NebulaGlass.highlights() ? 14 : 8);
+            return ColorUtils.setAlphaComponent(theme.onSurface(), close ? 20 : (NebulaGlass.highlights() ? 12 : 6));
         }
-        return ColorUtils.setAlphaComponent(theme.outline(), 14);
+        return close ? ColorUtils.setAlphaComponent(theme.outline(), 22) : Color.TRANSPARENT;
     }
 
     /** Rounded themed card background honoring NebulaShape. */
@@ -119,26 +94,40 @@ public final class NebulaSettingsStyle {
         return background;
     }
 
-    /** Clean rounded search field surface matching the active theme. */
+    /** Clean rounded search field surface matching the active theme, with optional focus highlight. */
     public static GradientDrawable searchBackground(Context context) {
+        return searchBackground(context, false);
+    }
+
+    /** Clean rounded search field surface with an accent border when focused. */
+    public static GradientDrawable searchBackground(Context context, boolean focused) {
         GradientDrawable background = new GradientDrawable();
-        background.setCornerRadius(NebulaShape.radius(20));
+        background.setCornerRadius(NebulaShape.radius(22));
         background.setColor(cardFillColor(context));
-        int stroke = cardStrokeColor(context);
-        if (Color.alpha(stroke) > 0) {
-            background.setStroke(Math.max(1, AndroidUtilities.dp(0.5f)), stroke);
+        if (focused) {
+            background.setStroke(Math.max(1, AndroidUtilities.dp(1.25f)),
+                    ColorUtils.setAlphaComponent(accent(context), 150));
+        } else {
+            int stroke = cardStrokeColor(context);
+            if (Color.alpha(stroke) > 0) {
+                background.setStroke(Math.max(1, AndroidUtilities.dp(0.5f)), stroke);
+            }
         }
         return background;
     }
 
-    /** Readable section header colour tied to the installed theme accent. */
+    /** Section header colour directly matching native Telegram Settings section headers. */
     public static int headerTextColor(Context context) {
         NebulaTheme theme = NebulaTheme.of(context);
-        int primary = accent(context);
-        if (ColorUtils.calculateContrast(primary, cardFillColor(context)) < 3.0) {
-            return theme.onSurfaceVariant();
+        int header = Theme.getActiveTheme() != null
+                ? (Theme.getColor(Theme.key_windowBackgroundWhiteBlueHeader) | 0xFF000000)
+                : accent(context);
+        if (ColorUtils.calculateContrast(header, cardFillColor(context)) < 2.8) {
+            int primary = accent(context);
+            return ColorUtils.calculateContrast(primary, cardFillColor(context)) >= 2.8
+                    ? primary : theme.onSurfaceVariant();
         }
-        return primary;
+        return header;
     }
 
     /** Applies the live theme-matched page background to a settings page container. */
@@ -248,6 +237,8 @@ public final class NebulaSettingsStyle {
         h = h * 31 + (theme.isDark() ? 1 : 0);
         if (Theme.getActiveTheme() != null) {
             h = h * 31 + Theme.getColor(Theme.key_actionBarDefault);
+            h = h * 31 + Theme.getColor(Theme.key_windowBackgroundWhiteBlueHeader);
+            h = h * 31 + Theme.getColor(Theme.key_windowBackgroundWhiteBlackText);
         }
         h = h * 31 + (NebulaShape.separateRows() ? 1 : 0);
         h = h * 31 + NebulaShape.roundness();

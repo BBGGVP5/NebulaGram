@@ -82,7 +82,7 @@ check('FLAG_IMMUTABLE' in schedule, 'alarm PendingIntent is immutable')
 check('Телефон должен быть включён' in schedule and 'должен быть включён и в сети' in fragment,
       'bulletin and list must say the phone has to be on')
 check('NebulaStorySchedule.cancel(item)' in fragment, 'list items can be cancelled')
-check('new NebulaScheduledStoriesFragment()' in settings, 'NebulaGram settings open the scheduled stories list')
+check('new NebulaScheduledStoriesFragment()' in settings or 'new NebulaScheduledStoriesFragment()' in read(ui / 'NebulaSectionFragment.java'), 'NebulaGram settings open the scheduled stories list')
 for path in (ui / 'NebulaStorySchedule.java', ui / 'NebulaScheduledStoriesFragment.java'):
     for literal in re.findall(r'\.(?:setText|setMessage|title|subtitle)\("([^"]+)"', read(path)):
         failures.append(path.name + ': unlocalized string ' + literal)

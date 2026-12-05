@@ -4,11 +4,11 @@ root=Path(__file__).resolve().parents[1]
 ui=root/'platform/android/overlay/TMessagesProj/src/main/java/app/nebulagram/ui'
 home=(ui/'NebulaSettingsFragment.java').read_text(encoding='utf-8')
 body=home[home.index('private void buildSections('):home.index('private NebulaRow hub(')]
-# Cherrygram-style compact settings groups: main Settings card, Account & tools, NebulaGram, and NebulaLink.
-groups=['"Настройки"','"Аккаунт и инструменты"','"NebulaGram"','"NebulaLink"']
+# Cherrygram-style compact settings groups: NebulaLink at top, main Settings card, and NebulaGram.
+groups=['"NebulaLink"','"Настройки"','"NebulaGram"']
 positions=[body.index(g) for g in groups]
 assert positions==sorted(positions),positions
-assert body.index('artwork(R.drawable.nebula_set_about)') > positions[0] and 'sections.addView(about,' in body
+assert body.index('artwork(R.drawable.nebula_set_about)') > positions[1] and 'sections.addView(about,' in body
 assert 'NebulaFeedFragment' not in body and 'Лента каналов' not in body
 assert 'NebulaSupportFragment' not in body and 'NebulaMessageToolsFragment' not in body
 assert '"Чаты", "Chats"' in body and 'Браузер и блокировка рекламы' not in body
@@ -19,7 +19,7 @@ section=(ui/'NebulaSectionFragment.java').read_text(encoding='utf-8')
 about=section[section.index('private void buildAbout('):section.index('private String versions(')]
 general=section[section.index('private void buildGeneral('):section.index('private void buildAbout(')]
 assert 'NebulaSupportFragment' in about and 'NebulaCommunityCard' in about and 'NebulaUpdateSettingsSheet.show(this)' in about
-assert 'NebulaBrowserSettingsFragment' in general
+assert 'NebulaBrowserSettingsFragment' in general and 'NebulaAccountsFragment' in general and 'NebulaBotsFragment' in general and 'NebulaScheduledStoriesFragment' in general
 for file in ['NebulaTasksFragment.java','NebulaTaskEditorFragment.java','NebulaMessageToolsFragment.java']:
     assert 'new NebulaSettingsHero' in (ui/file).read_text(encoding='utf-8'),file
 tools=(ui/'NebulaMessageToolsFragment.java').read_text(encoding='utf-8')

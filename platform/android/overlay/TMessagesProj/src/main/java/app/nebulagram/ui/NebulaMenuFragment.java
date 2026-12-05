@@ -44,6 +44,7 @@ public class NebulaMenuFragment extends BaseFragment {
     private JSONObject screen;
     private JSONObject settings;
     private LinearLayout content;
+    private NebulaConnectionCard connectionCard;
     /** Текст ошибки последней загрузки схемы; null — всё в порядке. */
     private String failure;
     private boolean loading;
@@ -112,6 +113,8 @@ public class NebulaMenuFragment extends BaseFragment {
         // Ядро могло подняться уже после того, как экран сдался.
         if (screen == null) {
             load();
+        } else if (connectionCard != null) {
+            connectionCard.refresh();
         }
     }
 
@@ -433,7 +436,8 @@ public class NebulaMenuFragment extends BaseFragment {
      */
     private View buildCard(Context context, String key, String title) {
         if ("connection".equals(key)) {
-            return new NebulaConnectionCard(context, this);
+            connectionCard = new NebulaConnectionCard(context, this);
+            return connectionCard;
         }
         NebulaRow row = new NebulaRow(context)
                 .icon(iconFor("globe"))

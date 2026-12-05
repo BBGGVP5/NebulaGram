@@ -19,11 +19,24 @@ import java.util.function.Consumer;
 public final class NebulaEditHistory {
     public static final int MAX_VERSIONS = 32, MAX_MESSAGES = 1000;
     private static final Set<SQLiteDatabase> prepared = Collections.newSetFromMap(new WeakHashMap<SQLiteDatabase, Boolean>());
+    private static final java.util.concurrent.ConcurrentHashMap<Long, Boolean> enabledCache = new java.util.concurrent.ConcurrentHashMap<>();
     private NebulaEditHistory() {}
     private static SharedPreferences prefs() { return ApplicationLoader.applicationContext.getSharedPreferences("nebulagram", 0); }
     private static String setting(int account) { return "edit_history_" + UserConfig.getInstance(account).getClientUserId(); }
-    public static boolean enabled(int account) { return UserConfig.getInstance(account).getClientUserId() != 0 && prefs().getBoolean(setting(account), false); }
-    public static void setEnabled(int account, boolean enabled) { prefs().edit().putBoolean(setting(account), enabled).apply(); }
+    public static boolean enabled(int account) {
+        long owner = UserConfig.getInstance(account).getClientUserId();
+        if (owner == 0) return false;
+        Boolean cached = enabledCache.get(owner);
+        if (cached != null) return cached;
+        boolean value = prefs().getBoolean("edit_history_" + owner, false);
+        enabledCache.put(owner, value);
+        return value;
+    }
+    public static void setEnabled(int account, boolean enabled) {
+        long owner = UserConfig.getInstance(account).getClientUserId();
+        if (owner != 0) enabledCache.put(owner, enabled);
+        prefs().edit().putBoolean(setting(account), enabled).apply();
+    }
     private static void prepare(SQLiteDatabase db) throws Exception {
         synchronized (prepared) {
             if (prepared.contains(db)) return;
@@ -49,7 +62,7 @@ public final class NebulaEditHistory {
     }
     /** Called on Telegram's storage queue, before the native row is replaced. */
     public static void capture(int account, TLRPC.Message incoming) {
-        if (!enabled(account) || incoming == null || incoming.edit_date <= 0) return;
+        if (incoming == null || incoming.edit_date <= 0 || !enabled(account)) return;
         final long peer = MessageObject.getDialogId(incoming);
         if (!eligible(incoming, peer) || protectedPeer(account, peer)) return;
         SQLiteCursor cursor = null;

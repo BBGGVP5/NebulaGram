@@ -1,0 +1,50 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+index 909abda..b504f71 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+@@ -6351,12 +6351,7 @@ public class MessagesController extends BaseController implements NotificationCe
+             LongSparseArray<ArrayList<Integer>> taskMedia = currentDeletingTaskMediaMids != null ? currentDeletingTaskMediaMids.clone() : null;
+             LongSparseArray<ArrayList<Integer>> nebulaAllTask = nebulaCopyDeleteTasks(task);
+             LongSparseArray<ArrayList<Integer>> nebulaAllMedia = nebulaCopyDeleteTasks(taskMedia);
+-            getMessagesStorage().getStorageQueue().postRunnable(() -> {
+-                if (app.nebulagram.ui.NebulaDeletedArchive.enabled(getUserConfig().getClientUserId()) && app.nebulagram.ui.NebulaDeletedArchive.saveExpiring(getUserConfig().getClientUserId())) {
+-                    nebulaRetainDeleteTasks(task);
+-                    nebulaRetainDeleteTasks(taskMedia);
+-                }
+-                AndroidUtilities.runOnUIThread(() -> {
++            Runnable nebulaRunDeleteTask = () -> {
+                 if (task != null) {
+                     for (int a = 0, N = task.size(); a < N; a++) {
+                         ArrayList<Integer> mids = task.valueAt(a);
+@@ -6389,8 +6384,17 @@ public class MessagesController extends BaseController implements NotificationCe
+                     currentDeletingTaskMids = null;
+                     currentDeletingTaskMediaMids = null;
+                 });
++            };
++            long nebulaDeleteOwner = getUserConfig().getClientUserId();
++            if (app.nebulagram.ui.NebulaDeletedArchive.enabled(nebulaDeleteOwner) && app.nebulagram.ui.NebulaDeletedArchive.saveExpiring(nebulaDeleteOwner)) {
++                getMessagesStorage().getStorageQueue().postRunnable(() -> {
++                    nebulaRetainDeleteTasks(task);
++                    nebulaRetainDeleteTasks(taskMedia);
++                    AndroidUtilities.runOnUIThread(nebulaRunDeleteTask);
+                 });
+-            });
++            } else {
++                AndroidUtilities.runOnUIThread(nebulaRunDeleteTask);
++            }
+             return true;
+         }
+         return false;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+index d7925b6..d6e6217 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+@@ -3888,7 +3888,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+                             .addIf(hasUnread, R.drawable.msg_markread, LocaleController.getString(R.string.MarkAllAsRead), () -> {
+                                 markDialogsAsRead(dialogs);
+                             })
+-                            .addIf(unreadOnlyFilter != null, unreadOnly ? R.drawable.msg_discussion : R.drawable.msg_markunread, LocaleController.getString(unreadOnly ? R.string.FilterShowAllChats : R.string.FilterShowUnread), () -> {
++                            .addIf(unreadOnlyFilter != null && (!defaultTab || unreadOnly), unreadOnly ? R.drawable.msg_discussion : R.drawable.msg_markunread, LocaleController.getString(unreadOnly ? R.string.FilterShowAllChats : R.string.FilterShowUnread), () -> {
+                                 getMessagesController().setFilterUnreadOnly(unreadOnlyFilter, !unreadOnly);
+                             })
+                             .addIf(hasShare, R.drawable.msg_share, FilterCreateActivity.withNew(filter != null && filter.isMyChatlist() ? -1 : 0, LocaleController.getString(R.string.LinkActionShare), true), () -> {

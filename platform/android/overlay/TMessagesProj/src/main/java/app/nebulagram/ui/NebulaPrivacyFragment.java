@@ -73,13 +73,18 @@ public final class NebulaPrivacyFragment extends BaseFragment {
         content.addView(NebulaCard.header(content.getContext(), title));
     }
 
-    private void card(View... rows) {
+    private void card(String title, View... rows) {
         NebulaCard card = new NebulaCard(content.getContext());
+        if (title != null && !title.isEmpty()) card.sectionTitle(title);
         for (View row : rows) card.add(row);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.topMargin = AndroidUtilities.dp(6);
+        params.topMargin = NebulaShape.gap(12);
         content.addView(card, params);
+    }
+
+    private void card(View... rows) {
+        card(null, rows);
     }
 
     private void focusRowIndex(View view, int[] index, int target) {
@@ -131,26 +136,37 @@ public final class NebulaPrivacyFragment extends BaseFragment {
         if (content == null) return;
         content.removeAllViews();
         final boolean retention = NebulaDeletedArchive.enabled(owner);
+        final int savedCount = NebulaDeletedArchive.cachedCount(owner);
         NebulaSettingsHero hero = new NebulaSettingsHero(content.getContext(), R.drawable.msg_secret,
                 text("Конфиденциальность", "Privacy"),
                 text("Защита чатов от посторонних глаз и локальные копии сообщений. Всё хранится только на этом устройстве.",
                         "Keep chats away from prying eyes and keep local copies of messages. Everything stays on this device."));
-        hero.setStatus(retention ? text("Удалённые сохраняются", "Deleted messages are kept")
-                : text("Удалённые не сохраняются", "Deleted messages are not kept"), retention);
+        String statusText;
+        if (retention) {
+            statusText = savedCount > 0
+                    ? text("Удалённые сохраняются · копий: ", "Deleted messages are kept · saved: ") + savedCount
+                    : text("Удалённые сохраняются", "Deleted messages are kept");
+        } else {
+            statusText = savedCount > 0
+                    ? text("Сохранение выключено · прежних копий: ", "Retention is off · older copies: ") + savedCount
+                    : text("Удалённые не сохраняются", "Deleted messages are not kept");
+        }
+        hero.setStatus(statusText, retention);
         content.addView(hero);
 
         // 1. Who can see what is on the screen.
-        header(text("Защита чатов", "Chat protection"));
-        card(row(R.drawable.nebula_settings_chat_lock, text("Пароли чатов", "Chat passwords"))
-                .subtitle(text("Отдельный пароль или биометрия для выбранных чатов", "A separate passcode or biometrics for chosen chats"), false)
-                .trailing(NebulaRow.TRAIL_CHEVRON)
-                .withClick(v -> presentFragment(new NebulaLockedChatsFragment())));
+        card(text("Защита чатов", "Chat protection"),
+                row(R.drawable.nebula_settings_chat_lock, text("Пароли чатов", "Chat passwords"))
+                        .subtitle(text("Отдельный пароль или биометрия для выбранных чатов", "A separate passcode or biometrics for chosen chats"), false)
+                        .trailing(NebulaRow.TRAIL_CHEVRON)
+                        .withClick(v -> presentFragment(new NebulaLockedChatsFragment())));
         NebulaFeatureControls.privacy(this, content);
 
         // 2. Copies kept on this device.
-        header(text("Удалённые сообщения", "Deleted messages"));
         NebulaRow master = row(R.drawable.msg_delete, text("Сохранять удалённые сообщения", "Save deleted messages"))
-                .subtitle(text("Остаются на своём месте в чате с отметкой", "They stay in place in the chat with a marker"), false)
+                .subtitle(retention
+                        ? text("Остаются на своём месте в чате с отметкой", "They stay in place in the chat with a marker")
+                        : text("Выключено — не замедляет загрузку чатов", "Off — zero impact on chat loading"), false)
                 .trailing(NebulaRow.TRAIL_SWITCH)
                 .checked(retention)
                 .withClick(v -> {
@@ -163,12 +179,12 @@ public final class NebulaPrivacyFragment extends BaseFragment {
                             .create());
                 });
         if (retention) {
-            card(master, extraToggle(true), extraToggle(false));
+            card(text("Удалённые сообщения", "Deleted messages"), master, extraToggle(true), extraToggle(false));
             note(text("Без лимита сообщений и срока хранения. Выключение не очищает прежние копии.",
                     "No message or time limit. Turning this off keeps existing copies."));
 
-            header(text("Где сохранять", "Where to save"));
-            card(scopeToggle(NebulaDeletedStyle.PRIVATE), scopeToggle(NebulaDeletedStyle.GROUPS),
+            card(text("Где сохранять", "Where to save"),
+                    scopeToggle(NebulaDeletedStyle.PRIVATE), scopeToggle(NebulaDeletedStyle.GROUPS),
                     scopeToggle(NebulaDeletedStyle.CHANNELS), scopeToggle(NebulaDeletedStyle.BOTS),
                     scopeToggle(NebulaDeletedStyle.SAVED));
             note(NebulaDeletedStyle.scopeCount() == 0
@@ -177,8 +193,8 @@ public final class NebulaPrivacyFragment extends BaseFragment {
                     : text("В «Избранном» сохраняются сообщения, удалённые на другом устройстве, если они уже загружены сюда. Удаление в этом приложении работает как обычно.",
                             "Saved Messages deleted on another device are kept if already loaded here. Deleting in this app works as usual."));
 
-            header(text("Как выглядят в чате", "How they look in the chat"));
-            card(row(R.drawable.msg_emoji_smiles, text("Значок удалённого сообщения", "Deleted message icon"))
+            card(text("Как выглядят в чате", "How they look in the chat"),
+                    row(R.drawable.msg_emoji_smiles, text("Значок удалённого сообщения", "Deleted message icon"))
                             .subtitle(NebulaDeletedArchive.icon(), true)
                             .trailing(NebulaRow.TRAIL_CHEVRON)
                             .withClick(v -> icons()),
@@ -190,11 +206,18 @@ public final class NebulaPrivacyFragment extends BaseFragment {
             note(text("Значок показывается в чате вместо слова «Удалено».",
                     "The icon replaces the word Deleted in the chat."));
         } else {
-            card(master);
-            note(text("Включите, чтобы сообщение, которое удалил собеседник, оставалось в чате с отметкой. Настройки появятся после включения.",
-                    "Turn on to keep a message the other person deleted in the chat with a marker. Its options appear once it is on."));
+            card(text("Удалённые сообщения", "Deleted messages"), master);
+            note(text("Включите, чтобы сообщение, которое удалил собеседник, оставалось в чате с отметкой. Когда архив выключен и пуст, он не участвует в загрузке сообщений.",
+                    "Turn on to keep a message the other person deleted in the chat with a marker. When off and empty, it stays completely out of the message loading path."));
         }
-        card(row(R.drawable.msg_info, text("Как работает сохранение", "How retention works"))
+        NebulaRow clearRow = row(R.drawable.msg_clearcache, text("Очистить сохранённые копии", "Clear retained copies"))
+                .subtitle(savedCount > 0
+                        ? text("Сейчас в архиве: ", "Currently stored: ") + savedCount
+                        : text("Удалит файл архива и освободит очередь базы", "Deletes the archive file and frees the storage queue"), false)
+                .destructive()
+                .withClick(v -> confirmClear(this, currentAccount, 0, this::rebuild));
+        card(text("Архив и справка", "Archive and info"),
+                row(R.drawable.msg_info, text("Как работает сохранение", "How retention works"))
                         .subtitle(text("Медиа, фон и ограничения", "Media, background and limitations"), false)
                         .trailing(NebulaRow.TRAIL_CHEVRON)
                         .withClick(v -> showDialog(new NebulaDialog.Builder(getParentActivity())
@@ -202,36 +225,36 @@ public final class NebulaPrivacyFragment extends BaseFragment {
                                 .setMessage(text("Архив хранится столько, сколько нужно вам: ни по числу сообщений, ни по сроку он не ограничен и очищается только вручную. Текст и уже полученные вложения. Медиа может удаляться стандартной очисткой кэша; недоступные файлы восстановить нельзя. Фоновое сохранение возможно лишь при получении приложением события удаления. Выключение не удаляет существующий архив. Клиент собеседника не определяется.",
                         "The archive is kept for as long as you want it: no message-count or time limit, and it is cleared only by hand. Text and received attachments. Standard cache eviction can remove media; unavailable files cannot be recovered. Background capture requires the app to receive the deletion update. Disabling does not erase existing entries. Peer clients are not detected."))
                                 .setPositiveButton(text("Понятно", "Got it"), null).create())),
-                row(R.drawable.msg_clearcache, text("Очистить сохранённые копии", "Clear retained copies"))
-                        .destructive()
-                        .withClick(v -> confirmClear(this, currentAccount, 0, this::rebuild)));
+                clearRow);
         if (NebulaDeletedArchive.hasError(owner)) {
             note(text("Часть сообщений не удалось сохранить. Архив не сброшен.",
                     "Some messages could not be saved. The archive was not reset."));
         }
 
         // 3. Edited messages: the earlier versions kept locally.
-        header(text("Изменённые сообщения", "Edited messages"));
-        card(row(R.drawable.msg_edit, text("История правок", "Edit history"))
-                .subtitle(text("Предыдущие версии сообщений на устройстве", "Previous message versions on device"), false)
-                .trailing(NebulaRow.TRAIL_CHEVRON)
-                .withClick(v -> presentFragment(new NebulaEditHistoryFragment(currentAccount, null))));
+        card(text("Изменённые сообщения", "Edited messages"),
+                row(R.drawable.msg_edit, text("История правок", "Edit history"))
+                        .subtitle(NebulaEditHistory.enabled(currentAccount)
+                                ? text("Включена · предыдущие версии сообщений на устройстве", "On · previous message versions on device")
+                                : text("Выключена · предыдущие версии сообщений на устройстве", "Off · previous message versions on device"), false)
+                        .trailing(NebulaRow.TRAIL_CHEVRON)
+                        .withClick(v -> presentFragment(new NebulaEditHistoryFragment(currentAccount, null))));
 
         // 4. What this client lets you do with protected content.
-        header(text("Ограничения отправителя", "Sender restrictions"));
-        card(row(R.drawable.msg_forward, text("Разрешить снимки и пересылку", "Allow screenshots and forwarding"))
-                .subtitle(text("В чатах, где включена защита содержимого", "In chats with content protection on"), false)
-                .trailing(NebulaRow.TRAIL_SWITCH)
-                .checked(NebulaContentProtection.enabled())
-                .withClick(v -> {
-                    if (NebulaContentProtection.enabled()) { NebulaContentProtection.setEnabled(false); rebuild(); return; }
-                    showDialog(new NebulaDialog.Builder(getParentActivity())
-                            .setTitle(text("Снять ограничения отправителя?", "Lift sender restrictions?"))
-                            .setMessage(text("Снимки экрана, копирование и сохранение доступны для уже полученного содержимого. Из защищённых чатов отправляются обычные копии: с текстовой подписью источника либо без неё, без серверной пометки «Переслано от». Для фото и файлов нужна полная загрузка на устройство. Секретные и исчезающие вложения не поддерживаются. Уважайте приватность собеседника.", "Screenshots, copying and saving apply to content already received. Protected chats send ordinary copies, with an optional source label, not Telegram forwarded headers. Photos and files must be downloaded completely. Secret and disappearing attachments are not supported. Respect the sender's privacy."))
-                            .setNegativeButton(text("Отмена", "Cancel"), null)
-                            .setPositiveButton(text("Снять", "Lift"), (d, w) -> { NebulaContentProtection.setEnabled(true); rebuild(); })
-                            .create());
-                }));
+        card(text("Ограничения отправителя", "Sender restrictions"),
+                row(R.drawable.msg_forward, text("Разрешить снимки и пересылку", "Allow screenshots and forwarding"))
+                        .subtitle(text("В чатах, где включена защита содержимого", "In chats with content protection on"), false)
+                        .trailing(NebulaRow.TRAIL_SWITCH)
+                        .checked(NebulaContentProtection.enabled())
+                        .withClick(v -> {
+                            if (NebulaContentProtection.enabled()) { NebulaContentProtection.setEnabled(false); rebuild(); return; }
+                            showDialog(new NebulaDialog.Builder(getParentActivity())
+                                    .setTitle(text("Снять ограничения отправителя?", "Lift sender restrictions?"))
+                                    .setMessage(text("Снимки экрана, копирование и сохранение доступны для уже полученного содержимого. Из защищённых чатов отправляются обычные копии: с текстовой подписью источника либо без неё, без серверной пометки «Переслано от». Для фото и файлов нужна полная загрузка на устройство. Секретные и исчезающие вложения не поддерживаются. Уважайте приватность собеседника.", "Screenshots, copying and saving apply to content already received. Protected chats send ordinary copies, with an optional source label, not Telegram forwarded headers. Photos and files must be downloaded completely. Secret and disappearing attachments are not supported. Respect the sender's privacy."))
+                                    .setNegativeButton(text("Отмена", "Cancel"), null)
+                                    .setPositiveButton(text("Снять", "Lift"), (d, w) -> { NebulaContentProtection.setEnabled(true); rebuild(); })
+                                    .create());
+                        }));
         note(text("Выключено по умолчанию. Настройка меняет только этот клиент и только на этом устройстве.",
                 "Off by default. The setting changes this client on this device and nothing else."));
     }

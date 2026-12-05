@@ -26,9 +26,23 @@ public final class NebulaDeletedArchive {
     private static final String ALIAS = "NebulaGram.DeletedArchive.v1";
     /** Признак испорченного файла, а не квота хранения: см. {@link #read(long)}. */
     private static final long MAX_ARCHIVE_BYTES = 64L * 1024 * 1024;
+    private static final java.util.concurrent.ConcurrentHashMap<Long, Boolean> enabledCache = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.concurrent.ConcurrentHashMap<Long, Boolean> secretCache = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.concurrent.ConcurrentHashMap<Long, Boolean> expiringCache = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.concurrent.ConcurrentHashMap<Long, Boolean> presentCache = new java.util.concurrent.ConcurrentHashMap<>();
     public static long owner(int account) { return UserConfig.getInstance(account).getClientUserId(); }
-    public static boolean enabled(long owner) { return owner != 0 && ApplicationLoader.applicationContext.getSharedPreferences("nebulagram", 0).getBoolean("deleted_archive_" + owner, false); }
-    public static void setEnabled(long owner, boolean enabled) { ApplicationLoader.applicationContext.getSharedPreferences("nebulagram", 0).edit().putBoolean("deleted_archive_" + owner, enabled).apply(); }
+    public static boolean enabled(long owner) {
+        if (owner == 0) return false;
+        Boolean cached = enabledCache.get(owner);
+        if (cached != null) return cached;
+        boolean value = ApplicationLoader.applicationContext.getSharedPreferences("nebulagram", 0).getBoolean("deleted_archive_" + owner, false);
+        enabledCache.put(owner, value);
+        return value;
+    }
+    public static void setEnabled(long owner, boolean enabled) {
+        if (owner != 0) enabledCache.put(owner, enabled);
+        ApplicationLoader.applicationContext.getSharedPreferences("nebulagram", 0).edit().putBoolean("deleted_archive_" + owner, enabled).apply();
+    }
     public static String icon() { return ApplicationLoader.applicationContext.getSharedPreferences("nebulagram", 0).getString("deleted_archive_icon", "🗑"); }
     public static void setIcon(String value) {
         if (value == null || value.trim().isEmpty()) return;
@@ -50,16 +64,39 @@ public final class NebulaDeletedArchive {
         if (end > 0) ApplicationLoader.applicationContext.getSharedPreferences("nebulagram", 0)
             .edit().putString("deleted_archive_icon", text.substring(0, end)).apply();
     }
-    public static boolean saveSecret(long owner) { return ApplicationLoader.applicationContext.getSharedPreferences("nebulagram",0).getBoolean("deleted_archive_secret_"+owner,false); }
-    public static boolean saveExpiring(long owner) { return ApplicationLoader.applicationContext.getSharedPreferences("nebulagram",0).getBoolean("deleted_archive_expiring_"+owner,false); }
-    public static void setExtra(long owner, boolean secret, boolean enabled) { ApplicationLoader.applicationContext.getSharedPreferences("nebulagram",0).edit().putBoolean((secret?"deleted_archive_secret_":"deleted_archive_expiring_")+owner,enabled).apply(); }
+    public static boolean saveSecret(long owner) {
+        if (owner == 0) return false;
+        Boolean cached = secretCache.get(owner);
+        if (cached != null) return cached;
+        boolean value = ApplicationLoader.applicationContext.getSharedPreferences("nebulagram",0).getBoolean("deleted_archive_secret_"+owner,false);
+        secretCache.put(owner, value);
+        return value;
+    }
+    public static boolean saveExpiring(long owner) {
+        if (owner == 0) return false;
+        Boolean cached = expiringCache.get(owner);
+        if (cached != null) return cached;
+        boolean value = ApplicationLoader.applicationContext.getSharedPreferences("nebulagram",0).getBoolean("deleted_archive_expiring_"+owner,false);
+        expiringCache.put(owner, value);
+        return value;
+    }
+    public static void setExtra(long owner, boolean secret, boolean enabled) {
+        if (owner != 0) (secret ? secretCache : expiringCache).put(owner, enabled);
+        ApplicationLoader.applicationContext.getSharedPreferences("nebulagram",0).edit().putBoolean((secret?"deleted_archive_secret_":"deleted_archive_expiring_")+owner,enabled).apply();
+    }
     private static File file(long owner) throws Exception {
         if (owner == 0) throw new IllegalArgumentException("No account");
         return new File(ApplicationLoader.applicationContext.getNoBackupFilesDir(), "deleted-" + owner + ".enc");
     }
-    /** Есть ли что защищать: файл архива заведён только после включения. */
+    /** Есть ли что защищать: кэшированный флаг наличия непустого файла архива без синхронного stat(). */
     private static boolean present(long owner) {
-        try { return file(owner).exists(); } catch (Exception e) { return false; }
+        if (owner == 0) return false;
+        Boolean cached = presentCache.get(owner);
+        if (cached != null) return cached;
+        boolean exists;
+        try { exists = file(owner).exists(); } catch (Exception e) { exists = false; }
+        presentCache.put(owner, exists);
+        return exists;
     }
     private static SecretKey key() throws Exception {
         KeyStore store = KeyStore.getInstance("AndroidKeyStore"); store.load(null);
@@ -161,12 +198,17 @@ public final class NebulaDeletedArchive {
         cachedSnapshots.put(owner, next);
     }
     private static void writeFile(long owner, JSONArray entries) throws Exception {
+        if (entries.length() == 0) {
+            new android.util.AtomicFile(file(owner)).delete();
+            presentCache.put(owner, Boolean.FALSE);
+            return;
+        }
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding"); cipher.init(Cipher.ENCRYPT_MODE, key());
         cipher.updateAAD(Long.toString(owner).getBytes(java.nio.charset.StandardCharsets.UTF_8));
         byte[] bytes = cipher.doFinal(entries.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
         android.util.AtomicFile target = new android.util.AtomicFile(file(owner));
         java.io.FileOutputStream output = null;
-        try { output = target.startWrite(); output.write(cipher.getIV()); output.write(bytes); target.finishWrite(output); }
+        try { output = target.startWrite(); output.write(cipher.getIV()); output.write(bytes); target.finishWrite(output); presentCache.put(owner, Boolean.TRUE); }
         catch (Exception e) { target.failWrite(output); throw e; }
     }
     private static void writeAsync(long owner, Snapshot snapshot) {
@@ -226,7 +268,12 @@ public final class NebulaDeletedArchive {
     private static String marker(long peer, int id) { return peer + ":" + id; }
     public static boolean isDeleted(int account, long peer, int id) {
         java.util.Set<String> values = markers.get(owner(account));
-        return values != null && values.contains(marker(peer, id));
+        return values != null && !values.isEmpty() && values.contains(marker(peer, id));
+    }
+    /** Число сохранённых удалённых сообщений в памяти (без чтения диска на UI-потоке). */
+    public static int cachedCount(long owner) {
+        java.util.Set<String> values = markers.get(owner);
+        return values == null ? 0 : values.size();
     }
     private static void publish(long owner, Snapshot snapshot) {
         markers.put(owner, java.util.Collections.unmodifiableSet(snapshot.keys));
@@ -267,7 +314,14 @@ public final class NebulaDeletedArchive {
         if(!enabled(owner)&&!present(owner))return;
         ARCHIVE_LOADER.execute(()->{
             synchronized (NebulaDeletedArchive.class) {
-                try { publish(owner, snapshot(owner)); }
+                try {
+                    Snapshot loaded = snapshot(owner);
+                    publish(owner, loaded);
+                    if (loaded.entries.length() == 0 && !enabled(owner)) {
+                        new android.util.AtomicFile(file(owner)).delete();
+                        presentCache.put(owner, Boolean.FALSE);
+                    }
+                }
                 catch(Exception e){failed(owner);}
             }
         });
@@ -451,10 +505,14 @@ public final class NebulaDeletedArchive {
             +" policy="+skipped[SKIP_POLICY]+" unreadable="+skipped[SKIP_UNREADABLE]+" error="+skipped[SKIP_ERROR]);
     }
 
-    /** Есть ли у аккаунта архив, которому нужны события удаления. Дёшево: настройка и наличие файла. */
+    /** Есть ли у аккаунта архив, которому нужны события удаления. Дёшево: кэш в памяти без диска. */
     public static boolean active(int account) {
-        long owner=owner(account);
-        return owner!=0&&(enabled(owner)||present(owner));
+        long owner = owner(account);
+        if (owner == 0) return false;
+        if (enabled(owner)) return true;
+        if (!present(owner)) return false;
+        java.util.Set<String> loaded = markers.get(owner);
+        return loaded == null || !loaded.isEmpty();
     }
 
     /**

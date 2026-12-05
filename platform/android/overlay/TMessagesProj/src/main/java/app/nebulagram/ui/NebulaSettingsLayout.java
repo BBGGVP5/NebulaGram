@@ -105,6 +105,12 @@ public final class NebulaSettingsLayout extends FrameLayout {
             canvas.drawRect(0, 0, getWidth(), height, fallbackPaint);
         }
         drawChild(canvas, bar, getDrawingTime());
+        for (int i = 0; i < getChildCount(); i++) {
+            View child = getChildAt(i);
+            if (child != body && child != bar && child.getVisibility() != GONE) {
+                drawChild(canvas, child, getDrawingTime());
+            }
+        }
     }
     @Override protected void onMeasure(int widthSpec, int heightSpec) {
         int width = MeasureSpec.getSize(widthSpec);
@@ -115,6 +121,14 @@ public final class NebulaSettingsLayout extends FrameLayout {
         if (overlayHeader) scroll.setPadding(scroll.getPaddingLeft(), initialTopPadding + top, scroll.getPaddingRight(), scroll.getPaddingBottom());
         body.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(Math.max(0, height - (overlayHeader ? 0 : top)), MeasureSpec.EXACTLY));
+        int fullWidth = MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY);
+        int fullHeight = MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY);
+        for (int i = 0; i < getChildCount(); i++) {
+            View child = getChildAt(i);
+            if (child != body && child != bar && child.getVisibility() != GONE) {
+                child.measure(fullWidth, fullHeight);
+            }
+        }
         setMeasuredDimension(width, height);
     }
 
@@ -123,6 +137,12 @@ public final class NebulaSettingsLayout extends FrameLayout {
         bar.layout(0, 0, getMeasuredWidth(), top);
         int bodyTop = overlayHeader ? 0 : top;
         body.layout(0, bodyTop, getMeasuredWidth(), bodyTop + body.getMeasuredHeight());
+        for (int i = 0; i < getChildCount(); i++) {
+            View child = getChildAt(i);
+            if (child != body && child != bar && child.getVisibility() != GONE) {
+                child.layout(0, 0, getMeasuredWidth(), getMeasuredHeight());
+            }
+        }
         updateTitle();
         if (linkSection != -100) NebulaSettingsLinks.bind(body, linkSection);
     }

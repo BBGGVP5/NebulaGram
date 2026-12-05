@@ -928,6 +928,26 @@ public class NebulaSectionFragment extends BaseFragment {
      * доступ к тому, что уже написано.
      */
     private void buildGeneral(Context context) {
+        NebulaCard accountTools = new NebulaCard(context);
+        accountTools.sectionTitle(NebulaText.text("Аккаунт и инструменты", "Account and tools"));
+        accountTools.add(new NebulaRow(context).artwork(R.drawable.nebula_set_accounts)
+                .title(NebulaText.text("Аккаунты", "Accounts"))
+                .subtitle(org.telegram.messenger.UserConfig.getActivatedAccountsCount()
+                        + NebulaText.text(" · поиск и переключение", " · search and switch"), false)
+                .trailing(NebulaRow.TRAIL_CHEVRON)
+                .withClick(v -> presentFragment(new NebulaAccountsFragment())));
+        accountTools.add(new NebulaRow(context).artwork(R.drawable.nebula_set_bots)
+                .title(NebulaText.text("Мои боты", "My bots"))
+                .subtitle(NebulaText.text("Профиль, переводы и управление", "Profiles, translations and management"), false)
+                .trailing(NebulaRow.TRAIL_CHEVRON)
+                .withClick(v -> presentFragment(new NebulaBotsFragment(currentAccount))));
+        accountTools.add(new NebulaRow(context).artwork(R.drawable.nebula_set_stories)
+                .title(NebulaText.text("Отложенные истории", "Scheduled stories"))
+                .subtitle(NebulaText.text("Публикует телефон в выбранное время", "Published by this phone at the chosen time"), false)
+                .trailing(NebulaRow.TRAIL_CHEVRON)
+                .withClick(v -> presentFragment(new NebulaScheduledStoriesFragment())));
+        content.addView(accountTools, cardParams());
+
         NebulaCard browser = new NebulaCard(context);
         browser.add(new NebulaRow(context).icon(R.drawable.msg_language).title(NebulaText.text("Браузер и блокировка рекламы", "Browser and ad blocking"))
                 .subtitle(NebulaText.text("Фильтры и исключения сайтов", "Filters and site exceptions"), false)

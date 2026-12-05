@@ -14,11 +14,18 @@ import static app.nebulagram.ui.NebulaText.text;
 /** UI access protection on this installation; Telegram's message database is unchanged. */
 public final class NebulaChatLocks {
     public static final ExecutorService worker=Executors.newSingleThreadExecutor();
-    private static NebulaChatLockStore store;
+    private static volatile NebulaChatLockStore store;
     private static final Set<String> unlocked=ConcurrentHashMap.newKeySet();
     private static final Map<ViewGroup,java.lang.ref.WeakReference<Gate>> gates=new WeakHashMap<>();
     private static int generation;
-    public static synchronized NebulaChatLockStore store(){if(store==null)store=new NebulaChatLockStore(ApplicationLoader.applicationContext.getNoBackupFilesDir());return store;}
+    public static NebulaChatLockStore store(){
+        NebulaChatLockStore s = store;
+        if (s != null) return s;
+        synchronized (NebulaChatLocks.class) {
+            if (store == null) store = new NebulaChatLockStore(ApplicationLoader.applicationContext.getNoBackupFilesDir());
+            return store;
+        }
+    }
     public static long user(int account){return UserConfig.getInstance(account).getClientUserId();}
     private static String key(int account,long dialog){return user(account)+":"+dialog;}
     public static boolean protectedChat(int account,long dialog){return store().protectedChat(user(account),dialog);}
