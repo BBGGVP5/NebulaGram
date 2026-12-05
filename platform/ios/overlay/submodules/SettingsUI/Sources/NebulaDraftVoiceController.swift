@@ -28,7 +28,8 @@ public final class NebulaDraftVoiceController: UIViewController, UITextViewDeleg
     private func text(_ ru:String,_ en:String)->String { russian ? ru : en }
     public override func viewDidLoad() {
         super.viewDidLoad();title=text("Голосовое в текст","Voice to text");view.backgroundColor=theme.list.blocksBackgroundColor
-        view.layer.cornerRadius=24;view.clipsToBounds=true
+        view.layer.cornerRadius=24;view.layer.cornerCurve = .continuous;view.clipsToBounds=true
+        view.layer.borderWidth=inline ? (1.0 / UIScreen.main.scale) : 0;view.layer.borderColor=NebulaAiPanelUi.hairline(theme:theme).cgColor
         navigationItem.leftBarButtonItem=UIBarButtonItem(barButtonSystemItem:.close,target:self,action:#selector(close))
         navigationItem.rightBarButtonItem=UIBarButtonItem(title:text("Сервис","Service"),style:.plain,target:self,action:#selector(settings))
         NebulaAiPanelUi.editor(editor,theme:theme);editor.delegate=self;editor.isScrollEnabled=true

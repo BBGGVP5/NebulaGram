@@ -36,4 +36,13 @@ final class NebulaArithmeticTests: XCTestCase {
         XCTAssertEqual(NebulaArithmetic.result("12/3/2"), "2")
         XCTAssertNotNil(NebulaArithmetic.result("09/10/2026="))
     }
+    func testPowersSuperscriptsAndGrouping() {
+        XCTAssertEqual(NebulaArithmetic.result("2^10"), "1024")
+        XCTAssertEqual(NebulaArithmetic.result("2³", group: false, superscript: true), "8")
+        XCTAssertEqual(NebulaArithmetic.result("(1+2)²", group: false, superscript: true), "9")
+        XCTAssertEqual(NebulaArithmetic.result("10⁻²", group: false, superscript: true), "0.01")
+        XCTAssertNil(NebulaArithmetic.result("2³", group: false, superscript: false))
+        XCTAssertEqual(NebulaArithmetic.result("1000*100", group: true, superscript: false), "100\u{202F}000")
+        XCTAssertEqual(NebulaArithmetic.result("1000+500", group: true, superscript: false), "1500")
+    }
 }

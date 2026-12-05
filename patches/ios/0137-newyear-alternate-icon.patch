@@ -1,0 +1,44 @@
+diff --git a/Telegram/BUILD b/Telegram/BUILD
+index 513965aa..1006ad25 100644
+--- a/Telegram/BUILD
++++ b/Telegram/BUILD
+@@ -357,6 +357,7 @@ alternate_icon_folders = [
+     "NebulaBlueprintIcon",
+     "NebulaNovaIcon",
+     "NebulaMonogramIcon",
++    "NebulaNewYearIcon",
+ ]
+ 
+ composer_icon_folders = ["NebulaGram"]
+diff --git a/Telegram/Telegram-iOS/AlternateIcons.plist b/Telegram/Telegram-iOS/AlternateIcons.plist
+index 254c507e..8f1adb61 100644
+--- a/Telegram/Telegram-iOS/AlternateIcons.plist
++++ b/Telegram/Telegram-iOS/AlternateIcons.plist
+@@ -202,4 +202,10 @@
+         <array><string>NebulaMonogramIcon</string></array>
+         <key>UIPrerenderedIcon</key><true/>
+     </dict>
++    <key>NebulaNewYearIcon</key>
++    <dict>
++        <key>CFBundleIconFiles</key>
++        <array><string>NebulaNewYearIcon</string></array>
++        <key>UIPrerenderedIcon</key><true/>
++    </dict>
+ </dict>
+\ No newline at end of file
+diff --git a/Telegram/Telegram-iOS/AlternateIcons-iPad.plist b/Telegram/Telegram-iOS/AlternateIcons-iPad.plist
+index 674f89dd..ed472758 100644
+--- a/Telegram/Telegram-iOS/AlternateIcons-iPad.plist
++++ b/Telegram/Telegram-iOS/AlternateIcons-iPad.plist
+@@ -208,4 +208,10 @@
+         <array><string>NebulaMonogramIcon</string></array>
+         <key>UIPrerenderedIcon</key><true/>
+     </dict>
++    <key>NebulaNewYearIcon</key>
++    <dict>
++        <key>CFBundleIconFiles</key>
++        <array><string>NebulaNewYearIcon</string></array>
++        <key>UIPrerenderedIcon</key><true/>
++    </dict>
+ </dict>
+\ No newline at end of file

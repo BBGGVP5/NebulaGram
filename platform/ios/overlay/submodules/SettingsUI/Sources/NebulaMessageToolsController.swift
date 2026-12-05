@@ -90,8 +90,8 @@ public final class NebulaMessageToolsController: UIViewController {
         languageButton.addTarget(self, action: #selector(chooseLanguage), for: .touchUpInside)
         updateLanguage()
         stack.addArrangedSubview(languageButton)
-        let titles = [text("Спросить ИИ", "Ask AI"), text("Перевести", "Translate"), text("Сократить", "Summarize"), text("Озвучить", "Read aloud"), text("В задачу", "Create task"), text("Исправить", "Correct"), text("Быстрые ответы", "Quick replies"), text("Очистить ссылки", "Clean links")]
-        let symbols = ["sparkles", "character.bubble", "text.alignleft", "speaker.wave.2", "checkmark.circle", "checkmark.magnifyingglass", "text.bubble", "link"]
+        let titles = [text("Спросить ИИ", "Ask AI"), text("Перевести", "Translate"), text("Сократить", "Summarize"), text("Озвучить", "Read aloud"), text("В задачу", "Create task"), text("Исправить", "Correct"), text("Быстрые ответы", "Quick replies"), text("Очистить ссылки", "Clean links"), text("Картинкой", "Share image")]
+        let symbols = ["sparkles", "character.bubble", "text.alignleft", "speaker.wave.2", "checkmark.circle", "checkmark.magnifyingglass", "text.bubble", "link", "photo.on.rectangle.angled"]
         let buttons = titles.enumerated().map { index, title -> UIButton in
             let button = NebulaToolButton(type: .system)
             button.tag = index
@@ -122,6 +122,15 @@ public final class NebulaMessageToolsController: UIViewController {
                 history.heightAnchor.constraint(greaterThanOrEqualToConstant: 48).isActive = true
                 history.addTarget(self, action: #selector(showHistory), for: .touchUpInside)
                 stack.addArrangedSubview(history)
+
+                let missed = UIButton(type: .system)
+                missed.setTitle(text("Кратко о пропущенном", "What you missed"), for: .normal)
+                missed.titleLabel?.font = .preferredFont(forTextStyle: .body)
+                missed.titleLabel?.adjustsFontForContentSizeCategory = true
+                missed.contentHorizontalAlignment = .leading
+                missed.heightAnchor.constraint(greaterThanOrEqualToConstant: 48).isActive = true
+                missed.addTarget(self, action: #selector(showMissed), for: .touchUpInside)
+                stack.addArrangedSubview(missed)
             }
         }
         addLiveTranslation(to: stack)
@@ -214,6 +223,8 @@ public final class NebulaMessageToolsController: UIViewController {
     }
     @objc private func performTool(_ sender: UIButton) {
         switch sender.tag {
+        case 8:
+            navigationController?.pushViewController(NebulaMessageImageController(message: message, fallbackText: result.isEmpty ? source : result, russian: russian, theme: theme), animated: true)
         case 7:
             result = NebulaLinkCleanup.clean(source)
             output.text = result
@@ -249,6 +260,10 @@ public final class NebulaMessageToolsController: UIViewController {
     @objc private func showHistory() {
         guard let context, let message else { return }
         navigationController?.pushViewController(NebulaEditHistoryController(context: context, message: message, russian: russian), animated: true)
+    }
+    @objc private func showMissed() {
+        guard let context, let message else { return }
+        navigationController?.pushViewController(NebulaMissedSummaryController(context: context, peerId: message.id.peerId, russian: russian, theme: theme), animated: true)
     }
     @objc private func showDetails() {
         guard let message else { return }

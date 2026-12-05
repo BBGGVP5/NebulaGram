@@ -10,7 +10,7 @@ final class NebulaChatPreferencesController: UITableViewController {
     private let theme: PresentationTheme
     private let ru: Bool
     private var order: [NebulaSwipeAction] { store.swipeActions }
-    private let keys = ["inline_math", "inline_units", "inline_currency", "inline_timezones", "inline_default_currency", "channel_forward_count", "folder_unmuted_only", "sticker_time_style"]
+    private let keys = ["inline_math", "inline_superscript", "inline_group_digits", "inline_units", "inline_currency", "inline_timezones", "inline_world_zones", "inline_default_currency", "channel_forward_count", "folder_unmuted_only", "sticker_time_style"]
     private static let currencies = ["USD", "EUR", "RUB", "UAH", "BYN", "KZT", "UZS", "GBP", "TRY", "CNY", "JPY", "INR", "GEL", "AMD", "AZN", "KGS", "PLN", "CHF", "AED", "ILS"]
     private lazy var hero = NebulaSettingsHero(symbol: "💬", title: title ?? "", summary: t("Детали сообщений и действия жестов", "Message details and gesture actions"), context: context, theme: theme)
     init(context: AccountContext) {
@@ -40,13 +40,13 @@ final class NebulaChatPreferencesController: UITableViewController {
         let cell = UITableViewCell(style: .subtitle, reuseIdentifier: nil)
         if indexPath.section == 0 {
             let key = keys[indexPath.row]
-            cell.textLabel?.text = (ru ? ["Вычисления при наборе", "Единицы измерения при наборе", "Валюты при наборе", "Часовые пояса при наборе", "Валюта по умолчанию", "Количество пересылок", "Счётчики только со звуком", "Время у стикеров"] : ["Inline arithmetic", "Unit conversion while typing", "Currency conversion while typing", "Time zones while typing", "Default currency", "Forward count", "Unmuted folder counters", "Sticker time"])[indexPath.row]
+            cell.textLabel?.text = (ru ? ["Вычисления при наборе", "Степени (2³)", "Разделители разрядов", "Единицы измерения при наборе", "Валюты при наборе", "Часовые пояса при наборе", "Все города и страны", "Валюта по умолчанию", "Количество пересылок", "Счётчики только со звуком", "Время у стикеров"] : ["Inline arithmetic", "Superscript powers (2³)", "Group digits", "Unit conversion while typing", "Currency conversion while typing", "Time zones while typing", "All cities and countries", "Default currency", "Forward count", "Unmuted folder counters", "Sticker time"])[indexPath.row]
             if key == "sticker_time_style" {
                 cell.detailTextLabel?.text = timeNames[store.stickerTimeStyle]; cell.accessoryType = .disclosureIndicator
             } else if key == "inline_default_currency" {
                 cell.detailTextLabel?.text = store.inlineDefaultCurrency.isEmpty ? t("Авто", "Auto") : store.inlineDefaultCurrency; cell.accessoryType = .disclosureIndicator
             } else {
-                let toggle = NebulaSwitchControl(); toggle.isOn = ["inline_math": store.inlineArithmetic, "inline_units": store.inlineUnits, "inline_currency": store.inlineCurrency, "inline_timezones": store.inlineTimezones, "channel_forward_count": store.channelForwardCount, "folder_unmuted_only": store.folderUnmutedOnly][key] ?? false
+                let toggle = NebulaSwitchControl(); toggle.isOn = ["inline_math": store.inlineArithmetic, "inline_superscript": store.inlineSuperscript, "inline_group_digits": store.inlineGroupDigits, "inline_units": store.inlineUnits, "inline_currency": store.inlineCurrency, "inline_timezones": store.inlineTimezones, "inline_world_zones": store.inlineWorldZones, "channel_forward_count": store.channelForwardCount, "folder_unmuted_only": store.folderUnmutedOnly][key] ?? false
                 toggle.accessibilityIdentifier = key; toggle.accessibilityLabel = cell.textLabel?.text; toggle.isEnabled = !store.hasLoadError
                 toggle.addTarget(self, action: #selector(change(_:)), for: .valueChanged); cell.accessoryView = toggle; cell.selectionStyle = .none
             }

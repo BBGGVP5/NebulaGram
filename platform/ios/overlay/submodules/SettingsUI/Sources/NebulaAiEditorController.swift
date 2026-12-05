@@ -63,7 +63,7 @@ public final class NebulaAiEditorController: UIViewController {
             scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 16), scroll.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor), scroll.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor), scroll.bottomAnchor.constraint(equalTo: primary.topAnchor, constant: -16),
             stack.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 16), stack.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -16), stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor), stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -16), stack.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -32)
         ])
-        let segments = NebulaEditorSegments(titles: [text("Перевод", "Translate"), text("Стили", "Styles"), text("Исправить", "Correct")], accent: theme.list.itemAccentColor, selected: mode)
+        let segments = NebulaEditorSegments(titles: [text("Перевод", "Translate"), text("Стили", "Styles"), text("Исправить", "Correct")], accent: theme.list.itemAccentColor, selected: mode, surface: theme.list.itemBlocksBackgroundColor, textColor: theme.list.itemPrimaryTextColor)
         segments.changed = { [weak self] value in self?.mode = value; self?.resetResult(); self?.refresh(animated: true) }; stack.addArrangedSubview(segments)
         stack.insertArrangedSubview(header, at: 0)
         languageButton.titleLabel?.font = .preferredFont(forTextStyle: .body); languageButton.titleLabel?.adjustsFontForContentSizeCategory = true
@@ -77,14 +77,14 @@ public final class NebulaAiEditorController: UIViewController {
             let button = UIButton(type: .system); button.tag = index; button.setTitle(title, for: .normal)
             button.titleLabel?.font = .preferredFont(forTextStyle: .body); button.titleLabel?.adjustsFontForContentSizeCategory = true
             var configuration = UIButton.Configuration.plain()
-            configuration.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16)
-            button.configuration = configuration; button.layer.cornerRadius = 20
+            configuration.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 14, bottom: 10, trailing: 14)
+            button.configuration = configuration; button.layer.cornerRadius = 20; button.layer.cornerCurve = .continuous
             button.addTarget(self, action: #selector(chooseStyle(_:)), for: .touchUpInside); styleStack.addArrangedSubview(button); styleButtons.append(button)
         }
         stack.addArrangedSubview(styleScroll)
         let card = UIStackView(); card.axis = .vertical; card.spacing = 12; card.isLayoutMarginsRelativeArrangement = true
         card.layoutMargins = UIEdgeInsets(top: 16, left: 16, bottom: 16, right: 16)
-        card.backgroundColor = theme.list.itemBlocksBackgroundColor.withAlphaComponent(0.5); card.layer.cornerRadius = 24
+        NebulaAiPanelUi.card(card, theme: theme, radius: 20)
         caption.font = .preferredFont(forTextStyle: .subheadline); caption.adjustsFontForContentSizeCategory = true; caption.textColor = theme.list.itemSecondaryTextColor
         card.addArrangedSubview(caption)
         textView.font = .preferredFont(forTextStyle: .body); textView.adjustsFontForContentSizeCategory = true
@@ -109,8 +109,12 @@ public final class NebulaAiEditorController: UIViewController {
             self.reset.isHidden = self.result == nil
             self.primary.setTitle(self.work != nil ? self.text("Остановить", "Stop") : self.result != nil ? self.text(self.apply == nil ? "Копировать" : "Применить", self.apply == nil ? "Copy" : "Apply") : [self.text("Перевести", "Translate"), self.text("Изменить стиль", "Change style"), self.text("Исправить", "Correct")][self.mode], for: .normal)
             for (index, button) in self.styleButtons.enumerated() {
-                button.backgroundColor = (index == self.style ? self.theme.list.itemAccentColor : self.theme.list.itemBlocksBackgroundColor).withAlphaComponent(index == self.style ? 0.24 : 0.4)
-                button.accessibilityTraits = index == self.style ? [.button, .selected] : .button
+                let active = index == self.style
+                button.backgroundColor = active ? self.theme.list.itemAccentColor.withAlphaComponent(self.theme.overallDarkAppearance ? 0.22 : 0.14) : self.theme.list.itemBlocksBackgroundColor
+                button.tintColor = active ? self.theme.list.itemAccentColor : self.theme.list.itemPrimaryTextColor
+                button.layer.borderWidth = 1.0 / UIScreen.main.scale
+                button.layer.borderColor = (active ? self.theme.list.itemAccentColor.withAlphaComponent(0.32) : NebulaAiPanelUi.hairline(theme: self.theme)).cgColor
+                button.accessibilityTraits = active ? [.button, .selected] : .button
             }
             self.view.layoutIfNeeded()
         }

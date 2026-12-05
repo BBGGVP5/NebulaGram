@@ -62,6 +62,12 @@ public final class NebulaAiSettings {
         set { defaults.set(newValue, forKey: name("history_enabled")) }
     }
 
+    /// Opt-in "What did I miss" text-only summary for chats with unread messages.
+    public var missedSummary: Bool {
+        get { defaults.bool(forKey: name("missed_summary")) }
+        set { defaults.set(newValue, forKey: name("missed_summary")) }
+    }
+
     public var provider: NebulaAiProvider {
         get { services.active?.provider ?? NebulaAiProvider(rawValue: defaults.integer(forKey: name("provider"))) ?? .openAI }
         set { defaults.set(newValue.rawValue, forKey: name("provider")) }

@@ -47,6 +47,7 @@ public final class NebulaBuildInfoController: UITableViewController {
         #endif
         var values = [
             (russian ? "Приложение" : "Application", "NebulaGram \(version)"),
+            (russian ? "Канал сборки" : "Release channel", "Stable"),
             (russian ? "Номер сборки" : "Build number", number),
             (russian ? "Архитектура" : "Architecture", architecture),
             (russian ? "Основа" : "Based on", "Telegram iOS \(sourceVersion)"),

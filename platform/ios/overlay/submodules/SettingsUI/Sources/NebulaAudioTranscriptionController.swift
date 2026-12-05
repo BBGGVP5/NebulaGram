@@ -57,13 +57,27 @@ public final class NebulaAudioTranscriptionController: UITableViewController {
         let cell = UITableViewCell(style: .default, reuseIdentifier: nil); NebulaSettingsStyle.finish(cell, theme: theme)
         cell.textLabel?.numberOfLines = 0
         if indexPath.section == 0 {
-            cell.textLabel?.text = indexPath.row == 1 ? text("Аудио и голоса", "Audio & voices") : busy ? text("Отменить расшифровку", "Cancel transcription") : text("Расшифровать", "Transcribe")
-            cell.textLabel?.textColor = theme.list.itemAccentColor
             if indexPath.row == 0 {
-                cell.backgroundColor = theme.list.itemAccentColor
-                cell.textLabel?.textColor = theme.list.itemCheckColors.foregroundColor
-                cell.textLabel?.font = .preferredFont(forTextStyle: .headline)
-            } else { cell.accessoryType = .disclosureIndicator }
+                cell.backgroundColor = .clear
+                cell.selectionStyle = .none
+                let button = UIButton(type: .system)
+                button.setTitle(busy ? text("Отменить расшифровку", "Cancel transcription") : text("Распознать речь", "Transcribe speech"), for: .normal)
+                NebulaAiPanelUi.button(button, theme: theme, primary: !busy)
+                button.addTarget(self, action: #selector(primaryActionTapped), for: .touchUpInside)
+                button.translatesAutoresizingMaskIntoConstraints = false
+                cell.contentView.addSubview(button)
+                NSLayoutConstraint.activate([
+                    button.leadingAnchor.constraint(equalTo: cell.contentView.leadingAnchor),
+                    button.trailingAnchor.constraint(equalTo: cell.contentView.trailingAnchor),
+                    button.topAnchor.constraint(equalTo: cell.contentView.topAnchor, constant: 4),
+                    button.bottomAnchor.constraint(equalTo: cell.contentView.bottomAnchor, constant: -4)
+                ])
+                cell.separatorInset = UIEdgeInsets(top: 0, left: 0, bottom: 0, right: .greatestFiniteMagnitude)
+            } else {
+                cell.textLabel?.text = text("Аудио и голоса", "Audio & voices")
+                cell.textLabel?.textColor = theme.list.itemPrimaryTextColor
+                cell.accessoryType = .disclosureIndicator
+            }
         } else if indexPath.row > 0 {
             cell.selectionStyle = .none
             let titles = [text("Оригинал", "Original"), text("Перевести", "Translate"), text("Сократить", "Summarize"), text("Озвучить", "Read aloud"), text("Копировать", "Copy"), text("Язык", "Language") + " · " + language]
@@ -85,6 +99,9 @@ public final class NebulaAudioTranscriptionController: UITableViewController {
             NSLayoutConstraint.activate([view.leadingAnchor.constraint(equalTo: cell.contentView.leadingAnchor, constant: 12), view.trailingAnchor.constraint(equalTo: cell.contentView.trailingAnchor, constant: -12), view.topAnchor.constraint(equalTo: cell.contentView.topAnchor, constant: 8), view.bottomAnchor.constraint(equalTo: cell.contentView.bottomAnchor, constant: -8), view.heightAnchor.constraint(equalToConstant: min(340, max(180, self.view.bounds.height * 0.4)))])
         }
         return cell
+    }
+    @objc private func primaryActionTapped() {
+        if busy { cancel() } else { start() }
     }
     @objc private func resultAction(_ button: UIButton) {
         guard !busy else { return }

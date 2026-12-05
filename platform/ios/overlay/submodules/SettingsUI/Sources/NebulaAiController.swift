@@ -91,7 +91,7 @@ final class NebulaAiController: UITableViewController {
     @objc private func close() { dismiss(animated: true) }
 
     override func numberOfSections(in tableView: UITableView) -> Int { 6 }
-    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { section == 2 && settings.provider == .appleIntelligence ? 0 : [3, 4, 3, 1, 2, 2][section] }
+    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { section == 2 && settings.provider == .appleIntelligence ? 0 : [4, 4, 3, 1, 2, 2][section] }
     override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
         [nil, text("Основные", "Settings"), text("Генерация", "Generation"), text("Состояние", "State"), text("Чат", "Chat"), text("Вставка ответа", "Inserting the answer")][section]
     }
@@ -116,6 +116,9 @@ final class NebulaAiController: UITableViewController {
         case (0, 1): toggle(text("ИИ на главной", "AI on the home screen"), settings.homeShortcut, 1)
         case (0, 2):
             cell.textLabel?.text = text("ИИ в чате", "AI in chats"); cell.detailTextLabel?.text = text("Кнопка и автоматический перевод", "Shortcut and live translation"); cell.accessoryType = .disclosureIndicator
+        case (0, 3):
+            toggle(text("Кратко о пропущенном", "What you missed"), settings.missedSummary, 7)
+            cell.detailTextLabel?.text = text("Сводка непрочитанного текста через ИИ · без медиа", "Text-only AI summary of missed messages · no media")
         case (1, 0):
             cell.textLabel?.text = text("Сервисы", "Services"); cell.detailTextLabel?.text = settings.services.active?.name ?? text("Выберите подключение", "Choose a connection"); cell.accessoryType = .disclosureIndicator
         case (1, 1):
@@ -149,6 +152,7 @@ final class NebulaAiController: UITableViewController {
         case 3: settings.streaming = sender.isOn
         case 5: NebulaAiOutput.setResponseOnly(sender.isOn)
         case 6: NebulaAiOutput.setQuoteAnswer(sender.isOn)
+        case 7: settings.missedSummary = sender.isOn
         default: settings.reasoning = sender.isOn
         }
         view.setNeedsLayout()

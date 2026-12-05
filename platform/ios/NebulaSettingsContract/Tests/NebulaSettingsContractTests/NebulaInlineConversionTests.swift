@@ -48,6 +48,11 @@ final class NebulaInlineConversionTests: XCTestCase {
         XCTAssertEqual(NebulaInlineTime.convert("now in london", now: noon, local: moscow), "09:00")
         XCTAssertNil(NebulaInlineTime.convert("15:00", now: noon, local: moscow))
         XCTAssertNil(NebulaInlineTime.convert("hello", now: noon, local: moscow))
+        XCTAssertNil(NebulaInlineTime.convert("reykjavik", now: noon, local: moscow, world: false))
+        XCTAssertEqual(NebulaInlineTime.convert("reykjavik", now: noon, local: moscow, world: true), "09:00")
+        XCTAssertEqual(NebulaInlineTime.convert("15:00 msk in reykjavik", now: noon, local: moscow, world: true), "12:00")
+        XCTAssertNotNil(NebulaWorldZones.find("сша"))
+        XCTAssertEqual(NebulaWorldZones.find("япония"), "Asia/Tokyo")
     }
 
     func testUnitsKeepTheirSplit() {

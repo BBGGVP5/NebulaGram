@@ -1,12 +1,15 @@
 import UIKit
+import TelegramPresentationData
 
 /// A native grid of square, rounded icon previews. Selection uses iOS alternate icons.
 public final class NebulaIconController: UICollectionViewController, UICollectionViewDelegateFlowLayout {
     private let russian: Bool
-    private let names = ["Blue", "Ocean", "Aurora", "Sunset", "Graphite", "Pearl", "Ink", "Paper", "Mint", "Lavender", "Tangerine", "Rose", "Orbit", "Blueprint", "Nova", "Monogram"]
+    private let theme: PresentationTheme?
+    private let names = ["Blue", "NewYear", "Ocean", "Aurora", "Sunset", "Graphite", "Pearl", "Ink", "Paper", "Mint", "Lavender", "Tangerine", "Rose", "Orbit", "Blueprint", "Nova", "Monogram"]
 
-    public init(russian: Bool) {
+    public init(russian: Bool, theme: PresentationTheme? = nil) {
         self.russian = russian
+        self.theme = theme
         let layout = UICollectionViewFlowLayout()
         layout.minimumInteritemSpacing = 12
         layout.minimumLineSpacing = 16
@@ -18,7 +21,8 @@ public final class NebulaIconController: UICollectionViewController, UICollectio
     public override func viewDidLoad() {
         super.viewDidLoad()
         title = russian ? "Иконка приложения" : "App Icon"
-        collectionView.backgroundColor = .systemGroupedBackground
+        NebulaSettingsStyle.apply(theme: theme, to: self)
+        collectionView.backgroundColor = theme?.list.blocksBackgroundColor.withAlphaComponent(1) ?? .systemGroupedBackground
         collectionView.contentInset = UIEdgeInsets(top: 20, left: 0, bottom: 24, right: 0)
         collectionView.register(NebulaIconTile.self, forCellWithReuseIdentifier: "NebulaIconTile")
         navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .close, target: self, action: #selector(close))
@@ -34,6 +38,11 @@ public final class NebulaIconController: UICollectionViewController, UICollectio
         index == 0 ? nil : "Nebula\(names[index - 1])Icon"
     }
 
+    private func displayName(for variant: String) -> String {
+        if variant == "NewYear" { return russian ? "Новый год" : "New Year" }
+        return variant
+    }
+
     private func artwork(named name: String?) -> UIImage? {
         let resource = name ?? "NebulaBlueIcon"
         let file = resource + "@3x"
@@ -45,8 +54,8 @@ public final class NebulaIconController: UICollectionViewController, UICollectio
     public override func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
         let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "NebulaIconTile", for: indexPath) as! NebulaIconTile
         let name = iconName(at: indexPath.item)
-        let label = name == nil ? (russian ? "Основная" : "Default") : names[indexPath.item - 1]
-        cell.configure(title: label, image: artwork(named: name), selected: UIApplication.shared.alternateIconName == name)
+        let label = name == nil ? (russian ? "Основная" : "Default") : displayName(for: names[indexPath.item - 1])
+        cell.configure(title: label, image: artwork(named: name), selected: UIApplication.shared.alternateIconName == name, theme: theme)
         return cell
     }
 
@@ -113,12 +122,13 @@ private final class NebulaIconTile: UICollectionViewCell {
         title.frame = CGRect(x: 0, y: side + 4, width: bounds.width, height: 20)
     }
 
-    func configure(title label: String, image: UIImage?, selected: Bool) {
+    func configure(title label: String, image: UIImage?, selected: Bool, theme: PresentationTheme?) {
         title.text = label
+        title.textColor = selected ? (theme?.list.itemAccentColor ?? .systemBlue) : (theme?.list.itemPrimaryTextColor ?? .label)
         artwork.image = image
-        artwork.backgroundColor = image == nil ? .secondarySystemGroupedBackground : .clear
+        artwork.backgroundColor = image == nil ? (theme?.list.itemBlocksBackgroundColor ?? .secondarySystemGroupedBackground) : .clear
         artwork.layer.borderWidth = selected ? 3 : 0
-        artwork.layer.borderColor = UIColor(red: 0.235, green: 0.553, blue: 0.941, alpha: 1).cgColor
+        artwork.layer.borderColor = (theme?.list.itemAccentColor ?? UIColor(red: 0.235, green: 0.553, blue: 0.941, alpha: 1)).cgColor
         accessibilityLabel = label
         accessibilityTraits = selected ? [.button, .selected] : .button
     }

@@ -47,7 +47,7 @@ private final class NebulaRoundCameraController: UIViewController {
         backdrop.addTarget(self, action: #selector(dismissChoice), for: .touchUpInside)
         view.addSubview(backdrop)
         card.backgroundColor = theme.list.blocksBackgroundColor.withAlphaComponent(1)
-        card.layer.cornerRadius = 24; card.clipsToBounds = true; card.showsVerticalScrollIndicator = false
+        card.layer.cornerRadius = 24; card.layer.cornerCurve = .continuous; card.clipsToBounds = true; card.showsVerticalScrollIndicator = false
         card.accessibilityIdentifier = "nebula.camera.card"; view.addSubview(card)
         stack.axis = .vertical; stack.spacing = 12; stack.translatesAutoresizingMaskIntoConstraints = false; card.addSubview(stack)
         NSLayoutConstraint.activate([
@@ -83,8 +83,8 @@ private final class NebulaRoundCameraController: UIViewController {
             let checked = front == (index == 0)
             let button = UIButton(type: .system)
             var style = UIButton.Configuration.filled(); style.title = name
-            style.baseBackgroundColor = checked ? theme.list.itemAccentColor : theme.list.itemAccentColor.withAlphaComponent(0.13)
-            style.baseForegroundColor = checked ? (theme.overallDarkAppearance ? .black : .white) : theme.list.itemAccentColor
+            style.baseBackgroundColor = checked ? theme.list.itemAccentColor : theme.list.itemAccentColor.withAlphaComponent(theme.overallDarkAppearance ? 0.16 : 0.10)
+            style.baseForegroundColor = checked ? theme.list.itemCheckColors.foregroundColor : theme.list.itemAccentColor
             style.cornerStyle = .capsule; style.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 10, bottom: 12, trailing: 10)
             button.configuration = style; button.titleLabel?.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: .systemFont(ofSize: 15, weight: .semibold))
             button.titleLabel?.adjustsFontForContentSizeCategory = true; button.titleLabel?.numberOfLines = 2; button.titleLabel?.textAlignment = .center

@@ -28,11 +28,23 @@ public enum NebulaSettingsStyle {
 
     static func accent(for symbol: String) -> UIColor {
         switch symbol {
-        case "shield", "hand.raised", "lock.shield", "lock": return .systemGreen
-        case "sparkles", "text.alignleft": return .systemPurple
-        case "folder", "rectangle.bottomthird.inset.filled": return .systemOrange
-        case "person.crop.circle": return .systemPink
-        default: return .systemBlue
+        case "shield": return UIColor(red: 0.20, green: 0.56, blue: 0.98, alpha: 1)
+        case "hand.raised", "lock.shield", "lock": return UIColor(red: 0.20, green: 0.78, blue: 0.35, alpha: 1)
+        case "paintpalette", "slider.horizontal.3", "square.on.square": return UIColor(red: 0.69, green: 0.32, blue: 0.87, alpha: 1)
+        case "bubble.left", "bubble.left.and.bubble.right": return UIColor(red: 0.20, green: 0.75, blue: 0.45, alpha: 1)
+        case "sparkles", "text.alignleft", "character.bubble": return UIColor(red: 0.58, green: 0.34, blue: 0.96, alpha: 1)
+        case "folder", "rectangle.bottomthird.inset.filled", "arrow.up.arrow.down": return UIColor(red: 1.00, green: 0.58, blue: 0.00, alpha: 1)
+        case "person.crop.circle", "person.2", "person.crop.rectangle": return UIColor(red: 0.95, green: 0.31, blue: 0.53, alpha: 1)
+        case "waveform": return UIColor(red: 0.19, green: 0.69, blue: 0.78, alpha: 1)
+        case "heart": return UIColor(red: 0.96, green: 0.26, blue: 0.42, alpha: 1)
+        case "gearshape", "memorychip", "number": return UIColor(red: 0.52, green: 0.56, blue: 0.62, alpha: 1)
+        case "info.circle": return UIColor(red: 0.25, green: 0.60, blue: 0.98, alpha: 1)
+        case "app", "square.grid.2x2", "switch.2": return UIColor(red: 0.35, green: 0.42, blue: 0.96, alpha: 1)
+        case "globe", "arrow.triangle.2.circlepath": return UIColor(red: 0.16, green: 0.66, blue: 0.88, alpha: 1)
+        case "bell.badge": return UIColor(red: 0.98, green: 0.33, blue: 0.30, alpha: 1)
+        case "checkmark.circle", "tag", "pin": return UIColor(red: 0.22, green: 0.73, blue: 0.55, alpha: 1)
+        case "eye.slash", "clock.arrow.circlepath": return UIColor(red: 0.38, green: 0.49, blue: 0.95, alpha: 1)
+        default: return UIColor(red: 0.22, green: 0.55, blue: 0.96, alpha: 1)
         }
     }
 
@@ -42,22 +54,35 @@ public enum NebulaSettingsStyle {
         let packed = NebulaIconPackArtwork.image(symbol: symbol, pack: pack)
         let glyph = packed == nil && pack == 1 ? NebulaSettingsSymbols.path(for: symbol) : nil
         let fallback = packed ?? UIImage(systemName: symbol,
-            withConfiguration: UIImage.SymbolConfiguration(pointSize: 22, weight: .regular))
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold))
         guard glyph != nil || fallback != nil else { return nil }
         let accent = color ?? self.accent(for: symbol)
-        return UIGraphicsImageRenderer(size: CGSize(width: 32, height: 32)).image { context in
-            accent.setFill()
-            UIBezierPath(roundedRect: CGRect(x: 0, y: 0, width: 32, height: 32), cornerRadius: 9).fill()
+        var hue: CGFloat = 0, sat: CGFloat = 0, bri: CGFloat = 0, alpha: CGFloat = 1
+        accent.getHue(&hue, saturation: &sat, brightness: &bri, alpha: &alpha)
+        let top = UIColor(hue: hue, saturation: max(0, sat * 0.92), brightness: min(1, bri * 1.08), alpha: alpha)
+        let bottom = UIColor(hue: hue, saturation: min(1, sat * 1.06), brightness: max(0, bri * 0.84), alpha: alpha)
+        return UIGraphicsImageRenderer(size: CGSize(width: 30, height: 30)).image { context in
+            let rect = CGRect(x: 0, y: 0, width: 30, height: 30)
+            let path = UIBezierPath(roundedRect: rect, cornerRadius: 8.5)
+            path.addClip()
+            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                                         colors: [top.cgColor, bottom.cgColor] as CFArray,
+                                         locations: [0, 1]) {
+                context.cgContext.drawLinearGradient(gradient, start: CGPoint(x: 0, y: 0), end: CGPoint(x: 30, y: 30), options: [])
+            } else {
+                accent.setFill()
+                path.fill()
+            }
             if let glyph = glyph {
                 context.cgContext.translateBy(x: 5, y: 5)
-                context.cgContext.scaleBy(x: 22.0 / 24.0, y: 22.0 / 24.0)
+                context.cgContext.scaleBy(x: 20.0 / 24.0, y: 20.0 / 24.0)
                 UIColor.white.setStroke()
                 glyph.stroke()
             } else if let image = fallback {
-                let scale = min(22 / image.size.width, 22 / image.size.height)
+                let scale = min(19 / image.size.width, 19 / image.size.height)
                 let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
                 image.withTintColor(.white, renderingMode: .alwaysOriginal).draw(in:
-                    CGRect(x: (32 - size.width) / 2, y: (32 - size.height) / 2, width: size.width, height: size.height))
+                    CGRect(x: (30 - size.width) / 2, y: (30 - size.height) / 2, width: size.width, height: size.height))
             }
         }.withRenderingMode(.alwaysOriginal)
     }

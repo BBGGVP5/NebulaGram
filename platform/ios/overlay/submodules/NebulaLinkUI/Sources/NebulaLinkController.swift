@@ -2,6 +2,7 @@ import UIKit
 
 public final class NebulaLinkController: UITableViewController, UITextFieldDelegate {
     private let ru: Bool
+    private let theme: NebulaLinkTheme?
     private let continueAction: (() -> Void)?
     private let overview = NebulaLinkOverviewView()
     private let introduction: UIView?
@@ -27,8 +28,9 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
     private var autoEnabled: Bool { autoState["enabled"] as? Bool ?? false }
     private let service = NebulaLinkService.shared
 
-    public init(russian: Bool, introduction: UIView? = nil, introductionVisibility: ((Bool) -> Void)? = nil, continueAction: (() -> Void)? = nil) {
+    public init(russian: Bool, theme: NebulaLinkTheme? = nil, introduction: UIView? = nil, introductionVisibility: ((Bool) -> Void)? = nil, continueAction: (() -> Void)? = nil) {
         ru = russian
+        self.theme = theme
         self.introduction = introduction; self.introductionVisibility = introductionVisibility
         self.continueAction = continueAction
         super.init(style: .insetGrouped)
@@ -38,6 +40,22 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
     public override func viewDidLoad() {
         super.viewDidLoad()
         title = "NebulaLink"
+        if let theme {
+            overrideUserInterfaceStyle = theme.dark ? .dark : .light
+            view.backgroundColor = theme.background
+            tableView.backgroundColor = theme.background
+            view.tintColor = theme.accent
+            let appearance = UINavigationBarAppearance()
+            appearance.configureWithOpaqueBackground()
+            appearance.backgroundColor = theme.background
+            appearance.titleTextAttributes = [.foregroundColor: theme.text]
+            navigationItem.standardAppearance = appearance
+            navigationItem.scrollEdgeAppearance = appearance
+            navigationItem.compactAppearance = appearance
+            navigationController?.navigationBar.tintColor = theme.accent
+            input.textColor = theme.text
+            overview.theme = theme
+        }
         navigationItem.leftBarButtonItem = continueAction == nil
             ? UIBarButtonItem(barButtonSystemItem: .close, target: self, action: #selector(close))
             : UIBarButtonItem(title: text("Пропустить", "Skip"), style: .plain, target: self, action: #selector(close))
@@ -420,7 +438,15 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
         cell.textLabel?.numberOfLines = 0
         cell.textLabel?.font = .preferredFont(forTextStyle: .body)
         cell.textLabel?.adjustsFontForContentSizeCategory = true
-        cell.textLabel?.textColor = busy ? .secondaryLabel : .label
+        if let theme {
+            cell.backgroundColor = theme.card
+            cell.textLabel?.textColor = busy ? theme.secondaryText : theme.text
+            cell.detailTextLabel?.textColor = theme.secondaryText
+            cell.tintColor = theme.accent
+            cell.imageView?.tintColor = theme.accent
+        } else {
+            cell.textLabel?.textColor = busy ? .secondaryLabel : .label
+        }
         cell.selectionStyle = busy ? .none : .default
         if indexPath.section == 0 && indexPath.row == 0 {
             input.removeFromSuperview(); input.translatesAutoresizingMaskIntoConstraints = false

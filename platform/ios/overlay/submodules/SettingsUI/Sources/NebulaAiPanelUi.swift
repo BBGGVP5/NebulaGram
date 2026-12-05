@@ -4,34 +4,51 @@ import NebulaSettingsContract
 
 /// Compact, theme-owned presentation for AI and audio tools.
 enum NebulaAiPanelUi {
+    static func hairline(theme: PresentationTheme?) -> UIColor {
+        let base = theme?.list.itemPrimaryTextColor ?? .label
+        let dark = theme?.overallDarkAppearance ?? false
+        return base.withAlphaComponent(dark ? 0.10 : 0.08)
+    }
+
+    static func card(_ view: UIView, theme: PresentationTheme?, radius: CGFloat = 18) {
+        view.backgroundColor = theme?.list.itemBlocksBackgroundColor ?? .secondarySystemBackground
+        view.layer.cornerRadius = radius
+        view.layer.cornerCurve = .continuous
+        view.layer.borderWidth = 1.0 / UIScreen.main.scale
+        view.layer.borderColor = hairline(theme: theme).cgColor
+    }
+
     static func button(_ button: UIButton, theme: PresentationTheme?, primary: Bool = false, constrainHeight: Bool = true) {
-        let accent = theme?.list.itemAccentColor ?? .systemTeal
-        let foreground = primary ? (theme?.list.itemCheckColors.foregroundColor ?? .white) : (theme?.list.itemPrimaryTextColor ?? .label)
-        let surface = primary ? accent : (theme?.list.itemBlocksBackgroundColor ?? .secondarySystemBackground)
+        let accent = theme?.list.itemAccentColor ?? .systemBlue
+        let dark = theme?.overallDarkAppearance ?? false
+        let foreground = primary ? (theme?.list.itemCheckColors.foregroundColor ?? .white) : accent
+        let surface = primary ? accent : accent.withAlphaComponent(dark ? 0.16 : 0.10)
         if #available(iOS 15.0, *) {
             var configuration = UIButton.Configuration.filled()
             configuration.baseBackgroundColor = surface
             configuration.baseForegroundColor = foreground
-            configuration.cornerStyle = .large
-            configuration.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 14, bottom: 10, trailing: 14)
+            configuration.cornerStyle = .capsule
+            configuration.contentInsets = NSDirectionalEdgeInsets(top: 11, leading: 16, bottom: 11, trailing: 16)
             configuration.imagePadding = 8
             button.configuration = configuration
         } else {
             button.backgroundColor = surface; button.tintColor = foreground
-            button.setTitleColor(foreground, for: .normal); button.layer.cornerRadius = 16
+            button.setTitleColor(foreground, for: .normal); button.layer.cornerRadius = 22
         }
-        button.layer.borderWidth = 0
-        button.titleLabel?.font = .preferredFont(forTextStyle: .subheadline)
+        button.layer.cornerCurve = .continuous
+        button.layer.borderWidth = primary ? 0 : (1.0 / UIScreen.main.scale)
+        button.layer.borderColor = primary ? nil : accent.withAlphaComponent(dark ? 0.24 : 0.18).cgColor
+        button.titleLabel?.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: .systemFont(ofSize: primary ? 15 : 14, weight: .semibold))
         button.titleLabel?.adjustsFontForContentSizeCategory = true
         button.titleLabel?.numberOfLines = 2
-        if constrainHeight { button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true }
+        if constrainHeight { button.heightAnchor.constraint(greaterThanOrEqualToConstant: primary ? 48 : 42).isActive = true }
     }
+
     static func editor(_ editor: UITextView, theme: PresentationTheme?) {
         editor.font = .preferredFont(forTextStyle: .body); editor.adjustsFontForContentSizeCategory = true
         editor.textColor = theme?.list.itemPrimaryTextColor ?? .label
-        editor.backgroundColor = theme?.list.itemBlocksBackgroundColor ?? .secondarySystemBackground
-        editor.textContainerInset = UIEdgeInsets(top: 12, left: 10, bottom: 12, right: 10)
-        editor.layer.cornerRadius = 18; editor.layer.borderWidth = 0
+        editor.textContainerInset = UIEdgeInsets(top: 12, left: 12, bottom: 12, right: 12)
+        card(editor, theme: theme, radius: 18)
     }
 }
 

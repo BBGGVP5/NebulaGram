@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 SOURCE = ROOT / 'platform/android/overlay/TMessagesProj/src/main/res/mipmap-xxxhdpi'
 DEST = ROOT / 'platform/ios/overlay/Telegram/Telegram-iOS'
-VARIANTS = ('Blue', 'Ocean', 'Aurora', 'Sunset', 'Graphite', 'Pearl', 'Ink', 'Paper',
+VARIANTS = ('Blue', 'NewYear', 'Ocean', 'Aurora', 'Sunset', 'Graphite', 'Pearl', 'Ink', 'Paper',
             'Mint', 'Lavender', 'Tangerine', 'Rose', 'Orbit', 'Blueprint', 'Nova', 'Monogram')
 SIZES = {'@2x': 120, '@3x': 180, 'Ipad': 76, 'Ipad@2x': 152, 'LargeIpad@2x': 167}
 

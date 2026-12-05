@@ -130,7 +130,7 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
             case "compact_bottom_bar": return 64
             case "hide_home_camera": return 65
             case "hide_home_compose": return 66
-            case "home_nebulalink": return 66
+            case "home_nebulalink": return 88
             case "formatting_toolbar": return 79
             case "hide_send_as": return 67
             case "hide_attach_camera": return 74
@@ -350,7 +350,11 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
         case let .glass(title, detail):
             return disclosure(title, detail, "slider.horizontal.3", { arguments.openGlass?() })
         case let .link(title):
-            return disclosure(title, ru ? "Подписки, серверы и подключение" : "Subscriptions, servers and connection", "shield", { arguments.openLink?() })
+            let state = NebulaLinkService.shared.state
+            let detail = state == "connected" ? (ru ? "Подключено · прокси активен" : "Connected · proxy active")
+                : state == "connecting" ? (ru ? "Подключение…" : "Connecting…")
+                : (ru ? "Подписки, серверы и подключение" : "Subscriptions, servers and connection")
+            return disclosure(title, detail, "shield", { arguments.openLink?() })
         case let .importFile(title):
             return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: title, kind: .generic, alignment: .natural, sectionId: section, style: .blocks, action: { arguments.transfer.importFile() })
         case let .exportFile(title, enabled):
@@ -902,8 +906,9 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
     }
     arguments.openIcons = { [weak controller] in
         guard let controller = controller, controller.presentedViewController == nil else { return }
-        let ru = context.sharedContext.currentPresentationData.with { $0 }.strings.baseLanguageCode.lowercased().hasPrefix("ru")
-        controller.present(UINavigationController(rootViewController: NebulaIconController(russian: ru)), animated: true)
+        let data = context.sharedContext.currentPresentationData.with { $0 }
+        let ru = data.strings.baseLanguageCode.lowercased().hasPrefix("ru")
+        controller.present(UINavigationController(rootViewController: NebulaIconController(russian: ru, theme: data.theme)), animated: true)
     }
     arguments.openBuildInfo = { [weak controller] in
         guard let controller = controller, controller.presentedViewController == nil else { return }

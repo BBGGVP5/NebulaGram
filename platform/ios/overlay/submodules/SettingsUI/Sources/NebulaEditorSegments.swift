@@ -10,22 +10,28 @@ final class NebulaEditorSegments: UIView, UIGestureRecognizerDelegate {
     private let lens = UIVisualEffectView()
     private let buttons: [UIButton]
     private let accent: UIColor
-    init(titles: [String], accent: UIColor, selected: Int = 0) {
+    private let inactiveText: UIColor
+    init(titles: [String], accent: UIColor, selected: Int = 0, surface: UIColor? = nil, textColor: UIColor? = nil) {
         self.accent = accent; self.selected = selected; self.position = CGFloat(selected)
+        self.inactiveText = textColor ?? .label
         buttons = titles.map { title in let b = UIButton(type: .system); b.setTitle(title, for: .normal); return b }
         super.init(frame: .zero)
-        backgroundColor = UIColor.secondarySystemBackground.withAlphaComponent(0.32)
-        layer.cornerRadius = 28
+        backgroundColor = surface ?? UIColor.secondarySystemBackground.withAlphaComponent(0.32)
+        layer.cornerRadius = 24
+        layer.cornerCurve = .continuous
+        layer.borderWidth = 1.0 / UIScreen.main.scale
+        layer.borderColor = inactiveText.withAlphaComponent(0.09).cgColor
         if #available(iOS 26.0, *), !UIAccessibility.isReduceTransparencyEnabled {
             let effect = UIGlassEffect(style: .regular); effect.isInteractive = !UIAccessibility.isReduceMotionEnabled; lens.effect = effect
         } else { lens.effect = UIBlurEffect(style: .systemThinMaterial) }
-        lens.contentView.backgroundColor = accent.withAlphaComponent(0.14)
-        lens.isUserInteractionEnabled = false; lens.layer.cornerRadius = 24; lens.clipsToBounds = true
+        lens.contentView.backgroundColor = accent.withAlphaComponent(0.16)
+        lens.isUserInteractionEnabled = false; lens.layer.cornerRadius = 20; lens.layer.cornerCurve = .continuous; lens.clipsToBounds = true
+        lens.layer.borderWidth = 1.0 / UIScreen.main.scale; lens.layer.borderColor = accent.withAlphaComponent(0.24).cgColor
         addSubview(lens)
         for (index, button) in buttons.enumerated() {
-            button.tag = index; button.titleLabel?.font = .preferredFont(forTextStyle: .subheadline)
+            button.tag = index; button.titleLabel?.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: .systemFont(ofSize: 14, weight: .semibold))
             button.titleLabel?.adjustsFontForContentSizeCategory = true; button.titleLabel?.numberOfLines = 2
-            button.titleLabel?.textAlignment = .center; button.tintColor = accent
+            button.titleLabel?.textAlignment = .center
             button.addTarget(self, action: #selector(tapped(_:)), for: .touchUpInside); addSubview(button)
         }
         let pan = UIPanGestureRecognizer(target: self, action: #selector(dragged(_:))); pan.delegate = self; addGestureRecognizer(pan)
@@ -72,6 +78,10 @@ final class NebulaEditorSegments: UIView, UIGestureRecognizerDelegate {
         if previous != index { changed?(index) }
     }
     private func updateAccessibility() {
-        for (index, button) in buttons.enumerated() { button.accessibilityTraits = index == selected ? [.button, .selected] : .button }
+        for (index, button) in buttons.enumerated() {
+            let active = index == selected
+            button.tintColor = active ? accent : inactiveText
+            button.accessibilityTraits = active ? [.button, .selected] : .button
+        }
     }
 }
