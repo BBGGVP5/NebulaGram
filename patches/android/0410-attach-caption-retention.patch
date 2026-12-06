@@ -1,0 +1,32 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlertPhotoLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlertPhotoLayout.java
+index c00df53..89ccd2f 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlertPhotoLayout.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlertPhotoLayout.java
+@@ -550,6 +550,11 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+                         MessageObject.addEntitiesToText(firstPhotoCaption, entities, false, false, false, false);
+                     }
+                 }
++                // NebulaGram: a photo that never received a caption (null) must not wipe the
++                // text already typed in the attach sheet; only an applied caption replaces it.
++                if (firstPhotoCaption == null && parentAlert.getCommentView().length() > 0) {
++                    return;
++                }
+                 parentAlert.getCommentView().setText(AnimatedEmojiSpan.cloneSpans(firstPhotoCaption, AnimatedEmojiDrawable.CACHE_TYPE_ALERT_PREVIEW));
+             }
+         }
+@@ -1101,6 +1106,15 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+                         photoEntry1.caption = parentAlert.getCommentView().getText();
+                     }
+                 }
++                // NebulaGram: with nothing selected yet, the typed caption follows the opened photo,
++                // so sending straight from the viewer keeps it instead of sending an empty caption.
++                else if (parentAlert.getCommentView().length() > 0 && position >= 0 && position < arrayList.size()
++                        && arrayList.get(position) instanceof MediaController.PhotoEntry) {
++                    MediaController.PhotoEntry opened = (MediaController.PhotoEntry) arrayList.get(position);
++                    if (TextUtils.isEmpty(opened.caption)) {
++                        opened.caption = parentAlert.getCommentView().getText();
++                    }
++                }
+                 if (parentAlert.getAvatarFor() != null) {
+                     boolean isVideo = false;
+                     if (arrayList.get(position) instanceof MediaController.PhotoEntry) {
