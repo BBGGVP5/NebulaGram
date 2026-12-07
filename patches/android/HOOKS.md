@@ -2125,3 +2125,12 @@ Android 12+), `NebulaProgressiveBlur.begin` даёт `RecordingCanvas`. Спис
 - В `NebulaBottomBar`, `NebulaTabsEditor` (превью) и `NebulaSectionFragment` (органайзер нижних вкладок) добавлена вкладка `TAB_NEWS` («Лента»): возможность скрыть (с автоматическим возвратом классической раскладки через `checkOptionalTabs()`), переставить в превью и скрыть по долгому нажатию на саму вкладку (`openNewsSelector`).
 
 Проверка: `check-navigation.py`, `check-settings-tab-icon.py`, `check-tab-release.py`.
+
+### 0411 — кликабельные ссылки в «О себе»
+
+`0411-profile-bio-clickable-links.patch`, `ProfileActivity.java`: ссылки, @упоминания и
+хэштеги в «О себе» разбираются у любого пользователя, а не только у Premium и ботов;
+в описании канала и группы разбор включён всегда. Сам разбор и открытие остаются
+нативными (`AboutLinkCell`, `MessageObject.addLinks`, `ProfileActivity.openUrl`),
+внешний вид карточки не меняется. Проверка: `check-upstream-series.py android`
+(патч ложится на закреплённую ревизию вместе со всей серией).

@@ -1,0 +1,29 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -13852,19 +13852,22 @@
+                     AboutLinkCell aboutLinkCell = (AboutLinkCell) holder.itemView;
+                     if (position == userInfoRow) {
+                         TLRPC.User user = userInfo.user != null ? userInfo.user : getMessagesController().getUser(userInfo.id);
+-                        boolean addlinks = isBot || (user != null && user.premium && userInfo.about != null);
++                        // NebulaGram: ссылки в «О себе» кликабельны у всех, а не только у Premium.
++                        boolean addlinks = isBot || userInfo.about != null;
+                         aboutLinkCell.setTextAndValue(userInfo.about, LocaleController.getString(R.string.UserBio), addlinks);
+                     } else if (position == channelInfoRow) {
+                         String text = chatInfo.about;
+                         while (text.contains("\n\n\n")) {
+                             text = text.replace("\n\n\n", "\n\n");
+                         }
+-                        aboutLinkCell.setTextAndValue(text, LocaleController.getString(R.string.DescriptionPlaceholder), ChatObject.isChannel(currentChat) && !currentChat.megagroup);
++                        // NebulaGram: описание канала и группы тоже с кликабельными ссылками.
++                        aboutLinkCell.setTextAndValue(text, LocaleController.getString(R.string.DescriptionPlaceholder), true);
+                     } else if (position == bioRow) {
+                         String value;
+                         if (userInfo == null || !TextUtils.isEmpty(userInfo.about)) {
+                             value = userInfo == null ? LocaleController.getString(R.string.Loading) : userInfo.about;
+-                            aboutLinkCell.setTextAndValue(value, LocaleController.getString(R.string.UserBio), getUserConfig().isPremium());
++                            // NebulaGram: «О себе» с кликабельными ссылками и @упоминаниями без Premium.
++                            aboutLinkCell.setTextAndValue(value, LocaleController.getString(R.string.UserBio), true);
+                             currentBio = userInfo != null ? userInfo.about : null;
+                         } else {
+                             aboutLinkCell.setTextAndValue(LocaleController.getString(R.string.UserBio), LocaleController.getString(R.string.UserBioDetail), false);
