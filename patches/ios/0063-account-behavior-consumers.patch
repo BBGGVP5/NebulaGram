@@ -358,18 +358,19 @@ index a164c30..9fdbb15 100644
                  let (chatThemePreview, darkAppearancePreview) = chatThemeAndDarkAppearance
 -
 +                let nebulaGlobalWallpaper = presentationData.chatWallpaper
-+                var chatWallpaper = chatWallpaper
++
                  let previousTheme = strongSelf.presentationData.theme
                  let previousStrings = strongSelf.presentationData.strings
                  let previousChatWallpaper = strongSelf.presentationData.chatWallpaper
 @@ -7006,6 +7015,10 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                  let useDarkAppearance = resolution.useDarkAppearance
-                 let presentationData = presentationData.withUpdated(theme: resolution.look.theme).withUpdated(chatWallpaper: resolution.look.wallpaper).withChatBubbleCorners(resolution.look.bubbleCorners)
-                 
-+                if strongSelf.forcedWallpaper == nil && !NebulaBehaviorPreferences.shared.enabled("custom_chat_wallpaper", account: String(strongSelf.context.account.peerId.toInt64())) {
-+                    presentationData = presentationData.withUpdated(chatWallpaper: nebulaGlobalWallpaper)
-+                }
+-                let presentationData = presentationData.withUpdated(theme: resolution.look.theme).withUpdated(chatWallpaper: resolution.look.wallpaper).withChatBubbleCorners(resolution.look.bubbleCorners)
++                let nebulaBasePresentationData = presentationData.withUpdated(theme: resolution.look.theme).withUpdated(chatWallpaper: resolution.look.wallpaper).withChatBubbleCorners(resolution.look.bubbleCorners)
++                let presentationData: PresentationData = (strongSelf.forcedWallpaper == nil && !NebulaBehaviorPreferences.shared.enabled("custom_chat_wallpaper", account: String(strongSelf.context.account.peerId.toInt64())))
++                    ? nebulaBasePresentationData.withUpdated(chatWallpaper: nebulaGlobalWallpaper)
++                    : nebulaBasePresentationData
 +
+                 
                  let isFirstTime = !strongSelf.didSetPresentationData
                  strongSelf.presentationData = presentationData
                  strongSelf.didSetPresentationData = true

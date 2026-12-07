@@ -363,6 +363,66 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
             presentReport()
         }
     }
+    private func showDiagnostics() {
+        let presentReport: () -> Void = { [weak self] in
+            guard let self = self else { return }
+            var lines: [String] = []
+            if let appVer = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String, !appVer.isEmpty {
+                lines.append("NebulaGram: \(appVer)")
+            }
+            for (key, value) in self.sortedVersionPairs {
+                lines.append("\(self.componentLabel(key)): \(value)")
+            }
+            lines.append(self.text("Состояние: \(self.service.state)", "State: \(self.service.state)"))
+            lines.append(self.text("Автовыбор: \(self.autoEnabled ? "вкл" : "выкл")", "Auto: \(self.autoEnabled ? "on" : "off")"))
+            lines.append(self.text("Серверов на странице: \(self.servers.count) (стр. \(self.page)/\(self.pages))", "Servers on page: \(self.servers.count) (page \(self.page)/\(self.pages))"))
+            lines.append(self.text("Сортировка: \(self.serverSort)", "Sort: \(self.serverSort)"))
+            let body = lines.joined(separator: "\n")
+            let alert = UIAlertController(title: self.text("Диагностика", "Diagnostics"), message: body, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: self.text("Скопировать", "Copy"), style: .default) { _ in
+                UIPasteboard.general.string = body
+            })
+            alert.addAction(UIAlertAction(title: "OK", style: .cancel))
+            self.present(alert, animated: true)
+        }
+        if componentVersions.isEmpty {
+            service.call("core.versions") { [weak self] result in
+                if let self = self, case let .success(data) = result, let raw = data as? [String: Any] {
+                    var mapped: [String: String] = [:]
+                    for (k, v) in raw { if let s = v as? String, !s.isEmpty { mapped[k] = s } }
+                    self.componentVersions = mapped
+                }
+                presentReport()
+            }
+        } else {
+            presentReport()
+        }
+    }
+    private func badgeIcon(_ symbol: String, color: UIColor) -> UIImage? {
+        guard let glyph = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold)) else {
+            return nil
+        }
+        var hue: CGFloat = 0, sat: CGFloat = 0, bri: CGFloat = 0, alpha: CGFloat = 1
+        color.getHue(&hue, saturation: &sat, brightness: &bri, alpha: &alpha)
+        let top = UIColor(hue: hue, saturation: max(0, sat * 0.92), brightness: min(1, bri * 1.08), alpha: alpha)
+        let bottom = UIColor(hue: hue, saturation: min(1, sat * 1.06), brightness: max(0, bri * 0.84), alpha: alpha)
+        return UIGraphicsImageRenderer(size: CGSize(width: 29, height: 29)).image { context in
+            let rect = CGRect(x: 0, y: 0, width: 29, height: 29)
+            UIBezierPath(roundedRect: rect, cornerRadius: 8).addClip()
+            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                                         colors: [top.cgColor, bottom.cgColor] as CFArray,
+                                         locations: [0, 1]) {
+                context.cgContext.drawLinearGradient(gradient, start: CGPoint(x: 0, y: 0), end: CGPoint(x: 29, y: 29), options: [])
+            } else {
+                color.setFill()
+                UIBezierPath(roundedRect: rect, cornerRadius: 8).fill()
+            }
+            let scale = min(17 / glyph.size.width, 17 / glyph.size.height)
+            let size = CGSize(width: glyph.size.width * scale, height: glyph.size.height * scale)
+            glyph.withTintColor(.white, renderingMode: .alwaysOriginal).draw(in:
+                CGRect(x: (29 - size.width) / 2, y: (29 - size.height) / 2, width: size.width, height: size.height))
+        }.withRenderingMode(.alwaysOriginal)
+    }
     private func chooseSort() {
         let choice = NebulaServerSortController(russian: ru, selected: serverSort) { [weak self] value in
             guard let self = self, value != self.serverSort else { return }
@@ -477,7 +537,7 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
         case 0: return 4
         case 1: return 4
         case 2: return max(1, servers.count + (pages > 1 ? 1 : 0))
-        case 3: return 3
+        case 3: return 4
         default: return 1
         }
     }
@@ -530,7 +590,13 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
             cell.textLabel?.text = indexPath.row == 3 ? text("Из буфера", "From clipboard") : indexPath.row == 1
                 ? text("Добавить подписку или ключ", "Add subscription or key")
                 : text("Управление подписками", "Manage subscriptions")
-            cell.imageView?.image = UIImage(systemName: indexPath.row == 3 ? "doc.on.clipboard" : indexPath.row == 1 ? "link" : "list.bullet.rectangle")
+            let symbol = indexPath.row == 3 ? "doc.on.clipboard" : indexPath.row == 1 ? "link" : "list.bullet.rectangle"
+            let badgeColor = indexPath.row == 3
+                ? UIColor(red: 0.62, green: 0.36, blue: 0.96, alpha: 1)
+                : indexPath.row == 1
+                    ? UIColor(red: 0.20, green: 0.56, blue: 0.98, alpha: 1)
+                    : UIColor(red: 0.96, green: 0.56, blue: 0.14, alpha: 1)
+            cell.imageView?.image = badgeIcon(symbol, color: badgeColor)
             if indexPath.row == 3 { cell.accessibilityIdentifier = "NebulaLink.Paste" }
             if indexPath.row == 2 { cell.accessoryType = .disclosureIndicator }
         } else if indexPath.section == 1 {
@@ -538,7 +604,14 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
                                    text("Сортировка серверов", "Server sorting"),
                                    text("Обновить подписки", "Refresh subscriptions"),
                                    urlProbeId == nil ? text("Проверить соединение", "Test connection") : text("Проверяем соединение…", "Testing connection…")][indexPath.row]
-            cell.imageView?.image = UIImage(systemName: ["waveform.path.ecg", "line.3.horizontal.decrease", "arrow.clockwise", "network"][indexPath.row])
+            let actionSymbols = ["waveform.path.ecg", "line.3.horizontal.decrease", "arrow.clockwise", "network"]
+            let actionColors = [
+                UIColor(red: 0.16, green: 0.76, blue: 0.50, alpha: 1),
+                UIColor(red: 0.44, green: 0.46, blue: 0.96, alpha: 1),
+                UIColor(red: 0.16, green: 0.68, blue: 0.92, alpha: 1),
+                UIColor(red: 0.96, green: 0.36, blue: 0.32, alpha: 1)
+            ]
+            cell.imageView?.image = badgeIcon(actionSymbols[indexPath.row], color: actionColors[indexPath.row])
             if indexPath.row == 0 { cell.accessibilityIdentifier = "NebulaLink.NimboPing" }
             if indexPath.row == 1 {
                 cell.detailTextLabel?.text = serverSort == "latency"
@@ -556,7 +629,7 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
             } else {
                 let server = servers[indexPath.row]
                 cell.textLabel?.text = server["name"] as? String ?? "Server"
-                cell.imageView?.image = UIImage(systemName: "server.rack")
+                cell.imageView?.image = badgeIcon("server.rack", color: UIColor(red: 0.22, green: 0.56, blue: 0.98, alpha: 1))
                 cell.detailTextLabel?.text = serverDetail(server)
                 cell.detailTextLabel?.numberOfLines = 0
                 cell.detailTextLabel?.adjustsFontForContentSizeCategory = true
@@ -568,22 +641,28 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
             cell.detailTextLabel?.adjustsFontForContentSizeCategory = true
             if indexPath.row == 0 {
                 cell.textLabel?.text = text("Авто — самый быстрый", "Auto — the fastest")
-                cell.imageView?.image = UIImage(systemName: "bolt.horizontal")
+                cell.imageView?.image = badgeIcon("bolt.horizontal", color: UIColor(red: 0.96, green: 0.62, blue: 0.14, alpha: 1))
                 cell.detailTextLabel?.text = autoDetail
                 cell.accessoryType = autoEnabled ? .checkmark : .none
                 cell.accessibilityIdentifier = "NebulaLink.Auto"
             } else if indexPath.row == 1 {
                 cell.textLabel?.text = text("Маршрутизация", "Routing")
-                cell.imageView?.image = UIImage(systemName: "arrow.triangle.branch")
+                cell.imageView?.image = badgeIcon("arrow.triangle.branch", color: UIColor(red: 0.18, green: 0.74, blue: 0.54, alpha: 1))
                 cell.detailTextLabel?.text = text("Что идёт напрямую, что через прокси, что блокируется", "What goes direct, through the proxy or nowhere")
                 cell.accessoryType = .disclosureIndicator
                 cell.accessibilityIdentifier = "NebulaLink.Routing"
-            } else {
+            } else if indexPath.row == 2 {
                 cell.textLabel?.text = text("Версии компонентов", "Component versions")
-                cell.imageView?.image = UIImage(systemName: "info.circle")
+                cell.imageView?.image = badgeIcon("info.circle", color: UIColor(red: 0.34, green: 0.50, blue: 0.96, alpha: 1))
                 cell.detailTextLabel?.text = versionsSummary
                 cell.accessoryType = .disclosureIndicator
                 cell.accessibilityIdentifier = "NebulaLink.Versions"
+            } else {
+                cell.textLabel?.text = text("Диагностика", "Diagnostics")
+                cell.imageView?.image = badgeIcon("doc.text.magnifyingglass", color: UIColor(red: 0.92, green: 0.34, blue: 0.52, alpha: 1))
+                cell.detailTextLabel?.text = text("Скопировать отчёт состояния и версий", "Copy status and versions report")
+                cell.accessoryType = .disclosureIndicator
+                cell.accessibilityIdentifier = "NebulaLink.Diagnostics"
             }
         } else {
             cell.textLabel?.text = service.state == "connected" ? text("Продолжить с NebulaLink", "Continue with NebulaLink") : text("Продолжить без NebulaLink", "Continue without NebulaLink")
@@ -634,6 +713,7 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
         case (3, 0): chooseAuto(from: tableView.cellForRow(at: indexPath))
         case (3, 1): navigationController?.pushViewController(NebulaRoutingController(russian: ru), animated: true)
         case (3, 2): showComponentVersions()
+        case (3, 3): showDiagnostics()
         case (4, _):
             if service.state == "connected" { finish() }
             else { request("tunnel.stop") { [weak self] _ in self?.finish() } }

@@ -496,7 +496,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
             .category(12, ru ? "Двойное нажатие на своё сообщение" : "Double tap your message",
                 (ru ? ["Реакция", "Редактировать", "Ответить", "Копировать", "Ничего"] : ["React", "Edit", "Reply", "Copy", "Nothing"])[store.ownDoubleTap], "hand.tap"),
             .category(37, ru ? "Шрифт" : "Font", ru ? "Как в Telegram или свой TTF/OTF" : "Telegram default or your own TTF/OTF", "textformat"),
-            .category(13, ru ? "Форма" : "Shape", ru ? "Аватары, хвосты, чаты карточками, вкладки профиля" : "Avatars, tails, chat cards, profile tabs", "person.crop.circle"),
+            .category(13, ru ? "Форма" : "Shape", ru ? "Аватары, хвосты, чаты карточками, вкладки профиля" : "Avatars, tails, chat cards, profile tabs", "rectangle.on.rectangle.angled"),
             .category(14, ru ? "Значки интерфейса" : "Interface icons", (NebulaImportedIcons.activeName ?? ["Telegram", "Cupertino", "Solar"][store.iconPack]), "square.grid.2x2"),
             .category(15, ru ? "Переключатели" : "Switches", (ru ? ["Системные", "Округлые", "Компактные", "Минималистичные"] : ["System", "Rounded", "Compact", "Minimal"])[store.switchStyle], "switch.2"),
             .navigationToggle("formatting_toolbar", ru ? "Панель форматирования" : "Formatting toolbar", store.formattingToolbar, !store.hasLoadError),
@@ -515,7 +515,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
             .category(16, ru ? "Уведомления и действия" : "Notifications and actions", ru ? "Упоминания, сохранение, защита" : "Mentions, saving, protection", "bell.badge"),
             .category(29, ru ? "Метки в Избранном" : "Saved Messages labels", ru ? "Ваши метки и сохранённые сообщения" : "Your labels and saved messages", "tag"),
             .category(9, ru ? "Задачи" : "Tasks", "", "checkmark.circle"),
-            .category(10, ru ? "Поведение чатов" : "Chat behavior", ru ? "Архив, вибрация, пересылка" : "Archive, vibration, forwarding", "hand.tap"),
+            .category(10, ru ? "Поведение чатов" : "Chat behavior", ru ? "Архив, вибрация, пересылка" : "Archive, vibration, forwarding", "bolt.circle"),
             .category(11, ru ? "Архивация историй" : "Story archiving", "", "circle.dotted.circle"),
             .ai(ru ? "Искусственный интеллект" : "AI assistant"),
             .category(4, ru ? "Папки" : "Folders", ru ? "Стекло, вкладки и счётчики" : "Glass, tabs and counters", "folder"),
@@ -611,7 +611,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
             }
             if page == 7 { entries.append(.appearanceHeader(ru ? "Нижняя панель" : "Bottom bar")) }
             if page == 1 {
-                entries.append(.category(6, ru ? "Перенос настроек" : "Transfer", ru ? "Импорт и экспорт" : "Import and export", "arrow.triangle.2.circlepath"))
+                entries.append(.category(6, ru ? "Перенос настроек" : "Transfer", ru ? "Импорт и экспорт" : "Import and export", "square.and.arrow.up"))
             }
         }
         if page != 0 && query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {

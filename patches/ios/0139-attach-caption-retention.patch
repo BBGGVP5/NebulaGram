@@ -1,0 +1,96 @@
+diff --git a/submodules/LegacyComponents/Sources/TGMediaEditingContext.m b/submodules/LegacyComponents/Sources/TGMediaEditingContext.m
+index 3f81865..15e0fc5 100644
+--- a/submodules/LegacyComponents/Sources/TGMediaEditingContext.m
++++ b/submodules/LegacyComponents/Sources/TGMediaEditingContext.m
+@@ -453,7 +453,7 @@
+ 
+ - (NSAttributedString *)captionForItem:(id<TGMediaEditableItem>)item
+ {
+-    if (_forcedCaption != nil)
++    if (_forcedCaption.length > 0)
+         return _forcedCaption;
+     
+     NSString *itemId = [self _contextualIdForItemId:item.uniqueIdentifier];
+@@ -465,14 +465,15 @@
+ 
+ - (void)setCaption:(NSAttributedString *)caption forItem:(id<TGMediaEditableItem>)item
+ {
+-    if (_forcedCaption != nil)
++    NSString *itemId = [self _contextualIdForItemId:item.uniqueIdentifier];
++    if (_forcedCaption.length > 0)
+     {
+-        _forcedCaption = caption;
+-        _captionPipe.sink([TGMediaCaptionUpdate captionUpdateWithItem:item caption:caption]);
++        _forcedCaption = caption.length > 0 ? caption : nil;
++        if (_forcedCaption == nil && itemId != nil)
++            [_captions removeObjectForKey:itemId];
++        _captionPipe.sink([TGMediaCaptionUpdate captionUpdateWithItem:item caption:_forcedCaption]);
+         return;
+     }
+-    
+-    NSString *itemId = [self _contextualIdForItemId:item.uniqueIdentifier];
+     if (itemId == nil)
+         return;
+     
+@@ -511,10 +512,10 @@
+ 
+ - (void)setForcedCaption:(NSAttributedString *)caption skipUpdate:(bool)skipUpdate
+ {
+-    _forcedCaption = caption;
++    _forcedCaption = caption.length > 0 ? caption : nil;
+     
+     if (!skipUpdate) {
+-        _captionPipe.sink([TGMediaCaptionUpdate captionUpdateWithItem:nil caption:caption]);
++        _captionPipe.sink([TGMediaCaptionUpdate captionUpdateWithItem:nil caption:_forcedCaption]);
+     }
+ }
+ 
+diff --git a/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorLegacyGallery.swift b/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorLegacyGallery.swift
+index d4fb69d..b3471eb 100644
+--- a/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorLegacyGallery.swift
++++ b/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorLegacyGallery.swift
+@@ -324,16 +324,7 @@ public final class ChatMediaEditorLegacyCaptionAdapter: ChatMediaEditorCaptionAd
+     }
+ 
+     public var isForced: Bool {
+-        var isForced = false
+-        if let signal = self.editingContext.forcedCaption() {
+-            let disposable = signal.start(next: { value in
+-                isForced = value is NSAttributedString
+-            }, error: { _ in
+-            }, completed: {
+-            })
+-            disposable?.dispose()
+-        }
+-        return isForced
++        return self.editingContext.isForcedCaption()
+     }
+ 
+     public func caption(for uniqueId: String) -> NSAttributedString? {
+diff --git a/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreen.swift b/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreen.swift
+index b107599..c8d8c32 100644
+--- a/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreen.swift
++++ b/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreen.swift
+@@ -972,6 +972,9 @@ public final class ChatMediaEditorScreen: ViewController, ChatMediaGalleryContro
+                 guard let gallery = controller.gallery else {
+                     return
+                 }
++                if let captionPanelView = self.captionPanelView, !captionPanelView.caption().string.isEmpty {
++                    self.commitCurrentCaption()
++                }
+                 self.saveCurrentItemEdits()
+                 let didSend = gallery.send(self.pageModel.currentItem.uniqueId, silentPosting, scheduleTime == 0 ? nil : scheduleTime, { [weak controller] in
+                     controller?.dismissAfterGallerySend()
+diff --git a/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendPlan.swift b/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendPlan.swift
+index 3d9e915..8668e6e 100644
+--- a/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendPlan.swift
++++ b/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendPlan.swift
+@@ -96,7 +96,7 @@ public func chatMediaSendPlan(items: [ChatMediaSendItemOptions], global: ChatMed
+     var result: [ChatMediaSendPlannedItem] = []
+     var counter = 0
+     for (index, item) in items.enumerated() {
+-        var caption = global.forcedCaption ?? item.caption
++        var caption = hasForcedCaption ? global.forcedCaption : item.caption
+         if hasForcedCaption {
+             if grouping && index > 0 {
+                 caption = nil

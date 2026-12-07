@@ -568,3 +568,12 @@ the open state.
 - `PeerInfoScreen.swift` (`updateBackgroundColor`): передаёт цвет страницы и в `expansionBackgroundView` / `backgroundColor`.
 - `ChatTextInputPanelNode.swift` (`nebulaFormatToggleVisible`) + `ChatControllerNode.swift` (`navigateButtonsMinY`): гарантирует, что кнопка прокрутки вниз не накладывается на плавающую кнопку форматирования «A» даже при активном `floatingControlFrame`.
 - `NebulaFormattingToolbar.swift` (`NebulaFormattingToggleButton`): при раскрытой панели кнопка «A» переключается на «✕» (`xmark`), как на Android.
+
+## 0139 — сохранение подписи вложений при отправке и в предпросмотре
+
+`0139-attach-caption-retention.patch` (порт Android `0410`):
+- `submodules/LegacyComponents/Sources/TGMediaEditingContext.m`: `setForcedCaption:skipUpdate:` нормализует пустой `NSAttributedString` к `nil`, а `captionForItem:` и `setCaption:forItem:` проверяют `_forcedCaption.length > 0`, чтобы пустая строка из панели вложений (`textUpdated("")`) не перекрывала и не стирала подписи отдельных фото (`_captions[itemId]`).
+- `submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendPlan.swift`: при планировании отправки `hasForcedCaption ? global.forcedCaption : item.caption` не позволяет пустой `forcedCaption` затереть `item.caption`.
+- `submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorLegacyGallery.swift`: `ChatMediaEditorLegacyCaptionAdapter.isForced` делегирует в `editingContext.isForcedCaption()` вместо проверки `value is NSAttributedString`.
+- `submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreen.swift`: перед `gallery.send(...)` коммитит непустую подпись из `captionPanelView`, даже если клавиатура уже была скрыта (например, после ИИ-инструментов подписи).
+- Также в `0063-account-behavior-consumers.patch` убрано неиспользуемое самоперекрытие `var chatWallpaper = chatWallpaper` и исправлено переопределение `let presentationData` в `ChatController.swift` (устраняет краш `swiftc` `TypeCheckDecl.cpp:2766` при сборке `//submodules/TelegramUI:TelegramUI`).
