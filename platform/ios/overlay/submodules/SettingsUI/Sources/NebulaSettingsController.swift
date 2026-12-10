@@ -10,6 +10,7 @@ import AccountContext
 import TelegramCore
 import ItemListPeerItem
 import NebulaSettingsContract
+import RadialStatusNode
 
 private final class NebulaSettingsArguments {
     let context: AccountContext
@@ -105,6 +106,7 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
         switch self {
         case .introduction: return -3
         case let .group(_, index, _, _, _): return [2, 3, 7, 30, 31, 1, 18].firstIndex(of: index) ?? index
+        case .category(38, _, _, _): return 48
         case let .category(index, _, _, _): return index == 35 ? 110 : index == 34 ? 115 : index == 33 ? 95 : index == 30 ? 35 : index == 7 ? 45 : index == 31 ? 48 : index == 8 ? 35 : index * 10
         case .search: return -2
         case .empty: return -1
@@ -366,6 +368,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
     let store = NebulaSettingsStore.shared
     let writeFailed = ValuePromise(false, ignoreRepeated: true)
     let searchQuery = ValuePromise(search, ignoreRepeated: true)
+    let loadingStyle = ValuePromise(NebulaMediaProgressStyle.current, ignoreRepeated: true)
     let transfer = NebulaSettingsFileTransfer(store: store, isRussian: {
         context.sharedContext.currentPresentationData.with { $0 }.strings.baseLanguageCode.lowercased().hasPrefix("ru")
     }, didImport: { writeFailed.set(false) })
@@ -387,11 +390,12 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
     arguments.searchUpdated = { searchQuery.set($0) }
     let communityReload = ValuePromise(0, ignoreRepeated: false)
     var communityPeer: EnginePeer?
-    let signal = combineLatest(queue: .mainQueue(), context.sharedContext.presentationData, settings, writeFailed.get(), searchQuery.get(), communityReload.get() |> mapToSignal { _ -> Signal<NebulaCommunityState, NoError> in
+    let signal = combineLatest(queue: .mainQueue(), context.sharedContext.presentationData, combineLatest(settings, loadingStyle.get()), writeFailed.get(), searchQuery.get(), communityReload.get() |> mapToSignal { _ -> Signal<NebulaCommunityState, NoError> in
         return page == 0 || page == 1 ? nebulaCommunity(context: context) : .single(NebulaCommunityState(peer: nil, count: nil))
     })
     |> deliverOnMainQueue
-    |> map { presentationData, hideCounters, failed, query, community -> (ItemListControllerState, (ItemListNodeState, Any)) in
+    |> map { presentationData, preferences, failed, query, community -> (ItemListControllerState, (ItemListNodeState, Any)) in
+        let (hideCounters, mediaStyle) = preferences
         // Follow the active Telegram theme, including custom backgrounds and accents.
         let ru = presentationData.strings.baseLanguageCode.lowercased().hasPrefix("ru")
         arguments.russian = ru
@@ -447,6 +451,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
             .glass(ru ? "Адаптивное стекло" : "Adaptive glass", modes[max(0, min(2, store.glassQuality))]),
             .icons(ru ? "Иконка приложения" : "App icon"),
             .transitions(ru ? "Анимация переходов" : "Transition animation", transitionModes[store.transitionStyle]),
+            .category(38, ru ? "Анимация загрузки" : "Loading animation", mediaStyle.title(russian: ru), "arrow.down.circle"),
             .navigation(ru ? "Порядок нижних вкладок" : "Bottom tab order", (ru ? "Сначала: " : "First: ") + tabName),
             .contacts(ru ? "Контакты на нижней панели" : "Contacts in bottom bar", store.showContactsTab, !store.hasLoadError),
             .navigationToggle("bottom_bar_profile", ru ? "Профиль на нижней панели" : "Profile in bottom bar", store.showProfileTab, !store.hasLoadError),
@@ -661,6 +666,15 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
     transfer.host = controller
     arguments.openCategory = { [weak controller] index in
         guard let controller else { return }
+        if index == 38 {
+            guard controller.presentedViewController == nil else { return }
+            let data = context.sharedContext.currentPresentationData.with { $0 }
+            let picker = NebulaMediaProgressPicker(russian: data.strings.baseLanguageCode.lowercased().hasPrefix("ru"), theme: data.theme) {
+                loadingStyle.set($0)
+            }
+            controller.present(UINavigationController(rootViewController: picker), animated: true)
+            return
+        }
         if index == 36 {
             let data = context.sharedContext.currentPresentationData.with { $0 }
             controller.present(UINavigationController(rootViewController: NebulaMediaSizeController(russian: data.strings.baseLanguageCode.hasPrefix("ru"), theme: data.theme)), animated: true)

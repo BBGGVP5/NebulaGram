@@ -1,0 +1,368 @@
+diff --git a/submodules/RadialStatusNode/Sources/RadialProgressContentNode.swift b/submodules/RadialStatusNode/Sources/RadialProgressContentNode.swift
+--- a/submodules/RadialStatusNode/Sources/RadialProgressContentNode.swift
++++ b/submodules/RadialStatusNode/Sources/RadialProgressContentNode.swift
+@@ -19,11 +19,15 @@
+     let color: UIColor
+     let progress: CGFloat
+     let lineWidth: CGFloat?
+-    
+-    init(color: UIColor, progress: CGFloat, lineWidth: CGFloat?) {
++    let nebulaStyle: NebulaMediaProgressStyle
++    let reduceMotion: Bool
++
++    init(color: UIColor, progress: CGFloat, lineWidth: CGFloat?, nebulaStyle: NebulaMediaProgressStyle, reduceMotion: Bool) {
+         self.color = color
+         self.progress = progress
+         self.lineWidth = lineWidth
++        self.nebulaStyle = nebulaStyle
++        self.reduceMotion = reduceMotion
+     }
+ }
+ 
+@@ -73,6 +77,9 @@
+                     self?.progressAnimationCompleted?()
+                 }
+                 self.pop_add(animation, forKey: "progress")
++            } else if self.reduceMotion {
++                self.pop_removeAnimation(forKey: "indefiniteProgress")
++                self.effectiveProgress = 0.24
+             } else if self.pop_animation(forKey: "indefiniteProgress") == nil {
+                 let animation = POPBasicAnimation()
+                 animation.property = (POPAnimatableProperty.property(withName: "progress", initializer: { property in
+@@ -102,10 +109,16 @@
+     
+     private let animateRotation: Bool
+     
+-    init(color: UIColor, lineWidth: CGFloat?, animateRotation: Bool) {
++    private let nebulaStyle: NebulaMediaProgressStyle
++    private let reduceMotion: Bool
++
++    init(color: UIColor, lineWidth: CGFloat?, animateRotation: Bool, nebulaStyle: NebulaMediaProgressStyle) {
+         self.color = color
+         self.lineWidth = lineWidth
+-        self.animateRotation = animateRotation
++        self.nebulaStyle = nebulaStyle
++        let reduceMotion = nebulaStyle != .telegram && UIAccessibility.isReduceMotionEnabled
++        self.reduceMotion = reduceMotion
++        self.animateRotation = animateRotation && !reduceMotion
+         
+         super.init()
+         
+@@ -115,7 +128,7 @@
+     }
+     
+     override func drawParameters(forAsyncLayer layer: _ASDisplayLayer) -> NSObjectProtocol? {
+-        return RadialProgressContentSpinnerNodeParameters(color: self.color, progress: self.effectiveProgress, lineWidth: self.lineWidth)
++        return RadialProgressContentSpinnerNodeParameters(color: self.color, progress: self.effectiveProgress, lineWidth: self.lineWidth, nebulaStyle: self.nebulaStyle, reduceMotion: self.reduceMotion)
+     }
+     
+     @objc override class func draw(_ bounds: CGRect, withParameters parameters: Any?, isCancelled: () -> Bool, isRasterizing: Bool) {
+@@ -153,6 +166,12 @@
+                 pathDiameter = bounds.size.width - lineWidth - 2.5 * 2.0
+             }
+             
++            if parameters.nebulaStyle != .telegram {
++                parameters.nebulaStyle.draw(in: context, center: CGPoint(x: bounds.midX, y: bounds.midY),
++                    radius: pathDiameter / 2.0, lineWidth: lineWidth, progress: progress,
++                    startAngle: startAngle, motion: parameters.reduceMotion ? 0.0 : parameters.progress * 3.0)
++                return
++            }
+             let path = UIBezierPath(arcCenter: CGPoint(x: bounds.size.width / 2.0, y: bounds.size.height / 2.0), radius: pathDiameter / 2.0, startAngle: startAngle, endAngle: endAngle, clockwise:true)
+             path.lineWidth = lineWidth
+             path.lineCapStyle = .round
+@@ -277,15 +296,17 @@
+     var ready: Bool = false
+     
+     let animateRotation: Bool
+-    
++    let nebulaStyle: NebulaMediaProgressStyle
++
+     private var enqueuedReadyForTransition: (() -> Void)?
+     
+-    init(color: UIColor, lineWidth: CGFloat?, displayCancel: Bool, animateRotation: Bool) {
++    init(color: UIColor, lineWidth: CGFloat?, displayCancel: Bool, animateRotation: Bool, nebulaStyle: NebulaMediaProgressStyle) {
+         self.color = color
+         self.displayCancel = displayCancel
+         self.animateRotation = animateRotation
+-        
+-        self.spinnerNode = RadialProgressContentSpinnerNode(color: color, lineWidth: lineWidth, animateRotation: animateRotation)
++        self.nebulaStyle = nebulaStyle
++
++        self.spinnerNode = RadialProgressContentSpinnerNode(color: color, lineWidth: lineWidth, animateRotation: animateRotation, nebulaStyle: nebulaStyle)
+         self.cancelNode = RadialProgressContentCancelNode(color: color, displayCancel: displayCancel)
+         
+         super.init()
+diff --git a/submodules/RadialStatusNode/Sources/RadialStatusNode.swift b/submodules/RadialStatusNode/Sources/RadialStatusNode.swift
+--- a/submodules/RadialStatusNode/Sources/RadialStatusNode.swift
++++ b/submodules/RadialStatusNode/Sources/RadialStatusNode.swift
+@@ -183,7 +183,7 @@
+         }
+     }
+     
+-    func contentNode(current: RadialStatusContentNode?, synchronous: Bool) -> RadialStatusContentNode? {
++    func contentNode(current: RadialStatusContentNode?, synchronous: Bool, nebulaStyle: NebulaMediaProgressStyle) -> RadialStatusContentNode? {
+         switch self {
+             case .none:
+                 return nil
+@@ -198,14 +198,14 @@
+             case let .check(color, lineWidth):
+                 return RadialCheckContentNode(color: color, lineWidth: lineWidth)
+             case let .progress(color, lineWidth, value, cancelEnabled, animateRotation):
+-                if let current = current as? RadialProgressContentNode, current.displayCancel == cancelEnabled, current.animateRotation == animateRotation {
++                if let current = current as? RadialProgressContentNode, current.displayCancel == cancelEnabled, current.animateRotation == animateRotation, current.nebulaStyle == nebulaStyle {
+                     if !current.color.isEqual(color) {
+                         current.color = color
+                     }
+                     current.progress = value
+                     return current
+                 } else {
+-                    let node = RadialProgressContentNode(color: color, lineWidth: lineWidth, displayCancel: cancelEnabled, animateRotation: animateRotation)
++                    let node = RadialProgressContentNode(color: color, lineWidth: lineWidth, displayCancel: cancelEnabled, animateRotation: animateRotation, nebulaStyle: nebulaStyle)
+                     node.progress = value
+                     return node
+                 }
+@@ -244,6 +244,7 @@
+ 
+     private let enableBlur: Bool
+     private let isPreview: Bool
++    private let nebulaMediaProgress: Bool
+     
+     public private(set) var state: RadialStatusNodeState = .none
+     
+@@ -254,10 +255,11 @@
+     private var contentNode: RadialStatusContentNode?
+     private var nextContentNode: RadialStatusContentNode?
+     
+-    public init(backgroundNodeColor: UIColor, enableBlur: Bool = false, isPreview: Bool = false) {
++    public init(backgroundNodeColor: UIColor, enableBlur: Bool = false, isPreview: Bool = false, nebulaMediaProgress: Bool = false) {
+         self.backgroundNodeColor = backgroundNodeColor
+         self.enableBlur = enableBlur
+         self.isPreview = isPreview
++        self.nebulaMediaProgress = nebulaMediaProgress
+         
+         super.init()
+     }
+@@ -272,7 +274,8 @@
+                 animated = false
+             }
+             
+-            let contentNode = state.contentNode(current: self.contentNode, synchronous: synchronous)
++            let nebulaStyle = self.nebulaMediaProgress ? NebulaMediaProgressStyle.current : .telegram
++            let contentNode = state.contentNode(current: self.contentNode, synchronous: synchronous, nebulaStyle: nebulaStyle)
+             if contentNode !== self.contentNode {
+                 self.transitionToContentNode(contentNode, state: state, fromState: fromState, backgroundColor: state.backgroundColor(color: self.backgroundNodeColor), animated: animated, synchronous: synchronous, completion: completion)
+             } else {
+diff --git a/submodules/SemanticStatusNode/BUILD b/submodules/SemanticStatusNode/BUILD
+--- a/submodules/SemanticStatusNode/BUILD
++++ b/submodules/SemanticStatusNode/BUILD
+@@ -11,6 +11,7 @@
+     ],
+     deps = [
+         "//submodules/Display:Display",
++        "//submodules/RadialStatusNode:RadialStatusNode",
+         "//submodules/AsyncDisplayKit:AsyncDisplayKit",
+         "//submodules/LegacyComponents:LegacyComponents",
+         "//submodules/GZip:GZip",
+diff --git a/submodules/SemanticStatusNode/Sources/SemanticStatusNode.swift b/submodules/SemanticStatusNode/Sources/SemanticStatusNode.swift
+--- a/submodules/SemanticStatusNode/Sources/SemanticStatusNode.swift
++++ b/submodules/SemanticStatusNode/Sources/SemanticStatusNode.swift
+@@ -1,5 +1,6 @@
+ import Foundation
+ import UIKit
++import RadialStatusNode
+ import AsyncDisplayKit
+ import Display
+ import SwiftSignalKit
+@@ -91,7 +92,7 @@
+ }
+ 
+ private extension SemanticStatusNodeState {
+-    func context(current: SemanticStatusNodeStateContext?, animated: Bool) -> SemanticStatusNodeStateContext {
++    func context(current: SemanticStatusNodeStateContext?, animated: Bool, nebulaStyle: NebulaMediaProgressStyle = .telegram) -> SemanticStatusNodeStateContext {
+         switch self {
+         case .none, .download, .play, .pause, .customIcon:
+             let icon: SemanticStatusNodeIcon
+@@ -137,11 +138,11 @@
+                 return SemanticStatusNodeSecretTimeoutContext(position: position, duration: duration, generationTimestamp: generationTimestamp, appearance: appearance)
+             }
+         case let .progress(value, cancelEnabled, appearance, animateRotation):
+-            if let current = current as? SemanticStatusNodeProgressContext, current.displayCancel == cancelEnabled {
++            if let current = current as? SemanticStatusNodeProgressContext, current.displayCancel == cancelEnabled, current.nebulaStyle == nebulaStyle {
+                 current.updateValue(value: value)
+                 return current
+             } else {
+-                return SemanticStatusNodeProgressContext(value: value, displayCancel: cancelEnabled, appearance: appearance, animateRotation: animateRotation)
++                return SemanticStatusNodeProgressContext(value: value, displayCancel: cancelEnabled, appearance: appearance, animateRotation: animateRotation, nebulaStyle: nebulaStyle)
+             }
+         }
+     }
+@@ -378,6 +379,7 @@
+     private var appearanceContext: SemanticStatusNodeAppearanceContext
+     
+     private let hierarchyTrackingLayer: HierarchyTrackingLayer
++    private let nebulaMediaProgress: Bool
+     
+     private var disposable: Disposable?
+     private var backgroundNodeImage: UIImage?
+@@ -392,7 +394,8 @@
+         }
+     }
+     
+-    public init(backgroundNodeColor: UIColor, foregroundNodeColor: UIColor, image: Signal<(TransformImageArguments) -> DrawingContext?, NoError>? = nil, overlayForegroundNodeColor: UIColor? = nil, cutout: CGRect? = nil) {
++    public init(backgroundNodeColor: UIColor, foregroundNodeColor: UIColor, image: Signal<(TransformImageArguments) -> DrawingContext?, NoError>? = nil, overlayForegroundNodeColor: UIColor? = nil, cutout: CGRect? = nil, nebulaMediaProgress: Bool = false) {
++        self.nebulaMediaProgress = nebulaMediaProgress
+         self.state = .none
+         self.stateContext = self.state.context(current: nil, animated: false)
+         self.appearanceContext = SemanticStatusNodeAppearanceContext(background: backgroundNodeColor, foreground: foregroundNodeColor, backgroundImage: nil, overlayForeground: overlayForegroundNodeColor, cutout: cutout)
+@@ -466,7 +469,7 @@
+             let previousStateContext = self.stateContext
+             let previousAppearanceContext = updateCutout ? self.appearanceContext : nil
+             
+-            self.stateContext = self.state.context(current: self.stateContext, animated: animated)
++            self.stateContext = self.state.context(current: self.stateContext, animated: animated, nebulaStyle: self.nebulaMediaProgress ? .current : .telegram)
+             self.stateContext.requestUpdate = { [weak self] in
+                 self?.setNeedsDisplay()
+             }
+diff --git a/submodules/SemanticStatusNode/Sources/SemanticStatusNodeProgressContext.swift b/submodules/SemanticStatusNode/Sources/SemanticStatusNodeProgressContext.swift
+--- a/submodules/SemanticStatusNode/Sources/SemanticStatusNodeProgressContext.swift
++++ b/submodules/SemanticStatusNode/Sources/SemanticStatusNodeProgressContext.swift
+@@ -1,5 +1,6 @@
+ import Foundation
+ import UIKit
++import RadialStatusNode
+ import Display
+ 
+ final class SemanticStatusNodeProgressTransition {
+@@ -27,14 +28,18 @@
+         let appearance: SemanticStatusNodeState.ProgressAppearance?
+         let animateRotation: Bool
+         let timestamp: Double
+-        
+-        init(transitionFraction: CGFloat, value: CGFloat?, displayCancel: Bool, appearance: SemanticStatusNodeState.ProgressAppearance?, animateRotation: Bool, timestamp: Double) {
++        let nebulaStyle: NebulaMediaProgressStyle
++        let reduceMotion: Bool
++
++        init(transitionFraction: CGFloat, value: CGFloat?, displayCancel: Bool, appearance: SemanticStatusNodeState.ProgressAppearance?, animateRotation: Bool, timestamp: Double, nebulaStyle: NebulaMediaProgressStyle, reduceMotion: Bool) {
+             self.transitionFraction = transitionFraction
+             self.value = value
+             self.displayCancel = displayCancel
+             self.appearance = appearance
+             self.animateRotation = animateRotation
+             self.timestamp = timestamp
++            self.nebulaStyle = nebulaStyle
++            self.reduceMotion = reduceMotion
+             
+             super.init()
+         }
+@@ -104,20 +109,29 @@
+                 pathDiameter = diameter - lineWidth - 2.5 * 2.0
+             }
+             
+-            if self.animateRotation {
+-                var angle = self.timestamp.truncatingRemainder(dividingBy: Double.pi * 2.0)
+-                angle *= 4.0
+-                
+-                context.translateBy(x: diameter / 2.0, y: diameter / 2.0)
+-                context.rotate(by: CGFloat(angle.truncatingRemainder(dividingBy: Double.pi * 2.0)))
+-                context.translateBy(x: -diameter / 2.0, y: -diameter / 2.0)
+-            }
+-            
+-            let path = UIBezierPath(arcCenter: CGPoint(x: diameter / 2.0, y: diameter / 2.0), radius: pathDiameter / 2.0, startAngle: startAngle, endAngle: endAngle, clockwise: self.animateRotation)
+-            path.lineWidth = lineWidth
+-            path.lineCapStyle = .round
+-            path.stroke()
+-            
++            if nebulaStyle != .telegram {
++                let elapsed = reduceMotion ? 0.0 : timestamp.truncatingRemainder(dividingBy: 30.0)
++                let rotation = reduceMotion ? 0.0 : CGFloat(timestamp.truncatingRemainder(dividingBy: Double.pi / 2.0) * 4.0)
++                let share = value.map { min(1.0, max(0.0, $0)) } ?? 0.24
++                nebulaStyle.draw(in: context, center: CGPoint(x: diameter / 2.0, y: diameter / 2.0),
++                    radius: pathDiameter / 2.0, lineWidth: lineWidth, progress: share,
++                    startAngle: rotation - .pi / 2.0, motion: CGFloat(elapsed))
++            } else {
++                if self.animateRotation {
++                    var angle = self.timestamp.truncatingRemainder(dividingBy: Double.pi * 2.0)
++                    angle *= 4.0
++
++                    context.translateBy(x: diameter / 2.0, y: diameter / 2.0)
++                    context.rotate(by: CGFloat(angle.truncatingRemainder(dividingBy: Double.pi * 2.0)))
++                    context.translateBy(x: -diameter / 2.0, y: -diameter / 2.0)
++                }
++
++                let path = UIBezierPath(arcCenter: CGPoint(x: diameter / 2.0, y: diameter / 2.0), radius: pathDiameter / 2.0, startAngle: startAngle, endAngle: endAngle, clockwise: self.animateRotation)
++                path.lineWidth = lineWidth
++                path.lineCapStyle = .round
++                path.stroke()
++            }
++
+             context.restoreGState()
+             
+             if self.displayCancel {
+@@ -156,19 +170,23 @@
+     let displayCancel: Bool
+     let appearance: SemanticStatusNodeState.ProgressAppearance?
+     let animateRotation: Bool
++    let nebulaStyle: NebulaMediaProgressStyle
++    private let reduceMotion: Bool
+     var transition: SemanticStatusNodeProgressTransition?
+     
+     var isAnimating: Bool {
+-        return true
++        return !self.reduceMotion || self.transition != nil
+     }
+     
+     var requestUpdate: () -> Void = {}
+     
+-    init(value: CGFloat?, displayCancel: Bool, appearance: SemanticStatusNodeState.ProgressAppearance?, animateRotation: Bool) {
++    init(value: CGFloat?, displayCancel: Bool, appearance: SemanticStatusNodeState.ProgressAppearance?, animateRotation: Bool, nebulaStyle: NebulaMediaProgressStyle) {
+         self.value = value
+         self.displayCancel = displayCancel
+         self.appearance = appearance
+         self.animateRotation = animateRotation
++        self.nebulaStyle = nebulaStyle
++        self.reduceMotion = nebulaStyle != .telegram && UIAccessibility.isReduceMotionEnabled
+     }
+     
+     func drawingState(transitionFraction: CGFloat) -> SemanticStatusNodeStateDrawingState {
+@@ -188,7 +206,7 @@
+         } else {
+             resolvedValue = nil
+         }
+-        return DrawingState(transitionFraction: transitionFraction, value: resolvedValue, displayCancel: self.displayCancel, appearance: self.appearance, animateRotation: self.animateRotation, timestamp: timestamp)
++        return DrawingState(transitionFraction: transitionFraction, value: resolvedValue, displayCancel: self.displayCancel, appearance: self.appearance, animateRotation: self.animateRotation, timestamp: timestamp, nebulaStyle: self.nebulaStyle, reduceMotion: self.reduceMotion)
+     }
+     
+     func maskView() -> UIView? {
+diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveFileNode/Sources/ChatMessageInteractiveFileNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveFileNode/Sources/ChatMessageInteractiveFileNode.swift
+--- a/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveFileNode/Sources/ChatMessageInteractiveFileNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveFileNode/Sources/ChatMessageInteractiveFileNode.swift
+@@ -2014,7 +2014,7 @@
+                     image = playerAlbumArt(engine: context.engine, fileReference: .message(message: MessageReference(message), media: file), albumArt: .init(thumbnailResource: ExternalMusicAlbumArtResource(file: .message(message: MessageReference(message), media: file), title: title ?? "", performer: performer ?? "", isThumbnail: true), fullSizeResource: ExternalMusicAlbumArtResource(file: .message(message: MessageReference(message), media: file), title: title ?? "", performer: performer ?? "", isThumbnail: false)), thumbnail: true, overlayColor: UIColor(white: 0.0, alpha: 0.3), drawPlaceholderWhenEmpty: false, attemptSynchronously: !animated)
+                 }
+             }
+-            let statusNode = SemanticStatusNode(backgroundNodeColor: backgroundNodeColor, foregroundNodeColor: foregroundNodeColor, image: image, overlayForegroundNodeColor: presentationData.theme.theme.chat.message.mediaOverlayControlColors.foregroundColor)
++            let statusNode = SemanticStatusNode(backgroundNodeColor: backgroundNodeColor, foregroundNodeColor: foregroundNodeColor, image: image, overlayForegroundNodeColor: presentationData.theme.theme.chat.message.mediaOverlayControlColors.foregroundColor, nebulaMediaProgress: true)
+             if presentationData.isPreview {
+                 statusNode.displaysAsynchronously = false
+             }
+@@ -2095,7 +2095,7 @@
+         self.playbackAudioLevelNode?.setColor(arguments.customTintColor ?? messageTheme.mediaActiveControlColor)
+         
+         if streamingState != .none && self.streamingStatusNode == nil {
+-            let streamingStatusNode = SemanticStatusNode(backgroundNodeColor: backgroundNodeColor, foregroundNodeColor: foregroundNodeColor)
++            let streamingStatusNode = SemanticStatusNode(backgroundNodeColor: backgroundNodeColor, foregroundNodeColor: foregroundNodeColor, nebulaMediaProgress: true)
+             self.streamingStatusNode = streamingStatusNode
+             streamingStatusNode.frame = streamingCacheStatusFrame
+             self.addSubnode(streamingStatusNode)
+diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveMediaNode/Sources/ChatMessageInteractiveMediaNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveMediaNode/Sources/ChatMessageInteractiveMediaNode.swift
+--- a/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveMediaNode/Sources/ChatMessageInteractiveMediaNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveMediaNode/Sources/ChatMessageInteractiveMediaNode.swift
+@@ -2772,7 +2772,7 @@
+         }
+         if progressRequired {
+             if self.statusNode == nil {
+-                let statusNode = RadialStatusNode(backgroundNodeColor: theme.chat.message.mediaOverlayControlColors.fillColor, isPreview: isPreview)
++                let statusNode = RadialStatusNode(backgroundNodeColor: theme.chat.message.mediaOverlayControlColors.fillColor, isPreview: isPreview, nebulaMediaProgress: !isPreview)
+                 statusNode.displaysAsynchronously = !isPreview
+                 let imageSize = self.imageNode.bounds.size
+                 statusNode.frame = CGRect(origin: CGPoint(x: floor(imageSize.width / 2.0 - radialStatusSize / 2.0), y: floor(imageSize.height / 2.0 - radialStatusSize / 2.0)), size: CGSize(width: radialStatusSize, height: radialStatusSize))

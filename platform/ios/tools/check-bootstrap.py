@@ -106,6 +106,21 @@ def main():
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_bytes(source.read_bytes())
         media_root = temp / 'submodules/TelegramUI/Components/Chat'
+        radial = temp / 'submodules/RadialStatusNode/Sources'
+        progress_style = radial / 'NebulaMediaProgressStyle.swift'
+        progress_source = progress_style.read_text(encoding='utf-8')
+        assert re.findall(r'^    case (\w+)$', progress_source, re.M) == ['telegram', 'expressive', 'segments', 'orbit', 'wave']
+        assert '?? .telegram' in progress_source
+        spinner = (radial / 'RadialProgressContentNode.swift').read_text(encoding='utf-8')
+        assert 'if parameters.nebulaStyle != .telegram' in spinner
+        files = (media_root / 'ChatMessageInteractiveFileNode/Sources/ChatMessageInteractiveFileNode.swift').read_text(encoding='utf-8')
+        media = (media_root / 'ChatMessageInteractiveMediaNode/Sources/ChatMessageInteractiveMediaNode.swift').read_text(encoding='utf-8')
+        assert files.count('nebulaMediaProgress: true') == 2 and 'nebulaMediaProgress: !isPreview' in media
+        picker = (temp / 'submodules/SettingsUI/Sources/NebulaMediaProgressPicker.swift').read_text(encoding='utf-8')
+        assert 'style.draw(in: context' in picker and 'NebulaMediaProgressStyle.current = selected' in picker
+        profile_actions = (temp / 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderButtonNode.swift').read_text(encoding='utf-8')
+        assert 'let isMessage = usesGlass && self.key == .message' in profile_actions
+        assert 'UIBezierPath(roundedRect: backgroundFrame, cornerRadius: radius)' in profile_actions
         for component in ('ChatMessageStickerItemNode', 'ChatMessageAnimatedStickerItemNode'):
             media_source = (media_root / component / 'Sources' / (component + '.swift')).read_text(encoding='utf-8')
             assert 'NebulaSettingsStore.shared.stickerPercent' in media_source
@@ -677,13 +692,14 @@ public class ASDisplayNode: NSObject {
             subprocess.run(['swiftc', *ios_flags, '-typecheck', str(settings_ui / 'NebulaEditorSegments.swift')], check=True)
             subprocess.run(['swiftc', *ios_flags, '-typecheck', '-I', str(temp),
                             str(temp / 'submodules/NebulaBrowserCore/Sources/NebulaBrowserContentRules.swift')], check=True)
+            subprocess.run(['swiftc', *ios_flags, '-typecheck', str(progress_style)], check=True)
             ai_sources = ['NebulaRecordingPCM.swift', 'NebulaAudioSettingsController.swift', 'NebulaSettingsStyle.swift', 'NebulaSettingsSymbols.swift', 'NebulaSettingsHero.swift',
                           'NebulaAudioTranscriptionController.swift', 'NebulaCloudSettingsController.swift', 'NebulaCloudSettingsSync.swift', 'NebulaChoiceController.swift', 'NebulaAiChatController.swift', 'NebulaAiController.swift',
                           'NebulaAiService.swift', 'NebulaAiHistoryController.swift', 'NebulaActionGrid.swift',
                           'NebulaResultLanguage.swift', 'NebulaMessageToolsController.swift', 'NebulaTasksController.swift',
                           'NebulaCommunity.swift', 'NebulaSupportController.swift', 'NebulaAiServicesController.swift',
                           'NebulaAiRolesController.swift', 'NebulaAnimatedSettingsEmoji.swift', 'NebulaBuildInfoController.swift',
-                          'NebulaSettingsIntroItem.swift', 'NebulaLinkPresentation.swift', 'NebulaAiEditorController.swift',
+                          'NebulaSettingsIntroItem.swift', 'NebulaLinkPresentation.swift', 'NebulaAiEditorController.swift', 'NebulaMediaProgressPicker.swift',
                           'NebulaEditorSegments.swift', 'NebulaDraftTranslation.swift', 'NebulaBrowserController.swift', 'NebulaMessageControlsController.swift', 'NebulaMessageFilterController.swift', 'NebulaPresentationPreviewController.swift', 'NebulaImportedIcons.swift', 'NebulaIconPacksController.swift']
             # These views now use Telegram's PresentationTheme module. Parse them
             # here, then typecheck against the real module graph in ios-native.yml.
