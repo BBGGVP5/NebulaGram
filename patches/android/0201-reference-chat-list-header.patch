@@ -1,8 +1,7 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-index 1d5b057..286bfa9 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-@@ -98,6 +98,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -97,6 +97,7 @@
      private BlurredBackgroundDrawable glassDrawable;
      private BlurredBackgroundDrawable glassDrawableBack;
      private BlurredBackgroundDrawable glassDrawableMenu;
@@ -10,7 +9,7 @@ index 1d5b057..286bfa9 100644
      private final app.nebulagram.ui.NebulaSelectionGlass nebulaSelectionGlass = new app.nebulagram.ui.NebulaSelectionGlass();
      private INavigationLayout.BackButtonState backButtonState = INavigationLayout.BackButtonState.BACK;
      public ImageView backButtonImageView;
-@@ -207,6 +208,55 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -211,6 +212,55 @@
      private boolean nebulaProfileGlass;
      private boolean nebulaHomeTabsGlass;
      private View nebulaHomeLeadingView;
@@ -66,17 +65,17 @@ index 1d5b057..286bfa9 100644
      private boolean glassOnlyBack;
      private boolean glassModeIsForum;
  
-@@ -363,6 +413,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -366,6 +416,9 @@
+                 .setColorProvider(colorProvider)
                  .setRadius(dp(23))
                  .setPadding(dp(6));
- 
++
 +        glassDrawableHomeLeading = factory.create(this)
 +            .setColorProvider(colorProvider).setRadius(dp(22)).setPadding(dp(3));
-+
+ 
          if (menu != null) {
              menu.setTranslationX(-dp(10));
-             menu.setGlassMode(true);
-@@ -801,7 +854,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -805,7 +858,8 @@
          int translation = useContainerForTitles && titlesContainer != null
                  ? (int) Math.ceil(Math.max(0f, titlesContainer.getTranslationX())) : 0;
          return (menu != null && menu.getVisibility() != GONE ? menu.getMeasuredWidth() : 0)
@@ -86,7 +85,7 @@ index 1d5b057..286bfa9 100644
      }
  
      private boolean nebulaCenterTitle() {
-@@ -1803,6 +1857,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -1791,6 +1845,7 @@
  
          }
  
@@ -94,7 +93,7 @@ index 1d5b057..286bfa9 100644
          for (int i = 0; i < 2; i++) {
              if (titleTextView[0] != null && titleTextView[0].getVisibility() != GONE || subtitleTextView != null && subtitleTextView.getVisibility() != GONE) {
                  int menuWidth = menu != null ? menu.getMeasuredWidth() : 0;
-@@ -1843,7 +1898,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -1831,7 +1886,7 @@
                      int titleAvailableWidth = availableWidth;
                      if (!(parentFragment instanceof org.telegram.ui.ChatActivity)) {
                          boolean centerHome = nebulaCenterTitle();
@@ -103,7 +102,7 @@ index 1d5b057..286bfa9 100644
                          if (centerHome) {
                              // First measure the real text (including emoji spans) against
                              // all free space, rather than mirroring the menu on the left.
-@@ -1854,8 +1909,16 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -1842,8 +1897,16 @@
                      if (nebulaCenterTitle()) {
                          int contentWidth = titleTextView[i].getTextWidth() + titleTextView[i].getSideDrawablesSize()
                                  + titleTextView[i].getPaddingLeft() + titleTextView[i].getPaddingRight();
@@ -122,16 +121,16 @@ index 1d5b057..286bfa9 100644
                          if (centeredWidth != titleAvailableWidth) {
                              titleTextView[i].measure(MeasureSpec.makeMeasureSpec(centeredWidth, MeasureSpec.AT_MOST),
                                      MeasureSpec.makeMeasureSpec(dp(24) + titleTextView[i].getPaddingTop() + titleTextView[i].getPaddingBottom(), MeasureSpec.AT_MOST));
-@@ -1987,6 +2050,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -1974,6 +2037,8 @@
+             int textTop = getCurrentActionBarHeight() / 2 + (getCurrentActionBarHeight() / 2 - additionalSubtitleTextView.getTextHeight()) / 2 - dp(!AndroidUtilities.isTablet() && getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? 1 : 1);
              additionalSubtitleTextView.layout(textLeft, additionalTop + textTop, textLeft + additionalSubtitleTextView.getMeasuredWidth(), additionalTop + textTop + additionalSubtitleTextView.getTextHeight());
          }
- 
-+        applyNebulaHomeStoryLayout();
 +
++        applyNebulaHomeStoryLayout();
+ 
          if (avatarSearchImageView != null) {
              avatarSearchImageView.layout(
-                     dp(56 + 8),
-@@ -2921,7 +2986,14 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -2908,7 +2973,14 @@
                          app.nebulagram.ui.NebulaSelectionGlass.counterRight(actionMode, rightDefault), actionModeFactor));
              }
          }
@@ -148,10 +147,9 @@ index 1d5b057..286bfa9 100644
          if (glassDrawableBack != null && nebulaHomeTabsGlass && actionModeFactor > 0f
                  && actionMode != null && actionMode.getChildCount() > 0) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index 2cab49a..e060067 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -510,6 +510,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -510,6 +510,7 @@
      private ActionBarMenuItem optionsItem;
      private TextView nebulaHomeEditButton;
      private boolean nebulaHomeEditing;
@@ -159,16 +157,16 @@ index 2cab49a..e060067 100644
      private ActionBarMenuItem speedItem;
      public static boolean switchingTheme;
      private ActionBarMenuItem doneItem;
-@@ -940,7 +941,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -928,7 +929,7 @@
+         }
  
-         @Override
-         public void drawBlurRect(Canvas canvas, float y, Rect rectTmp, Paint blurScrimPaint, boolean top) {
--            if (top && actionBar != null && actionBar.isNebulaSharedHeaderGlass()) {
-+            if (top && actionBar != null && actionBar.isNebulaSharedHeaderGlass() && !actionBar.isNebulaHomeTabsGlass()) {
+         public void drawBlurRect(Canvas canvas, float y, Rect rectTmp, Paint blurScrimPaint) {
+-            if (actionBar != null && actionBar.isNebulaSharedHeaderGlass()) {
++            if (actionBar != null && actionBar.isNebulaSharedHeaderGlass() && !actionBar.isNebulaHomeTabsGlass()) {
                  if (nebulaHeaderGlass == null) {
                      nebulaHeaderGlass = iBlur3FactoryLiquidGlass.create(this, BlurredBackgroundProviderImpl.topPanel(resourceProvider));
                      nebulaHeaderGlass.setPadding(0);
-@@ -1668,6 +1669,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -1642,6 +1643,10 @@
      }
  
      private void updateStoriesViewAlpha(float alpha) {
@@ -179,7 +177,7 @@ index 2cab49a..e060067 100644
          final float factorSearch = Utilities.clamp(searchAnimationProgress * 2, 1f, 0f);
          dialogStoriesCell.setAlpha((1f - progressToActionMode) * alpha * progressToDialogStoriesCell * (1f - factorSearch));
          float containersAlpha;
-@@ -3171,6 +3176,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -3161,6 +3166,7 @@
                      showOrUpdateActionMode(0, null);
                  }
              });
@@ -187,10 +185,12 @@ index 2cab49a..e060067 100644
              FrameLayout.LayoutParams editLayout = new FrameLayout.LayoutParams(dp(68), dp(44), Gravity.LEFT | Gravity.TOP);
              editLayout.leftMargin = dp(8);
              actionBar.addView(nebulaHomeEditButton, editLayout);
-@@ -3465,6 +3471,23 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -3453,6 +3459,23 @@
+             });
+         } else if (initialDialogsType == DIALOGS_TYPE_DEFAULT && !onlySelect && folderId == 0) {
              app.nebulagram.ui.NebulaLinkShortcut.install(this, menu);
-         }
- 
++        }
++
 +        nebulaHomeStoryItem = nebulaHomeComposeItem = null;
 +        if (nebulaHomeEditButton != null) {
 +            nebulaHomeStoryItem = menu.addItemWithWidth(-2402, R.drawable.nebula_header_add_story, dp(44));
@@ -206,12 +206,10 @@ index 2cab49a..e060067 100644
 +                else openWriteContacts();
 +            });
 +            checkUi_nebulaHomeActions();
-+        }
-+
+         }
+ 
          searchItem.setSearchFieldHint(getString(R.string.Search));
-         searchItem.setContentDescription(getString(R.string.Search));
-         if (onlySelect) {
-@@ -5402,7 +5425,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -5388,7 +5411,7 @@
  
          if (hasMainTabs) {
              actionBar.getTitlesContainer().setTranslationX(nebulaHomeEditButton != null ? 0 : dp(4));
@@ -220,7 +218,7 @@ index 2cab49a..e060067 100644
          }
  
          if (folderId != 0 || communityId != 0) {
-@@ -9041,9 +9064,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -9028,9 +9051,14 @@
          boolean ai = !onlySelect && app.nebulagram.ui.NebulaAiSheet.homeEnabled();
          floatingButtonStories.setImageResource(ai ? R.drawable.nebula_ai_spark : R.drawable.outline_fab_story_24);
          floatingButtonStories.setContentDescription(ai ? app.nebulagram.ui.NebulaText.text("Открыть ИИ-чат", "Open AI chat") : getString(R.string.StoryPrivacyButtonPost));
@@ -235,7 +233,7 @@ index 2cab49a..e060067 100644
          final boolean isVisible = !(onlySelect && initialDialogsType != 10 || folderId != 0 || communityId != 0 || inPreviewMode || (searching && !onlySelect) || floatingButtonHidden);
  
          if (floatingButton3 != null) {
-@@ -12431,7 +12459,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -12418,7 +12446,7 @@
              if (searchViewPager != null) {
                  arrayList.add(new ThemeDescription(searchViewPager.searchListView, ThemeDescription.FLAG_LISTGLOWCOLOR, null, null, null, null, Theme.key_windowBackgroundWhite));
              }
@@ -244,7 +242,7 @@ index 2cab49a..e060067 100644
              arrayList.add(new ThemeDescription(actionBar, ThemeDescription.FLAG_AB_SEARCH, null, null, null, null, Theme.key_actionBarDefaultSearch));
              arrayList.add(new ThemeDescription(actionBar, ThemeDescription.FLAG_AB_SEARCHPLACEHOLDER, null, null, null, null, Theme.key_actionBarDefaultSearchPlaceholder));
          } else {
-@@ -13753,7 +13781,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -13740,7 +13768,7 @@
      }
  
      private void showItemOptions() {
@@ -253,7 +251,7 @@ index 2cab49a..e060067 100644
          io.setColors(getThemedColor(Theme.key_actionBarDefaultTitle), getThemedColor(Theme.key_actionBarDefaultTitle));
          io.setDimAlpha(0x08);
  
-@@ -14179,11 +14207,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -14174,11 +14202,13 @@
          final float actionModeVisible = Math.max(progressToActionMode, animatorActionModeVisible.getFloatValue());
          final float searchFieldVisible = animatorSearchVisible.getFloatValue();
          app.nebulagram.ui.NebulaLinkShortcut.setHeaderSearchProgress(this, searchFieldVisible);
@@ -268,7 +266,7 @@ index 2cab49a..e060067 100644
              nebulaHomeEditButton.setVisibility(editAlpha > 0.01f ? View.VISIBLE : View.GONE);
          }
  
-@@ -14211,6 +14241,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -14206,12 +14236,25 @@
      }
  
      private void checkUi_menuItems() {
@@ -276,10 +274,11 @@ index 2cab49a..e060067 100644
          checkUi_itemBackButtonVisibility();
          checkUi_itemOptionsVisibility();
          checkUi_itemDownloadsVisibility();
-@@ -14219,6 +14250,18 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+         checkUi_itemSpeedVisibility();
+         checkUi_itemPasscodeVisibility();
          checkUi_itemSearchVisibility();
-     }
- 
++    }
++
 +    private void checkUi_nebulaHomeActions() {
 +        final float factor = (1f - Math.max(progressToActionMode, animatorActionModeVisible.getFloatValue()))
 +                * (1f - animatorSearchVisible.getFloatValue()) * (1f - getRightSlidingProgress())
@@ -290,16 +289,13 @@ index 2cab49a..e060067 100644
 +                app.nebulagram.ui.NebulaAppearance.hideHomeCompose() ? 0f : factor);
 +        if (nebulaHomeStoryItem != null) nebulaHomeStoryItem.setEnabled(story && factor > 0.99f);
 +        if (nebulaHomeComposeItem != null) nebulaHomeComposeItem.setEnabled(!app.nebulagram.ui.NebulaAppearance.hideHomeCompose() && factor > 0.99f);
-+    }
-+
+     }
+ 
      private void checkUi_itemBackButtonVisibility() {
-         if (actionBar == null) {
-             return;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java
-index d1d12f2..f5a158a 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java
-@@ -16,6 +16,7 @@ import android.graphics.Canvas;
+@@ -16,6 +16,7 @@
  import android.graphics.LinearGradient;
  import android.graphics.Matrix;
  import android.graphics.Paint;
@@ -307,7 +303,7 @@ index d1d12f2..f5a158a 100644
  import android.graphics.PorterDuff;
  import android.graphics.PorterDuffColorFilter;
  import android.graphics.PorterDuffXfermode;
-@@ -125,6 +126,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
+@@ -125,6 +126,7 @@
      public RadialProgress radialProgress;
  
      RecyclerListView listViewMini;
@@ -315,7 +311,7 @@ index d1d12f2..f5a158a 100644
      StoriesController storiesController;
      ArrayList<Item> oldItems = new ArrayList<>();
      ArrayList<Item> oldMiniItems = new ArrayList<>();
-@@ -371,6 +373,8 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
+@@ -371,6 +373,8 @@
                  for (int i = 0; i < getChildCount(); i++) {
                      StoryCell storyCell = (StoryCell) getChildAt(i);
                      storyCell.position = getChildAdapterPosition(storyCell);
@@ -324,7 +320,7 @@ index d1d12f2..f5a158a 100644
                      storyCell.drawInParent = true;
                      storyCell.isFirst = storyCell.position == 0;
                      storyCell.isLast = storyCell.position == miniItems.size() - 1;
-@@ -666,6 +670,9 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
+@@ -666,6 +670,9 @@
          }
          adapter.setItems(oldItems, items);
          miniAdapter.setItems(oldMiniItems, miniItems);
@@ -334,7 +330,7 @@ index d1d12f2..f5a158a 100644
  
          oldItems.clear();
          invalidate();
-@@ -688,7 +695,17 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
+@@ -688,7 +695,17 @@
          float bottomY = AndroidUtilities.lerp(0, maxY, collapsedProgress1);
          recyclerListView.setTranslationY(bottomY);
          listViewMini.setTranslationY(bottomY);
@@ -353,7 +349,7 @@ index d1d12f2..f5a158a 100644
  
          for (int i = 0; i < viewsDrawInParent.size(); i++) {
              viewsDrawInParent.get(i).drawInParent = false;
-@@ -818,7 +835,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
+@@ -818,7 +835,7 @@
                  } else {
                      toX = dp(COLLAPSED_DIS) + dp(COLLAPSED_DIS) * cellCollapsedProgress - AndroidUtilities.dpf2(0.5f) + AndroidUtilities.lerp(dp(COLLAPSED_DIS + COLLAPSED_DIS), 0f, collapsedProgress);
                  }
@@ -362,7 +358,7 @@ index d1d12f2..f5a158a 100644
                  if (!collapsed) {
                      float dstCellX = 0;
                      if (overscrollProgress > 0) {
-@@ -916,8 +933,6 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
+@@ -916,8 +933,6 @@
              premiumHint.setJoint(0, x);
          }
  
@@ -371,7 +367,7 @@ index d1d12f2..f5a158a 100644
          final float clipRightPadding = actionBar.menu.getVisibleItemsMeasuredWidthWithAlpha() * progress - dp(6);
          final boolean needSaveLayer = progress != 0 && clipRightPadding > 0;
          if (needSaveLayer) {
-@@ -952,6 +967,19 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
+@@ -952,6 +967,19 @@
              subtitleOverlayContainer.setTranslationY(bottomY - barOffset + dp(15 + FAKE_TOP_PADDING + 4.333f + 8));
          }
  
@@ -391,7 +387,7 @@ index d1d12f2..f5a158a 100644
          super.dispatchDraw(canvas);
          if (currentState >= 0 && currentState != COLLAPSED_STATE) {
              Collections.sort(viewsDrawInParent, comparator);
-@@ -963,6 +991,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
+@@ -963,6 +991,7 @@
                  canvas.restore();
              }
          }
@@ -399,7 +395,7 @@ index d1d12f2..f5a158a 100644
  
          if (needSaveLayer) {
              final float w = dp(16);
-@@ -2161,6 +2190,16 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
+@@ -2161,6 +2190,16 @@
      @Override
      public boolean onTouchEvent(MotionEvent event) {
          if (currentState == COLLAPSED_STATE) {

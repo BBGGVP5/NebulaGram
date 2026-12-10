@@ -12,22 +12,12 @@ import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
 
-/**
- * Конфиденциальность: защита чатов, удалённые и изменённые сообщения,
- * ограничения отправителя. Порядок — от того, что видно посторонним, к
- * локальным копиям.
- *
- * <p>Экран собран из тех же карточек и строк, что и остальные разделы
- * NebulaGram, а не из голого списка: разделы отделены шапками, у каждой строки
- * есть значок, пояснения стоят под карточкой мелким кеглем.
- */
+/** Local deleted-message retention and history tools. */
 public final class NebulaPrivacyFragment extends BaseFragment {
     private LinearLayout content;
     private long owner;
-    private int focusIndex = -1;
     private String focusTitle;
 
-    public NebulaPrivacyFragment focusRowIndex(int index) { focusIndex = Math.max(0, index); return this; }
     public NebulaPrivacyFragment focus(String title) { focusTitle = title; return this; }
 
     private String text(String ru, String en) { return NebulaText.text(ru, en); }
@@ -35,7 +25,7 @@ public final class NebulaPrivacyFragment extends BaseFragment {
     @Override public View createView(Context context) {
         NebulaTheme theme = NebulaTheme.of(context);
         owner = NebulaDeletedArchive.owner(currentAccount);
-        actionBar.setTitle(text("Конфиденциальность", "Privacy"));
+        actionBar.setTitle(text("Удалённые сообщения", "Deleted messages"));
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(true);
         actionBar.setBackgroundColor(NebulaSettingsStyle.topPageColor(context));
@@ -56,8 +46,7 @@ public final class NebulaPrivacyFragment extends BaseFragment {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         fragmentView = scroll;
         rebuild();
-        if (focusIndex >= 0) scroll.post(() -> focusRowIndex(content, new int[]{0}, focusIndex));
-        else if (focusTitle != null) scroll.post(() -> focusTitle(content));
+        if (focusTitle != null) scroll.post(() -> focusTitle(content));
         return fragmentView = NebulaSettingsLayout.wrap(context, actionBar, scroll, -15);
     }
 
@@ -69,10 +58,6 @@ public final class NebulaPrivacyFragment extends BaseFragment {
         return new NebulaRow(content.getContext()).icon(icon).title(title);
     }
 
-    private void header(String title) {
-        content.addView(NebulaCard.header(content.getContext(), title));
-    }
-
     private void card(String title, View... rows) {
         NebulaCard card = new NebulaCard(content.getContext());
         if (title != null && !title.isEmpty()) card.sectionTitle(title);
@@ -81,21 +66,6 @@ public final class NebulaPrivacyFragment extends BaseFragment {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.topMargin = NebulaShape.gap(12);
         content.addView(card, params);
-    }
-
-    private void card(View... rows) {
-        card(null, rows);
-    }
-
-    private void focusRowIndex(View view, int[] index, int target) {
-        if (view instanceof NebulaRow) {
-            if (index[0]++ == target) focusView(view);
-        } else if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount() && index[0] <= target; i++) {
-                focusRowIndex(group.getChildAt(i), index, target);
-            }
-        }
     }
 
     private void focusTitle(View view) {
@@ -137,10 +107,10 @@ public final class NebulaPrivacyFragment extends BaseFragment {
         content.removeAllViews();
         final boolean retention = NebulaDeletedArchive.enabled(owner);
         final int savedCount = NebulaDeletedArchive.cachedCount(owner);
-        NebulaSettingsHero hero = new NebulaSettingsHero(content.getContext(), R.drawable.msg_secret,
-                text("Конфиденциальность", "Privacy"),
-                text("Защита чатов от посторонних глаз и локальные копии сообщений. Всё хранится только на этом устройстве.",
-                        "Keep chats away from prying eyes and keep local copies of messages. Everything stays on this device."));
+        NebulaSettingsHero hero = new NebulaSettingsHero(content.getContext(), R.drawable.msg_delete,
+                text("Удалённые сообщения", "Deleted messages"),
+                text("Локальный архив сообщений и предыдущие версии правок.",
+                        "Local message archive and previous versions of edits."));
         String statusText;
         if (retention) {
             statusText = savedCount > 0
@@ -154,15 +124,6 @@ public final class NebulaPrivacyFragment extends BaseFragment {
         hero.setStatus(statusText, retention);
         content.addView(hero);
 
-        // 1. Who can see what is on the screen.
-        card(text("Защита чатов", "Chat protection"),
-                row(R.drawable.nebula_settings_chat_lock, text("Пароли чатов", "Chat passwords"))
-                        .subtitle(text("Отдельный пароль или биометрия для выбранных чатов", "A separate passcode or biometrics for chosen chats"), false)
-                        .trailing(NebulaRow.TRAIL_CHEVRON)
-                        .withClick(v -> presentFragment(new NebulaLockedChatsFragment())));
-        NebulaFeatureControls.privacy(this, content);
-
-        // 2. Copies kept on this device.
         NebulaRow master = row(R.drawable.msg_delete, text("Сохранять удалённые сообщения", "Save deleted messages"))
                 .subtitle(retention
                         ? text("Остаются на своём месте в чате с отметкой", "They stay in place in the chat with a marker")
@@ -231,7 +192,6 @@ public final class NebulaPrivacyFragment extends BaseFragment {
                     "Some messages could not be saved. The archive was not reset."));
         }
 
-        // 3. Edited messages: the earlier versions kept locally.
         card(text("Изменённые сообщения", "Edited messages"),
                 row(R.drawable.msg_edit, text("История правок", "Edit history"))
                         .subtitle(NebulaEditHistory.enabled(currentAccount)
@@ -240,7 +200,7 @@ public final class NebulaPrivacyFragment extends BaseFragment {
                         .trailing(NebulaRow.TRAIL_CHEVRON)
                         .withClick(v -> presentFragment(new NebulaEditHistoryFragment(currentAccount, null))));
 
-        // 4. What this client lets you do with protected content.
+        // What this client lets you do with protected content.
         card(text("Ограничения отправителя", "Sender restrictions"),
                 row(R.drawable.msg_forward, text("Разрешить снимки и пересылку", "Allow screenshots and forwarding"))
                         .subtitle(text("В чатах, где включена защита содержимого", "In chats with content protection on"), false)

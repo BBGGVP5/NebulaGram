@@ -8,7 +8,7 @@ import AccountContext
 import NebulaSettingsContract
 import TelegramPresentationData
 
-/// Per-account local privacy controls; never invokes Telegram's remote deletion API.
+/// Per-account retention, chat behavior, story archiving and chat-list presentation settings.
 final class NebulaPrivacyController: UITableViewController {
     private let context: AccountContext
     private let ru: Bool
@@ -21,15 +21,15 @@ final class NebulaPrivacyController: UITableViewController {
     private var account: Int64 { context.account.peerId.toInt64() }
     private var currentTheme: PresentationTheme { context.sharedContext.currentPresentationData.with { $0 }.theme }
     private let archive = NebulaDeletedArchive.shared
-    private lazy var hero = NebulaSettingsHero(symbol: "hand.raised",
-        title: text("Конфиденциальность", "Privacy"),
-        summary: text("Показ списков, защита чатов и локальные версии сообщений.",
-                      "List presentation, chat protection and local message versions."), context: context, theme: currentTheme)
+    private lazy var hero = NebulaSettingsHero(symbol: "trash",
+        title: text("Удалённые сообщения", "Deleted messages"),
+        summary: text("Локальные копии удалённых сообщений и управление архивом.",
+                      "Local copies of deleted messages and archive controls."), context: context, theme: currentTheme)
     init(context: AccountContext, russian: Bool, mode: Int = 0) {
         self.context = context; self.ru = russian; self.mode = mode
-        self.sections = mode == 1 ? [7, 5] : mode == 2 ? [8] : mode == 3 ? [10] : [10, 0, 9, 1, 2, 3, 6, 4]
+        self.sections = mode == 1 ? [7, 5] : mode == 2 ? [8] : mode == 3 ? [10] : [0, 9, 1, 2, 3, 6, 4]
         super.init(style: .insetGrouped)
-        title = mode == 1 ? (russian ? "Поведение чатов" : "Chat behavior") : mode == 2 ? (russian ? "Истории" : "Stories") : mode == 3 ? (russian ? "Скрыть строки чатов" : "Hide chat rows") : (russian ? "Конфиденциальность" : "Privacy")
+        title = mode == 1 ? (russian ? "Поведение чатов" : "Chat behavior") : mode == 2 ? (russian ? "Истории" : "Stories") : mode == 3 ? (russian ? "Скрыть строки чатов" : "Hide chat rows") : (russian ? "Удалённые сообщения" : "Deleted messages")
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
     deinit { operation?.dispose() }
@@ -206,7 +206,9 @@ final class NebulaPrivacyController: UITableViewController {
     }
     @objc private func storyArchiveChanged(_ toggle: NebulaSwitchControl) {
         UserDefaults.standard.set(toggle.isOn, forKey: storyArchiveKey(toggle.tag))
-        if toggle.tag == 0 { tableView.reloadSections(IndexSet(integer: 8), with: .none) }
+        if toggle.tag == 0, let displaySection = sections.firstIndex(of: 8) {
+            tableView.reloadSections(IndexSet(integer: displaySection), with: .none)
+        }
         NotificationCenter.default.post(name: Notification.Name("NebulaStoryArchiveSettingsChanged"), object: nil)
     }
     @objc private func chatHapticsChanged(_ toggle: NebulaSwitchControl) {

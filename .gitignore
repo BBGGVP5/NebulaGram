@@ -16,3 +16,7 @@ __pycache__/
 *.py[cod]
 /platform/ios/**/.build/
 /platform/ios/**/.swiftpm/
+
+# Local JVM crash dumps
+hs_err_pid*.log
+replay_pid*.log

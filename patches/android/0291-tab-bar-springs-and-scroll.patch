@@ -1,8 +1,7 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
-index 9e13fa1..6d225d9 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
-@@ -152,13 +152,17 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
+@@ -152,13 +152,17 @@
      protected void dispatchDraw(@NonNull Canvas canvas) {
          final float viewWidth = hasVisualWidth ? visualWidth : getWidth();
          final float selectedFactor = hasGestureSelectedOverride ? gestureSelectedOverride : isSelectedAnimator.getFloatValue();
@@ -21,7 +20,7 @@ index 9e13fa1..6d225d9 100644
              canvas.save();
              canvas.scale(s, s, tmpRectF.centerX(), tmpRectF.centerY());
              canvas.drawRoundRect(tmpRectF, r, r, paintCounterBackground);
-@@ -217,6 +221,15 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
+@@ -217,6 +221,15 @@
          if (saveLayer) {
              canvas.restore();
          }
@@ -37,7 +36,7 @@ index 9e13fa1..6d225d9 100644
      }
  
      private Drawable premiumStarDrawable;
-@@ -232,6 +245,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
+@@ -232,6 +245,7 @@
      }
  
      public void setSelected(boolean selected, boolean animated) {
@@ -46,12 +45,11 @@ index 9e13fa1..6d225d9 100644
          checkPlayAnimation(animated);
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index 7befe26..3fbc512 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -4580,6 +4580,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
-                         contentView.updateBlurContent();
-                     }
+@@ -4568,6 +4568,10 @@
+                 @Override
+                 public void onScrolled(RecyclerView recyclerView, int dx, int dy) {
                      app.nebulagram.ui.NebulaEdgeCompression.apply(recyclerView);
 +                    if (viewPage == viewPages[0] && app.nebulagram.ui.NebulaTabScroll.onListScrolled(dy,
 +                            !recyclerView.canScrollVertically(-1), wasManualScroll)) {
@@ -60,7 +58,7 @@ index 7befe26..3fbc512 100644
                      viewPage.dialogsItemAnimator.onListScroll(-dy);
                      int firstVisiblePosition = -1;
                      int lastVisiblePosition = -1;
-@@ -14247,7 +14251,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -14243,7 +14247,7 @@
      }
  
      private void checkUi_mainTabsVisible() {

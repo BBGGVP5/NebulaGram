@@ -1,8 +1,7 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-index 6678bdf..c52cc7f 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-@@ -1466,6 +1466,8 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -1469,6 +1469,8 @@
                  return 0;
              }
          }
@@ -11,7 +10,7 @@ index 6678bdf..c52cc7f 100644
          MediaDataController mediaDataController = getMediaDataController();
          long date1 = DialogObject.getLastMessageOrDraftDate(dialog1, mediaDataController.getDraft(dialog1.id, 0));
          long date2 = DialogObject.getLastMessageOrDraftDate(dialog2, mediaDataController.getDraft(dialog2.id, 0));
-@@ -1502,6 +1504,8 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -1505,6 +1507,8 @@
                  return 0;
              }
          }
@@ -20,7 +19,7 @@ index 6678bdf..c52cc7f 100644
          MediaDataController mediaDataController = getMediaDataController();
          long date1 = DialogObject.getLastMessageOrDraftDate(dialog1, mediaDataController.getDraft(dialog1.id, 0));
          long date2 = DialogObject.getLastMessageOrDraftDate(dialog2, mediaDataController.getDraft(dialog2.id, 0));
-@@ -10840,6 +10844,41 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -10907,6 +10911,41 @@
          getNotificationsController().deleteAllNotificationChannels();
      }
  
@@ -62,15 +61,15 @@ index 6678bdf..c52cc7f 100644
      protected void loadUnknownDialog(final TLRPC.InputPeer peer, long taskId) {
          if (peer == null) {
              return;
-@@ -11405,6 +11444,7 @@ public class MessagesController extends BaseController implements NotificationCe
-     private int DIALOGS_LOAD_TYPE_CACHE = 1;
+@@ -11473,6 +11512,7 @@
      private int DIALOGS_LOAD_TYPE_CHANNEL = 2;
      private int DIALOGS_LOAD_TYPE_UNKNOWN = 3;
+     public static final int DIALOGS_LOAD_TYPE_FILTER_CACHE = 4;
 +    private static final int DIALOGS_LOAD_TYPE_NEBULA_LOCAL_PINS = 5;
  
      public void processLoadedDialogs(final TLRPC.messages_Dialogs dialogsRes, ArrayList<TLRPC.EncryptedChat> encChats, ArrayList<TLRPC.UserFull> fullUsers, int folderId, int offset, int count, int loadType, boolean resetEnd, boolean migrate, boolean fromCache) {
          Utilities.stageQueue.postRunnable(() -> {
-@@ -11661,7 +11701,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -11734,7 +11774,7 @@
                          message.unread = value < message.id;
                      }
                  }
@@ -79,30 +78,34 @@ index 6678bdf..c52cc7f 100644
              }
              if (loadType == DIALOGS_LOAD_TYPE_CHANNEL) {
                  TLRPC.Chat chat = dialogsRes.chats.get(0);
-@@ -11671,11 +11711,13 @@ public class MessagesController extends BaseController implements NotificationCe
- 
-             TLRPC.Message lastMessageFinal = lastMessage;
+@@ -11746,10 +11786,12 @@
              AndroidUtilities.runOnUIThread(() -> {
-+                if (loadType != DIALOGS_LOAD_TYPE_NEBULA_LOCAL_PINS) {
-                 if (lastMessageFinal != null) {
-                     dialogsLoadedTillDate = Math.min(dialogsLoadedTillDate, lastMessageFinal.date);
-                 } else {
-                     dialogsLoadedTillDate = Integer.MIN_VALUE;
+                 if (loadType == DIALOGS_LOAD_TYPE_FILTER_CACHE) {
+                     filterCachePreloaded = true;
+-                } else if (lastMessageFinal != null) {
+-                    dialogsLoadedTillDate = Math.min(dialogsLoadedTillDate, lastMessageFinal.date);
+-                } else {
+-                    dialogsLoadedTillDate = Integer.MIN_VALUE;
++                } else if (loadType != DIALOGS_LOAD_TYPE_NEBULA_LOCAL_PINS) {
++                    if (lastMessageFinal != null) {
++                        dialogsLoadedTillDate = Math.min(dialogsLoadedTillDate, lastMessageFinal.date);
++                    } else {
++                        dialogsLoadedTillDate = Integer.MIN_VALUE;
++                    }
                  }
-+                }
-                 if (loadType != DIALOGS_LOAD_TYPE_CACHE) {
+                 if (!isCacheLoad) {
                      applyDialogsNotificationsSettings(dialogsRes.dialogs);
-                     getMediaDataController().loadDraftsIfNeed();
-@@ -11699,7 +11741,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -11774,7 +11816,8 @@
                          putEncryptedChat(encryptedChat, true);
                      }
                  }
--                if (!migrate && loadType != DIALOGS_LOAD_TYPE_UNKNOWN && loadType != DIALOGS_LOAD_TYPE_CHANNEL) {
-+                if (!migrate && loadType != DIALOGS_LOAD_TYPE_UNKNOWN && loadType != DIALOGS_LOAD_TYPE_NEBULA_LOCAL_PINS && loadType != DIALOGS_LOAD_TYPE_CHANNEL) {
+-                if (!migrate && loadType != DIALOGS_LOAD_TYPE_UNKNOWN && loadType != DIALOGS_LOAD_TYPE_CHANNEL && loadType != DIALOGS_LOAD_TYPE_FILTER_CACHE) {
++                if (!migrate && loadType != DIALOGS_LOAD_TYPE_UNKNOWN && loadType != DIALOGS_LOAD_TYPE_CHANNEL
++                        && loadType != DIALOGS_LOAD_TYPE_FILTER_CACHE && loadType != DIALOGS_LOAD_TYPE_NEBULA_LOCAL_PINS) {
                      loadingDialogs.put(folderId, false);
                  }
                  boolean added = false;
-@@ -11711,6 +11753,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -11786,6 +11829,7 @@
                      long key = new_dialogs_dict.keyAt(a);
                      TLRPC.Dialog value = new_dialogs_dict.valueAt(a);
                      TLRPC.Dialog currentDialog = dialogs_dict.get(key);
@@ -110,20 +113,20 @@ index 6678bdf..c52cc7f 100644
                      if (migrate && currentDialog != null) {
                          currentDialog.folder_id = value.folder_id;
                      }
-@@ -11855,7 +11898,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -11930,7 +11974,8 @@
  
                  putAllNeededDraftDialogs();
  
--                if (loadType != DIALOGS_LOAD_TYPE_CHANNEL && loadType != DIALOGS_LOAD_TYPE_UNKNOWN) {
-+                if (loadType != DIALOGS_LOAD_TYPE_CHANNEL && loadType != DIALOGS_LOAD_TYPE_UNKNOWN && loadType != DIALOGS_LOAD_TYPE_NEBULA_LOCAL_PINS) {
+-                if (loadType != DIALOGS_LOAD_TYPE_CHANNEL && loadType != DIALOGS_LOAD_TYPE_UNKNOWN && loadType != DIALOGS_LOAD_TYPE_FILTER_CACHE) {
++                if (loadType != DIALOGS_LOAD_TYPE_CHANNEL && loadType != DIALOGS_LOAD_TYPE_UNKNOWN
++                        && loadType != DIALOGS_LOAD_TYPE_FILTER_CACHE && loadType != DIALOGS_LOAD_TYPE_NEBULA_LOCAL_PINS) {
                      if (!migrate) {
                          dialogsEndReached.put(folderId, (dialogsRes.dialogs.size() == 0 || dialogsRes.dialogs.size() != count) && loadType == 0);
                          if (archivedDialogsCount > 0 && archivedDialogsCount < 20 && folderId == 0) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index b539ebe..8a2c408 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -2806,6 +2806,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -2784,6 +2784,7 @@
      @Override
      public boolean onFragmentCreate() {
          super.onFragmentCreate();
@@ -131,7 +134,7 @@ index b539ebe..8a2c408 100644
  
          if (arguments != null) {
              onlySelect = arguments.getBoolean("onlySelect", false);
-@@ -8884,6 +8885,28 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -8871,6 +8872,28 @@
                  (containsFilter = (viewPages[0].dialogsType == 7 || viewPages[0].dialogsType == 8) && (!actionBar.isActionModeShowed() || actionBar.isActionModeShowed(null))) ?
                          getMessagesController().selectedDialogFilter[viewPages[0].dialogsType == 8 ? 1 : 0] : null
          );

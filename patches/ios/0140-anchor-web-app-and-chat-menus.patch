@@ -1,0 +1,150 @@
+diff --git a/submodules/TelegramUI/Components/Chat/ChatAvatarNavigationNode/Sources/ChatAvatarNavigationNode.swift b/submodules/TelegramUI/Components/Chat/ChatAvatarNavigationNode/Sources/ChatAvatarNavigationNode.swift
+--- a/submodules/TelegramUI/Components/Chat/ChatAvatarNavigationNode/Sources/ChatAvatarNavigationNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatAvatarNavigationNode/Sources/ChatAvatarNavigationNode.swift
+@@ -26,6 +26,7 @@
+     private var context: AccountContext?
+     
+     private let containerNode: ContextControllerSourceNode
++    private lazy var avatarMenuAnchorView = UIView()
+     public var avatarNode: AvatarNode
+     private var avatarVideoNode: AvatarVideoNode?
+     
+@@ -92,6 +93,23 @@
+         self.view.isOpaque = false
+     }
+     
++    public func contextMenuAnchorView() -> UIView {
++        guard !self.avatarNode.isHidden else {
++            return self.containerNode.view
++        }
++        // The morph temporarily takes its source view. Give it only the avatar's geometry.
++        let anchor = self.avatarMenuAnchorView
++        if anchor.superview == nil {
++            anchor.isUserInteractionEnabled = false
++            anchor.accessibilityElementsHidden = true
++            anchor.morphsIntoContextMenu = true
++            self.containerNode.view.insertSubview(anchor, at: 0)
++        }
++        anchor.frame = self.avatarNode.frame
++        anchor.layer.cornerRadius = min(anchor.bounds.width, anchor.bounds.height) * 0.5
++        return anchor
++    }
++
+     public func setStatus(context: AccountContext, content: EmojiStatusComponent.Content) {
+         let statusSize = self.statusView.update(
+             transition: .immediate,
+diff --git a/submodules/TelegramUI/Sources/ChatController.swift b/submodules/TelegramUI/Sources/ChatController.swift
+--- a/submodules/TelegramUI/Sources/ChatController.swift
++++ b/submodules/TelegramUI/Sources/ChatController.swift
+@@ -6290,8 +6290,8 @@
+         switch chatLocation {
+         case .peer, .replyThread:
+             let avatarNode = ChatAvatarNavigationNode()
+-            avatarNode.contextAction = { [weak self] node, gesture in
+-                guard let strongSelf = self, let peer = strongSelf.presentationInterfaceState.renderedPeer?.chatMainPeer else {
++            avatarNode.contextAction = { [weak self, weak avatarNode] _, gesture in
++                guard let strongSelf = self, let avatarNode, let peer = strongSelf.presentationInterfaceState.renderedPeer?.chatMainPeer else {
+                     return
+                 }
+                 
+@@ -6684,16 +6684,12 @@
+                 
+                 strongSelf.canReadHistory.set(false)
+                 
+-                let source: ContextContentSource
+-                if let peer = strongSelf.presentationInterfaceState.renderedPeer?.chatMainPeer, peer.smallProfileImage != nil {
+-                    let galleryController = AvatarGalleryController(context: strongSelf.context, peer: EnginePeer(peer), remoteEntries: nil, replaceRootController: { controller, ready in
+-                    }, synchronousLoad: true)
+-                    galleryController.setHintWillBePresentedInPreviewingContext(true)
+-                    source = .controller(ChatContextControllerContentSourceImpl(controller: galleryController, sourceNode: node, passthroughTouches: false))
+-                } else {
+-                    source = .reference(ChatControllerContextReferenceContentSource(controller: strongSelf, sourceView: node.view, insets: .zero))
+-                }
+-                
++                let source: ContextContentSource = .reference(ChatControllerContextReferenceContentSource(
++                    controller: strongSelf,
++                    sourceView: avatarNode.contextMenuAnchorView(),
++                    insets: .zero
++                ))
++
+                 let contextController = makeContextController(presentationData: strongSelf.presentationData, source: source, items: items |> map { ContextController.Items(content: .list($0)) }, gesture: gesture)
+                 contextController.dismissed = { [weak self] in
+                     self?.canReadHistory.set(true)
+@@ -6712,7 +6708,7 @@
+         
+         self.moreBarButton.setContent(.more(MoreHeaderButton.optionsCircleImage(color: self.presentationData.theme.rootController.navigationBar.buttonColor)))
+         self.moreInfoNavigationButton = ChatNavigationButton(action: .toggleInfoPanel, buttonItem: UIBarButtonItem(customDisplayNode: self.moreBarButton)!)
+-        self.moreBarButton.contextAction = { [weak self] sourceNode, gesture in
++        self.moreBarButton.contextAction = { [weak self] _, gesture in
+             guard let self else {
+                 return
+             }
+@@ -6720,12 +6716,14 @@
+                 return
+             }
+             
++            let sourceView = self.moreBarButton.view
++            sourceView.morphsIntoContextMenu = true
+             if peerId == self.context.account.peerId {
+-                PeerInfoChatMenus.openSavedMessagesMoreMenu(context: self.context, sourceController: self, isViewingAsTopics: false, sourceView: self.navigationBar?.navigationButtonContextContainer(sourceView: sourceNode.view) ?? sourceNode.view, gesture: gesture)
++                PeerInfoChatMenus.openSavedMessagesMoreMenu(context: self.context, sourceController: self, isViewingAsTopics: false, sourceView: sourceView, gesture: gesture)
+             } else if peerId.namespace == Namespaces.Peer.CloudUser {
+-                self.openBotForumMoreMenu(sourceView: self.navigationBar?.navigationButtonContextContainer(sourceView: sourceNode.view) ?? sourceNode.view, gesture: gesture)
++                self.openBotForumMoreMenu(sourceView: sourceView, gesture: gesture)
+             } else {
+-                ChatListControllerImpl.openMoreMenu(context: self.context, peerId: peerId, sourceController: self, isViewingAsTopics: false, sourceView: self.navigationBar?.navigationButtonContextContainer(sourceView: sourceNode.view) ?? sourceNode.view, gesture: gesture)
++                ChatListControllerImpl.openMoreMenu(context: self.context, peerId: peerId, sourceController: self, isViewingAsTopics: false, sourceView: sourceView, gesture: gesture)
+             }
+         }
+         self.moreBarButton.addTarget(self, action: #selector(self.moreButtonPressed), forControlEvents: .touchUpInside)
+diff --git a/submodules/WebUI/Sources/WebAppController.swift b/submodules/WebUI/Sources/WebAppController.swift
+--- a/submodules/WebUI/Sources/WebAppController.swift
++++ b/submodules/WebUI/Sources/WebAppController.swift
+@@ -4088,11 +4088,11 @@
+         // The bar's own buttons, as on every screen on it: close or back on the left (`updateNavigationButtons`), and the
+         // "…" on the right (none for the age verification bot).
+         self.moreBarButton.setContent(.more(MoreHeaderButton.optionsCircleImage(color: navigationBarPresentationData.theme.buttonColor)))
+-        self.moreBarButton.contextAction = { [weak self] sourceNode, gesture in
++        self.moreBarButton.contextAction = { [weak self] _, gesture in
+             guard let self else {
+                 return
+             }
+-            self.morePressed(view: self.navigationBar?.navigationButtonContextContainer(sourceView: sourceNode.view) ?? sourceNode.view, gesture: gesture)
++            self.morePressed(view: self.moreBarButton.view, gesture: gesture)
+         }
+         self.moreBarButton.addTarget(self, action: #selector(self.moreButtonPressed), forControlEvents: .touchUpInside)
+         if !self.isVerifyAgeBot {
+@@ -4452,7 +4452,7 @@
+             return ContextController.Items(content: .list(items))
+         }
+         
+-        let contextController = makeContextController(presentationData: presentationData, source: .reference(WebAppContextReferenceContentSource(controller: self, sourceView: view)), items: items, gesture: gesture)
++        let contextController = makeContextController(presentationData: presentationData, source: .reference(WebAppContextReferenceContentSource(sourceView: view)), items: items, gesture: gesture)
+         self.presentInGlobalOverlay(contextController)
+     }
+     
+@@ -4654,16 +4654,17 @@
+ 
+ 
+ private final class WebAppContextReferenceContentSource: ContextReferenceContentSource {
+-    private let controller: ViewController
+     private let sourceView: UIView
+-    
+-    init(controller: ViewController, sourceView: UIView) {
+-        self.controller = controller
++
++    init(sourceView: UIView) {
+         self.sourceView = sourceView
+-    }
+-    
++        self.sourceView.morphsIntoContextMenu = true
++    }
++
+     func transitionInfo() -> ContextControllerReferenceViewInfo? {
+-        return ContextControllerReferenceViewInfo(referenceView: self.sourceView, contentAreaInScreenSpace: mainWindowScreenBounds)
++        let bounds = self.sourceView.bounds
++        let outline = UIBezierPath(roundedRect: bounds, cornerRadius: min(bounds.width, bounds.height) * 0.5)
++        return ContextControllerReferenceViewInfo(referenceView: self.sourceView, contentAreaInScreenSpace: mainWindowScreenBounds, sourcePath: outline)
+     }
+ }
+ 

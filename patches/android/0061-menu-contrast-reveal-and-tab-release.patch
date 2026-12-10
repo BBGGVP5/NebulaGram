@@ -1,8 +1,7 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenuItem.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenuItem.java
-index a86c6b2..469cd6e 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenuItem.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenuItem.java
-@@ -958,6 +958,7 @@ public class ActionBarMenuItem extends FrameLayout {
+@@ -958,6 +958,7 @@
          }
  
          showSubMenuFrom = fromView;
@@ -11,10 +10,9 @@ index a86c6b2..469cd6e 100644
          if (subMenuDelegate != null) {
              subMenuDelegate.onShowSubMenu();
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
-index 68c44f1..3bc19cc 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
-@@ -130,6 +130,7 @@ public class ActionBarPopupWindow extends PopupWindow {
+@@ -130,6 +130,7 @@
          private ScrollView scrollView;
          protected LinearLayout linearLayout;
  
@@ -22,7 +20,7 @@ index 68c44f1..3bc19cc 100644
          private int backgroundColor = Color.WHITE;
          protected Drawable backgroundDrawable;
  
-@@ -274,6 +275,11 @@ public class ActionBarPopupWindow extends PopupWindow {
+@@ -274,6 +275,11 @@
          }
  
          public int addViewToSwipeBack(View v) {
@@ -34,7 +32,7 @@ index 68c44f1..3bc19cc 100644
              swipeBackLayout.addView(v, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, shownFromBottom ? Gravity.BOTTOM : Gravity.TOP));
              return swipeBackLayout.getChildCount() - 1;
          }
-@@ -533,6 +539,7 @@ public class ActionBarPopupWindow extends PopupWindow {
+@@ -533,6 +539,7 @@
                          rect.set(AndroidUtilities.rectTmp2.right, AndroidUtilities.rectTmp2.top, AndroidUtilities.rectTmp2.right, AndroidUtilities.rectTmp2.top);
                          AndroidUtilities.lerp(rect, AndroidUtilities.rectTmp2, reactionsEnterProgress, AndroidUtilities.rectTmp2);
                      }
@@ -42,7 +40,7 @@ index 68c44f1..3bc19cc 100644
                      backgroundDrawable.setBounds(AndroidUtilities.rectTmp2);
                      backgroundDrawable.draw(canvas);
                      if (clipChildren) {
-@@ -577,6 +584,8 @@ public class ActionBarPopupWindow extends PopupWindow {
+@@ -577,6 +584,8 @@
                      canvas.restoreToCount(saveCount);
                  }
              }
@@ -51,7 +49,7 @@ index 68c44f1..3bc19cc 100644
              if (reactionsEnterProgress != 1f) {
                  canvas.saveLayerAlpha((float) AndroidUtilities.rectTmp2.left, (float) AndroidUtilities.rectTmp2.top, AndroidUtilities.rectTmp2.right, AndroidUtilities.rectTmp2.bottom, (int) (255 * reactionsEnterProgress), Canvas.ALL_SAVE_FLAG);
                  float scale = 0.5f + reactionsEnterProgress * 0.5f;
-@@ -586,6 +595,7 @@ public class ActionBarPopupWindow extends PopupWindow {
+@@ -586,6 +595,7 @@
              } else {
                  super.dispatchDraw(canvas);
              }
@@ -59,7 +57,7 @@ index 68c44f1..3bc19cc 100644
          }
  
          public Drawable getBackgroundDrawable() {
-@@ -669,6 +679,7 @@ public class ActionBarPopupWindow extends PopupWindow {
+@@ -717,6 +727,7 @@
  
          @Override
          protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
@@ -67,7 +65,7 @@ index 68c44f1..3bc19cc 100644
              super.onMeasure(widthMeasureSpec, heightMeasureSpec);
              if (swipeBackLayout != null) {
                  swipeBackLayout.invalidateTransforms(!startAnimationPending);
-@@ -1071,6 +1082,10 @@ public class ActionBarPopupWindow extends PopupWindow {
+@@ -1132,6 +1143,10 @@
              if (outEmptyTime > 0) {
                  windowAnimatorSet.playTogether(ValueAnimator.ofFloat(0, 1f));
                  windowAnimatorSet.setDuration(outEmptyTime);
@@ -79,10 +77,9 @@ index 68c44f1..3bc19cc 100644
                  windowAnimatorSet.playTogether(
                          ObjectAnimator.ofFloat(viewGroup, View.SCALE_Y, 0.8f),
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index 9fa874a..d048d1c 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -1068,7 +1068,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -1069,7 +1069,7 @@
      private boolean scrimProgressDirection;
      private View scrimView;
      private int nebulaBlurGeneration;
@@ -91,7 +88,7 @@ index 9fa874a..d048d1c 100644
      private float scrimViewAlpha = 1f;
      private float scrimViewProgress = 0f;
      private Integer scrimViewReaction;
-@@ -4215,6 +4215,13 @@ public class ChatActivity extends BaseFragment implements
+@@ -4227,6 +4227,13 @@
          avatarContainer = new ChatAvatarContainer(context, this, currentEncryptedChat != null, themeDelegate) {
              @Override
              protected boolean onAvatarClick() {
@@ -105,7 +102,7 @@ index 9fa874a..d048d1c 100644
                  if (currentUser != null && currentUser.linked_community_id != 0) {
                      showDialog(new CommunitySheet(ChatActivity.this, currentUser.linked_community_id));
                      return true;
-@@ -11543,7 +11550,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -11577,7 +11584,7 @@
                      scrimBlurBitmapShader = null;
                      if (scrimBlurBitmapPaint != null) scrimBlurBitmapPaint.setShader(null);
                      nebulaScrimScale = 1f;
@@ -114,7 +111,7 @@ index 9fa874a..d048d1c 100644
                      scrimViewTask = null;
                      scrimViewReaction = null;
                      contentView.invalidate();
-@@ -19055,6 +19062,11 @@ public class ChatActivity extends BaseFragment implements
+@@ -19114,6 +19121,11 @@
              int nebulaScrimSave = canvas.save();
              if (scrimView instanceof ChatMessageCell && nebulaScrimSourceTop != 0) {
                  float fraction = Utilities.clamp(scrimViewProgress, 1f, 0f);
@@ -126,7 +123,7 @@ index 9fa874a..d048d1c 100644
                  canvas.translate(0, (nebulaScrimTop - nebulaScrimSourceTop) * fraction);
                  float scale = 1f + (nebulaScrimScale - 1f) * fraction;
                  canvas.scale(scale, scale, getWidth() / 2f, nebulaScrimSourceTop);
-@@ -34158,12 +34170,12 @@ public class ChatActivity extends BaseFragment implements
+@@ -34205,12 +34217,12 @@
                  popupY = inBubbleMode ? 0 : AndroidUtilities.statusBarHeight;
              }
              nebulaScrimScale = 1f;
@@ -141,7 +138,7 @@ index 9fa874a..d048d1c 100644
                  scrimPopupContainerLayout.setMaxHeight(menuLimit);
                  scrimPopupContainerLayout.measure(View.MeasureSpec.makeMeasureSpec(dp(1000), View.MeasureSpec.AT_MOST),
                          View.MeasureSpec.makeMeasureSpec(menuLimit, View.MeasureSpec.AT_MOST));
-@@ -34184,6 +34196,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -34231,6 +34243,7 @@
                          nebulaScrimSourceTop, sourceBottom - nebulaScrimSourceTop, minY, totalHeight - dp(16), height, dp(8));
                  nebulaScrimTop = placement.top;
                  nebulaScrimScale = placement.scale;
@@ -149,7 +146,7 @@ index 9fa874a..d048d1c 100644
                  popupY = (int) placement.menuTop;
                  maxY = totalHeight - height - dp(8);
              }
-@@ -34206,7 +34219,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -34253,7 +34266,7 @@
                          popupY = (int) sourceTop - height - dp(8);
                      } else {
                          // Wide media cannot fit beside the menu. Keep both visible instead of covering the bubble.
@@ -158,7 +155,7 @@ index 9fa874a..d048d1c 100644
                          scrimPopupContainerLayout.setMaxHeight(menuLimit);
                          scrimPopupContainerLayout.measure(View.MeasureSpec.makeMeasureSpec(dp(1000), View.MeasureSpec.AT_MOST),
                                  View.MeasureSpec.makeMeasureSpec(menuLimit, View.MeasureSpec.AT_MOST));
-@@ -34226,6 +34239,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -34273,6 +34286,7 @@
                                  nebulaScrimSourceTop, sourceBottom - nebulaScrimSourceTop, minY, totalHeight - dp(16), height, dp(8));
                          nebulaScrimTop = placement.top;
                          nebulaScrimScale = placement.scale;
@@ -166,7 +163,7 @@ index 9fa874a..d048d1c 100644
                          popupY = (int) placement.menuTop;
                          maxY = totalHeight - height - dp(8);
                      }
-@@ -49067,7 +49081,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -49170,7 +49184,7 @@
          // scrimPopupWindowItems (ActionBarMenuSubItem) recolor themselves as Theme.Colorable
          if (scrimPopupWindow != null && scrimPopupWindow.getContentView() != null) {
              final View contentView = scrimPopupWindow.getContentView();
@@ -176,10 +173,9 @@ index 9fa874a..d048d1c 100644
                  contentView.setBackgroundColor(color);
                  contentView.invalidate();
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
-index 0c18d70..e944122 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
-@@ -1834,6 +1834,10 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+@@ -1834,6 +1834,10 @@
      }
  
      private int getThemedColor(int key) {
@@ -191,12 +187,11 @@ index 0c18d70..e944122 100644
      }
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.java
-index 3e5230a..cf7b9ee 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.java
-@@ -1767,6 +1767,9 @@ public class ItemOptions {
-                 .setRadius(menuGlassRadius > 0 ? menuGlassRadius : app.nebulagram.ui.NebulaMenuStyle.radius());
+@@ -1851,6 +1851,9 @@
              if (menuGlassShadowAlpha >= 0) bg.setShadowAlpha(menuGlassShadowAlpha);
+             menuGlassBg = bg;
  
 +            if (app.nebulagram.ui.NebulaMenuStyle.enabled()) {
 +                bg.setThickness(dp(5)); bg.setIntensity(.22f);
@@ -204,7 +199,7 @@ index 3e5230a..cf7b9ee 100644
              bg.setSourceOffset(X + this.translateX, Y + this.translateY);
              if (layout != lastLayout && layout instanceof LinearLayout && ((LinearLayout) layout).getChildCount() > 1) {
                  // [SHEET-POPUP-BLUR] islands (addSpaceGap): each island gets its own blurred glass at its own offset (one
-@@ -1791,6 +1794,7 @@ public class ItemOptions {
+@@ -1875,6 +1878,7 @@
              }
          }
  
@@ -213,10 +208,9 @@ index 3e5230a..cf7b9ee 100644
          actionBarPopupWindow.setScaleOut(scaleOut);
          actionBarPopupWindow.showAtLocation(
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/PopupSwipeBackLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/PopupSwipeBackLayout.java
-index 80bb9b0..774f16b 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/PopupSwipeBackLayout.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/PopupSwipeBackLayout.java
-@@ -458,7 +458,7 @@ public class PopupSwipeBackLayout extends FrameLayout {
+@@ -458,7 +458,7 @@
  
          int s = canvas.save();
          mPath.rewind();
@@ -226,10 +220,9 @@ index 80bb9b0..774f16b 100644
              mRect.set(getWidth() - w, y, getWidth(), y + h);
          } else {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
-index 3b36fc9..d21bea4 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
-@@ -270,6 +270,9 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
+@@ -270,6 +270,9 @@
              defaultShadowRadius = shadowLayerRadius;
              defaultShadowDx = shadowLayerDx;
              defaultShadowDy = shadowLayerDy;
@@ -240,10 +233,9 @@ index 3b36fc9..d21bea4 100644
          updateColors();
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
-index 80584d1..0055bbc 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
-@@ -459,7 +459,7 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
+@@ -459,7 +459,7 @@
          }
  
          if (found != null) {
@@ -253,10 +245,9 @@ index 80584d1..0055bbc 100644
              }
              lastLongSelectedView = found;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MessageSeenView.java b/TMessagesProj/src/main/java/org/telegram/ui/MessageSeenView.java
-index 87ae320..5411ff7 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/MessageSeenView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/MessageSeenView.java
-@@ -90,6 +90,7 @@ public class MessageSeenView extends FrameLayout implements Theme.Colorable {
+@@ -90,6 +90,7 @@
          addView(avatarsImageView, LayoutHelper.createFrame(24 + 12 + 12 + 8, LayoutHelper.MATCH_PARENT, Gravity.RIGHT | Gravity.CENTER_VERTICAL, 0, 0, 0, 0));
  
          ThemeBind.textColor(titleView, Theme.key_actionBarDefaultSubmenuItem);
@@ -264,7 +255,7 @@ index 87ae320..5411ff7 100644
  
          TLRPC.TL_messages_getMessageReadParticipants req = new TLRPC.TL_messages_getMessageReadParticipants();
          req.msg_id = messageObject.getId();
-@@ -395,6 +396,7 @@ public class MessageSeenView extends FrameLayout implements Theme.Colorable {
+@@ -395,6 +396,7 @@
              nameView.setEllipsizeByGradient(!LocaleController.isRTL);
              nameView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
              ThemeBind.textColor(nameView, Theme.key_actionBarDefaultSubmenuItem);

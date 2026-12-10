@@ -1,0 +1,103 @@
+diff --git a/submodules/Postbox/Sources/ChatListView.swift b/submodules/Postbox/Sources/ChatListView.swift
+--- a/submodules/Postbox/Sources/ChatListView.swift
++++ b/submodules/Postbox/Sources/ChatListView.swift
+@@ -677,7 +677,7 @@
+                             let renderedPeer = RenderedPeer(peerId: peer.id, peers: peers, associatedMedia: renderAssociatedMediaForPeers(postbox: postbox, peers: peers))
+                             
+                             let isUnread: Bool
+-                            if postbox.seedConfiguration.peerSummaryIsThreadBased(peer, peer.associatedPeerId.flatMap(postbox.peerTable.get)).value {
++                            if postbox.seedConfiguration.peerSummaryIsThreadBased(peer, peer.associatedPeerId.flatMap { peers[$0] }).value {
+                                 let hasUnmutedUnread = postbox.peerThreadsSummaryTable.get(peerId: peer.id)?.hasUnmutedUnread ?? false
+                                 isUnread = hasUnmutedUnread
+                             } else {
+@@ -905,7 +905,7 @@
+             var isThreadBased = false
+             var threadsArePeers = false
+             if let peer = renderedPeer.peer {
+-                let value = postbox.seedConfiguration.peerSummaryIsThreadBased(peer, peer.associatedPeerId.flatMap(postbox.peerTable.get))
++                let value = postbox.seedConfiguration.peerSummaryIsThreadBased(peer, peer.associatedPeerId.flatMap { peers[$0] })
+                 isThreadBased = value.value
+                 threadsArePeers = value.threadsArePeers
+             }
+diff --git a/submodules/Postbox/Sources/MessageHistoryTable.swift b/submodules/Postbox/Sources/MessageHistoryTable.swift
+--- a/submodules/Postbox/Sources/MessageHistoryTable.swift
++++ b/submodules/Postbox/Sources/MessageHistoryTable.swift
+@@ -3045,8 +3045,8 @@
+         }
+         
+         var associatedMessageIds: [MessageId] = []
+-        var associatedMessages = SimpleDictionary<MessageId, Message>()
+         var associatedMedia: [MediaId: Media] = [:]
++        var visitedMediaIds = Set<MediaId>()
+         
+         for attribute in parsedAttributes {
+             for peerId in attribute.associatedPeerIds {
+@@ -3055,10 +3055,8 @@
+                 }
+             }
+             for mediaId in attribute.associatedMediaIds {
+-                if associatedMedia[mediaId] == nil {
+-                    if let media = self.getMedia(mediaId) {
+-                        associatedMedia[mediaId] = media
+-                    }
++                if visitedMediaIds.insert(mediaId).inserted, let media = self.getMedia(mediaId) {
++                    associatedMedia[mediaId] = media
+                 }
+             }
+             for storyId in attribute.associatedStoryIds {
+@@ -3070,32 +3068,21 @@
+             }
+             
+             associatedMessageIds.append(contentsOf: attribute.associatedMessageIds)
+-            if addAssociatedMessages {
+-                for messageId in attribute.associatedMessageIds {
+-                    if let index = self.messageHistoryIndexTable.getIndex(messageId) {
+-                        if let message = self.getMessage(index) {
+-                            associatedMessages[messageId] = self.renderMessage(message, peerTable: peerTable, threadIndexTable: threadIndexTable, storyTable: storyTable, addAssociatedMessages: false)
+-                        }
+-                    }
+-                }
+-            }
+-        }
++        }
++
++        let associatedMessages = addAssociatedMessages
++            ? self.renderAssociatedMessages(associatedMessageIds: associatedMessageIds, peerTable: peerTable, storyTable: storyTable, threadIndexTable: threadIndexTable)
++            : SimpleDictionary<MessageId, Message>()
+         
+         var associatedThreadInfo: Message.AssociatedThreadInfo?
+         if let threadId = message.threadId, let data = threadIndexTable.get(peerId: message.id.peerId, threadId: threadId) {
+             associatedThreadInfo = self.seedConfiguration.decodeMessageThreadInfo(data.data)
+         }
+         
+-        if let threadId = message.threadId, let possibleThreadPeer = peerTable.get(PeerId(threadId)) {
+-            peers[possibleThreadPeer.id] = possibleThreadPeer
+-        }
+-        
+         for media in parsedMedia {
+             for id in media.mediaIds {
+-                if associatedMedia[id] == nil {
+-                    if let media = self.getMedia(id) {
+-                        associatedMedia[id] = media
+-                    }
++                if visitedMediaIds.insert(id).inserted, let media = self.getMedia(id) {
++                    associatedMedia[id] = media
+                 }
+             }
+         }
+@@ -3151,11 +3138,10 @@
+     
+     func renderAssociatedMessages(associatedMessageIds: [MessageId], peerTable: PeerTable, storyTable: StoryTable, threadIndexTable: MessageHistoryThreadIndexTable) -> SimpleDictionary<MessageId, Message> {
+         var associatedMessages = SimpleDictionary<MessageId, Message>()
+-        for messageId in associatedMessageIds {
+-            if let index = self.messageHistoryIndexTable.getIndex(messageId) {
+-                if let message = self.getMessage(index) {
+-                    associatedMessages[messageId] = self.renderMessage(message, peerTable: peerTable, threadIndexTable: threadIndexTable, storyTable: storyTable, addAssociatedMessages: false)
+-                }
++        var visitedMessageIds = Set<MessageId>()
++        for messageId in associatedMessageIds where visitedMessageIds.insert(messageId).inserted {
++            if let index = self.messageHistoryIndexTable.getIndex(messageId), let message = self.getMessage(index) {
++                associatedMessages[messageId] = self.renderMessage(message, peerTable: peerTable, threadIndexTable: threadIndexTable, storyTable: storyTable, addAssociatedMessages: false)
+             }
+         }
+         return associatedMessages

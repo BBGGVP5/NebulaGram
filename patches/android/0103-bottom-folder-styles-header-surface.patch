@@ -1,8 +1,7 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
-index c2b0688..bf6ec32 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
-@@ -1305,9 +1305,41 @@ public class FilterTabsView extends FrameLayout {
+@@ -1305,9 +1305,41 @@
      }
  
      BlurredBackgroundDrawable blurredBackgroundDrawable;
@@ -45,7 +44,7 @@ index c2b0688..bf6ec32 100644
      }
  
      private void finishNebulaTabTransition() {
-@@ -1646,7 +1678,7 @@ public class FilterTabsView extends FrameLayout {
+@@ -1646,7 +1678,7 @@
          super.onDetachedFromWindow();
      }
      @Override public boolean dispatchTouchEvent(android.view.MotionEvent event) {
@@ -54,7 +53,7 @@ index c2b0688..bf6ec32 100644
          int action = event.getActionMasked();
          float x = event.getX() - listView.getX();
          if (action == android.view.MotionEvent.ACTION_DOWN) {
-@@ -1761,10 +1793,19 @@ public class FilterTabsView extends FrameLayout {
+@@ -1761,10 +1793,19 @@
  
              final float add = additionalTabWidth / 2f;
  
@@ -75,7 +74,7 @@ index c2b0688..bf6ec32 100644
                  android.graphics.Rect r = selectorDrawable.getBounds();
                  if (nebulaDragging) {
                      nebulaReleaseCenter = nebulaDragX;
-@@ -1783,7 +1824,7 @@ public class FilterTabsView extends FrameLayout {
+@@ -1783,7 +1824,7 @@
                  outline.setStyle(Paint.Style.STROKE);
                  outline.setStrokeWidth(dp(1.5f));
                  outline.setColor(Theme.getColor(activeTextColorKey));
@@ -84,7 +83,7 @@ index c2b0688..bf6ec32 100644
                      nebulaLens.drawOutline(canvas, outline);
                  } else {
                      RectF bounds = new RectF(selectorDrawable.getBounds());
-@@ -1829,6 +1870,7 @@ public class FilterTabsView extends FrameLayout {
+@@ -1829,6 +1870,7 @@
          if (unreadOnlyBanner != null) {
              unreadOnlyBanner.updateColors();
          }
@@ -93,24 +92,23 @@ index c2b0688..bf6ec32 100644
      }
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index ead4a71..13b9911 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -936,6 +936,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -926,6 +926,13 @@
+         }
  
-         @Override
-         public void drawBlurRect(Canvas canvas, float y, Rect rectTmp, Paint blurScrimPaint, boolean top) {
-+            if (top && nebulaFlatHomeHeader()) {
+         public void drawBlurRect(Canvas canvas, float y, Rect rectTmp, Paint blurScrimPaint) {
++            if (nebulaFlatHomeHeader()) {
 +                int previousColor = blurScrimPaint.getColor();
 +                blurScrimPaint.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
 +                canvas.drawRect(rectTmp, blurScrimPaint);
 +                blurScrimPaint.setColor(previousColor);
 +                return;
 +            }
-             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !SharedConfig.chatBlurEnabled() || iBlur3SourceGlassFrosted == null || !BlurredBackgroundProviderImpl.checkBlurEnabled(currentAccount, resourceProvider)) {
+             if (!SharedConfig.chatBlurEnabled() || iBlur3SourceGlassFrosted == null || !BlurredBackgroundProviderImpl.checkBlurEnabled(currentAccount, resourceProvider)) {
                  canvas.drawRect(rectTmp, blurScrimPaint);
                  return;
-@@ -2926,6 +2933,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -2906,6 +2913,7 @@
       * под вкладками, а кнопка записи — на них.
       */
      private void nebulaApplyBottomReserve() {
@@ -118,7 +116,7 @@ index ead4a71..13b9911 100644
          updateNebulaBottomInsets();
      }
  
-@@ -5125,6 +5133,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -5113,6 +5121,7 @@
                      fragmentView.invalidate();
                  }
              });
@@ -126,7 +124,7 @@ index ead4a71..13b9911 100644
              contentView.addView(filterTabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT,
                      app.nebulagram.ui.NebulaFolderTabs.gravity(), 4, 0, 4, 0));
              // Список чатов — корневой экран: из настроек сюда не возвращаются
-@@ -14353,7 +14362,16 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -14350,7 +14359,16 @@
          }
      }
  

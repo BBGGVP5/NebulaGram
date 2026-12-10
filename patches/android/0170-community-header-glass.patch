@@ -1,8 +1,7 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-index 20b8338..12aa80d 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-@@ -201,6 +201,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -205,6 +205,8 @@
  
      private boolean glassMode;
      private boolean nebulaHomeGlass;
@@ -11,10 +10,12 @@ index 20b8338..12aa80d 100644
      private boolean nebulaProfileGlass;
      private boolean nebulaHomeTabsGlass;
      private View nebulaHomeLeadingView;
-@@ -297,6 +299,17 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -299,6 +301,17 @@
+             actionMode.setTranslationX(enabled ? 0 : -dp(10));
+         }
          invalidate();
-     }
- 
++    }
++
 +    public void setNebulaCommunityGlass(boolean enabled, boolean hasAvatar) {
 +        nebulaCommunityGlass = enabled;
 +        nebulaCommunityTitleInset = dp(hasAvatar ? 104 : 56);
@@ -24,12 +25,10 @@ index 20b8338..12aa80d 100644
 +
 +    public boolean isNebulaSharedHeaderGlass() {
 +        return nebulaHomeTabsGlass || nebulaCommunityGlass;
-+    }
-+
-     public boolean isNebulaHomeTabsGlass() {
-         return nebulaHomeTabsGlass;
      }
-@@ -758,7 +771,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+ 
+     public boolean isNebulaHomeTabsGlass() {
+@@ -762,7 +775,7 @@
          titleTextView[i] = new SimpleTextView(getContext());
          // Folder emoji spans can be created before the first measure pass.
          // Give them the toolbar font metrics instead of Paint's tiny pixel default.
@@ -38,7 +37,7 @@ index 20b8338..12aa80d 100644
          titleTextView[i].setGravity(isCenterTitle || centerTitleAndGlass ? Gravity.CENTER : Gravity.LEFT | Gravity.CENTER_VERTICAL);
          if (titleColorToSet != 0) {
              titleTextView[i].setTextColor(titleColorToSet);
-@@ -785,10 +798,11 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -789,10 +802,11 @@
          int translation = useContainerForTitles && titlesContainer != null
                  ? (int) Math.ceil(Math.max(0f, titlesContainer.getTranslationX())) : 0;
          return (menu != null && menu.getVisibility() != GONE ? menu.getMeasuredWidth() : 0)
@@ -51,7 +50,7 @@ index 20b8338..12aa80d 100644
          // Native sheet headers own their sliding title position.
          if (parentFragment == null) return false;
          if ((!nebulaHomeTabsGlass && !app.nebulagram.ui.NebulaAppearance.centerHome())
-@@ -1757,6 +1771,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -1745,6 +1759,7 @@
              textLeft = dp(AndroidUtilities.isTablet() ? 26 : 18);
          }
          if (nebulaHomeTabsGlass) textLeft = Math.max(textLeft, dp(84));
@@ -59,7 +58,7 @@ index 20b8338..12aa80d 100644
          // textLeft += additionalTextLeft;
  
          if (menu != null && menu.getVisibility() != GONE) {
-@@ -1798,11 +1813,11 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -1786,11 +1801,11 @@
                  availableWidth = Math.max(availableWidth, 0);
  
                  if (((fromBottom && i == 0) || (!fromBottom && i == 1)) && overlayTitleAnimation && titleAnimationRunning) {
@@ -73,7 +72,7 @@ index 20b8338..12aa80d 100644
                          }
                          subtitleTextView.setTextSize(AndroidUtilities.isTablet() ? 16 : 14);
                          if (additionalSubtitleTextView != null) {
-@@ -1810,7 +1825,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -1798,7 +1813,7 @@
                          }
                      } else {
                          if (titleTextView[i] != null && titleTextView[i].getVisibility() != GONE) {
@@ -82,7 +81,7 @@ index 20b8338..12aa80d 100644
                          }
                          if (subtitleTextView != null && subtitleTextView.getVisibility() != GONE) {
                              subtitleTextView.setTextSize(!AndroidUtilities.isTablet() && getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? 14 : 16);
-@@ -1912,6 +1927,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -1900,6 +1915,7 @@
          }
          textLeft += additionalTextLeft;
          if (nebulaHomeTabsGlass) textLeft = Math.max(textLeft, dp(84));
@@ -90,7 +89,7 @@ index 20b8338..12aa80d 100644
  
          if (menu != null && menu.getVisibility() != GONE) {
              int menuLeft = menu.searchFieldVisible() ? dp(menuOccupyBack ? 0 : AndroidUtilities.isTablet() ? 74 : 66) : (getMeasuredWidth()) - menu.getMeasuredWidth();
-@@ -1938,7 +1954,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -1926,7 +1942,7 @@
                  int titleTop = additionalTop + textTop - titleTextView[i].getPaddingTop();
                  // Keep both measured paddings: animated emoji can extend beyond the
                  // font ascent/descent, especially when the whole title is one emoji.
@@ -99,7 +98,7 @@ index 20b8338..12aa80d 100644
                          ? titleTop + titleTextView[i].getMeasuredHeight()
                          : additionalTop + textTop + titleTextView[i].getTextHeight() - titleTextView[i].getPaddingTop() + titleTextView[i].getPaddingBottom();
                  titleTextView[i].layout(titleLeft, titleTop, titleLeft + titleTextView[i].getMeasuredWidth(), titleBottom);
-@@ -2901,7 +2917,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -2888,7 +2904,7 @@
                  right = lerp(right, getWidth(), actionModeFactor);
              }
          }
@@ -109,19 +108,18 @@ index 20b8338..12aa80d 100644
          if (glassDrawableBack != null && nebulaHomeTabsGlass && actionModeFactor > 0f
                  && actionMode != null && actionMode.getChildCount() > 0) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index 3ea07b3..2cab49a 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -940,7 +940,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -928,7 +928,7 @@
+         }
  
-         @Override
-         public void drawBlurRect(Canvas canvas, float y, Rect rectTmp, Paint blurScrimPaint, boolean top) {
--            if (top && actionBar != null && actionBar.isNebulaHomeTabsGlass()) {
-+            if (top && actionBar != null && actionBar.isNebulaSharedHeaderGlass()) {
+         public void drawBlurRect(Canvas canvas, float y, Rect rectTmp, Paint blurScrimPaint) {
+-            if (actionBar != null && actionBar.isNebulaHomeTabsGlass()) {
++            if (actionBar != null && actionBar.isNebulaSharedHeaderGlass()) {
                  if (nebulaHeaderGlass == null) {
                      nebulaHeaderGlass = iBlur3FactoryLiquidGlass.create(this, BlurredBackgroundProviderImpl.topPanel(resourceProvider));
                      nebulaHeaderGlass.setPadding(0);
-@@ -1704,7 +1704,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -1678,7 +1678,7 @@
              actionBar.setTranslationY(0);
          }
          // The glass toolbar owns a persistent title; stories only collapse their avatars.
@@ -130,20 +128,20 @@ index 3ea07b3..2cab49a 100644
          containersAlpha *= (1f - factorSearch);
          if (containersAlpha != 1f) {
              actionBar.getTitlesContainer().setPivotY(AndroidUtilities.statusBarHeight);
-@@ -3176,6 +3176,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -3165,6 +3165,12 @@
+             editLayout.leftMargin = dp(8);
              actionBar.addView(nebulaHomeEditButton, editLayout);
              actionBar.setNebulaHomeLeadingView(nebulaHomeEditButton);
-         }
++        }
 +        if (initialDialogsType == DIALOGS_TYPE_DEFAULT && !onlySelect && !inPreviewMode
 +                && communityId != 0 && TextUtils.isEmpty(searchString)
 +                && app.nebulagram.ui.NebulaAppearance.homeGlassHeader()) {
 +            actionBar.setupGlass(iBlur3FactoryLiquidGlass, BlurredBackgroundProviderImpl.topPanel(resourceProvider));
 +            actionBar.setNebulaCommunityGlass(true, true);
-+        }
+         }
          actionBar.createAdditionalSubTitleOverlayContainer();
          actionBar.getAdditionalSubTitleOverlayContainer().setTranslationX(dp(4));
-         actionBar.getAdditionalSubTitleOverlayContainer().setTranslationY(-dp(3));
-@@ -14173,8 +14179,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -14168,8 +14174,8 @@
          final float actionModeVisible = Math.max(progressToActionMode, animatorActionModeVisible.getFloatValue());
          final float searchFieldVisible = animatorSearchVisible.getFloatValue();
          app.nebulagram.ui.NebulaLinkShortcut.setHeaderSearchProgress(this, searchFieldVisible);
@@ -153,7 +151,7 @@ index 3ea07b3..2cab49a 100644
              final float editAlpha = (1f - searchFieldVisible) * (1f - actionModeVisible)
                      * (1f - getRightSlidingProgress());
              nebulaHomeEditButton.setAlpha(editAlpha);
-@@ -14484,7 +14490,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -14479,7 +14485,7 @@
      }
  
      private void drawHeaderShadow(Canvas canvas, int sy) {
@@ -163,10 +161,9 @@ index 3ea07b3..2cab49a 100644
              return;
          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/community/CommunitySheet.java b/TMessagesProj/src/main/java/org/telegram/ui/community/CommunitySheet.java
-index 9bf3814..5dafad3 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/community/CommunitySheet.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/community/CommunitySheet.java
-@@ -746,7 +746,9 @@ public class CommunitySheet extends BottomSheet implements NotificationCenter.No
+@@ -746,7 +746,9 @@
              actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
                  @Override
                  public void onItemClick(int id) {
@@ -177,7 +174,7 @@ index 9bf3814..5dafad3 100644
                          Bundle args = new Bundle();
                          args.putLong("community_id", communityId);
                          parentFragment.presentFragment(new CommunityEditActivity(args));
-@@ -999,6 +1001,7 @@ public class CommunitySheet extends BottomSheet implements NotificationCenter.No
+@@ -999,6 +1001,7 @@
          public int pageType;
  
          protected ActionBar actionBar;
@@ -185,7 +182,7 @@ index 9bf3814..5dafad3 100644
          protected ChatActivityFadeView fadeView;
          protected final FrameLayout contentView;
          protected UniversalRecyclerView listView;
-@@ -1006,7 +1009,13 @@ public class CommunitySheet extends BottomSheet implements NotificationCenter.No
+@@ -1006,7 +1009,13 @@
          public Page(Context context) {
              super(context);
  
@@ -200,7 +197,7 @@ index 9bf3814..5dafad3 100644
              contentView.setPadding(0, 0, 0, 0);
              contentView.setClipToPadding(true);
              addView(contentView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL));
-@@ -1021,6 +1030,12 @@ public class CommunitySheet extends BottomSheet implements NotificationCenter.No
+@@ -1021,6 +1030,12 @@
          }
  
          protected void afterInit() {

@@ -216,7 +216,7 @@ public final class NebulaFeatureControls {
         column.addView(slider);
         return column;
     }
-    public static void privacy(BaseFragment host, LinearLayout parent) {
+    public static void chatListAndDeletion(BaseFragment host, LinearLayout parent) {
         NebulaCard card = new NebulaCard(parent.getContext());
         NebulaRow mask = new NebulaRow(parent.getContext()).title(text("Скрыть строки чатов", "Hide chat rows"))
                 .subtitle(text("Имена, фото и превью в списке чатов", "Names, photos and previews in chat rows"), false)

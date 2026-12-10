@@ -33,7 +33,6 @@ import (
 
 	// Outbounds: the proxy protocols, plus the two pseudo-outbounds every
 	// routing table uses.
-	_ "github.com/xtls/xray-core/proxy/blackhole"
 	_ "github.com/xtls/xray-core/proxy/freedom"
 	_ "github.com/xtls/xray-core/proxy/shadowsocks"
 	_ "github.com/xtls/xray-core/proxy/trojan"

@@ -1,0 +1,97 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
+@@ -64,10 +64,12 @@
+ 
+ import java.io.File;
+ import java.util.ArrayList;
++import java.util.Collection;
+ import java.util.Collections;
+ import java.util.HashMap;
+ import java.util.HashSet;
+ import java.util.Iterator;
++import java.util.LinkedHashSet;
+ import java.util.LinkedHashMap;
+ import java.util.List;
+ import java.util.Locale;
+@@ -4531,7 +4533,7 @@
+         arrayList.add(message);
+     }
+ 
+-    protected void loadReplyMessages(LongSparseArray<SparseArray<ArrayList<TLRPC.Message>>> replyMessageOwners, LongSparseArray<ArrayList<Integer>> dialogReplyMessagesIds, ArrayList<Long> usersToLoad, ArrayList<Long> chatsToLoad, int mode) throws SQLiteException {
++    protected void loadReplyMessages(LongSparseArray<SparseArray<ArrayList<TLRPC.Message>>> replyMessageOwners, LongSparseArray<ArrayList<Integer>> dialogReplyMessagesIds, Collection<Long> usersToLoad, Collection<Long> chatsToLoad, int mode) throws SQLiteException {
+         if (replyMessageOwners.isEmpty()) {
+             return;
+         }
+@@ -9899,9 +9901,9 @@
+         final boolean quickReplies = mode == ChatActivity.MODE_QUICK_REPLIES;
+         final boolean welcomeMessages = mode == ChatActivity.MODE_WELCOME_MESSAGES;
+         try {
+-            ArrayList<Long> usersToLoad = new ArrayList<>();
+-            ArrayList<Long> chatsToLoad = new ArrayList<>();
+-            ArrayList<Long> animatedEmojiToLoad = new ArrayList<>();
++            LinkedHashSet<Long> usersToLoad = new LinkedHashSet<>();
++            LinkedHashSet<Long> chatsToLoad = new LinkedHashSet<>();
++            LinkedHashSet<Long> animatedEmojiToLoad = new LinkedHashSet<>();
+             LongSparseArray<SparseArray<ArrayList<TLRPC.Message>>> replyMessageOwners = new LongSparseArray<>();
+             LongSparseArray<ArrayList<Integer>> dialogReplyMessagesIds = new LongSparseArray<>();
+             LongSparseArray<ArrayList<TLRPC.Message>> replyMessageRandomOwners = new LongSparseArray<>();
+@@ -12063,7 +12065,7 @@
+         }
+     }
+ 
+-    public void getEncryptedChatsInternal(String chatsToLoad, ArrayList<TLRPC.EncryptedChat> result, ArrayList<Long> usersToLoad) throws Exception {
++    public void getEncryptedChatsInternal(String chatsToLoad, ArrayList<TLRPC.EncryptedChat> result, Collection<Long> usersToLoad) throws Exception {
+         if (chatsToLoad == null || chatsToLoad.length() == 0 || result == null) {
+             return;
+         }
+@@ -17684,7 +17686,7 @@
+         });
+     }
+ 
+-    public static void addUsersAndChatsFromMessage(TLRPC.Message message, ArrayList<Long> usersToLoad, ArrayList<Long> chatsToLoad, ArrayList<Long> emojiToLoad) {
++    public static void addUsersAndChatsFromMessage(TLRPC.Message message, Collection<Long> usersToLoad, Collection<Long> chatsToLoad, Collection<Long> emojiToLoad) {
+         long fromId = MessageObject.getFromChatId(message);
+         if (DialogObject.isUserDialog(fromId)) {
+             if (!usersToLoad.contains(fromId)) {
+@@ -17899,7 +17901,7 @@
+         }
+     }
+ 
+-    public static void addLoadPeerInfo(TLRPC.Peer peer, ArrayList<Long> usersToLoad, ArrayList<Long> chatsToLoad) {
++    public static void addLoadPeerInfo(TLRPC.Peer peer, Collection<Long> usersToLoad, Collection<Long> chatsToLoad) {
+         if (peer instanceof TLRPC.TL_peerUser) {
+             if (!usersToLoad.contains(peer.user_id)) {
+                 usersToLoad.add(peer.user_id);
+@@ -17940,13 +17942,13 @@
+             ArrayList<TLRPC.EncryptedChat> encryptedChats = new ArrayList<>();
+             SQLiteCursor cursor = null;
+             try {
+-                ArrayList<Long> usersToLoad = new ArrayList<>();
++                LinkedHashSet<Long> usersToLoad = new LinkedHashSet<>();
+                 HashSet<Long> dialogUsers = new HashSet<>();
+                 usersToLoad.add(getUserConfig().getClientUserId());
+-                ArrayList<Long> chatsToLoad = new ArrayList<>();
++                LinkedHashSet<Long> chatsToLoad = new LinkedHashSet<>();
+                 ArrayList<Integer> encryptedToLoad = new ArrayList<>();
+                 ArrayList<Long> loadedDialogs = new ArrayList<>();
+-                ArrayList<Long> emojiToLoad = new ArrayList<>();
++                LinkedHashSet<Long> emojiToLoad = new LinkedHashSet<>();
+                 LongSparseArray<SparseArray<ArrayList<TLRPC.Message>>> replyMessageOwners = new LongSparseArray<>();
+                 LongSparseArray<ArrayList<Integer>> dialogReplyMessagesIds = new LongSparseArray<>();
+                 ArrayList<Integer> foldersToLoad = new ArrayList<>(2);
+@@ -18342,11 +18344,11 @@
+                     return;
+                 }
+ 
+-                ArrayList<Long> usersToLoad = new ArrayList<>();
++                LinkedHashSet<Long> usersToLoad = new LinkedHashSet<>();
+                 HashSet<Long> dialogUsers = new HashSet<>();
+-                ArrayList<Long> chatsToLoad = new ArrayList<>();
++                LinkedHashSet<Long> chatsToLoad = new LinkedHashSet<>();
+                 ArrayList<Integer> encryptedToLoad = new ArrayList<>();
+-                ArrayList<Long> emojiToLoad = new ArrayList<>();
++                LinkedHashSet<Long> emojiToLoad = new LinkedHashSet<>();
+                 LongSparseArray<SparseArray<ArrayList<TLRPC.Message>>> replyMessageOwners = new LongSparseArray<>();
+                 LongSparseArray<ArrayList<Integer>> dialogReplyMessagesIds = new LongSparseArray<>();
+ 

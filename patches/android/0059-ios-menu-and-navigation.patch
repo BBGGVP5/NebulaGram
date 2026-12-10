@@ -1,8 +1,7 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenuItem.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenuItem.java
-index 9e527ad..41764f7 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenuItem.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenuItem.java
-@@ -498,8 +498,8 @@ public class ActionBarMenuItem extends FrameLayout {
+@@ -498,8 +498,8 @@
  
          if (subMenuFactory != null) {
              popupLayout.setBackground(subMenuFactory.create(popupLayout, true)
@@ -13,7 +12,7 @@ index 9e527ad..41764f7 100644
                      .setPadding(dp(8)));
          }
  
-@@ -836,10 +836,14 @@ public class ActionBarMenuItem extends FrameLayout {
+@@ -836,10 +836,14 @@
      public void setBlurredBackgroundFactory(BlurredBackgroundDrawableViewFactory subMenuFactory, BlurredBackgroundProvider subMenuProvider) {
          this.subMenuFactory = subMenuFactory;
          this.subMenuProvider = subMenuProvider;
@@ -30,7 +29,7 @@ index 9e527ad..41764f7 100644
                      .setPadding(dp(8)));
          }
      }
-@@ -962,6 +966,7 @@ public class ActionBarMenuItem extends FrameLayout {
+@@ -962,6 +966,7 @@
              ((ViewGroup) popupLayout.getParent()).removeView(popupLayout);
          }
          ViewGroup container = popupLayout;
@@ -38,7 +37,7 @@ index 9e527ad..41764f7 100644
          View setMinWidth = null;
          if (topView != null) {
              LinearLayout linearLayout = new LinearLayout(getContext()) {
-@@ -987,8 +992,8 @@ public class ActionBarMenuItem extends FrameLayout {
+@@ -987,8 +992,8 @@
              if (topView instanceof ActionBarMenuSubItem || topView instanceof LinearLayout) {
                  if (subMenuFactory != null) {
                      frameLayout.setBackground(subMenuFactory.create(popupLayout, true)
@@ -50,10 +49,9 @@ index 9e527ad..41764f7 100644
                          .setHasPadding(true));
                  } else {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
-index 88eba60..68c44f1 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
-@@ -171,6 +171,9 @@ public class ActionBarPopupWindow extends PopupWindow {
+@@ -171,6 +171,9 @@
              }
  
  
@@ -63,7 +61,7 @@ index 88eba60..68c44f1 100644
              setWillNotDraw(false);
  
              if ((flags & FLAG_SHOWN_FROM_BOTTOM) > 0) {
-@@ -873,7 +876,12 @@ public class ActionBarPopupWindow extends PopupWindow {
+@@ -934,7 +937,12 @@
              content.getSwipeBack().invalidateTransforms();
              finalScaleY = content.backScaleY;
          }
@@ -77,7 +75,7 @@ index 88eba60..68c44f1 100644
          ValueAnimator childtranslations = ValueAnimator.ofFloat(0, 1);
          childtranslations.addUpdateListener(anm -> {
              final int count2 = content.getItemsCount();
-@@ -895,13 +903,7 @@ public class ActionBarPopupWindow extends PopupWindow {
+@@ -956,13 +964,7 @@
                  ObjectAnimator.ofInt(content, "backAlpha", 0, 255),
                  childtranslations
          );
@@ -92,7 +90,7 @@ index 88eba60..68c44f1 100644
          }
          windowAnimatorSet.addListener(new AnimatorListenerAdapter() {
              @Override
-@@ -967,18 +969,16 @@ public class ActionBarPopupWindow extends PopupWindow {
+@@ -1028,18 +1030,16 @@
                  content.getSwipeBack().invalidateTransforms();
                  finalScaleY = content.backScaleY;
              }
@@ -117,10 +115,9 @@ index 88eba60..68c44f1 100644
                  @Override
                  public void onAnimationEnd(Animator animation) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index a10f21d..f06f728 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -32801,7 +32801,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -32848,7 +32848,7 @@
  
              popupLayout.setBackground(scrimBlur3Factory.create(popupLayout, true)
                  .setColorProvider(BlurredBackgroundProviderImpl.messageMenuBackground(resourceProvider))
@@ -129,7 +126,7 @@ index a10f21d..f06f728 100644
                  .setPadding(dp(8)));
  
              boolean addGap = false;
-@@ -33871,7 +33871,8 @@ public class ChatActivity extends BaseFragment implements
+@@ -33918,7 +33918,8 @@
                      }));
                  }
                  if (isReactionsAvailable && (!tags || !getMessagesController().premiumFeaturesBlocked())) {
@@ -139,7 +136,7 @@ index a10f21d..f06f728 100644
                      int sPad = 24;
                      reactionsLayout.setPadding(dp(4) + (LocaleController.isRTL ? 0 : sPad), dp(4), dp(4) + (LocaleController.isRTL ? sPad : 0), dp(pad));
  
-@@ -34171,8 +34172,8 @@ public class ChatActivity extends BaseFragment implements
+@@ -34218,8 +34219,8 @@
                      for (int i = 0; i < chatListView.getChildCount(); i++) {
                          View child = chatListView.getChildAt(i);
                          if (child instanceof ChatMessageCell && ((ChatMessageCell) child).getCurrentMessagesGroup() == group) {
@@ -150,7 +147,7 @@ index a10f21d..f06f728 100644
                          }
                      }
                  }
-@@ -34213,8 +34214,8 @@ public class ChatActivity extends BaseFragment implements
+@@ -34260,8 +34261,8 @@
                              for (int i = 0; i < chatListView.getChildCount(); i++) {
                                  View child = chatListView.getChildAt(i);
                                  if (child instanceof ChatMessageCell && ((ChatMessageCell) child).getCurrentMessagesGroup() == group) {
@@ -161,7 +158,7 @@ index a10f21d..f06f728 100644
                                  }
                              }
                          }
-@@ -34227,6 +34228,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -34274,6 +34275,7 @@
                      }
                  }
              }
@@ -170,10 +167,9 @@ index a10f21d..f06f728 100644
              final int finalPopupY = scrimPopupY = popupY;
              scrimPopupContainerLayout.setMaxHeight(maxY + height - popupY);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
-index dad1f35..ba645d6 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
-@@ -568,6 +568,8 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+@@ -568,6 +568,8 @@
      }
  
      public void openProfile(boolean byAvatar, boolean fromChatAnimation, boolean removeLast) {
@@ -183,10 +179,9 @@ index dad1f35..ba645d6 100644
              byAvatar = false;
          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.java
-index 4a6280e..e940c06 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.java
-@@ -1488,7 +1488,7 @@ public class ItemOptions {
+@@ -1552,7 +1552,7 @@
              return this;
          }
  
@@ -195,16 +190,16 @@ index 4a6280e..e940c06 100644
                  && org.telegram.messenger.LiteMode.isEnabled(org.telegram.messenger.LiteMode.FLAG_CHAT_BLUR)) blurForMenu = true;
          if ((blur || blurForMenu) && scrimBlur3SourceBitmap == null) {
              scrimBlur3SourceBitmap = new GlassSourceBitmap();
-@@ -1764,7 +1764,7 @@ public class ItemOptions {
-                 .setColorProvider(BlurredBackgroundProviderImpl.scrimMenuBackground(resourcesProvider))
-                 .setPadding(dp(8))
-                 .setHasPadding(true)
--                .setRadius(menuGlassRadius > 0 ? menuGlassRadius : dp(12));
-+                .setRadius(menuGlassRadius > 0 ? menuGlassRadius : app.nebulagram.ui.NebulaMenuStyle.radius());
-             if (menuGlassShadowAlpha >= 0) bg.setShadowAlpha(menuGlassShadowAlpha);
- 
-             bg.setSourceOffset(X + this.translateX, Y + this.translateY);
-@@ -1791,6 +1791,7 @@ public class ItemOptions {
+@@ -1838,7 +1838,7 @@
+             setGapBackgroundColor(Theme.multAlpha(Theme.getColor(Theme.key_actionBarDefaultSubmenuItem, resourcesProvider), 0.06f));
+             bindGapBackgroundColor(ThemeBind.multAlpha(Theme.key_actionBarDefaultSubmenuItem, 0.06f));
+             final BlurredBackgroundColorProvider glassColors = menuGlassColors != null ? menuGlassColors : BlurredBackgroundProviderImpl.scrimMenuBackground(resourcesProvider);
+-            final int glassRadius = menuGlassRadius > 0 ? menuGlassRadius : dp(menuGlassColors != null ? 22 : 12);
++            final int glassRadius = menuGlassRadius > 0 ? menuGlassRadius : (menuGlassColors != null ? dp(22) : app.nebulagram.ui.NebulaMenuStyle.radius());
+             BlurredBackgroundDrawableViewFactory menuFactory = new BlurredBackgroundDrawableViewFactory(scrimBlur3SourceBitmap);
+             menuFactory.setLiquidGlassEffectAllowed(app.nebulagram.ui.NebulaAppearance.liquidAnimations()
+                         && org.telegram.messenger.LiteMode.isEnabled(org.telegram.messenger.LiteMode.FLAG_LIQUID_GLASS));
+@@ -1875,6 +1875,7 @@
              }
          }
  
@@ -213,10 +208,9 @@ index 4a6280e..e940c06 100644
          actionBarPopupWindow.showAtLocation(
              container,
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/PopupSwipeBackLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/PopupSwipeBackLayout.java
-index abf70db..80bb9b0 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/PopupSwipeBackLayout.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/PopupSwipeBackLayout.java
-@@ -318,7 +318,10 @@ public class PopupSwipeBackLayout extends FrameLayout {
+@@ -318,7 +318,10 @@
       */
      private void animateToState(float f, float flingVal) {
          ValueAnimator val = ValueAnimator.ofFloat(transitionProgress, f).setDuration((long) (DURATION * Math.max(0.5f, Math.abs(transitionProgress - f) - Math.min(0.2f, flingVal))));
@@ -229,10 +223,9 @@ index abf70db..80bb9b0 100644
          notificationsLocker.lock();
          val.addUpdateListener(animation -> {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java
-index 172629e..ed617d1 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java
-@@ -117,6 +117,7 @@ public class BlurredBackgroundProviderImpl {
+@@ -117,6 +117,7 @@
      }
  
      public static BlurredBackgroundProvider messageMenuBackground(Theme.ResourcesProvider resourcesProvider) {
@@ -240,7 +233,7 @@ index 172629e..ed617d1 100644
          return new BlurredBackgroundProviderBuilder(resourcesProvider)
                  .setBackgroundColor((r, isDark) -> {
                      if (!LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR)) {
-@@ -134,6 +135,7 @@ public class BlurredBackgroundProviderImpl {
+@@ -134,6 +135,7 @@
      }
  
      public static BlurredBackgroundProvider scrimMenuBackground(Theme.ResourcesProvider resourcesProvider) {
@@ -249,10 +242,9 @@ index 172629e..ed617d1 100644
              .setBackgroundColor((r, isDark) ->
                  Theme.multAlpha(Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground, r),
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index 2c50a6f..2888000 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -1085,7 +1085,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -1075,7 +1075,7 @@
                  if (fragmentSearchField != null) {
                      fragmentSearchField.setTranslationY(lerp(
                          scrollYOffset + tabsYOffset + storiesOverscroll - dp(4),
@@ -262,10 +254,9 @@ index 2c50a6f..2888000 100644
                      ));
                  }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-index 4a344ec..5652c28 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-@@ -5219,7 +5219,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -5675,7 +5675,7 @@
              @Override
              protected void dispatchDraw(Canvas canvas) {
                  if (!isInLandscapeMode) {

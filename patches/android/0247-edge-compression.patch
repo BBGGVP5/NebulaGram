@@ -1,8 +1,7 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index dc5b342..93160c6 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -2190,6 +2190,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -2164,6 +2164,10 @@
              lastTop = t;
              scrollAdditionalOffset = 0;
              parentPage.pageAdditionalOffset = 0;
@@ -13,10 +12,10 @@ index dc5b342..93160c6 100644
          }
  
          @Override
-@@ -4564,6 +4568,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
-                     if (contentView != null) {
-                         contentView.updateBlurContent();
-                     }
+@@ -4551,6 +4555,7 @@
+ 
+                 @Override
+                 public void onScrolled(RecyclerView recyclerView, int dx, int dy) {
 +                    app.nebulagram.ui.NebulaEdgeCompression.apply(recyclerView);
                      viewPage.dialogsItemAnimator.onListScroll(-dy);
                      int firstVisiblePosition = -1;

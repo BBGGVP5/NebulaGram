@@ -181,6 +181,26 @@ def main():
         assert 'NebulaChatLockEditorController(account:' in draft_menu
         assert 'NebulaChatLockGate.attach(to: self' in draft_menu
         assert 'NebulaChatLockGate.seal(host: self)' in draft_menu
+        avatar_menu = draft_menu.split('avatarNode.contextAction =', 1)[1].split('chatInfoButtonItem =', 1)[0]
+        assert '.reference(ChatControllerContextReferenceContentSource(' in avatar_menu
+        assert 'sourceView: avatarNode.contextMenuAnchorView()' in avatar_menu
+        assert 'AvatarGalleryController(' not in avatar_menu
+        avatar = (media_root / 'ChatAvatarNavigationNode/Sources/ChatAvatarNavigationNode.swift').read_text(encoding='utf-8')
+        anchor = avatar.split('func contextMenuAnchorView()', 1)[1].split('public func setStatus', 1)[0]
+        assert 'anchor.frame = self.avatarNode.frame' in anchor
+        assert 'insertSubview(anchor, at: 0)' in anchor and 'anchor.morphsIntoContextMenu = true' in anchor
+        web_app = (temp / 'submodules/WebUI/Sources/WebAppController.swift').read_text(encoding='utf-8')
+        assert 'self.morePressed(view: self.moreBarButton.view, gesture: gesture)' in web_app
+        assert 'self.controller?.morePressed(view: node.view, gesture: gesture)' in web_app
+        assert 'self.sourceView.morphsIntoContextMenu = true' in web_app and 'sourcePath: outline' in web_app
+        chat_list = (temp / 'submodules/Postbox/Sources/ChatListView.swift').read_text(encoding='utf-8')
+        assert chat_list.count('peerSummaryIsThreadBased(peer, peer.associatedPeerId.flatMap { peers[$0] })') == 2
+        history = (temp / 'submodules/Postbox/Sources/MessageHistoryTable.swift').read_text(encoding='utf-8')
+        render = history.split('func renderMessage(_ message: IntermediateMessage', 1)[1].split('func renderMessagePeers', 1)[0]
+        assert render.count('peerTable.get(PeerId(threadId))') == 1
+        assert render.count('visitedMediaIds.insert(') == 2
+        assert 'associatedMessageIds.append(contentsOf: attribute.associatedMessageIds)' in render
+        assert 'where visitedMessageIds.insert(messageId).inserted' in history
         lock_store = (temp / 'submodules/NebulaSettingsContract/Sources/NebulaChatLocks.swift').read_text(encoding='utf-8')
         assert 'app.nebulagram.chatlocks' in lock_store and 'CCKeyDerivationPBKDF' in lock_store
         assert 'kSecAttrAccessibleWhenUnlockedThisDeviceOnly' in (temp / 'submodules/NebulaSettingsContract/Sources/NebulaAiSecrets.swift').read_text(encoding='utf-8')
@@ -196,6 +216,8 @@ def main():
         assert 'interaction.openSettings(.nebulaGram)' in (peer / 'PeerInfoSettingsItems.swift').read_text(encoding='utf-8')
         assert 'push(nebulaSettingsController(context: self.context))' in (peer / 'PeerInfoScreenSettingsActions.swift').read_text(encoding='utf-8')
         controller = (temp / 'submodules/SettingsUI/Sources/NebulaSettingsController.swift').read_text(encoding='utf-8')
+        assert '"Конфиденциальность"' not in controller and '"Privacy"' not in controller
+        assert 'case .widePosts, .stories, .deletedMessages:' in controller
         assert 'makeDefaultPresentationTheme(' not in controller
         assert 'presentationData.withUpdated(theme:' not in controller
         assert 'let data = ItemListPresentationData(presentationData)' in controller

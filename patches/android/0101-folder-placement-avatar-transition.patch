@@ -1,8 +1,7 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-index d6115a9..e0ceb4c 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-@@ -2789,11 +2789,12 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -2776,11 +2776,12 @@
              glassDrawableBack.draw(canvas);
          }
          final boolean separateAvatar = nebulaFloatingChatHeader && nebulaChatMenuHidden
@@ -18,11 +17,10 @@ index d6115a9..e0ceb4c 100644
              }
          } else if (glassDrawableMenu != null && menuWidth > 0 && !glassOnlyBack && !doNotDrawGlassMenu && !isMenuPillInOverlay()) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index 1aaf2be..ead4a71 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -1034,7 +1034,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
-                         drawBlurRect(canvas, 0, blurBounds, actionBarSearchPaint, true);
+@@ -1024,7 +1024,7 @@
+                         drawBlurRect(canvas, 0, blurBounds, actionBarSearchPaint);
                      }
                      if (fragmentSearchField != null) {
 -                        fragmentSearchField.setTranslationY(top + actionBarHeight - (actionBar.getHeight() + (filterTabsView != null ? filterTabsView.getMeasuredHeight() : 0)) + getSearchFieldAdditionOffset());
@@ -30,7 +28,7 @@ index 1aaf2be..ead4a71 100644
                      }
                  }
              } else if (!inPreviewMode) {
-@@ -1062,7 +1062,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -1052,7 +1052,8 @@
                  if (dialogStoriesCellVisible) {
                      storiesAlpha = 1f - Utilities.clamp(rightSlidingProgress / 0.5f, 1f, 0f);
                  }
@@ -40,7 +38,7 @@ index 1aaf2be..ead4a71 100644
                      tabsYOffset -= (1f - animatorFilterTabsVisible.getFloatValue()) * filterTabsView.getMeasuredHeight();
                  }
                  if (fragmentSearchField != null) {
-@@ -1313,7 +1314,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -1298,7 +1299,12 @@
                      childTop = actionBar.getMeasuredHeight();
                  } else if (child instanceof ViewPage) {
                      childTop = 0;
@@ -54,7 +52,7 @@ index 1aaf2be..ead4a71 100644
                      childTop += actionBar.getMeasuredHeight();
                      childTop += dp(nebulaSearchSlotHeight());
                  } else if (dialogStoriesCell != null && dialogStoriesCell.getPremiumHint() == child) {
-@@ -2087,7 +2093,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -2063,7 +2069,7 @@
              }
              additionalPadding = 0;
  
@@ -63,7 +61,7 @@ index 1aaf2be..ead4a71 100644
              final float topPanelsVisibility = topPanelLayout != null ? topPanelLayout.getMetadata().getTotalVisibility() : 0f;
  
              final float filterTabsHeight = dp(36 + 14) + (filterTabsView != null ? filterTabsView.getUnreadOnlyBannerHeight() : 0);
-@@ -2920,10 +2926,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -2900,10 +2906,7 @@
       * под вкладками, а кнопка записи — на них.
       */
      private void nebulaApplyBottomReserve() {
@@ -75,7 +73,7 @@ index 1aaf2be..ead4a71 100644
      }
  
      public static void loadDialogs(AccountInstance accountInstance) {
-@@ -6587,12 +6590,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -6575,12 +6578,8 @@
  
          if (filterTabsView != null) {
              if (app.nebulagram.ui.NebulaFolderTabs.bottom()) {
@@ -90,7 +88,7 @@ index 1aaf2be..ead4a71 100644
              } else {
                  filterTabsView.setTranslationY(totalOffset - searchOffset);
                  filtersTabVisibility = filterTabsView.getAlpha();
-@@ -7107,6 +7106,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -7095,6 +7094,7 @@
          }
          nebulaApplyBottomReserve();
          if (fragmentView != null) {
@@ -98,7 +96,7 @@ index 1aaf2be..ead4a71 100644
              ViewCompat.requestApplyInsets(fragmentView);
          }
          if (dialogStoriesCell != null) {
-@@ -14069,6 +14069,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -14066,6 +14066,7 @@
                  viewPages[0].listView.requestLayout();
              }
          }
@@ -106,10 +104,12 @@ index 1aaf2be..ead4a71 100644
          updateContextViewPosition();
      }
  
-@@ -14258,6 +14259,25 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -14253,6 +14254,25 @@
+             scrollableViewNoiseSuppressor.setupRenderNodes(iBlur3Positions, hasBottomBlur ? 2 : 1);
+         }
          scrollableViewNoiseSuppressor.invalidateResultRenderNodes(iBlur3Capture, fragmentView.getMeasuredWidth(), fragmentView.getMeasuredHeight());
-     }
- 
++    }
++
 +    private int nebulaFolderTabsReserved() {
 +        return filterTabsView != null && filterTabsView.getVisibility() == View.VISIBLE
 +                ? Math.round(app.nebulagram.ui.NebulaFolderTabs.reserved() * getFilterTabsVisibilityFactor(true)) : 0;
@@ -127,8 +127,6 @@ index 1aaf2be..ead4a71 100644
 +            ViewCompat.requestApplyInsets(fragmentView);
 +        }
 +        updateFloatingButtonOffset();
-+    }
-+
+     }
+ 
      private int calculateListViewPaddingBottom() {
-         if (commentView != null) {
-             return (int) (windowInsetsStateHolder.getAnimatedMaxBottomInset() + dp(9) + chatInputViewsContainer.getInputBubbleHeight() + dp(7) + dp(2));

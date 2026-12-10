@@ -298,8 +298,6 @@ public class NebulaSettingsFragment extends BaseFragment {
                 "Нижняя панель и папки", "Bottom bar and folders", NebulaSettingsHubFragment.NAVIGATION));
         main.add(hub(context, R.drawable.nebula_set_ai, "ИИ и перевод", "AI and translation",
                 "Ассистент, локальные модели, перевод и голоса", "Assistant, local models, translation and voices", NebulaSettingsHubFragment.TOOLS));
-        main.add(hub(context, R.drawable.nebula_set_privacy, "Конфиденциальность", "Privacy",
-                "Удалённые сообщения, пароли чатов и защита", "Deleted messages, chat passwords and protection", NebulaSettingsHubFragment.PRIVACY));
         main.add(new NebulaRow(context).artwork(R.drawable.nebula_set_about).title(NebulaText.text("О приложении", "About"))
                 .subtitle(NebulaText.text("Версия, обновления, значки и поддержка", "Version, updates, badges and support"), false)
                 .withClick(v -> presentFragment(new NebulaAboutFragment())));
@@ -357,8 +355,6 @@ public class NebulaSettingsFragment extends BaseFragment {
                         presentFragment(new NebulaSettingsHubFragment(NebulaSettingsHubFragment.CHATS));
                     } else if (category == NebulaSettingsHubFragment.NAVIGATION) {
                         presentFragment(new NebulaSettingsHubFragment(NebulaSettingsHubFragment.NAVIGATION));
-                    } else if (category == NebulaSettingsHubFragment.PRIVACY) {
-                        presentFragment(new NebulaPrivacyFragment());
                     } else {
                         presentFragment(new NebulaSettingsHubFragment(category));
                     }

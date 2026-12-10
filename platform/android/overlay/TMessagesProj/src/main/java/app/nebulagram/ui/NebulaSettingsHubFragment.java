@@ -17,8 +17,7 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
     public static final int APPEARANCE = 1;
     public static final int CHATS = 2;
     public static final int NAVIGATION = 3;
-    public static final int PRIVACY = 4;
-    public static final int TOOLS = 5;
+    public static final int TOOLS = 4;
 
     private final int category;
 
@@ -48,13 +47,12 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
                 AndroidUtilities.dp(16), AndroidUtilities.dp(28));
         scroll.addView(content, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        String[] emoji = {"🧰", "🎨", "💬", "🧭", "🔐", "🤖"};
+        String[] emoji = {"🧰", "🎨", "💬", "🧭", "🤖"};
         String[] details = {
                 NebulaText.text("Подключение и поведение приложения.", "Connection and app behavior."),
                 NebulaText.text("Цвета, стекло и значки мессенджера.", "Colors, glass and messenger icons."),
                 NebulaText.text("Шапка, пузыри, меню, медиа и инструменты.", "Header, bubbles, menu, media and tools."),
                 NebulaText.text("Нижняя панель и папки чатов.", "The bottom bar and chat folders."),
-                NebulaText.text("Локальная защита и сохранение сообщений.", "Local protection and message retention."),
                 NebulaText.text("Ассистент, перевод, расшифровка и голоса.", "Assistant, translation, transcription and voices.")};
         int intro = Math.max(0, Math.min(emoji.length - 1, category));
         content.addView(new NebulaSettingsHero(context, emoji[intro], title().toString(), details[intro]));
@@ -92,12 +90,6 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
                 card.add(row(context, R.drawable.msg_pin, "Локальные закрепления", "Local pins", "Только на этом устройстве", "Only on this device",
                         () -> presentFragment(new NebulaLocalPinsFragment(currentAccount))));
                 break;
-            case PRIVACY:
-                card.add(row(context, R.drawable.msg_secret, "Удалённые сообщения", "Deleted messages", "Локальный архив", "Local archive",
-                        () -> presentFragment(new NebulaPrivacyFragment())));
-                card.add(row(context, R.drawable.nebula_settings_chat_lock, "Пароли чатов", "Chat passwords", "Локальная защита", "Local protection",
-                        () -> presentFragment(new NebulaLockedChatsFragment())));
-                break;
             case TOOLS:
                 break;
             default:
@@ -122,7 +114,10 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
             tools.add(row(context, R.drawable.msg_instant, "Быстрые ответы", "Quick replies", "Личные шаблоны для текущего аккаунта", "Personal templates for this account", () -> presentFragment(new NebulaQuickRepliesFragment(currentAccount, null, null))));
             tools.add(row(context, R.drawable.msg_calendar, "Список дел", "Tasks", "Задачи и напоминания", "Tasks and reminders", () -> presentFragment(new NebulaTasksFragment())));
             tools.add(row(context, R.drawable.msg_saved, "Метки в Избранном", "Saved Messages labels", "Ваши метки и сохранённые сообщения", "Your labels and saved messages", () -> presentFragment(new NebulaSavedTagsFragment(currentAccount, 0, null))));
+            tools.add(row(context, R.drawable.msg_delete, "Удалённые сообщения", "Deleted messages", "Локальный архив", "Local archive", () -> presentFragment(new NebulaPrivacyFragment())));
+            tools.add(row(context, R.drawable.nebula_settings_chat_lock, "Пароли чатов", "Chat passwords", "Локальная защита", "Local protection", () -> presentFragment(new NebulaLockedChatsFragment())));
             NebulaFormUi.group(content, NebulaText.text("Инструменты сообщений", "Message tools"), tools);
+            NebulaFeatureControls.chatListAndDeletion(this, content);
         }
         return fragmentView = NebulaSettingsLayout.wrap(context, actionBar, scroll, -1);
     }
@@ -143,7 +138,6 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
             case APPEARANCE: return NebulaText.text("Внешний вид", "Appearance");
             case CHATS: return NebulaText.text("Чаты", "Chats");
             case NAVIGATION: return NebulaText.text("Навигация", "Navigation");
-            case PRIVACY: return NebulaText.text("Конфиденциальность", "Privacy");
             default: return NebulaText.text("ИИ и перевод", "AI and translation");
         }
     }

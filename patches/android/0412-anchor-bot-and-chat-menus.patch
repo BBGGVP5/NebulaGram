@@ -1,0 +1,193 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/BotFullscreenButtons.java b/TMessagesProj/src/main/java/org/telegram/messenger/BotFullscreenButtons.java
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/BotFullscreenButtons.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/BotFullscreenButtons.java
+@@ -299,6 +299,11 @@
+     public void setOnCollapseClickListener(Runnable listener) {
+         onCollapseClickListener = listener;
+     }
++    public void getMenuIconBounds(RectF bounds) {
++        bounds.set(menuRect);
++        bounds.offset(dp(1), 0);
++    }
++
+     public void setOnMenuClickListener(Runnable listener) {
+         onMenuClickListener = listener;
+     }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.java
+@@ -1320,6 +1320,16 @@
+         return this;
+     }
+ 
++    private float revealAnchorX = Float.NaN;
++    private float revealAnchorY = Float.NaN;
++
++    /** Local coordinates within a custom-drawn scrim view. */
++    public ItemOptions setRevealAnchor(float x, float y) {
++        revealAnchorX = x;
++        revealAnchorY = y;
++        return this;
++    }
++
+     private boolean forceTop;
+     public ItemOptions forceTop(boolean force) {
+         forceTop = force;
+@@ -1884,7 +1894,7 @@
+             }
+         }
+ 
+-        lastLayout.nebulaReveal.setAnchor(scrimView);
++        lastLayout.nebulaReveal.setAnchor(scrimView, revealAnchorX, revealAnchorY);
+         app.nebulagram.ui.NebulaMenuStyle.styleRows(layout, resourcesProvider);
+         actionBarPopupWindow.setScaleOut(scaleOut);
+         actionBarPopupWindow.showAtLocation(
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/bots/BotWebViewSheet.java b/TMessagesProj/src/main/java/org/telegram/ui/bots/BotWebViewSheet.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/bots/BotWebViewSheet.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/bots/BotWebViewSheet.java
+@@ -1790,6 +1790,13 @@
+             options.dismiss();
+         }
+         final ItemOptions o = options = ItemOptions.makeOptions(windowView, resourcesProvider, fullscreen ? fullscreenButtons : optionsItem, true);
++        if (fullscreen) {
++            RectF menuIconBounds = new RectF();
++            fullscreenButtons.getMenuIconBounds(menuIconBounds);
++            if (!menuIconBounds.isEmpty()) {
++                o.setRevealAnchor(menuIconBounds.centerX(), menuIconBounds.centerY());
++            }
++        }
+         final BotDownloads botDownloads = BotDownloads.get(getContext(), currentAccount, botId);
+         fileItems.clear();
+         if (botDownloads.hasFiles()) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenuItem.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenuItem.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenuItem.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenuItem.java
+@@ -888,7 +888,7 @@
+     }
+ 
+     /** Opens or closes the sub menu in the overlay; false when it has none, then the popup window is used. */
+-    private boolean toggleSubMenuInOverlay() {
++    private boolean toggleSubMenuInOverlay(@Nullable View avatarAnchor) {
+         final MenuOverlayHost host = getSubMenuOverlayHost();
+         final SimpleActionBarMenuOverlay overlay = host != null ? getSubMenuOverlay() : null;
+         if (overlay == null || popupWindow != null && popupWindow.isShowing()) {
+@@ -906,7 +906,7 @@
+         if (subMenuDelegate != null) {
+             subMenuDelegate.onShowSubMenu();
+         }
+-        overlay.open(host, this, getPopupLayout());
++        overlay.open(host, this, getPopupLayout(), avatarAnchor);
+         return true;
+     }
+ 
+@@ -940,7 +940,7 @@
+     }
+ 
+     public void toggleSubMenu(View topView, View fromView) {
+-        if (topView == null && toggleSubMenuInOverlay()) {
++        if (topView == null && toggleSubMenuInOverlay(fromView)) {
+             return;
+         }
+         if (popupWindow == null || !popupWindow.isShowing()) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/SimpleActionBarMenuOverlay.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/SimpleActionBarMenuOverlay.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/SimpleActionBarMenuOverlay.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/SimpleActionBarMenuOverlay.java
+@@ -163,6 +163,9 @@
+ 
+     private boolean opened;
+     private boolean startFromPill;
++    private View avatarAnchor;
++    private View hiddenIcon;
++    private float hiddenIconAlpha;
+     /** The pill the menu grows out of is glass: it becomes the menu's glass (a title has none, the glass fades in). */
+     private boolean pillGlass;
+     private float glassAlpha;
+@@ -222,14 +225,21 @@
+     }
+ 
+     void open(MenuOverlayHost bar, @Nullable ActionBarMenuItem item, ActionBarPopupWindow.ActionBarPopupWindowLayout content) {
++        open(bar, item, content, null);
++    }
++
++    void open(MenuOverlayHost bar, @Nullable ActionBarMenuItem item,
++              ActionBarPopupWindow.ActionBarPopupWindowLayout content, @Nullable View avatarAnchor) {
+         if (opened && this.bar == bar && this.item == item) {
+             return;
+         }
+         if (this.bar != null && (this.bar != bar || this.item != item)) {
+             finish();
+         }
++        restoreHiddenIcon();
+         this.bar = bar;
+         this.item = item;
++        this.avatarAnchor = avatarAnchor;
+         pillBelow = bar.isMenuFromPillBelow();
+         centered = bar.isMenuCentered() || bar.isMenuCentered(item);
+         menuPlaced = false;
+@@ -269,10 +279,13 @@
+         openedAt = SystemClock.uptimeMillis();
+         reportShown(true);
+         startAnimation();
+-        bar.setMenuOverlay(this, item);
++        // The avatar stays in the chat header. Only its bounds drive this menu's animation.
++        bar.setMenuOverlay(this, avatarAnchor != null ? null : item);
+         computeStartRect();
+-        if (!startFromPill && item != null) {
+-            item.getIconView().setAlpha(0f); // the overlay draws it (a pill is left to the overlay as a whole)
++        if (avatarAnchor == null && !startFromPill && item != null) {
++            hiddenIcon = item.getIconView();
++            hiddenIconAlpha = hiddenIcon.getAlpha();
++            hiddenIcon.setAlpha(0f); // the overlay draws ordinary menu icons while they morph
+         }
+         // the keys (back, menu) come to the focused overlay; a text field keeps its focus and its keyboard,
+         // the back press then reaches the screen, which closes the menu
+@@ -328,6 +341,13 @@
+     /** Runs once the menu has closed (after its animation). */
+     public void setOnClosed(Runnable onClosed) {
+         this.onClosed = onClosed;
++    }
++
++    private void restoreHiddenIcon() {
++        if (hiddenIcon != null) {
++            hiddenIcon.setAlpha(hiddenIconAlpha);
++            hiddenIcon = null;
++        }
+     }
+ 
+     private void finish() {
+@@ -345,11 +365,12 @@
+         final MenuOverlayHost wasBar = bar;
+         item = null;
+         bar = null;
++        avatarAnchor = null;
++        restoreHiddenIcon();
+         if (wasBar != null) {
+             wasBar.setMenuOverlay(null, null);
+         }
+         if (wasItem != null) {
+-            wasItem.getIconView().setAlpha(1f);
+             wasItem.onOverlayMenuClosed();
+         }
+         reportShown(false);
+@@ -685,6 +706,12 @@
+         if (bar == null) {
+             return;
+         }
++        if (avatarAnchor != null && avatarAnchor.isAttachedToWindow()
++                && ViewPositionWatcher.computeRectInParent(avatarAnchor, this, startRect) && !startRect.isEmpty()) {
++            startFromPill = false;
++            pillGlass = false;
++            return;
++        }
+         startFromPill = bar.getMenuItemGlassRect(item, startRect);
+         pillGlass = startFromPill && bar.hasGlassUnderMenu(item);
+         computeOffset(bar.getMenuHostView());
+@@ -810,7 +837,7 @@
+         final boolean textPill = startFromPill && bar.isMenuContentFadeByShape();
+         final float fadeEnd = textPill ? 0.5f : 0.3f;
+         final float ia = 1f - Utilities.clamp01(cm / (opened ? fadeEnd : textPill ? 0.45f : 0.7f)); // closing: back once the items are gone
+-        final View icon = startFromPill ? bar.getMenuView() : item.getIconView();
++        final View icon = avatarAnchor != null ? null : startFromPill ? bar.getMenuView() : item.getIconView();
+         if (ia > 0.004f && icon != null) {
+             computeViewRect(icon, tmpRect);
+             final float s = 1f - 0.15f * Utilities.clamp01(cm / fadeEnd);

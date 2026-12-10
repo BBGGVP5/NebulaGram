@@ -95,5 +95,7 @@ for name in ['NebulaSectionFragment.java', 'NebulaDesignFragment.java']:
 section = (UI / 'NebulaSectionFragment.java').read_text(encoding='utf-8')
 for preview in ['new NebulaFoldersPreview', 'new NebulaComposerPreview', 'new NebulaPreview']:
     assert preview in section
-assert privacy.index('content.addView(hero)') < privacy.index('NebulaFeatureControls.privacy')
+assert privacy.index('content.addView(hero)') < privacy.index('NebulaRow master')
+hub = (UI / 'NebulaSettingsHubFragment.java').read_text(encoding='utf-8')
+assert 'NebulaFeatureControls.chatListAndDeletion(this, content)' in hub
 print('Monochrome settings glyphs and top introductions; interactive previews retained')

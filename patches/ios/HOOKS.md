@@ -577,3 +577,13 @@ the open state.
 - `submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorLegacyGallery.swift`: `ChatMediaEditorLegacyCaptionAdapter.isForced` делегирует в `editingContext.isForcedCaption()` вместо проверки `value is NSAttributedString`.
 - `submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreen.swift`: перед `gallery.send(...)` коммитит непустую подпись из `captionPanelView`, даже если клавиатура уже была скрыта (например, после ИИ-инструментов подписи).
 - Также в `0063-account-behavior-consumers.patch` убрано неиспользуемое самоперекрытие `var chatWallpaper = chatWallpaper` и исправлено переопределение `let presentationData` в `ChatController.swift` (устраняет краш `swiftc` `TypeCheckDecl.cpp:2766` при сборке `//submodules/TelegramUI:TelegramUI`).
+
+## 0140 — анимация меню мини-приложений и чатов
+
+- `WebAppController.swift` привязывает меню к кнопке «⋯» в обычном и полноэкранном режимах.
+- `ChatController.swift` и `ChatAvatarNavigationNode.swift` открывают меню действий из позиции аватара в шапке. Исходное фото остаётся в шапке под меню. Для кнопки «⋯» в самом чате источником служит её собственный view.
+
+## 0141 — чтение из кэша списка чатов и истории
+
+- `ChatListView.swift` повторно использует уже загруженного связанного собеседника при построении списка и превью архива.
+- `MessageHistoryTable.swift` пропускает повторные чтения связанных сообщений, медиа и участника темы в рамках одного сообщения. Порядок исходных ссылок на сообщения сохраняется.

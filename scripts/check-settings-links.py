@@ -20,8 +20,14 @@ assert 'section >= 0 && section <= NebulaSectionFragment.SECTION_GLASS' in routi
 assert 'SECTION_GLASS = 12' in section
 assert 'buildChats(context); buildMessages(context); buildProfile(context)' not in section
 assert 'buildTabs(context); buildFolders(context)' not in section
-assert 'focusRowIndex(content, new int[]{0}, focusIndex)' in privacy
-assert len('tg://settings/nebula?s=-15&r=2') <= 40
+assert 'new NebulaPrivacyFragment().focus(focus)' in routing
+assert 'focusTitle(content)' in privacy
+assert 'section == -15 ||' not in links
+assert 'Reserved settings search history ID' in routing
+for screen in ['NebulaSettingsFragment.java', 'NebulaSettingsHubFragment.java', 'NebulaSettingsSearch.java']:
+    assert '"Конфиденциальность", "Privacy"' not in (ui / screen).read_text(encoding='utf-8')
+ios = ROOT / 'platform/ios/overlay/submodules/SettingsUI/Sources/NebulaSettingsController.swift'
+assert 'Конфиденциальность' not in ios.read_text(encoding='utf-8')
 
 chat = patch[patch.index('diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java'):]
 assert 'R.drawable.msg_delete' not in chat

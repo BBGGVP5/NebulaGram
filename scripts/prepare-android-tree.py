@@ -28,8 +28,8 @@ def fresh_destination(destination, root=ROOT):
 def version(contents):
     values = dict(line.split('=', 1) for line in contents.splitlines() if '=' in line and not line.lstrip().startswith('#'))
     value = values.get('APP_VERSION_NAME', '').strip()
-    if value != '13.4.3':
-        raise ValueError('Expected Telegram 13.4.3, found ' + repr(value))
+    if value != '13.4.6':
+        raise ValueError('Expected Telegram 13.4.6, found ' + repr(value))
     return value
 
 
@@ -101,7 +101,7 @@ def main():
     parser.add_argument('--destination', required=True, type=Path)
     parser.add_argument('--dependencies', action='store_true', help='Initialize pinned native submodules as well')
     args = parser.parse_args()
-    pin = output('git', '-C', ROOT, 'rev-parse', 'HEAD:vendor/telegram-android')
+    pin = output('git', '-C', ROOT, 'rev-parse', ':vendor/telegram-android')
     upstream_url = output('git', '-C', ROOT, 'config', '-f', '.gitmodules', '--get', 'submodule.vendor/telegram-android.url')
     prepare(args.destination, ROOT / 'vendor/telegram-android', pin,
             ROOT / 'platform/android/overlay', ROOT / 'patches/android', ROOT / 'build/nebulalink.aar', args.dependencies,

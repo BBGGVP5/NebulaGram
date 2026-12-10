@@ -1,0 +1,152 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/simbinding/SimBindController.java b/TMessagesProj/src/main/java/org/telegram/messenger/simbinding/SimBindController.java
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/simbinding/SimBindController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/simbinding/SimBindController.java
+@@ -14,6 +14,7 @@
+ 
+ import androidx.core.content.ContextCompat;
+ 
++import org.telegram.messenger.AccountInstanceRegistry;
+ import org.telegram.messenger.AndroidUtilities;
+ import org.telegram.messenger.ApplicationLoader;
+ import org.telegram.messenger.BaseController;
+@@ -35,19 +36,10 @@
+ 
+     private static final long SIM_DEBOUNCE_MS = 5_000;
+ 
+-    private static final SimBindController[] Instance = new SimBindController[UserConfig.MAX_ACCOUNT_COUNT];
++    private static final AccountInstanceRegistry<SimBindController> instances = new AccountInstanceRegistry<>();
+ 
+     public static SimBindController getInstance(int num) {
+-        SimBindController local = Instance[num];
+-        if (local == null) {
+-            synchronized (SimBindController.class) {
+-                local = Instance[num];
+-                if (local == null) {
+-                    Instance[num] = local = new SimBindController(num);
+-                }
+-            }
+-        }
+-        return local;
++        return instances.get(num, SimBindController::new);
+     }
+ 
+     private final SimBindDiagnostics diagnostics;
+@@ -159,7 +151,7 @@
+     public static void onAppForeground() {
+         final long since = backgroundSince;
+         final int backgroundSeconds = since == 0 ? -1 : (int) Math.max(0, (SystemClock.elapsedRealtime() - since) / 1000);
+-        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
++        for (int a : UserConfig.getAccountIds()) {
+             if (UserConfig.getInstance(a).isClientActivated()) {
+                 getInstance(a).onForeground(backgroundSeconds);
+             }
+@@ -168,7 +160,7 @@
+ 
+     public static void onAppBackground() {
+         backgroundSince = SystemClock.elapsedRealtime();
+-        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
++        for (int a : UserConfig.getAccountIds()) {
+             if (UserConfig.getInstance(a).isClientActivated()) {
+                 final SimBindController c = getInstance(a);
+                 Utilities.stageQueue.postRunnable(() -> c.diag(SimBindDiagnostics.TRIGGER_BACKGROUND));
+@@ -309,11 +301,8 @@
+ 
+     private static void dispatchSimEvent() {
+         Utilities.stageQueue.postRunnable(() -> {
+-            for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+-                final SimBindController c = Instance[a];
+-                if (c != null) {
+-                    c.onSimEvent();
+-                }
++            for (SimBindController controller : instances.valuesSnapshot()) {
++                controller.onSimEvent();
+             }
+         });
+     }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+@@ -937,6 +937,7 @@
+             return result;
+         }
+ 
++        private BlurredBackgroundDrawable nebulaHeaderGlass;
+         private BlurredBackgroundDrawable nebulaMaterialHeader;
+ 
+         public void drawBlurRect(Canvas canvas, float y, Rect rectTmp, Paint blurScrimPaint) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/NewsHints.java b/TMessagesProj/src/main/java/org/telegram/ui/NewsHints.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/NewsHints.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/NewsHints.java
+@@ -55,7 +55,7 @@
+ 
+     /** Every account's hints and cards show again; an open News rebuilds its feeds to show them now. */
+     public static void resetAll() {
+-        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
++        for (int a : UserConfig.getAccountIds()) {
+             prefs(a).edit().remove(ARCHIVE).remove(FOLDERS).remove(TRANSLATE).remove(PINCH).apply();
+             final int account = a;
+             AndroidUtilities.runOnUIThread(() -> NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.newsSettingsUpdated));
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/NewsSettings.java b/TMessagesProj/src/main/java/org/telegram/ui/NewsSettings.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/NewsSettings.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/NewsSettings.java
+@@ -5,13 +5,13 @@
+ import android.text.TextUtils;
+ import android.util.Base64;
+ 
++import org.telegram.messenger.AccountInstanceRegistry;
+ import org.telegram.messenger.AccountInstance;
+ import org.telegram.messenger.AndroidUtilities;
+ import org.telegram.messenger.ChatObject;
+ import org.telegram.messenger.FileLog;
+ import org.telegram.messenger.MessagesController;
+ import org.telegram.messenger.NotificationCenter;
+-import org.telegram.messenger.UserConfig;
+ import org.telegram.messenger.Utilities;
+ import org.telegram.tgnet.ConnectionsManager;
+ import org.telegram.tgnet.SerializedData;
+@@ -40,14 +40,14 @@
+ 
+     private static final String CACHE_KEY = "news_settings_cache";
+     private static final String INTERESTS_KEY = "news_interests_cache";
+-    private static final NewsSettings[] instances = new NewsSettings[UserConfig.MAX_ACCOUNT_COUNT];
++    private static final AccountInstanceRegistry<NewsSettings> instances = new AccountInstanceRegistry<>();
+ 
+     private static NewsSettings get(int account) {
+-        if (instances[account] == null) {
+-            instances[account] = new NewsSettings();
+-            instances[account].read(account);
+-        }
+-        return instances[account];
++        return instances.get(account, id -> {
++            NewsSettings settings = new NewsSettings();
++            settings.read(id);
++            return settings;
++        });
+     }
+ 
+     // the defaults until a server answer is cached: translation is off
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/NewsTranslator.java b/TMessagesProj/src/main/java/org/telegram/ui/NewsTranslator.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/NewsTranslator.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/NewsTranslator.java
+@@ -2,6 +2,7 @@
+ 
+ import android.text.TextUtils;
+ 
++import org.telegram.messenger.AccountInstanceRegistry;
+ import org.telegram.messenger.AndroidUtilities;
+ import org.telegram.messenger.ApplicationLoader;
+ import org.telegram.messenger.FileLog;
+@@ -398,11 +399,10 @@
+     /** The last translations, by post, edit and target language, kept in a file per account. */
+     private static class Cache {
+         private static final int MAX = 600;
+-        private static final Cache[] instances = new Cache[UserConfig.MAX_ACCOUNT_COUNT];
++        private static final AccountInstanceRegistry<Cache> instances = new AccountInstanceRegistry<>();
+ 
+         static Cache get(int account) {
+-            if (instances[account] == null) instances[account] = new Cache(account);
+-            return instances[account];
++            return instances.get(account, Cache::new);
+         }
+ 
+         private final int account;

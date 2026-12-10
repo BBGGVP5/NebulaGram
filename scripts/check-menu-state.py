@@ -92,7 +92,8 @@ observer = bar[bar.index("private final NotificationCenter.NotificationCenterDel
                bar.index("private void updateNebulaUnreadObserver")]
 assert "updateNebulaAvatarLayout();" in observer, "Saved Messages margin does not follow count"
 reveal = (overlay / "NebulaMenuReveal.java").read_text(encoding="utf-8")
-assert "began = false" in method(reveal, "public void setAnchor(")
+assert "setAnchor(view, Float.NaN, Float.NaN)" in method(reveal, "public void setAnchor(View view)")
+assert "began = false" in method(reveal, "public void setAnchor(View view, float x, float y)")
 assert "began = false" in method(reveal, "public void reset(")
 assert "stopTouch()" in method(reveal, "public void reset(")
 assert "new Rect(" not in method(reveal, "public void clip("), "per-frame clip allocation"

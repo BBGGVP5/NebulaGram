@@ -23,12 +23,12 @@ controls. Settings transfer never enables automatic Android-to-iOS synchronizati
 
 ## Settings presentation
 
-The entry screen separates General, Appearance, Navigation, Chats, Profile, Folders,
-Privacy and About. Transfer and browser blocking live in General; About contains support, community and build details. Chats groups list controls, header/menu controls, the composer,
-messages and stories. Chat vibration, snowflakes, forwarding and archive visibility
-are in chat settings; retention/protection remain in Privacy. Profile presentation
-controls do not share a page with glass or navigation settings. Main category pages
-share compact Telegram animated emoji introductions; General uses 🧰 and NebulaLink 🔗.
+The entry screen has pages for Appearance, Chats, Navigation, AI and translation,
+Accounts, General and About. General contains transfer and browser blocking. About
+contains support, community and build details. Chats groups list, header, menu,
+composer, message and story controls, including archive visibility, local chat
+passwords and deleted-message retention. Main category pages share compact Telegram
+animated emoji introductions. General uses 🧰 and NebulaLink 🔗.
 
 Shared choices use bounded centered, dimmed Telegram-themed windows. The result
 language picker pins Russian and English above the searchable language catalog.

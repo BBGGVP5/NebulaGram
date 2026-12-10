@@ -51,11 +51,18 @@ public final class NebulaSettingsSearch {
         else if (section == -36) f.presentFragment(new NebulaFeedFragment(f.getCurrentAccount()));
         else if (section == -13) NebulaUpdateSettingsSheet.show(f);
         else if (section == -14) f.presentFragment(new NebulaMenuFragment(NebulaMenuFragment.SCREEN_ADVANCED));
-        else if (section == -15) f.presentFragment(row >= 0 ? new NebulaPrivacyFragment().focusRowIndex(row) : new NebulaPrivacyFragment().focus(focus));
+        else if (section == -66) f.presentFragment(new NebulaSettingsHubFragment(NebulaSettingsHubFragment.CHATS));
+        else if (section == -15) f.presentFragment(new NebulaPrivacyFragment().focus(focus));
         else return false;
         return true;
     }
     public static ArrayList<Entry> all() {
+        ArrayList<Entry> entries = indexedEntries();
+        entries.removeIf(Objects::isNull);
+        return entries;
+    }
+
+    private static ArrayList<Entry> indexedEntries() {
         ArrayList<Entry> result = new ArrayList<>();
         result.add(new Entry(-62, NebulaText.text("Результаты в поле ввода", "Inline results"), NebulaText.text("Калькулятор, валюты, единицы, часовые пояса", "Calculator, currencies, units, time zones"), R.drawable.msg_edit));
         result.add(new Entry(NebulaSectionFragment.SECTION_CHATS, NebulaText.text("Размытые сообщения", "Blurred messages"), NebulaText.text("Пузыри с размытыми обоями", "Bubbles with blurred wallpaper"), R.drawable.msg_photo_settings));
@@ -68,7 +75,7 @@ public final class NebulaSettingsSearch {
         result.add(new Entry(NebulaSectionFragment.SECTION_CHATS, NebulaText.text("Выделение без лимита 100", "Unlimited selection"), NebulaText.text("Выбрать загруженные сообщения", "Select loaded messages"), R.drawable.msg_select));
         result.add(new Entry(NebulaSectionFragment.SECTION_APPEARANCE, NebulaText.text("Свечение медиа", "Ambient media"), NebulaText.text("Подсветка фото и видео", "Photo and video glow"), R.drawable.msg_customize));
         result.add(new Entry(NebulaSectionFragment.SECTION_APPEARANCE, "Monet · Material 3", NebulaText.text("Палитры, шапка и размытие", "Palettes, header and blur"), R.drawable.msg_customize));
-        result.add(new Entry(-15, NebulaText.text("Скрыть строки чатов", "Hide chat rows"), NebulaText.text("Имена, фото и превью · показ списка", "Names, photos and previews · list presentation"), R.drawable.msg_secret));
+        result.add(new Entry(-66, NebulaText.text("Скрыть строки чатов", "Hide chat rows"), NebulaText.text("Имена, фото и превью · показ списка", "Names, photos and previews · list presentation"), R.drawable.msg_secret));
         result.add(new Entry(-32, NebulaText.text("Локальные закрепления", "Local pins"), NebulaText.text("На устройстве · отдельно для папок", "On device · per folder"), R.drawable.msg_pin));
         result.add(new Entry(-33, NebulaText.text("История правок", "Edit history"), NebulaText.text("Предыдущие версии сообщений", "Previous message versions"), R.drawable.msg_edit));
         result.add(new Entry(-29, NebulaText.text("Аккаунты", "Accounts"), NebulaText.text("Поиск, порядок, переключение, добавить аккаунт", "Search, order, switch, add account"), R.drawable.msg_openprofile));
@@ -163,7 +170,7 @@ public final class NebulaSettingsSearch {
         result.add(new Entry(4, NebulaText.text("Истории в списке чатов", "Stories in the chat list"), NebulaText.text("Сторисы, главная, архив", "Stories, home, archive"), R.drawable.msg_photo_settings));
         result.add(new Entry(2, R.string.NebulaHideHomeCamera, R.string.NebulaHideHomeCameraInfo, R.drawable.outline_fab_story_24));
         result.add(new Entry(2, R.string.NebulaHideHomeCompose, R.string.NebulaHideHomeComposeInfo, R.drawable.filled_fab_compose_32));
-        result.add(new Entry(-15, NebulaText.text("Конфиденциальность", "Privacy"), NebulaText.text("Пароли чатов, удалённые сообщения и история правок", "Chat passwords, deleted messages and edit history"), R.drawable.msg_secret));
+        result.add(null); // Reserved settings search history ID.
         result.add(new Entry(-16, NebulaText.text("Список дел", "Tasks"), NebulaText.text("Задачи и напоминания", "Tasks and reminders"), R.drawable.msg_calendar));
         result.add(new Entry(-17, NebulaText.text("Инструменты текста", "Text tools"), NebulaText.text("Перевод, голос, краткое содержание", "Translation, speech, summaries"), R.drawable.msg_customize));
         result.add(new Entry(-18, NebulaText.text("Синхронизация настроек", "Settings sync"), NebulaText.text("Через «Избранное» Telegram", "Via Telegram Saved Messages"), R.drawable.msg_saved));
@@ -203,7 +210,10 @@ public final class NebulaSettingsSearch {
     public static ProfileActivity.SearchAdapter.SearchResult[] append(BaseFragment fragment, ProfileActivity.SearchAdapter.SearchResult[] nativeResults) {
         ArrayList<ProfileActivity.SearchAdapter.SearchResult> results = new ArrayList<>(Arrays.asList(nativeResults));
         int id = 9000;
-        for (Entry e : all()) results.add(new ProfileActivity.SearchAdapter.SearchResult(id++, e.title, "NebulaGram", e.icon, () -> e.open(fragment)));
+        for (Entry e : indexedEntries()) {
+            if (e != null) results.add(new ProfileActivity.SearchAdapter.SearchResult(id, e.title, "NebulaGram", e.icon, () -> e.open(fragment)));
+            id++;
+        }
         return results.toArray(new ProfileActivity.SearchAdapter.SearchResult[0]);
     }
 }

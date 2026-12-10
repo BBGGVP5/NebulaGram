@@ -30,3 +30,17 @@ assert 'getOutlineProvider' not in reveal and 'sourceRect' not in reveal
 assert 'AndroidUtilities.dp(NebulaMenuBubble.SEED_DP)' in reveal
 viewport=(ui/'NebulaMenuViewport.java').read_text(encoding='utf-8')
 assert 'source.getWidth()*width' not in viewport and 'source.getHeight()*height' not in viewport
+
+patched_anchors = (root / 'patches/android/0412-anchor-bot-and-chat-menus.patch').read_text(encoding='utf-8')
+assert 'fullscreenButtons.getMenuIconBounds(menuIconBounds)' in patched_anchors
+assert 'setRevealAnchor(menuIconBounds.centerX(), menuIconBounds.centerY())' in patched_anchors
+assert 'setAnchor(scrimView, revealAnchorX, revealAnchorY)' in patched_anchors
+assert 'toggleSubMenuInOverlay(fromView)' in patched_anchors
+assert 'overlay.open(host, this, getPopupLayout(), avatarAnchor)' in patched_anchors
+assert 'ViewPositionWatcher.computeRectInParent(avatarAnchor, this, startRect)' in patched_anchors
+assert 'bar.setMenuOverlay(this, avatarAnchor != null ? null : item)' in patched_anchors
+assert 'if (avatarAnchor == null && !startFromPill && item != null)' in patched_anchors
+assert 'avatarAnchor != null ? null : startFromPill' in patched_anchors
+assert 'avatarAnchor.setAlpha(' not in patched_anchors
+assert 'hiddenIcon.setAlpha(hiddenIconAlpha)' in patched_anchors
+assert 'Float.isNaN(anchorX) ? view.getWidth() / 2f : anchorX' in reveal

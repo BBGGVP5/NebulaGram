@@ -1,11 +1,11 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-index 26a3594..c09794c 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-@@ -255,6 +255,36 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -258,6 +258,36 @@
+     }
  
      public int getNebulaHomeVisibleStories() { return nebulaHomeVisibleStories; }
- 
++
 +    /**
 +     * Сколько аватарок помещается рядом с заголовком прямо сейчас. Замер решает это
 +     * один раз, а текст заголовка («Подключение к NebulaLink…») меняется и без
@@ -35,11 +35,10 @@ index 26a3594..c09794c 100644
 +        nebulaHomeVisibleStories = live;
 +        updateNebulaHomeTitleLayout();
 +    }
-+
+ 
      private int nebulaHomeStoryPrefix() {
          return app.nebulagram.ui.NebulaHomeTitleGeometry.storyPrefix(
-                 nebulaHomeVisibleStories, dp(34), dp(16), dp(8));
-@@ -2091,6 +2121,11 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -2079,6 +2109,11 @@
          if (subtitleTextView != null && subtitleTextView.getVisibility() != GONE) {
              int textTop = getCurrentActionBarHeight() / 2 + (getCurrentActionBarHeight() / 2 - subtitleTextView.getTextHeight()) / 2 - dp(2);
              int titleLeft = centerTitleAndGlass ? (getMeasuredWidth() - subtitleTextView.getMeasuredWidth()) / 2 : textLeft;
@@ -51,7 +50,7 @@ index 26a3594..c09794c 100644
              subtitleTextView.layout(titleLeft, additionalTop + textTop, titleLeft + subtitleTextView.getMeasuredWidth(), additionalTop + textTop + subtitleTextView.getTextHeight());
          }
  
-@@ -2251,6 +2286,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -2239,6 +2274,8 @@
              } else {
                  ellipsizeSpanAnimator.removeView(titleTextView[0]);
              }
@@ -60,7 +59,7 @@ index 26a3594..c09794c 100644
          } else if (titleTextView[0] != null) {
              titleTextView[0].animate().cancel();
              if (titleTextView[1] != null) {
-@@ -2918,6 +2955,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -2905,6 +2942,7 @@
  
      @Override
      protected void dispatchDraw(Canvas canvas) {
@@ -69,20 +68,16 @@ index 26a3594..c09794c 100644
              final int color = Theme.multAlpha(getThemedColor(Theme.key_windowBackgroundGray), customHeaderAlpha / 255f);
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-index 8d118c4..5c8b105 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-@@ -1393,7 +1393,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
-                 canvas.saveLayerAlpha(0, 0, getMeasuredWidth(), y1, (int) (0xFF * (1f - headerBlurFactor)));
-             }
+@@ -1796,7 +1796,9 @@
+             backdropColorProgress = colorProgress;
+             backdropProgress = progressToGradient;
              if (y1 != 0) {
 -                paint.setColor(currentColor);
-+                // Свёрнутая шапка профиля с фото: тот же тон, что у страницы, а не
-+                // серый (в тёмной теме чёрный) фон окна. Иначе при сворачивании фото
-+                // сменялось чёрной полосой под кнопками, и шапка «мигала».
 +                final int nebulaPage = app.nebulagram.ui.NebulaProfileStyle.pageColor(listView);
 +                paint.setColor(nebulaPage != 0 && currentColor == getThemedColor(Theme.key_windowBackgroundGray)
 +                        ? nebulaPage : currentColor);
-                 updateBackgroundPaint();
-                 final float progressToGradient = (playProfileAnimation == 0 ? 1f : avatarAnimationProgress) * hasColorAnimated.set(hasColorById);
                  if (progressToGradient < 1) {
+                     // the header's colour (faded in by the transition already) only where the profile's colours aren't
+                     final float transition = playProfileAnimation == 0 ? 1f : avatarAnimationProgress;

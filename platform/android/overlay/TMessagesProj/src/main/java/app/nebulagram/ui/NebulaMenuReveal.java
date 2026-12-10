@@ -97,6 +97,13 @@ public final class NebulaMenuReveal {
     public void setMorphEnabled(boolean enabled) { morphEnabled = enabled; }
     public View getAnchor() { return anchor == null ? null : anchor.get(); }
     public void setAnchor(View view) {
+        setAnchor(view, Float.NaN, Float.NaN);
+    }
+
+    private float anchorX, anchorY;
+    public void setAnchor(View view, float x, float y) {
+        anchorX = x;
+        anchorY = y;
         anchor = view == null ? null : new WeakReference<>(view);
         began = false;
     }
@@ -131,7 +138,8 @@ public final class NebulaMenuReveal {
         float diameter=AndroidUtilities.dp(NebulaMenuBubble.SEED_DP);
         if (view != null && view.isAttachedToWindow()) {
             view.getLocationOnScreen(location);
-            float x = location[0] + view.getWidth()/2f, y = location[1] + view.getHeight()/2f;
+            float x = location[0] + (Float.isNaN(anchorX) ? view.getWidth() / 2f : anchorX);
+            float y = location[1] + (Float.isNaN(anchorY) ? view.getHeight() / 2f : anchorY);
             host.getLocationOnScreen(location);
             originX = x - location[0];
             originY = y - location[1];

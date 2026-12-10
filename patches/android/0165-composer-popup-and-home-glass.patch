@@ -1,8 +1,7 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-index b07ebe5..4b8b81c 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-@@ -792,7 +792,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
+@@ -796,7 +796,7 @@
                  || (isSearchFieldVisible && !nebulaHomeTabsGlass)
                  || (getActionModeFactor() != 0 && !nebulaHomeTabsGlass)) return false;
          if (parentFragment instanceof org.telegram.ui.DialogsActivity) {
@@ -12,10 +11,9 @@ index b07ebe5..4b8b81c 100644
          return !(parentFragment instanceof org.telegram.ui.ChatActivity);
      }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BaseFragment.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BaseFragment.java
-index 849e7af..5d38c6d 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BaseFragment.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BaseFragment.java
-@@ -1177,7 +1177,19 @@ public abstract class BaseFragment {
+@@ -1178,7 +1178,19 @@
                  actionBarLayout[0].showLastFragment();
                  actionBarLayout[0].getView().setPadding(backgroundPaddingLeft, 0, backgroundPaddingLeft, 0);
                  ViewGroup view = actionBarLayout[0].getView();
@@ -36,7 +34,7 @@ index 849e7af..5d38c6d 100644
                  setApplyBottomPadding(false);
                  setOnDismissListener(dialog -> {
                      fragment.onPause();
-@@ -1681,6 +1693,7 @@ public abstract class BaseFragment {
+@@ -1691,6 +1703,7 @@
      }
  
      public static class BottomSheetParams {
@@ -45,10 +43,9 @@ index 849e7af..5d38c6d 100644
          public boolean allowNestedScroll;
          public Runnable onDismiss;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index 29aae22..c04a94a 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -35383,7 +35383,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -35430,7 +35430,7 @@
          boolean preserveDim = false;
          switch (option) {
              case 7912:
@@ -58,10 +55,9 @@ index 29aae22..c04a94a 100644
              case 7913: {
                  ArrayList<MessageObject> saving = selectedObjectGroup != null
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-index bc9bb2b..d38fa6a 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-@@ -730,6 +730,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -730,6 +730,7 @@
      private ViewPropertyAnimator attachButtonAnimator;
      private ImageView attachButton;
      private ImageView nebulaToolsButton;
@@ -69,7 +65,7 @@ index bc9bb2b..d38fa6a 100644
      private app.nebulagram.ui.NebulaDraftTranslation nebulaDraftTranslation;
      private AiButtonDrawable aiButtonIcon;
      private ImageView aiButton;
-@@ -8479,7 +8480,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -8468,7 +8469,7 @@
          messageEditTextContainer.addView(messageEditText, 1, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM, 52, 0, isChat ? 50 : 2, 1.5f));
          if (parentFragment != null && isChat) {
              nebulaToolsButton = new ImageView(getContext());
@@ -78,7 +74,7 @@ index bc9bb2b..d38fa6a 100644
              nebulaToolsButton.setScaleType(ImageView.ScaleType.CENTER);
              nebulaToolsButton.setContentDescription(app.nebulagram.ui.NebulaText.text("Инструменты ИИ", "AI tools"));
              nebulaToolsButton.setBackground(Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector), 1));
-@@ -8489,9 +8490,13 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -8478,9 +8479,13 @@
              nebulaToolsButton.setOnClickListener(v -> {
                  final String source = messageEditText.getText().toString();
                  nebulaDraftTranslation.stop();
@@ -94,7 +90,7 @@ index bc9bb2b..d38fa6a 100644
              });
              nebulaToolsButton.setOnLongClickListener(v -> {
                  parentFragment.presentFragment(new app.nebulagram.ui.NebulaTranslationFragment(currentAccount, dialog_id)); return true;
-@@ -13374,7 +13379,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -13373,7 +13378,7 @@
  
      private void updateNebulaDraftTranslation() {
          if (nebulaDraftTranslation != null && messageEditText != null) {
@@ -103,7 +99,7 @@ index bc9bb2b..d38fa6a 100644
                  && editingMessageObject == null && !richDraftActive && isAttachedToWindow() && getVisibility() == VISIBLE
                  && (recordedAudioPanel == null || recordedAudioPanel.getVisibility() != VISIBLE));
          }
-@@ -13383,6 +13388,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -13382,6 +13387,7 @@
      private int lastAttachVisible;
      private void updateFieldRight(int attachVisible) {
          lastAttachVisible = attachVisible;
@@ -111,7 +107,7 @@ index bc9bb2b..d38fa6a 100644
          if (nebulaToolsButton != null && (editingMessageObject != null || richDraftActive || recordingAudioVideo || isPaused)) {
              nebulaToolsButton.setVisibility(GONE);
          }
-@@ -13427,11 +13433,15 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -13426,11 +13432,15 @@
              nebulaToolsButton.setVisibility(visible ? VISIBLE : GONE);
              if (visible) {
                  FrameLayout.LayoutParams toolsParams = (FrameLayout.LayoutParams) nebulaToolsButton.getLayoutParams();
@@ -130,7 +126,7 @@ index bc9bb2b..d38fa6a 100644
              }
          }
          if (oldRightMargin != layoutParams.rightMargin) {
-@@ -19567,6 +19577,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -19566,6 +19576,7 @@
              }
          }
          updateBotCommandsMenuContainerTopPadding();
@@ -138,7 +134,7 @@ index bc9bb2b..d38fa6a 100644
          nebulaComposerStyle.prepare(this, messageEditText, MeasureSpec.getSize(widthMeasureSpec), nebulaSupported);
          super.onMeasure(widthMeasureSpec, heightMeasureSpec);
  
-@@ -19609,7 +19620,6 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -19608,7 +19619,6 @@
      protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
          super.onLayout(changed, left, top, right, bottom);
          nebulaComposerStyle.layout(emojiButton, attachButton, senderSelectView, aiButton, richButton);
@@ -147,18 +143,13 @@ index bc9bb2b..d38fa6a 100644
          if (botCommandLastPosition != -1 && botCommandsMenuContainer != null) {
              LinearLayoutManager layoutManager = (LinearLayoutManager) botCommandsMenuContainer.listView.getLayoutManager();
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index 86ce4d6..fed6e16 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -936,8 +936,20 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
-             return result;
+@@ -928,6 +928,16 @@
          }
  
-+        private BlurredBackgroundDrawable nebulaHeaderGlass;
-+
-         @Override
-         public void drawBlurRect(Canvas canvas, float y, Rect rectTmp, Paint blurScrimPaint, boolean top) {
-+            if (top && actionBar != null && actionBar.isNebulaHomeTabsGlass()) {
+         public void drawBlurRect(Canvas canvas, float y, Rect rectTmp, Paint blurScrimPaint) {
++            if (actionBar != null && actionBar.isNebulaHomeTabsGlass()) {
 +                if (nebulaHeaderGlass == null) {
 +                    nebulaHeaderGlass = iBlur3FactoryLiquidGlass.create(this, BlurredBackgroundProviderImpl.topPanel(resourceProvider));
 +                    nebulaHeaderGlass.setPadding(0);
@@ -168,10 +159,10 @@ index 86ce4d6..fed6e16 100644
 +                nebulaHeaderGlass.draw(canvas);
 +                return;
 +            }
-             if (top && nebulaFlatHomeHeader()) {
+             if (nebulaFlatHomeHeader()) {
                  int previousColor = blurScrimPaint.getColor();
                  blurScrimPaint.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
-@@ -1688,6 +1700,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -1664,6 +1674,8 @@
  
              actionBar.setTranslationY(0);
          }
@@ -180,7 +171,7 @@ index 86ce4d6..fed6e16 100644
          containersAlpha *= (1f - factorSearch);
          if (containersAlpha != 1f) {
              actionBar.getTitlesContainer().setPivotY(AndroidUtilities.statusBarHeight);
-@@ -14470,7 +14484,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -14467,7 +14479,7 @@
      }
  
      private void drawHeaderShadow(Canvas canvas, int sy) {
@@ -190,10 +181,9 @@ index 86ce4d6..fed6e16 100644
              return;
          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java
-index da9a845..d1d12f2 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java
-@@ -2222,7 +2222,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
+@@ -2222,7 +2222,7 @@
      }
  
      private void checkUi_titleVisibility() {

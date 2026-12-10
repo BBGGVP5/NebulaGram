@@ -57,7 +57,12 @@ scripts/sync-upstream.sh android            # свежий коммит master
 scripts/sync-upstream.sh android 62b56a07   # конкретный коммит
 ```
 
-Актуальная проверка официальных production-веток от 2026-12-04:
+Актуальная проверка официальных веток от 2026-12-10:
+
+- Android **13.4.6 (7421)** — `4a0740dc2a41e53bbb563eee9dafdcf3999bb8d7`. Перенесены хуки NebulaGram для загрузки папок, меню и эффектов профиля.
+- iOS **13.5** — `4334a025cfdfcbf10ed5d98d5f07914797e7c19f`, текущая опубликованная ревизия.
+
+Предыдущие обновления:
 
 - Android **13.4.3 (7403)** — `ac44f6f261e74c46f0775e87860fd06669e61b09` (до этого 13.2.2 `21f7d109`). Апстрим перешёл на AGP 9.5.2 / Gradle 9.9.2 (`TelegramBuildAppPlugin.kt`), перенёс `jlatexmath` в `TMessagesProj_Modules/jlatexmath`, удалил устаревшие `InstantCameraView.java` и `Camera2Session.java` (сняты 3 устаревших патча `0123`, `0140`, `0159`), добавил встроенную живую расшифровку голоса (`VoiceLive` / `VoiceFieldOverlay`) и `tinyasr`. Серия из 302 патчей (включая новый `0402-deduplicate-repeated-notifications.patch`) перенесена ребейзом.
 - iOS **13.5** — `4334a025cfdfcbf10ed5d98d5f07914797e7c19f` (до этого 13.2 `24638bc6`). Xcode 27.1 / macOS 27. Все 136 патчей перенесены ребейзом; `PeerInfoPaneContainerNode.swift` вынесен апстримом в отдельный модуль `PeerInfoPanes` (хуки `0126` и `0135` перенесены туда же с зависимостью на `NebulaSettingsContract`).

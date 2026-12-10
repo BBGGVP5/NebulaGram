@@ -18,7 +18,7 @@ private final class NebulaSettingsArguments {
     var openLink: (() -> Void)?
     var openNavigation: (() -> Void)?
     var openGlass: (() -> Void)?
-    var openPrivacy: (() -> Void)?
+    var openDeletedMessages: (() -> Void)?
     var openAi: (() -> Void)?
     var openSupport: (() -> Void)?
     var openCommunity: (() -> Void)?
@@ -50,13 +50,12 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
     case toolsHeader(String)
     case appearanceHeader(String)
     case chatHeader(Int, String)
-    case privacyHeader(String)
     case navigation(String, String)
     case contacts(String, Bool, Bool)
     case navigationToggle(String, String, Bool, Bool)
     case glass(String, String)
     case link(String)
-    case privacy(String)
+    case deletedMessages(String)
     case ai(String)
     case support(String)
     case community(String, EnginePeer?, Int?)
@@ -82,7 +81,7 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
         case .introduction: return -2
         case .search, .empty: return -1
         case let .group(section, _, _, _, _): return section
-        case let .category(index, _, _, _): return index == 35 ? 3 : index == 34 ? 3 : index == 33 ? 2 : index == 30 || index == 31 ? 0 : index == 27 || index == 28 ? 2 : index == 26 ? 0 : index == 25 ? 4 : index == 23 ? 7 : index == 24 ? 5 : index == 22 ? 9 : index == 19 ? 0 : index == 20 ? 9 : index == 21 ? 5 : index == 18 ? 0 : index == 17 ? 8 : index == 10 || index == 12 || index == 16 ? 9 : index == 11 ? 10 : index >= 13 ? 1 : 0
+        case let .category(index, _, _, _): return index == 35 ? 6 : index == 34 ? 3 : index == 33 ? 2 : index == 30 || index == 31 ? 0 : index == 27 || index == 28 ? 2 : index == 26 ? 0 : index == 25 ? 4 : index == 23 ? 7 : index == 24 ? 5 : index == 22 ? 9 : index == 19 ? 0 : index == 20 ? 9 : index == 21 ? 5 : index == 18 ? 0 : index == 17 ? 8 : index == 10 || index == 12 || index == 16 ? 9 : index == 11 ? 10 : index >= 13 ? 1 : 0
         case .toolsHeader, .link, .ai, .buildInfo, .memory, .support, .community: return 0
         case let .chatHeader(section, _): return Int32(section)
         case .widePosts: return 9
@@ -97,14 +96,15 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
             if key.hasPrefix("reply_") || ["seconds_in_time", "disable_next_channel", "unlimited_selection"].contains(key) { return 9 }
             return 1
         case .header, .hideCounters, .folderStyle, .footer: return 2
-        case .privacyHeader, .privacy, .history, .clearHistory: return 3
+        case .history, .clearHistory: return 0
+        case .deletedMessages: return 9
         case .transferHeader, .importFile, .exportFile, .transferFooter: return 4
         }
     }
     private var order: Int {
         switch self {
         case .introduction: return -3
-        case let .group(_, index, _, _, _): return [2, 3, 7, 30, 31, 5, 1, 18].firstIndex(of: index) ?? index
+        case let .group(_, index, _, _, _): return [2, 3, 7, 30, 31, 1, 18].firstIndex(of: index) ?? index
         case let .category(index, _, _, _): return index == 35 ? 110 : index == 34 ? 115 : index == 33 ? 95 : index == 30 ? 35 : index == 7 ? 45 : index == 31 ? 48 : index == 8 ? 35 : index * 10
         case .search: return -2
         case .empty: return -1
@@ -153,8 +153,7 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
         case .folderStyle: return 85
         case .hideCounters: return 90
         case .footer: return 100
-        case .privacyHeader: return 110
-        case .privacy: return 120
+        case .deletedMessages: return 120
         case .history: return 130
         case .clearHistory: return 140
         case .transferHeader: return 150
@@ -173,7 +172,6 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
         case .toolsHeader: return 16
         case let .chatHeader(section, _): return Int32(300 + section)
         case .appearanceHeader: return 17
-        case .privacyHeader: return 18
         case .navigation: return 13
         case .contacts: return 14
         case let .navigationToggle(key, _, _, _):
@@ -226,7 +224,7 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
         case .icons: return 22
         case .transitions: return 24
         case .link: return 7
-        case .privacy: return 8
+        case .deletedMessages: return 8
         case .ai: return 15
         case .support: return 53
         case .community: return 54
@@ -259,7 +257,7 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
         case let .navigation(title, detail), let .glass(title, detail), let .transitions(title, detail), let .folderStyle(title, detail): return title + " " + detail
         case let .widePosts(title, _, _), let .contacts(title, _, _), let .navigationToggle(_, title, _, _), let .stories(title, _, _), let .history(title, _, _),
              let .hideCounters(title, _, _), let .exportFile(title, _): return title
-        case let .link(title), let .privacy(title), let .ai(title), let .support(title), let .community(title, _, _), let .icons(title), let .buildInfo(title), let .memory(title), let .clearHistory(title),
+        case let .link(title), let .deletedMessages(title), let .ai(title), let .support(title), let .community(title, _, _), let .icons(title), let .buildInfo(title), let .memory(title), let .clearHistory(title),
              let .importFile(title): return title
         default: return nil
         }
@@ -267,7 +265,7 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
 
     var isHeader: Bool {
         switch self {
-        case .toolsHeader, .appearanceHeader, .chatHeader, .privacyHeader, .header, .transferHeader: return true
+        case .toolsHeader, .appearanceHeader, .chatHeader, .header, .transferHeader: return true
         default: return false
         }
     }
@@ -313,7 +311,7 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
                 textUpdated: { arguments.searchUpdated?($0) }, action: {})
         case let .empty(text):
             return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: section)
-        case let .chatHeader(_, text), let .header(text), let .transferHeader(text), let .toolsHeader(text), let .appearanceHeader(text), let .privacyHeader(text):
+        case let .chatHeader(_, text), let .header(text), let .transferHeader(text), let .toolsHeader(text), let .appearanceHeader(text):
             return ItemListSectionHeaderItem(presentationData: presentationData, text: text, sectionId: section)
         case let .hideCounters(title, value, enabled):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: arguments.update)
@@ -329,8 +327,8 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: { arguments.updateKey?("settings_search_history", $0) })
         case let .clearHistory(title):
             return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: title, kind: .generic, alignment: .natural, sectionId: section, style: .blocks, action: { arguments.clearHistory?() })
-        case let .privacy(title):
-            return disclosure(title, ru ? "Локальные копии и защита" : "Local copies and protection", "hand.raised", { arguments.openPrivacy?() })
+        case let .deletedMessages(title):
+            return disclosure(title, ru ? "Локальный архив" : "Local archive", "trash", { arguments.openDeletedMessages?() })
         case let .ai(title):
             return disclosure(title, ru ? "Провайдер, модель и инструкции" : "Provider, model and instructions", "sparkles", { arguments.openAi?() })
         case let .icons(title):
@@ -425,7 +423,6 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
             .toolsHeader(ru ? "Основное" : "Essentials"),
             .appearanceHeader(ru ? "Интерфейс" : "Interface"),
             .category(36, ru ? "Размеры медиа" : "Media sizes", ru ? "Стикеры, эмодзи и GIF" : "Stickers, emoji and GIF", "photo"),
-            .privacyHeader(ru ? "Конфиденциальность" : "Privacy"),
             .category(35, ru ? "Скрыть строки чатов" : "Hide chat rows", ru ? "Имена, фото и превью · показ списка" : "Names, photos and previews · list presentation", "eye.slash"),
             .header(ru ? "Папки чатов" : "Chat folders"),
             .folderStyle(ru ? "Стиль папок" : "Folder style", folderModes[max(0, min(2, store.folderStyle))]),
@@ -442,7 +439,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
             .link("NebulaLink"),
             .support(ru ? "Поддержать проект" : "Support the project"),
             .community("NebulaHub", community.peer, community.count),
-            .privacy(ru ? "Конфиденциальность" : "Privacy"),
+            .deletedMessages(ru ? "Удалённые сообщения" : "Deleted messages"),
             .widePosts(ru ? "Широкие посты в каналах" : "Wide posts in channels", store.widePosts, !store.hasLoadError),
             .stories(ru ? "Показывать истории" : "Show stories", store.showStories, !store.hasLoadError && !NebulaPresentationPrivacy.enabled),
             .history(ru ? "История поиска настроек" : "Settings search history", store.settingsSearchHistory, !store.hasLoadError),
@@ -528,9 +525,9 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
         ]
         func isChatOption(_ entry: NebulaSettingsEntry) -> Bool {
             switch entry {
-            case .widePosts, .stories:
+            case .widePosts, .stories, .deletedMessages:
                 return true
-            case let .category(index, _, _, _): return index == 8 || index == 9 || index == 10 || index == 11 || index == 12 || index == 16 || index == 20 || index == 22 || index == 23 || index == 29
+            case let .category(index, _, _, _): return index == 35 || index == 8 || index == 9 || index == 10 || index == 11 || index == 12 || index == 16 || index == 20 || index == 22 || index == 23 || index == 29
             case let .navigationToggle(key, _, _, _):
                 return key.hasPrefix("reply_") || ["formatting_toolbar", "hide_dividers", "hide_send_as", "hide_attach_camera", "menu_search", "menu_mute",
                     "menu_call", "menu_video", "unlimited_selection", "centered_chat_header", "adaptive_chat_header", "floating_chat_header_v2", "header_unread", "message_menu_blur", "disable_next_channel", "seconds_in_time", "hide_search_field"].contains(key)
@@ -573,9 +570,8 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
                 .group(20, 7, ru ? "Навигация" : "Navigation", ru ? "Нижняя панель и папки" : "Bottom bar and folders", "rectangle.bottomthird.inset.filled"),
                 .chatHeader(21, ru ? "Функции" : "Features"),
                 .group(21, 30, ru ? "ИИ и перевод" : "AI and translation", ru ? "Ассистент, перевод, расшифровка и голоса" : "Assistant, translation, transcription and voices", "sparkles"),
-                .chatHeader(22, ru ? "Аккаунты и безопасность" : "Accounts and security"),
+                .chatHeader(22, ru ? "Аккаунты и настройки" : "Accounts and settings"),
                 .group(22, 31, ru ? "Аккаунты" : "Accounts", ru ? "Поиск, порядок и переключение" : "Search, order and switching", "person.2"),
-                .group(22, 5, ru ? "Конфиденциальность" : "Privacy", ru ? "Удалённые сообщения, пароли чатов и защита" : "Deleted messages, chat passwords and protection", "hand.raised"),
                 .group(22, 1, ru ? "Основные" : "General", ru ? "Поведение приложения и копия настроек" : "App behavior and settings backup", "gearshape"),
                 .chatHeader(23, "NebulaGram"),
                 .group(23, 18, ru ? "О приложении" : "About", ru ? "Версия, значки, сообщество и поддержка" : "Version, badges, community and support", "info.circle")
@@ -596,7 +592,6 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
                 case 3: return isChatOption(entry)
                 case 30: return isAiOption(entry)
                 case 4: return isFolderOption(entry)
-                case 5: return entry.section == 3
                 case 6: return entry.section == 4
                 case 7: return isNavigationOption(entry)
                 case 8: return entry.section == 5
@@ -623,7 +618,6 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
                 3: ("bubble.left.and.bubble.right", ru ? "Чаты и сообщения" : "Chats and messages", ru ? "Ввод, действия, камера и задачи" : "Composer, actions, camera and tasks"),
                 30: ("sparkles", ru ? "ИИ и аудио" : "AI and audio", ru ? "Выберите сервисы перевода, распознавания и голоса" : "Choose translation, transcription and speech services"),
                 4: ("folder", ru ? "Папки" : "Folders", ru ? "Соберите нужные чаты вместе" : "Keep related chats together"),
-                5: ("lock.shield", ru ? "Конфиденциальность" : "Privacy", ru ? "Защита, архив и локальные копии" : "Protection, archive and local copies"),
                 6: ("🔄", ru ? "Перенос настроек" : "Transfer", ru ? "Сохраните оформление и предпочтения" : "Save your appearance and preferences"),
                 7: ("rectangle.bottomthird.inset.filled", ru ? "Навигация" : "Navigation", ru ? "Нижняя панель и быстрые действия" : "Bottom bar and quick actions"),
                 8: ("person.crop.circle", ru ? "Профиль" : "Profile", ru ? "Настройте содержимое и оформление" : "Choose content and appearance"),
@@ -647,10 +641,19 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
         }
         entries.sort()
         let data = ItemListPresentationData(presentationData)
-        let pageTitles = ru
-            ? ["Настройки NebulaGram", "Основные", "Оформление", "Чаты и инструменты", "Папки", "Конфиденциальность", "Перенос настроек", "Навигация", "Профиль"]
-            : ["NebulaGram Settings", "General", "Appearance", "Chats and tools", "Folders", "Privacy", "Transfer", "Navigation", "Profile"]
-        let title = page == 18 ? (ru ? "О приложении" : "About") : pageTitles[max(0, min(pageTitles.count - 1, page))]
+        let pageTitles: [Int: (String, String)] = [
+            1: ("Основные", "General"),
+            2: ("Оформление", "Appearance"),
+            3: ("Чаты и инструменты", "Chats and tools"),
+            4: ("Папки", "Folders"),
+            6: ("Перенос настроек", "Transfer"),
+            7: ("Навигация", "Navigation"),
+            8: ("Профиль", "Profile"),
+            18: ("О приложении", "About"),
+            30: ("ИИ и перевод", "AI and translation")
+        ]
+        let titles = pageTitles[page] ?? ("Настройки NebulaGram", "NebulaGram Settings")
+        let title = ru ? titles.0 : titles.1
         let state = ItemListControllerState(presentationData: data, title: .text(title), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
         return (state, (ItemListNodeState(presentationData: data, entries: entries, style: .blocks, animateChanges: false), arguments))
     }
@@ -942,11 +945,11 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
                 catch { writeFailed.set(true) }
             }
     }
-    arguments.openPrivacy = { [weak controller] in
+    arguments.openDeletedMessages = { [weak controller] in
         guard let controller = controller, controller.presentedViewController == nil else { return }
         let ru = context.sharedContext.currentPresentationData.with { $0 }.strings.baseLanguageCode.lowercased().hasPrefix("ru")
-        let privacy = NebulaPrivacyController(context: context, russian: ru)
-        privacy.openAppLock = { [weak controller] in
+        let archive = NebulaPrivacyController(context: context, russian: ru)
+        archive.openAppLock = { [weak controller] in
             guard let controller else { return }
             let begin = { [weak controller] in
                 let replace: (ViewController) -> Void = { [weak controller] next in
@@ -963,7 +966,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
             if let modal = controller.presentedViewController { modal.dismiss(animated: true, completion: begin) }
             else { begin() }
         }
-        controller.present(UINavigationController(rootViewController: privacy), animated: true)
+        controller.present(UINavigationController(rootViewController: archive), animated: true)
     }
     return controller
 }

@@ -2134,3 +2134,17 @@ Android 12+), `NebulaProgressiveBlur.begin` даёт `RecordingCanvas`. Спис
 нативными (`AboutLinkCell`, `MessageObject.addLinks`, `ProfileActivity.openUrl`),
 внешний вид карточки не меняется. Проверка: `check-upstream-series.py android`
 (патч ложится на закреплённую ревизию вместе со всей серией).
+
+### 0412. Меню мини-приложения и аватар чата
+
+- `BotFullscreenButtons.getMenuIconBounds`, `BotWebViewSheet.openOptions` и `ItemOptions.show` передают координаты нарисованной кнопки в анимацию полноэкранного меню.
+- `ActionBarMenuItem.toggleSubMenu` передаёт аватар в `SimpleActionBarMenuOverlay`. Меню использует его координаты, а фото продолжает рисоваться в шапке под меню.
+
+### 0413. Загрузка чатов и сообщений из кэша
+
+- `MessagesStorage.getMessagesInternal`, `getDialogs` и `loadFilterCachedDialogsInternal` собирают уникальные идентификаторы пользователей, чатов и эмодзи в порядке обнаружения. Те же коллекции передаются загрузчику ответов и секретных чатов.
+
+### 0414. Совместимость с Telegram 13.4.6
+
+- `SimBindController`, `NewsHints`, `NewsSettings` и `NewsTranslator` используют разреженные идентификаторы аккаунтов NebulaGram вместо массивов с фиксированным лимитом.
+- `DialogsActivity.ContentView` хранит отдельный drawable для стеклянной шапки списка чатов.
