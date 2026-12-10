@@ -16,7 +16,7 @@ index e6e23df..ac0ff2b 100644
              } else if (currentIcon != ICON_NONE && icon == ICON_CHECK) {
                  transitionAnimationTime = 360.0f;
 +            } else if ((currentIcon == ICON_CANCEL || currentIcon == ICON_CANCEL_FILL) && icon == ICON_NONE) {
-+                transitionAnimationTime = app.nebulagram.ui.NebulaShapeProgress.finishDuration(220.0f);
++                transitionAnimationTime = app.nebulagram.ui.NebulaShapeProgress.finishDuration(currentIcon == ICON_CANCEL_FILL ? 160.0f : 220.0f);
              } else if (currentIcon == ICON_NONE && icon == ICON_CANCEL_FILL || currentIcon == ICON_CANCEL_FILL && icon == ICON_NONE) {
                  transitionAnimationTime = 160.0f;
              } else {

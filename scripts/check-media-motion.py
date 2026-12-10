@@ -88,10 +88,18 @@ subprocess.run(['javac', '-encoding', 'UTF-8', '-d', str(classes), str(work / 'C
 subprocess.run(['java', '-cp', str(classes), 'CheckMediaMotion'], check=True)
 
 progress = (overlay / 'NebulaShapeProgress.java').read_text(encoding='utf-8')
+picker = (overlay / 'NebulaProgressPicker.java').read_text(encoding='utf-8')
+appearance = (overlay / 'NebulaSectionFragment.java').read_text(encoding='utf-8')
 switch = (overlay / 'NebulaFolderSwitch.java').read_text(encoding='utf-8')
 assert 'NebulaGlass.reduced()' in progress and 'NebulaGlass.reduced()' in switch, 'reduced motion must be honoured'
 assert '.015f' not in progress, 'a fixed tiny sweep leaves a spinning dot'
 assert 'new Path' not in progress.split('public static boolean draw')[1], 'draw must not allocate per frame'
+assert 'getBoolean(LEGACY_EXPRESSIVE, false)' in progress, 'fresh installs keep Telegram progress'
+assert 'if (style == Style.TELEGRAM || rect.width() <= 0f) return false;' in progress
+assert 'NebulaProgressPicker.show(context,' in appearance
+assert 'NebulaShapeProgress.drawPreview(canvas, bounds, paint, selected,' in picker
+assert 'NebulaShapeProgress.select(picker.selected);' in picker
+assert 'NebulaShapeProgress.select(' not in picker.split('private void select(', 1)[1]
 assert 'setAnimationMatrix' in switch and 'SDK_INT < 29' in switch, 'folder styles use the animation matrix, guarded'
 
 if len(sys.argv) > 1:

@@ -380,8 +380,7 @@ public final class NebulaProfileArt {
         private final Paint actionFill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint actionRim = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF cell = new RectF();
-        /** Круг под стекло: отдельно от cell, по которому стоят подписи. */
-        private final RectF glassCircle = new RectF();
+        private final RectF iconTile = new RectF();
         private boolean hasCell;
         private final Theme.ResourcesProvider provider;
         private NebulaProfileGlass glass;
@@ -406,18 +405,12 @@ public final class NebulaProfileArt {
         }
         @Override public float getRoundRadius() { return iosProfile() || materialButtons() ? dp(28) : dp(22); }
 
-        /** iOS: значок в центре круга у верхнего края ячейки, подпись под кругом. */
+        /** The icon and the more-menu anchor share the center of the original cell. */
         @Override protected float actionIconTop(float top, RectF rect) {
             if (!iosProfile()) return top;
             cell.set(rect);
             hasCell = true;
             return rect.top + dp(16);
-        }
-        /** iOS: подписи со строчной буквы и обычным начертанием («чат», «звонок»). */
-        @Override protected CharSequence actionLabel(CharSequence text) {
-            if (!iosProfile() || text == null || text.length() == 0) return text;
-            String value = text.toString();
-            return value.substring(0, 1).toLowerCase(java.util.Locale.getDefault()) + value.substring(1);
         }
         @Override protected boolean actionLabelRegular() { return iosProfile(); }
         @Override protected float actionTextY(float y, int lines) {
@@ -426,27 +419,35 @@ public final class NebulaProfileArt {
         }
         @Override protected void drawActionIconBackground(Canvas canvas, Rect bounds, int key, int lines, float alpha) {
             if (!iosProfile()) return;
-            final float r = dp(28);
             final float cx = (bounds.left + bounds.right) / 2f, cy = (bounds.top + bounds.bottom) / 2f;
+            final float halfWidth = Math.min(dp(30), (cell.width() - dp(6)) / 2f);
+            if (halfWidth <= 0f) return;
+            final float halfHeight = dp(25);
+            final float radius = Math.min(dp(18), halfWidth);
+            iconTile.set(cx - halfWidth, cy - halfHeight, cx + halfWidth, cy + halfHeight);
+            final boolean tinted = bannerActive || nativeHasColorById;
+            final boolean message = key == KEY_MESSAGE;
             if (bannerReady && glass != null && canvas.isHardwareAccelerated() && NebulaProfileGlass.supported()) {
-                // Отдельный прямоугольник: иначе подписи теряли свою высоту и прыгали,
-                // когда отрисовка переключалась между стеклом и обычным кругом.
-                glassCircle.set(cx - r, cy - r, cx + r, cy + r);
-                glass.draw(canvas, glassCircle, key, r, alpha, getX(), getY());
+                glass.draw(canvas, iconTile, key, radius, alpha, getX(), getY());
             } else {
-                // На цвете профиля — светлое стекло того же тона, без цвета — карточка темы.
-                actionFill.setColor(bannerActive ? 0x882b3337 : nativeHasColorById
+                actionFill.setColor(bannerActive ? 0xb022282f : nativeHasColorById
                         ? (dark(provider) ? 0x30ffffff : 0x4dffffff) : surface(provider));
                 actionFill.setAlpha(Math.round(Color.alpha(actionFill.getColor()) * alpha));
-                canvas.drawCircle(cx, cy, r, actionFill);
+                canvas.drawRoundRect(iconTile, radius, radius, actionFill);
             }
-            // Тонкий ободок сверху светлее — как край стеклянной линзы.
+            if (message) {
+                actionFill.setColor(tinted ? 0xff66a9ff : accent(provider));
+                actionFill.setAlpha(Math.round((tinted ? 67 : 38) * alpha));
+                canvas.drawRoundRect(iconTile, radius, radius, actionFill);
+            }
             actionRim.setStyle(Paint.Style.STROKE);
             final float stroke = Math.max(1f, dp(1));
             actionRim.setStrokeWidth(stroke);
-            actionRim.setColor(bannerActive || nativeHasColorById ? Color.WHITE : ink(provider));
-            actionRim.setAlpha(Math.round((bannerActive || nativeHasColorById ? 46 : 18) * alpha));
-            canvas.drawCircle(cx, cy, r - stroke / 2f, actionRim);
+            actionRim.setColor(message ? (tinted ? 0xffa5d0ff : accent(provider))
+                    : (tinted ? Color.WHITE : ink(provider)));
+            actionRim.setAlpha(Math.round((message ? 82 : (tinted ? 44 : 20)) * alpha));
+            iconTile.inset(stroke / 2f, stroke / 2f);
+            canvas.drawRoundRect(iconTile, radius, radius, actionRim);
         }
         @Override protected int actionTextColor(int color) {
             if (materialButtons() && !bannerActive && !nativeHasColorById) return materialOnTonal(provider);
@@ -463,7 +464,7 @@ public final class NebulaProfileArt {
         }
 
         @Override protected void drawActionSurface(Canvas canvas, RectF rect, int key, float radius, float alpha) {
-            if (iosProfile()) return; // круг рисуется вокруг значка, см. drawActionIconBackground
+            if (iosProfile()) return; // drawActionIconBackground draws the tile.
             if (materialButtons()) {
                 // Material 3: заполненная тональная пилюля. Цвет профиля сохраняется —
                 // на нём пилюля становится светлым тоном того же цвета.

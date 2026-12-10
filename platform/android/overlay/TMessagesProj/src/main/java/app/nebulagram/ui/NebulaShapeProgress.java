@@ -1,5 +1,6 @@
 package app.nebulagram.ui;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
@@ -7,26 +8,39 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.os.SystemClock;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 
-/**
- * Индикатор загрузки и скачивания в духе Material 3 Expressive.
- *
- * <p>Вместо дуги Telegram рисуется волнистая фигура: её контур
- * прорисовывается по проценту, а сама фигура медленно перетекает из круга
- * в «цветок», клевер, овал и обратно. Слабая полная копия контура служит
- * дорожкой — по ней видно, что файл ждёт очереди, даже когда процент ещё 0.
- *
- * <p>Вызывается из {@code MediaActionDrawable.draw} на каждом кадре
- * прогресса, поэтому ничего не выделяет: путь, прямоугольник и кисти
- * общие. Всё рисование идёт на главном потоке.
- */
+/** Media progress styles shared by the Telegram drawable and the settings preview. */
 public final class NebulaShapeProgress {
     private static final String PREFS = "nebulagram";
-    private static final String KEY = "media_progress_expressive";
+    private static final String KEY = "media_progress_style";
+    private static final String LEGACY_EXPRESSIVE = "media_progress_expressive";
+
+    enum Style {
+        TELEGRAM("Telegram", "Telegram"),
+        EXPRESSIVE("Expressive", "Expressive"),
+        SEGMENTS("Сегменты", "Segments"),
+        ORBIT("Орбита", "Orbit"),
+        WAVE("Волна", "Wave");
+
+        private final String russian;
+        private final String english;
+
+        Style(String russian, String english) {
+            this.russian = russian;
+            this.english = english;
+        }
+
+        String label() {
+            return NebulaText.text(russian, english);
+        }
+    }
+
+    private static final Style[] STYLES = Style.values();
 
     private static final Path PATH = new Path();
     private static final Path CHECK = new Path();
@@ -35,28 +49,35 @@ public final class NebulaShapeProgress {
     private static Paint stroke;
     private static Paint pillFill;
     private static Paint pillText;
-    private static Boolean cached;
+    private static Style cached;
 
     private NebulaShapeProgress() { }
 
-    public static boolean enabled() {
-        Boolean value = cached;
-        if (value == null) {
-            Context context = ApplicationLoader.applicationContext;
-            value = context != null && context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY, true);
-            cached = value;
-        }
-        return value;
+    static Style selected() {
+        if (cached != null) return cached;
+        Context context = ApplicationLoader.applicationContext;
+        if (context == null) return Style.TELEGRAM;
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        Style fallback = prefs.getBoolean(LEGACY_EXPRESSIVE, false) ? Style.EXPRESSIVE : Style.TELEGRAM;
+        int id = prefs.getInt(KEY, fallback.ordinal());
+        cached = id >= 0 && id < STYLES.length ? STYLES[id] : Style.TELEGRAM;
+        return cached;
     }
 
-    public static void setEnabled(boolean value) {
-        cached = value;
-        prefs().edit().putBoolean(KEY, value).apply();
+    static void select(Style style) {
+        Context context = ApplicationLoader.applicationContext;
+        if (context == null) return;
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY, style.ordinal()).apply();
+        cached = style;
+    }
+
+    static boolean reducedMotion() {
+        return NebulaGlass.reduced() || (Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled());
     }
 
     /** Дольше обычного держит переход «отмена → готово», чтобы успела нарисоваться галочка. */
     public static float finishDuration(float telegram) {
-        return enabled() && !NebulaGlass.reduced() ? Math.max(telegram, 560f) : telegram;
+        return selected() == Style.EXPRESSIVE && !reducedMotion() ? Math.max(telegram, 560f) : telegram;
     }
 
     /**
@@ -72,38 +93,83 @@ public final class NebulaShapeProgress {
      */
     public static boolean draw(Canvas canvas, RectF rect, float progress, float rotation, Paint paint,
                                boolean mini, float exit, boolean check) {
-        if (!enabled() || rect.width() <= 0) return false;
-        boolean calm = NebulaGlass.reduced();
-        long now = SystemClock.uptimeMillis();
-        int shape = calm ? NebulaMotionShapes.CALM : NebulaMotionShapes.shapeAt(now);
-        float morph = calm ? 0f : NebulaMotionShapes.morphAt(now);
+        Style style = selected();
+        if (style == Style.TELEGRAM || rect.width() <= 0f) return false;
+        drawCustom(canvas, rect, progress, rotation, paint, mini, exit, check, style,
+                SystemClock.uptimeMillis(), reducedMotion());
+        return true;
+    }
+
+    static void drawPreview(Canvas canvas, RectF rect, Paint paint, Style style, long elapsed, boolean calm) {
+        float progress = calm ? .66f : Math.min(1f, (elapsed % 3200L) / 2800f);
+        float rotation = calm ? -90f : 112f + (elapsed % 2500L) * 360f / 2500f;
+        if (style == Style.TELEGRAM) {
+            canvas.drawArc(rect, rotation, Math.max(4f, 360f * progress), false, paint);
+        } else {
+            drawCustom(canvas, rect, progress, rotation, paint, false, 0f, false, style, elapsed, calm);
+        }
+    }
+
+    private static void drawCustom(Canvas canvas, RectF rect, float progress, float rotation, Paint paint,
+                                   boolean mini, float exit, boolean check, Style style, long now, boolean calm) {
+        if (calm) rotation = -90f;
+        NebulaMotionShapes.sweep(progress, exit, now, calm, SWEEP);
+        float angle = rotation + 360f * SWEEP[0];
+        float done = SWEEP[1];
+        int alpha = paint.getAlpha();
+        if (style == Style.SEGMENTS) {
+            for (int i = 0; i < 12; i++) {
+                float segment = angle + i * 30f;
+                paint.setAlpha(Math.round(alpha * .28f));
+                canvas.drawArc(rect, segment, 17f, false, paint);
+                float filled = NebulaMotionShapes.clamp(done * 12f - i);
+                if (filled > 0f) {
+                    paint.setAlpha(alpha);
+                    canvas.drawArc(rect, segment, 17f * filled, false, paint);
+                }
+            }
+            paint.setAlpha(alpha);
+            return;
+        }
+        if (style == Style.ORBIT) {
+            float radius = rect.width() / 2f;
+            paint.setAlpha(Math.round(alpha * .28f));
+            canvas.drawCircle(rect.centerX(), rect.centerY(), radius * .59f, paint);
+            paint.setAlpha(alpha);
+            canvas.drawArc(rect, angle, 360f * done, false, paint);
+            double tip = Math.toRadians(angle + 360f * done);
+            canvas.drawCircle(rect.centerX() + (float) Math.cos(tip) * radius * .59f,
+                    rect.centerY() + (float) Math.sin(tip) * radius * .59f, radius * .10f, paint);
+            return;
+        }
+
+        boolean wave = style == Style.WAVE;
+        int shape = calm || wave ? NebulaMotionShapes.CALM : NebulaMotionShapes.shapeAt(now);
+        float morph = calm || wave ? 0f : NebulaMotionShapes.morphAt(now);
         float settle = calm ? 0f : NebulaMotionShapes.clamp(exit * 1.6f);
         float scale = calm ? 1f : NebulaMotionShapes.pulse(exit);
-        double phase = Math.toRadians(rotation);
+        double phase = Math.toRadians(wave ? rotation * 2f : rotation);
+        double start = Math.toRadians(angle);
         float cx = rect.centerX(), cy = rect.centerY();
         float outer = rect.width() / 2f * scale;
         int points = NebulaMotionShapes.points(mini);
-        int alpha = paint.getAlpha();
-
         // Дорожка: вся фигура, едва заметно.
         trace(cx, cy, outer, shape, morph, settle, phase, phase, 1f, points);
         paint.setAlpha((int) (alpha * NebulaMotionShapes.trackAlpha(progress, exit)));
         canvas.drawPath(PATH, paint);
         paint.setAlpha(alpha);
 
-        NebulaMotionShapes.sweep(progress, exit, now, calm, SWEEP);
-        float done = SWEEP[1];
-        double start = phase + Math.PI * 2 * SWEEP[0];
         trace(cx, cy, outer, shape, morph, settle, phase, start, done, Math.max(4, (int) (points * done)));
         canvas.drawPath(PATH, paint);
 
-        if (check && exit > 0f && !mini) drawCheck(canvas, cx, cy, rect.width(), paint, exit);
-        return true;
+        if (style == Style.EXPRESSIVE && check && exit > 0f && !mini) {
+            drawCheck(canvas, cx, cy, rect.width(), paint, exit);
+        }
     }
 
     /** Процент под кругом — только для фото и видео, у файлов размер уже подписан. */
     public static void drawPercent(Canvas canvas, android.graphics.Rect bounds, float progress, float alpha) {
-        if (!enabled() || alpha <= 0f || progress <= 0f || progress >= 1f) return;
+        if (selected() != Style.EXPRESSIVE || alpha <= 0f || progress <= 0f || progress >= 1f) return;
         if (bounds.width() < AndroidUtilities.dp(36)) return;
         ensurePaints();
         String text = (int) (progress * 100) + "%";
@@ -168,7 +234,4 @@ public final class NebulaShapeProgress {
         pillText.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
     }
 
-    private static SharedPreferences prefs() {
-        return ApplicationLoader.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-    }
 }

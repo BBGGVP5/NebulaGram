@@ -302,12 +302,11 @@ public class NebulaSectionFragment extends BaseFragment {
         content.addView(NebulaCard.header(context, NebulaText.text("Анимации", "Animations")));
         NebulaCard motion = new NebulaCard(context);
         NebulaRow progress = new NebulaRow(context).icon(R.drawable.msg_download)
-                .title(NebulaText.text("Индикатор загрузки Expressive", "Expressive loading indicator"))
-                .subtitle(NebulaText.text("Фигуры с процентом вместо круга при отправке и скачивании",
-                        "Morphing shapes with a percentage instead of the ring"), false)
-                .trailing(NebulaRow.TRAIL_SWITCH)
-                .checked(NebulaShapeProgress.enabled());
-        progress.setOnClickListener(v -> NebulaShapeProgress.setEnabled(progress.toggleChecked()));
+                .title(NebulaText.text("Анимация загрузки", "Loading animation"))
+                .subtitle(NebulaShapeProgress.selected().label(), false)
+                .trailing(NebulaRow.TRAIL_CHEVRON);
+        progress.withClick(v -> NebulaProgressPicker.show(context,
+                style -> progress.subtitle(style.label(), false)));
         motion.add(progress);
 
         String title = NebulaText.text("Переход между папками", "Folder switch");

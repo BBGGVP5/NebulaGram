@@ -1520,21 +1520,19 @@ Telegram не переподключается дважды. Прокси сни
 одного символа) гаснет за 90 мс и возвращается через 380 мс, чтобы не ложиться поверх
 улетающего сообщения (`FloatingOpener.stepAside`).
 
-### 0360 — индикатор загрузки Expressive
+### 0360 — анимация загрузки медиа
 
 `0360-expressive-media-progress.patch`:
 
 - `MediaActionDrawable.draw`: обе дуги прогресса (у значка отмены и у `ICON_EMPTY`/`ICON_CANCEL_PERCENT`)
   идут через `NebulaShapeProgress.draw(canvas, rect, animatedDownloadProgress, downloadRadOffset, paint,
-  isMini, exit, check)`. Он рисует волнистую фигуру: слабая полная копия — дорожка, поверх неё контур,
-  прорисованный по проценту. Фигура перетекает по кругу «круг → 9 волн → клевер → овал → солнце →
-  пятиугольник → цветок» (поточечная смесь полярных радиусов, `NebulaMotionShapes`) и вращается вместе
-  с исходным `downloadRadOffset`. Возвращает `false`, если переключатель выключен, — тогда рисуется
-  дуга Telegram без изменений.
-- Финал: переход `ICON_CANCEL → ICON_NONE` держится `NebulaShapeProgress.finishDuration` (560 мс вместо
+  isMini, exit, check)`. При выборе Telegram метод возвращает `false`, и дугу рисует Telegram.
+  Это исходный вариант. В «Оформлении» доступен живой предпросмотр всех пяти стилей: Telegram,
+  Expressive, «Сегменты», «Орбита» и «Волна». Expressive меняет форму контура через `NebulaMotionShapes`.
+- Финал Expressive: переход `ICON_CANCEL → ICON_NONE` держится `NebulaShapeProgress.finishDuration` (560 мс вместо
   220), фигура за это время расправляется в круг с лёгким «вдохом», а на фото и видео поверх рисуется
   галочка и гаснет. Переход в `ICON_CHECK`, `ICON_PLAY` и прочие — без галочки, у них своя иконка.
-- Процент: `NebulaShapeProgress.drawPercent` — плашка «42%» под кругом, только когда
+- Процент Expressive: `NebulaShapeProgress.drawPercent` — плашка «42%» под кругом, только когда
   `nebulaOnMedia`. Флаг выставляет `RadialProgress2.draw` по цвету круга
   (`key_chat_mediaLoaderPhoto` — значок поверх фото или видео); у файлов размер уже подписан.
 - «Уменьшение движения» (`NebulaGlass.reduced()`): фигура стоит одна, без перетекания и «вдоха».
@@ -1694,8 +1692,8 @@ Telegram не переподключается дважды. Прокси сни
   перед `showDialog`, закрытие её сбрасывает.
 - Меню «ещё»: якорь `nebulaMoreAnchor` (невидимый круг 56 dp над кнопкой, `ProfileActionsView.getActiveCount`) —
   `ItemOptions` открывается от кнопки и сворачивается в неё.
-- `NebulaProfileArt.Actions`: стеклянный круг рисуется по своему `glassCircle`, ячейка подписей не сбрасывается —
-  подписи не прыгают, когда отрисовка переключается между стеклом и обычным кругом.
+- `NebulaProfileArt.Actions` рисует скруглённые подложки в `iconTile` с отдельным акцентом для «Чата».
+  Подписи и якорь меню используют исходную геометрию ячейки.
 - `updateActionsPosition`: ряд кнопок кончается над полосой плашек высотой `pillsHeight()` (в iOS 44 dp), а не над
   жёсткими 25 dp — плашки песни и баланса больше не налезают на подписи кнопок.
 
