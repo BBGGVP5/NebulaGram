@@ -53,7 +53,6 @@ contracts = {
  public void draw(android.graphics.Canvas c,Object ignored){draws++;lastDrawAlpha=alpha;if(throwDraw||draws==failAtDraw)throw new IllegalStateException("test draw failure");}}""",
  'org/telegram/ui/Components/ProfileActionsView.java': """package org.telegram.ui.Components;public class ProfileActionsView extends android.view.View {
  public int color;public boolean byId;public ProfileActionsView(android.content.Context c,int h){super(c);}
- public static final int KEY_MESSAGE=0;
  public void setActionsColor(int c,boolean b){color=c;byId=b;}public float getRoundRadius(){return 16;}
  protected int actionTextColor(int color){return color;}protected void onAttachedToWindow(){}protected boolean hasCustomActionSurface(android.graphics.Canvas c){return false;}
  protected void drawActionSurface(android.graphics.Canvas c,android.graphics.RectF r,int key,float radius,float alpha){}
@@ -97,7 +96,6 @@ android = {
  'android/graphics/RectF.java':"""package android.graphics;public class RectF {
  public float left,top,right,bottom;public void set(float l,float t,float r,float b){left=l;top=t;right=r;bottom=b;}
  public void set(Rect r){set(r.left,r.top,r.right,r.bottom);}public void set(RectF r){set(r.left,r.top,r.right,r.bottom);}
- public void inset(float dx,float dy){left+=dx;right-=dx;top+=dy;bottom-=dy;}
  public float width(){return right-left;}public float height(){return bottom-top;}}""",
  'android/graphics/Rect.java':'package android.graphics;public class Rect {public int left,top,right,bottom;}',
  'android/graphics/Path.java':"""package android.graphics;public class Path {

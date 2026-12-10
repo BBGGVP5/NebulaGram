@@ -119,8 +119,17 @@ def main():
         picker = (temp / 'submodules/SettingsUI/Sources/NebulaMediaProgressPicker.swift').read_text(encoding='utf-8')
         assert 'style.draw(in: context' in picker and 'NebulaMediaProgressStyle.current = selected' in picker
         profile_actions = (temp / 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderButtonNode.swift').read_text(encoding='utf-8')
-        assert 'let isMessage = usesGlass && self.key == .message' in profile_actions
+        assert 'width: scaledDiameter, height: scaledDiameter' in profile_actions
+        assert 'tintColor: .init(kind: .custom(style: .default, color: backgroundColor))' in profile_actions
+        assert 'self.key == .message' not in profile_actions
         assert 'UIBezierPath(roundedRect: backgroundFrame, cornerRadius: radius)' in profile_actions
+        profile_header = (temp / 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift').read_text(encoding='utf-8')
+        profile_screen = (temp / 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift').read_text(encoding='utf-8')
+        profile_menu = (temp / 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenPerformButtonAction.swift').read_text(encoding='utf-8')
+        assert 'buttonKeys.removeAll(where: { $0 == .more })' in profile_header
+        assert 'navigationSets.normal.right.append(.more)' in profile_screen
+        assert 'profileMenuSourceView: strongSelf.navigationMenuSourceView(source)' in profile_screen
+        assert 'profileMenuSourceView ?? self.headerNode.buttonNodes[.more]?.referenceNode.view' in profile_menu
         for component in ('ChatMessageStickerItemNode', 'ChatMessageAnimatedStickerItemNode'):
             media_source = (media_root / component / 'Sources' / (component + '.swift')).read_text(encoding='utf-8')
             assert 'NebulaSettingsStore.shared.stickerPercent' in media_source

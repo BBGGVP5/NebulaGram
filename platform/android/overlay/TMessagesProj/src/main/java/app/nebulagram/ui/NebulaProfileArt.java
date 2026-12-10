@@ -380,7 +380,7 @@ public final class NebulaProfileArt {
         private final Paint actionFill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint actionRim = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF cell = new RectF();
-        private final RectF iconTile = new RectF();
+        private final RectF iconCircle = new RectF();
         private boolean hasCell;
         private final Theme.ResourcesProvider provider;
         private NebulaProfileGlass glass;
@@ -420,34 +420,24 @@ public final class NebulaProfileArt {
         @Override protected void drawActionIconBackground(Canvas canvas, Rect bounds, int key, int lines, float alpha) {
             if (!iosProfile()) return;
             final float cx = (bounds.left + bounds.right) / 2f, cy = (bounds.top + bounds.bottom) / 2f;
-            final float halfWidth = Math.min(dp(30), (cell.width() - dp(6)) / 2f);
-            if (halfWidth <= 0f) return;
-            final float halfHeight = dp(25);
-            final float radius = Math.min(dp(18), halfWidth);
-            iconTile.set(cx - halfWidth, cy - halfHeight, cx + halfWidth, cy + halfHeight);
+            final float radius = Math.min(dp(25), (cell.width() - dp(6)) / 2f);
+            if (radius <= 0f) return;
+            iconCircle.set(cx - radius, cy - radius, cx + radius, cy + radius);
             final boolean tinted = bannerActive || nativeHasColorById;
-            final boolean message = key == KEY_MESSAGE;
             if (bannerReady && glass != null && canvas.isHardwareAccelerated() && NebulaProfileGlass.supported()) {
-                glass.draw(canvas, iconTile, key, radius, alpha, getX(), getY());
+                glass.draw(canvas, iconCircle, key, radius, alpha, getX(), getY());
             } else {
                 actionFill.setColor(bannerActive ? 0xb022282f : nativeHasColorById
                         ? (dark(provider) ? 0x30ffffff : 0x4dffffff) : surface(provider));
                 actionFill.setAlpha(Math.round(Color.alpha(actionFill.getColor()) * alpha));
-                canvas.drawRoundRect(iconTile, radius, radius, actionFill);
-            }
-            if (message) {
-                actionFill.setColor(tinted ? 0xff66a9ff : accent(provider));
-                actionFill.setAlpha(Math.round((tinted ? 67 : 38) * alpha));
-                canvas.drawRoundRect(iconTile, radius, radius, actionFill);
+                canvas.drawCircle(cx, cy, radius, actionFill);
             }
             actionRim.setStyle(Paint.Style.STROKE);
             final float stroke = Math.max(1f, dp(1));
             actionRim.setStrokeWidth(stroke);
-            actionRim.setColor(message ? (tinted ? 0xffa5d0ff : accent(provider))
-                    : (tinted ? Color.WHITE : ink(provider)));
-            actionRim.setAlpha(Math.round((message ? 82 : (tinted ? 44 : 20)) * alpha));
-            iconTile.inset(stroke / 2f, stroke / 2f);
-            canvas.drawRoundRect(iconTile, radius, radius, actionRim);
+            actionRim.setColor(tinted ? Color.WHITE : ink(provider));
+            actionRim.setAlpha(Math.round((tinted ? 44 : 20) * alpha));
+            canvas.drawCircle(cx, cy, Math.max(0f, radius - stroke / 2f), actionRim);
         }
         @Override protected int actionTextColor(int color) {
             if (materialButtons() && !bannerActive && !nativeHasColorById) return materialOnTonal(provider);
@@ -464,7 +454,7 @@ public final class NebulaProfileArt {
         }
 
         @Override protected void drawActionSurface(Canvas canvas, RectF rect, int key, float radius, float alpha) {
-            if (iosProfile()) return; // drawActionIconBackground draws the tile.
+            if (iosProfile()) return; // drawActionIconBackground draws the circle.
             if (materialButtons()) {
                 // Material 3: заполненная тональная пилюля. Цвет профиля сохраняется —
                 // на нём пилюля становится светлым тоном того же цвета.

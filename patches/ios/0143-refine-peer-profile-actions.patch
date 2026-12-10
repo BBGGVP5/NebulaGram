@@ -1,20 +1,15 @@
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderButtonNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderButtonNode.swift
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderButtonNode.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderButtonNode.swift
-@@ -161,7 +161,11 @@
+@@ -161,6 +161,7 @@
      }
      
      func update(size: CGSize, text: String, icon: PeerInfoHeaderButtonIcon, isActive: Bool, presentationData: PresentationData, backgroundColor: UIColor, foregroundColor: UIColor, fraction: CGFloat, transition: ContainedViewLayoutTransition) {
--        self.contextMenuBackgroundColor = backgroundColor
 +        let usesGlass = NebulaSettingsStore.shared.profileStyle
-+        let accent = presentationData.theme.list.itemAccentColor
-+        let isMessage = usesGlass && self.key == .message
-+        let materialColor = isMessage ? backgroundColor.mixedWith(accent, alpha: 0.28) : backgroundColor
-+        self.contextMenuBackgroundColor = materialColor
+         self.contextMenuBackgroundColor = backgroundColor
          let previousIcon = self.icon
          let themeUpdated = self.theme != presentationData.theme
-         let iconUpdated = self.icon != icon
-@@ -291,45 +295,47 @@
+@@ -291,46 +292,58 @@
              alphaTransition.updateAlpha(node: self.textNode, alpha: isActive ? 1.0 : 0.3)
          }
          
@@ -22,21 +17,42 @@ diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/Pe
 +        self.textNode.attributedText = NSAttributedString(string: usesGlass ? text : text.lowercased(), font: usesGlass ? Font.medium(12.0) : Font.regular(11.0), textColor: .white)
          self.accessibilityLabel = text
 -        let titleSize = self.textNode.updateLayout(CGSize(width: 120.0, height: .greatestFiniteMagnitude))
+-        
+-        transition.updateFrame(node: self.containerNode, frame: CGRect(origin: CGPoint(), size: size))
+-        transition.updateFrame(node: self.contentNode, frame: CGRect(origin: CGPoint(x: 0.0, y: size.height * 0.5 * (1.0 - fraction)), size: size))
 +        let titleSize = self.textNode.updateLayout(CGSize(width: usesGlass ? max(1.0, size.width - 8.0) : 120.0, height: .greatestFiniteMagnitude))
-         
-         transition.updateFrame(node: self.containerNode, frame: CGRect(origin: CGPoint(), size: size))
-         transition.updateFrame(node: self.contentNode, frame: CGRect(origin: CGPoint(x: 0.0, y: size.height * 0.5 * (1.0 - fraction)), size: size))
++
++        let contentY = size.height * 0.5 * (1.0 - fraction)
++        let contentScale = fraction + 0.001 * (1.0 - fraction)
++        let titleY = size.height - titleSize.height - (usesGlass ? 7.0 : 9.0)
++        let diameter = max(0.0, min(42.0, min(size.width - 6.0, titleY - 3.0)))
++        let iconY = usesGlass ? (diameter - iconSize.height) / 2.0 : 1.0
++        transition.updateFrame(node: self.containerNode, frame: CGRect(origin: .zero, size: size))
++        transition.updateFrame(node: self.contentNode, frame: CGRect(origin: CGPoint(x: 0.0, y: contentY), size: size))
          transition.updateAlpha(node: self.contentNode, alpha: fraction)
-         
-         let backgroundY: CGFloat = size.height * (1.0 - fraction)
+-        
+-        let backgroundY: CGFloat = size.height * (1.0 - fraction)
 -        let backgroundFrame = CGRect(origin: CGPoint(x: 0.0, y: backgroundY), size: CGSize(width: size.width, height: max(0.0, size.height - backgroundY)))
 -        //transition.updateFrame(node: self.backgroundNode, frame: backgroundFrame)
-+        let inset: CGFloat = usesGlass ? min(3.0, size.width / 2.0) : 0.0
-+        let backgroundFrame = CGRect(x: inset, y: backgroundY, width: max(0.0, size.width - 2.0 * inset),
-+            height: max(0.0, size.height - backgroundY))
-+        let radius = min(usesGlass ? 18.0 : 16.0, backgroundFrame.height * 0.5)
++        transition.updateSublayerTransformScale(node: self.contentNode, scale: contentScale)
++
++        let backgroundFrame: CGRect
++        let radius: CGFloat
++        if usesGlass {
++            let scaledDiameter = diameter * contentScale
++            let iconCenterY = contentY + size.height / 2.0 + (diameter / 2.0 - size.height / 2.0) * contentScale
++            radius = scaledDiameter / 2.0
++            backgroundFrame = CGRect(x: (size.width - scaledDiameter) / 2.0, y: iconCenterY - radius,
++                width: scaledDiameter, height: scaledDiameter)
++        } else {
++            let backgroundY = size.height * (1.0 - fraction)
++            let backgroundHeight = max(0.0, size.height - backgroundY)
++            backgroundFrame = CGRect(x: 0.0, y: backgroundY, width: size.width, height: backgroundHeight)
++            radius = min(16.0, backgroundHeight / 2.0)
++        }
          transition.updateFrame(view: self.backgroundView, frame: backgroundFrame)
 -        let usesGlass = NebulaSettingsStore.shared.profileStyle
++        transition.updateCornerRadius(layer: self.backgroundView.layer, cornerRadius: radius)
          self.backgroundView.isHidden = usesGlass
          self.nebulaGlass.isHidden = !usesGlass
          if usesGlass {
@@ -45,32 +61,136 @@ diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/Pe
 -                cornerRadius: min(20.0, backgroundFrame.height * 0.5),
 +            transition.updateCornerRadius(layer: self.nebulaGlass.layer, cornerRadius: radius)
 +            self.nebulaGlass.layer.borderWidth = 1.0 / max(1.0, self.nebulaGlass.traitCollection.displayScale)
-+            self.nebulaGlass.layer.borderColor = (isMessage ? accent : foregroundColor).withAlphaComponent(isMessage ? 0.42 : 0.16).cgColor
++            self.nebulaGlass.layer.borderColor = foregroundColor.withAlphaComponent(0.16).cgColor
 +            self.nebulaGlass.update(size: backgroundFrame.size, cornerRadius: radius,
                  isDark: presentationData.theme.overallDarkAppearance,
--                tintColor: .init(kind: .custom(style: .default, color: backgroundColor)),
-+                tintColor: .init(kind: .custom(style: .default, color: materialColor)),
-                 isInteractive: false, isVisible: fraction > 0.0, transition: .immediate)
-         }
- 
+                 tintColor: .init(kind: .custom(style: .default, color: backgroundColor)),
+-                isInteractive: false, isVisible: fraction > 0.0, transition: .immediate)
+-        }
+-
 -        
-         transition.updateSublayerTransformScale(node: self.contentNode, scale: 1.0 * fraction + 0.001 * (1.0 - fraction))
-         
+-        transition.updateSublayerTransformScale(node: self.contentNode, scale: 1.0 * fraction + 0.001 * (1.0 - fraction))
+-        
 -        transition.updateCornerRadius(layer: self.backgroundView.layer, cornerRadius: min(16.0, backgroundFrame.height * 0.5))
-+        transition.updateCornerRadius(layer: self.backgroundView.layer, cornerRadius: radius)
-         // The context source contains only the foreground; its backdrop is a
-         // separate shared-blur mask. Match both its rounded shape and its visible
-         // bounds, including a partially collapsed header.
+-        // The context source contains only the foreground; its backdrop is a
+-        // separate shared-blur mask. Match both its rounded shape and its visible
+-        // bounds, including a partially collapsed header.
 -        self.referenceNode.contextMenuSourcePath = UIBezierPath(roundedRect: backgroundFrame, cornerRadius: min(16.0, backgroundFrame.height * 0.5))
+-        //self.backgroundNode.update(size: backgroundFrame.size, cornerRadius: min(11.0, backgroundFrame.height * 0.5), transition: transition)
+-        //self.backgroundNode.updateColor(color: backgroundColor, transition: transition)
+-        transition.updateFrame(node: self.iconNode, frame: CGRect(origin: CGPoint(x: floor((size.width - iconSize.width) / 2.0), y: 1.0), size: iconSize))
++                isInteractive: false, isVisible: fraction > 0.0 && diameter > 0.0, transition: .immediate)
++        }
++
 +        self.referenceNode.contextMenuSourcePath = UIBezierPath(roundedRect: backgroundFrame, cornerRadius: radius)
-         //self.backgroundNode.update(size: backgroundFrame.size, cornerRadius: min(11.0, backgroundFrame.height * 0.5), transition: transition)
-         //self.backgroundNode.updateColor(color: backgroundColor, transition: transition)
-         transition.updateFrame(node: self.iconNode, frame: CGRect(origin: CGPoint(x: floor((size.width - iconSize.width) / 2.0), y: 1.0), size: iconSize))
++        let iconFrame = CGRect(origin: CGPoint(x: floor((size.width - iconSize.width) / 2.0), y: iconY), size: iconSize)
++        transition.updateFrame(node: self.iconNode, frame: iconFrame)
          if let animatedIconView = self.animatedIcon?.view {
-             transition.updateFrame(view: animatedIconView, frame: CGRect(origin: CGPoint(x: floor((size.width - iconSize.width) / 2.0), y: 1.0), size: iconSize))
-         }
+-            transition.updateFrame(view: animatedIconView, frame: CGRect(origin: CGPoint(x: floor((size.width - iconSize.width) / 2.0), y: 1.0), size: iconSize))
+-        }
 -        transition.updateFrameAdditiveToCenter(node: self.textNode, frame: CGRect(origin: CGPoint(x: floor((size.width - titleSize.width) / 2.0), y: size.height - titleSize.height - 9.0), size: titleSize))
-+        transition.updateFrameAdditiveToCenter(node: self.textNode, frame: CGRect(origin: CGPoint(x: floor((size.width - titleSize.width) / 2.0), y: size.height - titleSize.height - (usesGlass ? 7.0 : 9.0)), size: titleSize))
-         
+-        
++            transition.updateFrame(view: animatedIconView, frame: iconFrame)
++        }
++        transition.updateFrameAdditiveToCenter(node: self.textNode,
++            frame: CGRect(origin: CGPoint(x: floor((size.width - titleSize.width) / 2.0), y: titleY), size: titleSize))
++
          self.referenceNode.frame = self.containerNode.bounds
          self.updateContextMenuBackground()
+     }
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
+@@ -749,7 +749,10 @@
+         }
+         
+         let actionButtonKeys: [PeerInfoHeaderButtonKey] = (self.isSettings || self.isMyProfile) ? [] : peerInfoHeaderActionButtons(peer: peer, isSecretChat: isSecretChat, isContact: isContact)
+-        let buttonKeys: [PeerInfoHeaderButtonKey] = (self.isSettings || self.isMyProfile) ? [] : peerInfoHeaderButtons(peer: peer, cachedData: cachedData, isOpenedFromChat: self.isInUserChat, isExpanded: true, videoCallsEnabled: width > 320.0 && self.videoCallsEnabled, isSecretChat: isSecretChat, isContact: isContact, threadInfo: threadData?.info)
++        var buttonKeys: [PeerInfoHeaderButtonKey] = (self.isSettings || self.isMyProfile) ? [] : peerInfoHeaderButtons(peer: peer, cachedData: cachedData, isOpenedFromChat: self.isInUserChat, isExpanded: true, videoCallsEnabled: width > 320.0 && self.videoCallsEnabled, isSecretChat: isSecretChat, isContact: isContact, threadInfo: threadData?.info)
++        if NebulaSettingsStore.shared.profileStyle, case .user? = peer {
++            buttonKeys.removeAll(where: { $0 == .more })
++        }
+         
+         let backgroundCoverSubject: PeerInfoCoverComponent.Subject?
+         var backgroundCoverAnimateIn = false
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
+@@ -2175,6 +2175,10 @@
+                 guard let source else {
+                     return
+                 }
++                if !strongSelf.paneSetLatch.isExpanded && strongSelf.usesNavigationProfileMenu {
++                    strongSelf.performButtonAction(key: .more, buttonNode: nil, gesture: gesture, profileMenuSourceView: strongSelf.navigationMenuSourceView(source))
++                    return
++                }
+                 if let currentPaneKey = strongSelf.paneContainerNode.currentPaneKey {
+                     switch currentPaneKey {
+                     case .savedMessagesChats:
+@@ -6246,6 +6250,15 @@
+         }
+     }
+ 
++    private var usesNavigationProfileMenu: Bool {
++        guard NebulaSettingsStore.shared.profileStyle, !self.isSettings, !self.isMyProfile,
++              case let .user(user)? = self.data?.savedMessagesPeer ?? self.data?.peer else {
++            return false
++        }
++        return peerInfoUserHeaderHasMore(user, isSecretChat: self.peerId.namespace == Namespaces.Peer.SecretChat,
++            isContact: self.data?.isContact ?? false)
++    }
++
+     /// The bar's button sets for the current state. The header's title clears their right buttons, so this runs before
+     /// the header lays out: set after it, the title's first pass took the previous count.
+     private func updateNavigationButtonSets(layout: ContainerViewLayout) -> (normal: PeerInfoNavigationButtonSet, expanded: PeerInfoNavigationButtonSet) {
+@@ -6265,7 +6278,10 @@
+             navigationFlags.canEditBotPreviews = true
+         }
+         navigationFlags.isOwnStories = self.data?.peer?.id == self.context.account.peerId
+-        let navigationSets = peerInfoNavigationButtonSets(navigationFlags)
++        var navigationSets = peerInfoNavigationButtonSets(navigationFlags)
++        if !navigationFlags.isEditing && self.usesNavigationProfileMenu {
++            navigationSets.normal.right.append(.more)
++        }
+ 
+         // iPhone Duo: the bar's column takes the icons; the header's title clears what stays in the row.
+         let iconsInSideColumn = !layout.presentedInFormSheet && sideColumnRegion(layout: layout, minY: (layout.navigationBarStatusBarHeight ?? 0.0) + 8.0, reservedBelow: (self.controller?.parent as? TabBarController)?.verticalTabBarFrame(for: layout)) != nil
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenPerformButtonAction.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenPerformButtonAction.swift
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenPerformButtonAction.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenPerformButtonAction.swift
+@@ -17,7 +17,7 @@
+ import PeerInfoData
+ 
+ extension PeerInfoScreenNode {
+-    func performButtonAction(key: PeerInfoHeaderButtonKey, buttonNode: PeerInfoHeaderButtonNode?, gesture: ContextGesture?) {
++    func performButtonAction(key: PeerInfoHeaderButtonKey, buttonNode: PeerInfoHeaderButtonNode?, gesture: ContextGesture?, profileMenuSourceView: UIView? = nil) {
+         guard let controller = self.controller else {
+             return
+         }
+@@ -384,9 +384,11 @@
+                 return
+             }
+             let presentationData = self.presentationData
+-            self.state = self.state.withHighlightedButton(.more)
+-            if let (layout, navigationHeight) = self.validLayout {
+-                self.containerLayoutUpdated(layout: layout, navigationHeight: navigationHeight, transition: .immediate, additive: false)
++            if profileMenuSourceView == nil {
++                self.state = self.state.withHighlightedButton(.more)
++                if let (layout, navigationHeight) = self.validLayout {
++                    self.containerLayoutUpdated(layout: layout, navigationHeight: navigationHeight, transition: .immediate, additive: false)
++                }
+             }
+             
+             var mainItemsImpl: (() -> Signal<[ContextMenuItem], NoError>)?
+@@ -1284,10 +1286,8 @@
+             
+             self.view.endEditing(true)
+             
+-            if let sourceNode = self.headerNode.buttonNodes[.more]?.referenceNode {
++            if let sourceView = profileMenuSourceView ?? self.headerNode.buttonNodes[.more]?.referenceNode.view {
+                 let items = mainItemsImpl?() ?? .single([])
+-                
+-                let sourceView = sourceNode.view
+                 
+                 let contextController = makeContextController(presentationData: self.presentationData, source: .reference(PeerInfoContextReferenceContentSource(controller: controller, sourceView: sourceView)), items: items |> map { ContextController.Items(content: .list($0)) }, gesture: gesture)
+                 contextController.dismissed = { [weak self] in

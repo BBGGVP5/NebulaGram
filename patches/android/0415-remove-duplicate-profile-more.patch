@@ -1,0 +1,129 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
+@@ -104,8 +104,6 @@
+     public static final int KEY_EDIT_USERNAME = 15;
+     public static final int KEY_EDIT_INFO = 16;
+     public static final int KEY_SETTINGS = 17;
+-    /** NebulaGram, профиль как в iOS: «ещё» открывает меню профиля. */
+-    public static final int KEY_MORE = 18;
+ 
+     private boolean isApplying;
+     private boolean isNotificationsEnabled;
+@@ -488,7 +486,6 @@
+     protected float actionTextY(float y, int lines) { return y; }
+     protected float actionIconTop(float top, RectF rect) { return top; }
+     /** NebulaGram: число кнопок в ряду, для якоря меню «ещё». */
+-    public int getActiveCount() { return activeCount; }
+     protected CharSequence actionLabel(CharSequence text) { return text; }
+     protected boolean actionLabelRegular() { return false; }
+ 
+@@ -697,11 +694,9 @@
+         switch (mode) {
+             case MODE_USER:
+                 if (app.nebulagram.ui.NebulaProfileArt.iosProfile()) {
+-                    // Как в iOS: чат, звонок, звук, ещё; видео и подарок — в меню «ещё».
+                     insertIfAvailable(out, KEY_MESSAGE);
+                     insertIfAvailable(out, KEY_CALL);
+                     insertIfAvailable(out, KEY_NOTIFICATION);
+-                    out.add(getOrCreate(KEY_MORE));
+                     break;
+                 }
+                 insertIfAvailable(out, KEY_MESSAGE);
+@@ -884,10 +879,6 @@
+             case KEY_NOTIFICATION:
+                 newAction = new Action();
+                 updateNotification(newAction, false);
+-                break;
+-            case KEY_MORE:
+-                newAction = new Action(ActionButton.MORE);
+-                newAction.setText(app.nebulagram.ui.NebulaText.text("Ещё", "More"));
+                 break;
+         }
+ 
+@@ -1227,8 +1218,7 @@
+         SET_PHOTO(R.string.ProfileActionsEditPhoto2, R.drawable.filled_profile_photo, R.drawable.outline_profile_photo),
+         EDIT_USERNAME(R.string.ProfileActionsEditUsername, R.drawable.filled_profile_edit_24, R.drawable.outline_profile_edit_24),
+         EDIT_INFO(R.string.ProfileActionsEditInfo, R.drawable.filled_profile_edit_24, R.drawable.outline_profile_edit_24),
+-        SETTINGS(R.string.Settings, R.drawable.filled_profile_settings, R.drawable.outline_profile_settings),
+-        MORE(R.string.AccDescrMoreOptions, R.drawable.ic_ab_other, R.drawable.ic_ab_other),;
++        SETTINGS(R.string.Settings, R.drawable.filled_profile_settings, R.drawable.outline_profile_settings);
+ 
+         final @StringRes int title;
+         final @DrawableRes int filledIcon;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -4403,11 +4403,6 @@
+ 
+             actionsView.setOnActionClickListener((key, x, y) -> {
+                 switch (key) {
+-                    case ProfileActionsView.KEY_MORE:
+-                        if (otherItem != null && !nebulaMoreMenu(x, y)) {
+-                            otherItem.toggleSubMenu();
+-                        }
+-                        break;
+                     case ProfileActionsView.KEY_GIFT:
+                         onGiftPermiumClicked();
+                         break;
+@@ -6053,10 +6048,6 @@
+         avatarContainer2.addView(overlaysView);
+         if (actionsView != null) {
+             avatarContainer2.addView(actionsView, LayoutHelper.createFrame(-1, -1));
+-            nebulaMoreAnchor = new View(context);
+-            nebulaMoreAnchor.setClickable(false);
+-            nebulaMoreAnchor.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+-            avatarContainer2.addView(nebulaMoreAnchor, LayoutHelper.createFrame(56, 56, Gravity.LEFT | Gravity.TOP));
+         }
+         if (musicView != null) {
+             avatarContainer2.addView(musicView, LayoutHelper.createFrame(-1, -1));
+@@ -6864,49 +6855,6 @@
+         return getActionsExtraHeight(true);
+     }
+ 
+-    /**
+-     * NebulaGram, профиль как в iOS: «ещё» открывает меню у ряда кнопок, а не
+-     * выращивает его из ⋮ в углу шапки. Пункты те же, что в меню ⋮, и ведут туда же.
+-     */
+-    private View nebulaMoreAnchor;
+-
+-    private boolean nebulaMoreMenu(float cellLeft, float cellTop) {
+-        if (actionsView == null || otherItem == null || !otherItem.hasSubMenu() || actionBar == null) return false;
+-        final ActionBarPopupWindow.ActionBarPopupWindowLayout nebulaLayout = otherItem.getPopupLayout();
+-        if (nebulaLayout == null || nebulaMoreAnchor == null || nebulaMoreAnchor.getWidth() <= 0) return false;
+-        // Меню растёт из круга «ещё» и сворачивается в него: якорь — невидимый круг над кнопкой.
+-        final float nebulaCell = actionsView.getMeasuredWidth() > 0 ? (cellLeft >= 0 ? cellLeft : 0) : 0;
+-        final float nebulaWidth = nebulaMoreAnchor.getWidth();
+-        final float nebulaItem = nebulaCellWidth();
+-        nebulaMoreAnchor.setTranslationX(actionsView.getX() + nebulaCell + nebulaItem / 2f - nebulaWidth / 2f);
+-        nebulaMoreAnchor.setTranslationY(actionsView.getY() + cellTop);
+-        final ItemOptions nebulaOptions = ItemOptions.makeOptions(this, nebulaMoreAnchor)
+-                .setGravity(Gravity.RIGHT)
+-                .setDrawScrim(false);
+-        int nebulaCount = 0;
+-        for (int i = 0; i < nebulaLayout.getItemsCount(); ++i) {
+-            final View child = nebulaLayout.getItemAt(i);
+-            if (!(child instanceof ActionBarMenuSubItem) || child.getVisibility() != View.VISIBLE || !(child.getTag() instanceof Integer)) continue;
+-            final ActionBarMenuSubItem sub = (ActionBarMenuSubItem) child;
+-            final int id = (Integer) sub.getTag();
+-            nebulaOptions.add(sub.getIconResId(), sub.getTextView().getText(), () -> {
+-                if (actionBar.getActionBarMenuOnItemClick() != null) {
+-                    actionBar.getActionBarMenuOnItemClick().onItemClick(id);
+-                }
+-            });
+-            nebulaCount++;
+-        }
+-        if (nebulaCount == 0) return false;
+-        nebulaOptions.show();
+-        return true;
+-    }
+-
+-    /** Ширина ячейки кнопки в ряду: как getItemWidth у ProfileActionsView. */
+-    private float nebulaCellWidth() {
+-        final int count = Math.max(1, actionsView.getActiveCount());
+-        final float padding = AndroidUtilities.dpf2(14);
+-        return (actionsView.getMeasuredWidth() - padding / 2f * (count - 1) - padding * 2f) / count;
+-    }
+     private int getActionsExtraHeight(boolean withPills) {
+         if (userId != 0 && imageUpdater != null && !myProfile)
+             return 0;
