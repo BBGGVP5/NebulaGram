@@ -20,8 +20,8 @@ def method(text, signature):
     return text[start:end]
 
 
-reveal = (ui / 'NebulaMenuReveal.java').read_text()
-haptics = (ui / 'NebulaHaptics.java').read_text()
+reveal = (ui / 'NebulaMenuReveal.java').read_text(encoding='utf-8')
+haptics = (ui / 'NebulaHaptics.java').read_text(encoding='utf-8')
 source = r'''
 import java.lang.ref.WeakReference;
 import app.nebulagram.ui.NebulaMenuMotion;
@@ -53,6 +53,7 @@ public class CheckMenuFeedback {
  }
  static class Reveal {
   View host=new View(); WeakReference<View> anchor;
+  float anchorX,anchorY;
   float progress=1,originX,originY,originShareX,originShareY,seed,seedWidth,seedHeight,seedRadius,closeProgress,closeStart,clockStart;
   final NebulaMenuBubble.Frame frame=new NebulaMenuBubble.Frame(),closeFrame=new NebulaMenuBubble.Frame();
   View focusContent;boolean morphEnabled=true;
@@ -152,7 +153,8 @@ public class CheckMenuFeedback {
 }
 '''
 source = source.replace('REVEAL_METHODS', '\n'.join(method(reveal, sig) for sig in [
-    'public void setAnchor(', 'public void begin(', 'private boolean resolveOrigin(', 'private boolean locateOrigin(',
+    'public void setAnchor(View view)', 'public void setAnchor(View view, float x, float y)',
+    'public void begin(', 'private boolean resolveOrigin(', 'private boolean locateOrigin(',
     'private void removeOriginListener(', 'private void applyMotion(', 'private void updateFrame(', 'private void clearFocus(', 'public void setProgress(', 'public void reset(',
     'public void prepareClose(', 'public void setCloseProgress(', 'public int getCloseDuration(', 'public boolean isMorphEnabled(', 'public void setMorphEnabled(']))
 # The no-entry caller path only needs an endpoint in this lifecycle fixture.

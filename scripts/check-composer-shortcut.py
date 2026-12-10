@@ -78,7 +78,8 @@ fragment=(native/'ActionBar/BaseFragment.java').read_text(encoding='utf-8')
 assert 'params.maxHeightFraction > 0f' in fragment and 'Math.min(available,' in fragment
 assert 'fragment.onPause();' in fragment and 'fragment.onFragmentDestroy();' in fragment
 home=(native/'DialogsActivity.java').read_text(encoding='utf-8')
-assert home.index('nebulaHeaderGlass.draw(canvas)') < home.index('if (top && nebulaFlatHomeHeader())')
+header_blur = home.split('public void drawBlurRect(Canvas canvas, float y, Rect rectTmp, Paint blurScrimPaint)', 1)[1]
+assert header_blur.index('nebulaHeaderGlass.draw(canvas)') < header_blur.index('if (nebulaFlatHomeHeader())')
 assert 'if (actionBar.isNebulaSharedHeaderGlass()) containersAlpha = 1f;' in home
 print('Native pre-measure ownership, attached-sheet lifecycle and full-header material wired')
 

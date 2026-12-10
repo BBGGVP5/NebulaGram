@@ -54,6 +54,8 @@ with tempfile.TemporaryDirectory(prefix='nebula-search-pager-') as work:
 import app.nebulagram.ui.NebulaPagerMotion;
 class SearchPagerCheck {
  boolean enabled=true,searchWas=false; int notified;
+ final int currentAccount=3;
+ final Set<Integer> unavailableResults=new HashSet<>();
  ArrayList<Object> recentSearches=new ArrayList<>();
  SearchResult[] searchArray={new SearchResult(1),new SearchResult(2)};
  static class SearchResult {int guid,num; SearchResult(int id){guid=id;}public String toString(){return "item"+guid;}}
@@ -66,6 +68,10 @@ class SearchPagerCheck {
  Prefs remove(String k){saved=null;writes++;return this;}boolean commit(){return true;}}
  Prefs prefs=new Prefs();
  void notifyDataSetChanged(){notified++;}int getNum(Object o){return o instanceof SearchResult?((SearchResult)o).num:0;}
+ boolean isSearchResultAvailable(int account,int guid){
+  check(account==currentAccount);
+  return !unavailableResults.contains(guid);
+ }
  static void check(boolean ok){if(!ok)throw new AssertionError();}
 """ + methods + """
  static boolean[] stories(boolean show,boolean rawVisibility,boolean onlySelfStories){
@@ -74,6 +80,8 @@ class SearchPagerCheck {
  public static void main(String[] args){SearchPagerCheck x=new SearchPagerCheck();
  x.updateSearchArray();check(x.recentSearches.size()==1);
  x.updateSearchArray();check(x.recentSearches.size()==1); // no duplicates on refresh
+ x.unavailableResults.add(1);x.updateSearchArray();check(x.recentSearches.isEmpty());
+ x.unavailableResults.clear();x.updateSearchArray();check(x.recentSearches.size()==1);
  x.enabled=false;int reads=x.prefs.reads;x.updateSearchArray();check(x.recentSearches.isEmpty()&&x.prefs.reads==reads);
  x.addRecent(new SearchResult(2));check(x.prefs.writes==0&&x.recentSearches.isEmpty());
  x.enabled=true;x.updateSearchArray();check(x.recentSearches.size()==1); // hiding did not erase

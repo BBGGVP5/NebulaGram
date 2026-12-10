@@ -140,8 +140,9 @@ assert 'nebulaHomeComposeItem = menu.addItemWithWidth' in dialogs
 assert 'nebula_header_add_story' in dialogs and 'nebula_header_compose' in dialogs
 assert 'checkUi_nebulaHomeActions()' in dialogs
 assert 'nebulaHomeEditButton.setOnLongClickListener' in dialogs, 'Home options became inaccessible'
-assert 'if (top && actionBar != null && actionBar.isNebulaSharedHeaderGlass())' in dialogs, 'Home lost its shared rounded header surface'
-assert 'nebulaHeaderGlass.setRadius(0, 0, dp(22), dp(22))' in dialogs
+header_blur = method(dialogs, 'public void drawBlurRect(Canvas canvas, float y, Rect rectTmp, Paint blurScrimPaint)')
+assert 'if (actionBar != null && actionBar.isNebulaSharedHeaderGlass())' in header_blur, 'Home lost its shared rounded header surface'
+assert 'nebulaHeaderGlass.setRadius(0, 0, dp(22), dp(22))' in header_blur
 assert 'glassDrawableHomeLeading != null && !nebulaHomeLayout' in bar, 'Home Edit retains a separate backing'
 assert 'nebulaPlainHeaderButtons = nebulaHomeLayout ||' in bar, 'Home right actions retain material fills'
 assert 'nebulaHomeTabsGlass && actionModeFactor < 0.01f' in bar
