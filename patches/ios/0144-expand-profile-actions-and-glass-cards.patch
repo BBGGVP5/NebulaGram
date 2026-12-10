@@ -1,0 +1,124 @@
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderButtonNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderButtonNode.swift
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderButtonNode.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderButtonNode.swift
+@@ -299,7 +299,7 @@
+         let contentY = size.height * 0.5 * (1.0 - fraction)
+         let contentScale = fraction + 0.001 * (1.0 - fraction)
+         let titleY = size.height - titleSize.height - (usesGlass ? 7.0 : 9.0)
+-        let diameter = max(0.0, min(42.0, min(size.width - 6.0, titleY - 3.0)))
++        let diameter = max(0.0, min(50.0, min(size.width - 6.0, titleY - 3.0)))
+         let iconY = usesGlass ? (diameter - iconSize.height) / 2.0 : 1.0
+         transition.updateFrame(node: self.containerNode, frame: CGRect(origin: .zero, size: size))
+         transition.updateFrame(node: self.contentNode, frame: CGRect(origin: CGPoint(x: 0.0, y: contentY), size: size))
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
+@@ -753,6 +753,8 @@
+         if NebulaSettingsStore.shared.profileStyle, case .user? = peer {
+             buttonKeys.removeAll(where: { $0 == .more })
+         }
++        let actionRowHeight: CGFloat = NebulaSettingsStore.shared.profileStyle ? 70.0 : 58.0
++        let extraActionHeight = buttonKeys.isEmpty ? 0.0 : actionRowHeight - 58.0
+         
+         let backgroundCoverSubject: PeerInfoCoverComponent.Subject?
+         var backgroundCoverAnimateIn = false
+@@ -767,7 +769,7 @@
+                 self.didSetupBackgroundCover = true
+             }
+             if !buttonKeys.isEmpty {
+-                backgroundDefaultHeight = 327.0
++                backgroundDefaultHeight = 327.0 + extraActionHeight
+                 if metrics.isTablet {
+                     backgroundDefaultHeight += 60.0
+                 }
+@@ -2220,6 +2222,7 @@
+             panelWithAvatarHeight = balanceBottom + contentBelowBalance - navigationHeight - existingHeaderExtension
+         }
+ 
++        panelWithAvatarHeight += extraActionHeight
+         let rawHeight: CGFloat
+         let height: CGFloat
+         let maxY: CGFloat
+@@ -2429,7 +2432,7 @@
+         }
+         
+         let buttonWidth = (width - stripLeft - stripRight - buttonSideInset * 2.0 + buttonSpacing) / CGFloat(buttonKeys.count) - buttonSpacing
+-        let buttonSize = CGSize(width: buttonWidth, height: 58.0)
++        let buttonSize = CGSize(width: buttonWidth, height: actionRowHeight)
+         var buttonRightOrigin = CGPoint(x: width - stripRight - buttonSideInset, y: backgroundHeight - bottomInset - 16.0 - buttonSize.height)
+         if !actionButtonKeys.isEmpty {
+             buttonRightOrigin.y += actionButtonSize.height + 24.0
+@@ -2670,7 +2673,7 @@
+                     titleWidth: max(140.0, titleFrame.width) + 42.0,
+                     titleCenterX: hasStrip ? titleFrame.midX : nil,
+                     sideInsets: sideInsets,
+-                    bottomHeight: !buttonKeys.isEmpty ? 81.0 : 30.0,
++                    bottomHeight: !buttonKeys.isEmpty ? 23.0 + actionRowHeight : 30.0,
+                     action: { [weak self] gift in
+                         guard let self, case let .unique(gift) = gift.gift else {
+                             return
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenItemSectionContainerNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenItemSectionContainerNode.swift
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenItemSectionContainerNode.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenItemSectionContainerNode.swift
+@@ -4,9 +4,13 @@
+ import AsyncDisplayKit
+ import AccountContext
+ import TelegramPresentationData
++import GlassBackgroundComponent
++import ComponentFlow
++import NebulaSettingsContract
+ 
+ final class PeerInfoScreenItemSectionContainerNode: ASDisplayNode {
+     private let backgroundNode: ASDisplayNode
++    private var glassBackground: GlassBackgroundView?
+     private let topSeparatorNode: ASDisplayNode
+     private let bottomSeparatorNode: ASDisplayNode
+     private let itemContainerNode: ASDisplayNode
+@@ -40,8 +44,10 @@
+         self.topSeparatorNode.backgroundColor = presentationData.theme.list.itemBlocksSeparatorColor
+         self.bottomSeparatorNode.backgroundColor = presentationData.theme.list.itemBlocksSeparatorColor
+         
+-        self.topSeparatorNode.isHidden = hasCorners
+-        self.bottomSeparatorNode.isHidden = hasCorners
++        let glassSettings = NebulaSettingsStore.shared
++        let usesGlass = glassSettings.liquidAnimations && glassSettings.glassQuality != 2 && !UIAccessibility.isReduceTransparencyEnabled
++        self.topSeparatorNode.isHidden = hasCorners || usesGlass
++        self.bottomSeparatorNode.isHidden = hasCorners || usesGlass
+         
+         var contentHeight: CGFloat = 0.0
+         var contentWithBackgroundHeight: CGFloat = 0.0
+@@ -123,7 +129,33 @@
+         }
+         
+         transition.updateFrame(node: self.itemContainerNode, frame: CGRect(origin: CGPoint(), size: CGSize(width: width, height: contentHeight)))
+-        transition.updateFrame(node: self.backgroundNode, frame: CGRect(origin: CGPoint(x: 0.0, y: contentWithBackgroundOffset), size: CGSize(width: width, height: max(0.0, contentWithBackgroundHeight - contentWithBackgroundOffset))))
++        let backgroundFrame = CGRect(x: 0.0, y: contentWithBackgroundOffset, width: width,
++            height: max(0.0, contentWithBackgroundHeight - contentWithBackgroundOffset))
++        transition.updateFrame(node: self.backgroundNode, frame: backgroundFrame)
++        self.backgroundNode.isHidden = usesGlass && !backgroundFrame.isEmpty
++        if usesGlass && !backgroundFrame.isEmpty {
++            let glass: GlassBackgroundView
++            if let current = self.glassBackground {
++                glass = current
++            } else {
++                glass = GlassBackgroundView(frame: backgroundFrame)
++                glass.isUserInteractionEnabled = false
++                self.view.insertSubview(glass, belowSubview: self.itemContainerNode.view)
++                self.glassBackground = glass
++            }
++            let glassTransition: ContainedViewLayoutTransition = UIAccessibility.isReduceMotionEnabled ? .immediate : transition
++            glass.drawsMaterialBorder = glassSettings.glassHighlights
++            glassTransition.updateFrame(view: glass, frame: backgroundFrame)
++            let theme = presentationData.theme
++            let opacity: CGFloat = theme.overallDarkAppearance ? 0.70 : 0.90
++            glass.update(size: backgroundFrame.size, cornerRadius: min(22.0, backgroundFrame.height * 0.5),
++                isDark: theme.overallDarkAppearance,
++                tintColor: .init(kind: .custom(style: .default, color: theme.list.itemBlocksBackgroundColor.withAlphaComponent(opacity))),
++                isInteractive: false, isVisible: true, transition: ComponentTransition(glassTransition))
++        } else if let glass = self.glassBackground {
++            glass.removeFromSuperview()
++            self.glassBackground = nil
++        }
+         transition.updateFrame(node: self.topSeparatorNode, frame: CGRect(origin: CGPoint(x: 0.0, y: contentWithBackgroundOffset - UIScreenPixel), size: CGSize(width: width, height: UIScreenPixel)))
+         transition.updateFrame(node: self.bottomSeparatorNode, frame: CGRect(origin: CGPoint(x: 0.0, y: contentWithBackgroundHeight), size: CGSize(width: width, height: UIScreenPixel)))
+         

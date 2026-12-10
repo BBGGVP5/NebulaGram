@@ -184,6 +184,7 @@ public final class NebulaProfileStyle {
             return;
         }
         final NebulaProfileArt.Surface surface = new NebulaProfileArt.Surface(list.getContext(), provider, () -> pageColor(list));
+        final NebulaSectionGlass glass = new NebulaSectionGlass(list);
         // These are the native section boundaries. Special rows and shared
         // media retain the tags and grouping chosen by their own adapters.
         list.setSections(view -> !(view instanceof TextInfoPrivacyCell ||
@@ -192,7 +193,16 @@ public final class NebulaProfileStyle {
                         view instanceof GraySectionCell || view instanceof CollapseTextCell) &&
                         !Objects.equals(view.getTag(), RecyclerListView.TAG_NOT_SECTION),
                 AndroidUtilities.dp(16), AndroidUtilities.dp(24),
-                surface::draw, false);
+                (canvas, bounds, top, bottom, alpha) -> {
+                    if (NebulaSectionGlass.enabled()) {
+                        int page = pageColor(list);
+                        int base = Theme.getColor(Theme.key_windowBackgroundGray, provider);
+                        glass.draw(canvas, bounds, top, bottom, alpha, page == 0 ? base : page,
+                                Theme.getColor(Theme.key_windowBackgroundWhite, provider), Theme.isCurrentThemeDark());
+                    } else {
+                        surface.draw(canvas, bounds, top, bottom, alpha);
+                    }
+                }, false);
         if (!styledLists.containsKey(list)) {
             styledLists.put(list, true);
             list.addOnChildAttachStateChangeListener(new RecyclerView.OnChildAttachStateChangeListener() {
@@ -308,7 +318,16 @@ public final class NebulaProfileStyle {
                               Theme.ResourcesProvider provider) {
         if (!NebulaAppearance.profileStyle() || scroll == null || content == null) return;
         scroll.setSectionRadius(AndroidUtilities.dp(24));
-        scroll.setSectionBackground(new NebulaProfileArt.Surface(content.getContext(), provider)::draw);
+        NebulaProfileArt.Surface surface = new NebulaProfileArt.Surface(content.getContext(), provider);
+        NebulaSectionGlass glass = new NebulaSectionGlass(scroll);
+        scroll.setSectionBackground((canvas, bounds, top, bottom, alpha) -> {
+            if (NebulaSectionGlass.enabled()) {
+                glass.draw(canvas, bounds, top, bottom, alpha, Theme.getColor(Theme.key_windowBackgroundGray, provider),
+                        Theme.getColor(Theme.key_windowBackgroundWhite, provider), Theme.isCurrentThemeDark());
+            } else {
+                surface.draw(canvas, bounds, top, bottom, alpha);
+            }
+        });
         editorInsets(content, 0, 0,
                 Math.max(0, content.getPaddingBottom() - AndroidUtilities.dp(12)));
 

@@ -107,7 +107,16 @@ public final class NebulaSettingsStyle {
     public static GradientDrawable cardBackgroundPx(Context context, int radiusPx) {
         GradientDrawable background = new GradientDrawable();
         background.setCornerRadius(radiusPx);
-        background.setColor(cardFillColor(context));
+        int fill = cardFillColor(context);
+        if (NebulaSectionGlass.enabled()) {
+            NebulaTheme theme = NebulaTheme.of(context);
+            int tint = NebulaSectionGlass.sectionTint(basePageColor(context), fill, theme.isDark());
+            int edge = ColorUtils.blendARGB(tint, theme.onSurface(), theme.isDark() ? .07f : .035f);
+            background.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);
+            background.setColors(new int[] {edge, tint});
+        } else {
+            background.setColor(fill);
+        }
         int stroke = cardStrokeColor(context);
         if (Color.alpha(stroke) > 0) {
             background.setStroke(Math.max(1, AndroidUtilities.dp(0.5f)), stroke);

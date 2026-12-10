@@ -129,7 +129,10 @@ public enum NebulaSettingsStyle {
     }
 
     static func finish(_ cell: UITableViewCell, theme: PresentationTheme? = nil) {
-        cell.backgroundColor = theme?.list.itemBlocksBackgroundColor ?? .secondarySystemGroupedBackground
+        let glass = NebulaSettingsStore.shared.liquidAnimations &&
+            NebulaSettingsStore.shared.glassQuality != 2 && !UIAccessibility.isReduceTransparencyEnabled
+        let fill = theme?.list.itemBlocksBackgroundColor ?? .secondarySystemGroupedBackground
+        cell.backgroundColor = glass ? fill.withAlphaComponent(theme?.overallDarkAppearance == true ? 0.78 : 0.92) : fill
         if let theme {
             cell.textLabel?.textColor = theme.list.itemPrimaryTextColor
             cell.detailTextLabel?.textColor = theme.list.itemSecondaryTextColor

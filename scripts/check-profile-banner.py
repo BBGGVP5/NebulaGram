@@ -26,6 +26,12 @@ actions = (tree / 'TMessagesProj/src/main/java/org/telegram/ui/Components/Profil
 assert 'if (glassFactory != null && !hasCustomActionSurface(canvas))' in actions
 assert 'drawActionEmoji' not in actions, 'profile actions must retain native icon rendering'
 assert actions.index('if (hasCustomActionSurface(canvas)) {') < actions.index('int newAlpha = (int) (action.getAlpha() * alphaFraction1 * wasAlpha)')
+assert 'final int drawableSize = actionIconSize();' in actions
+assert 'avatarImage.getImageReceiver().setFileLoadingPriority(FileLoader.PRIORITY_NORMAL_UP)' in native
+rest = native.split('final int previousHeader = getHeaderExtraHeight();', 1)[1].split('diffCallback.fillPositions(diffCallback.newPositionToItem)', 1)[0]
+assert 'savedScrollPosition == 0' in rest and 'RecyclerView.SCROLL_STATE_IDLE' in rest
+assert 'Math.abs(savedScrollOffset - previousHeader) <= dp(2)' in rest
+assert 'savedScrollOffset = currentHeader;' in rest
 
 # These Telegram signatures are used both for execution with instrumented Android
 # primitives and a second compilation against android.jar (no Android stubs).
@@ -58,6 +64,7 @@ contracts = {
  protected void drawActionSurface(android.graphics.Canvas c,android.graphics.RectF r,int key,float radius,float alpha){}
  protected void drawActionIconBackground(android.graphics.Canvas c,android.graphics.Rect b,int key,int lines,float alpha){}
  protected float actionTextY(float y,int lines){return y;}protected float actionIconTop(float top,android.graphics.RectF r){return top;}
+ protected int actionIconSize(){return 24;}
  protected CharSequence actionLabel(CharSequence t){return t;}protected boolean actionLabelRegular(){return false;}}""",
  'app/nebulagram/ui/NebulaAppearance.java': """package app.nebulagram.ui;public class NebulaAppearance {
  public static boolean style=true,banner=true;public static boolean profileStyle(){return style;}public static boolean profilePhotoBanner(){return banner;}

@@ -1,0 +1,131 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
+@@ -355,7 +355,7 @@
+         final float cx = action.rect.centerX();
+         final float cy = action.rect.centerY();
+ 
+-        final int drawableSize = dp(24);
++        final int drawableSize = actionIconSize();
+         final float drawableR = drawableSize * 0.5f;
+ 
+         action.text.setMaxWidth(action.rect.width() - dp(2));
+@@ -484,6 +484,7 @@
+     protected int actionTextColor(int color) { return color; }
+     protected int actionIconColor(int color, int key) { return color; }
+     protected float actionTextY(float y, int lines) { return y; }
++    protected int actionIconSize() { return dp(24); }
+     protected float actionIconTop(float top, RectF rect) { return top; }
+     /** NebulaGram: число кнопок в ряду, для якоря меню «ещё». */
+     protected CharSequence actionLabel(CharSequence text) { return text; }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
+@@ -3629,7 +3629,12 @@
+     }
+ 
+     int getSectionColorForDecoration() {
+-        return Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider);
++        int surface = Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider);
++        if (!ownSectionsBackground && Color.alpha(surface) == 255 && app.nebulagram.ui.NebulaSectionGlass.enabled()) {
++            return app.nebulagram.ui.NebulaSectionGlass.sectionTint(getSectionsBackgroundColorForDecoration(), surface,
++                    resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark());
++        }
++        return surface;
+     }
+ 
+     int getSectionsBackgroundColorForDecoration() {
+@@ -3887,6 +3892,8 @@
+             canvas.drawPath(sectionBackgroundPath, sectionBackgroundPaint);
+         }
+     }
++    private app.nebulagram.ui.NebulaSectionGlass nebulaSectionGlass;
++
+     public void drawBackgroundRect(Canvas canvas, RectF rect, float topRadius, float bottomRadius, float alpha) {
+         // Only attachment-sheet lists opt into the shared originating-window backdrop.
+         android.view.ViewParent parent = getParent();
+@@ -3898,7 +3905,15 @@
+             }
+             parent = parent.getParent();
+         }
+-        drawBackgroundRect(canvas, rect, topRadius, bottomRadius, alpha, resourcesProvider);
++        if (sectionRadius > 0f && app.nebulagram.ui.NebulaSectionGlass.enabled()) {
++            if (nebulaSectionGlass == null) nebulaSectionGlass = new app.nebulagram.ui.NebulaSectionGlass(this);
++            nebulaSectionGlass.draw(canvas, rect, topRadius, bottomRadius, alpha,
++                    Theme.getColor(Theme.key_windowBackgroundGray, resourcesProvider),
++                    Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider),
++                    resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark());
++        } else {
++            drawBackgroundRect(canvas, rect, topRadius, bottomRadius, alpha, resourcesProvider);
++        }
+     }
+ 
+     private final Path clipPath = new Path();
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -5912,6 +5912,7 @@
+         };
+         avatarImage.createBlurEffect(getActionsExtraHeight());
+         avatarImage.getImageReceiver().setAllowDecodeSingleFrame(true);
++        avatarImage.getImageReceiver().setFileLoadingPriority(FileLoader.PRIORITY_NORMAL_UP);
+         avatarImage.setRoundRadiusForExpand(getSmallAvatarRoundRadius());
+         avatarImage.setPivotX(0);
+         avatarImage.setPivotY(0);
+@@ -10858,12 +10859,13 @@
+ 
+     @Override
+     public void onTransitionAnimationEnd(boolean isOpen, boolean backward) {
++        transitionAnimationInProress = false;
+         if (isOpen && simpleActionBar != null) {
+             simpleActionBar.setAlpha(1f);
+         }
+         if (isOpen) {
+             if (!backward) {
+-                if (playProfileAnimation != 0 && allowProfileAnimation) {
++                if (openAnimationInProgress || playProfileAnimation != 0 && allowProfileAnimation) {
+                     if (playProfileAnimation == 1) {
+                         currentExpandAnimatorValue = 0f;
+                         if (ratingView != null) {
+@@ -10878,11 +10880,11 @@
+                         }
+                     }
+                     openAnimationInProgress = false;
+-                    checkListViewScroll();
+                     if (recreateMenuAfterAnimation) {
+                         createActionBarMenu(true);
+                     }
+                 }
++                checkListViewScroll();
+                 if (!fragmentOpened) {
+                     fragmentOpened = true;
+                     invalidateScroll = true;
+@@ -10896,7 +10898,6 @@
+                 blurredView.setBackground(null);
+             }
+         }
+-        transitionAnimationInProress = false;
+         checkPhotoDescriptionAlpha();
+     }
+ 
+@@ -16546,8 +16547,20 @@
+         if (updateOnlineCount) {
+             updateOnlineCount(false);
+         }
++        final int previousHeader = getHeaderExtraHeight();
+         saveScrollPosition();
+         updateRowsIds();
++        final int currentHeader = getHeaderExtraHeight();
++        if (previousHeader != currentHeader && savedScrollPosition == 0 && !isPulledDown && !openingAvatar
++                && listView.getScrollState() == RecyclerView.SCROLL_STATE_IDLE
++                && Math.abs(savedScrollOffset - previousHeader) <= dp(2)) {
++            // Profile details may add a balance or music row after the list first settles.
++            savedScrollOffset = currentHeader;
++            invalidateScroll = true;
++            if (openAnimationInProgress && playProfileAnimation != 2) {
++                initialAnimationExtraHeight = currentHeader;
++            }
++        }
+         diffCallback.fillPositions(diffCallback.newPositionToItem);
+         try {
+             DiffUtil.calculateDiff(diffCallback).dispatchUpdatesTo(listAdapter);

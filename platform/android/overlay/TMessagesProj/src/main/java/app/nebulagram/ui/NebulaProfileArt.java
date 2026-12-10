@@ -410,17 +410,18 @@ public final class NebulaProfileArt {
             if (!iosProfile()) return top;
             cell.set(rect);
             hasCell = true;
-            return rect.top + dp(16);
+            return rect.top + dp(20);
         }
+        @Override protected int actionIconSize() { return iosProfile() ? dp(28) : super.actionIconSize(); }
         @Override protected boolean actionLabelRegular() { return iosProfile(); }
         @Override protected float actionTextY(float y, int lines) {
             if (!iosProfile() || !hasCell) return y;
-            return cell.top + dp(lines > 1 ? 58 : 61);
+            return cell.top + dp(lines > 1 ? 69 : 72);
         }
         @Override protected void drawActionIconBackground(Canvas canvas, Rect bounds, int key, int lines, float alpha) {
             if (!iosProfile()) return;
             final float cx = (bounds.left + bounds.right) / 2f, cy = (bounds.top + bounds.bottom) / 2f;
-            final float radius = Math.min(dp(25), (cell.width() - dp(6)) / 2f);
+            final float radius = Math.min(dp(30), (cell.width() - dp(6)) / 2f);
             if (radius <= 0f) return;
             iconCircle.set(cx - radius, cy - radius, cx + radius, cy + radius);
             final boolean tinted = bannerActive || nativeHasColorById;
