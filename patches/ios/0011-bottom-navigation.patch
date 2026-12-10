@@ -108,13 +108,3 @@ index 66e74ff..f68f3ee 100644
      public func openChatsController(activateSearch: Bool, filter: ChatListSearchFilter = .chats, query: String? = nil) {
          guard let rootTabController = self.rootTabController else {
              return
-@@ -948,6 +980,9 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
-         if let index = rootTabController.controllers.firstIndex(where: { $0 is ContactsController }) {
-             rootTabController.selectedIndex = index
-             return
-+        } else {
-+            self.pushViewController(ContactsController(context: self.context), animated: true)
-+            return
-         }
-         
-         if let index = rootTabController.controllers.firstIndex(where: { $0 === self.accountSettingsController }) {
