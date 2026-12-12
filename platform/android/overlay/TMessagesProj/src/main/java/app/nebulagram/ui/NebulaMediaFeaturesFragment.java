@@ -31,16 +31,56 @@ public final class NebulaMediaFeaturesFragment extends BaseFragment {
         player.add(sample);
         android.content.SharedPreferences prefs = NebulaMediaPreferences.prefs();
         String[] tracks = {t("Прямая", "Straight"), t("Волна", "Wave"), t("Тонкая", "Thin"), t("Тонкая волна", "Thin wave")};
-        int selected = Math.max(0, Math.min(3, prefs.getInt("seek_style", 1)));
-        NebulaRow track = new NebulaRow(c).title(t("Полоса перемотки", "Seek bar"))
-                .value(tracks[selected]).trailing(NebulaRow.TRAIL_CHEVRON);
-        track.withClick(v -> new NebulaDialog.Builder(c).setTitle(t("Полоса перемотки", "Seek bar"))
-                .setSelectedIndex(prefs.getInt("seek_style", 1)).setItems(tracks, (dialog, index) -> {
+        LinearLayout stylesGrid = new LinearLayout(c);
+        stylesGrid.setOrientation(LinearLayout.VERTICAL);
+        int inset = org.telegram.messenger.AndroidUtilities.dp(5);
+        stylesGrid.setPadding(inset, 0, inset, inset);
+        NebulaTheme theme = NebulaTheme.of(c);
+        NebulaWaveSeekBar[] samples = new NebulaWaveSeekBar[tracks.length];
+        LinearLayout[] tiles = new LinearLayout[tracks.length];
+        Runnable selectTrack = () -> {
+            int chosen = Math.max(0, Math.min(3, prefs.getInt("seek_style", 1)));
+            int rate = prefs.getInt("seek_speed", 22);
+            sample.configure(chosen, rate);
+            for (int i = 0; i < tiles.length; i++) {
+                tiles[i].setSelected(i == chosen);
+                tiles[i].setBackground(NebulaLens.control(i == chosen ? theme.primaryContainer() : theme.surfaceContainer(), 17));
+                samples[i].configure(i, rate);
+                samples[i].setColors(i == chosen ? theme.onPrimaryContainer() : theme.primary(), NebulaTheme.stateLayer(theme.onSurface(), .23f));
+            }
+        };
+        for (int r = 0; r < 2; r++) {
+            LinearLayout pair = new LinearLayout(c);
+            pair.setBaselineAligned(false);
+            stylesGrid.addView(pair, new LinearLayout.LayoutParams(-1, -2));
+            for (int i = 0; i < 2; i++) {
+                int index = r * 2 + i;
+                LinearLayout tile = tiles[index] = new LinearLayout(c);
+                tile.setOrientation(LinearLayout.VERTICAL);
+                tile.setPadding(inset, inset, inset, 2 * inset);
+                tile.setContentDescription(tracks[index]);
+                NebulaWaveSeekBar mini = samples[index] = new NebulaWaveSeekBar(c);
+                mini.setEnabled(false);
+                mini.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                mini.setProgress(.61f);
+                mini.setPlaying(true);
+                tile.addView(mini);
+                android.widget.TextView label = new android.widget.TextView(c);
+                label.setText(tracks[index]); label.setTextSize(13); label.setTextColor(theme.onSurface());
+                label.setGravity(android.view.Gravity.CENTER);
+                tile.addView(label);
+                tile.setOnClickListener(v -> {
                     prefs.edit().putInt("seek_style", index).apply();
-                    track.value(tracks[index]);
-                    sample.configure(index, prefs.getInt("seek_speed", 22));
-                }).show());
-        player.add(track);
+                    NebulaHaptics.tick(v);
+                    selectTrack.run();
+                });
+                LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(0, -1, 1);
+                size.setMargins(inset, inset, inset, inset);
+                pair.addView(tile, size);
+            }
+        }
+        player.add(stylesGrid);
+        selectTrack.run();
         android.widget.SeekBar speed = new android.widget.SeekBar(c);
         speed.setMax(55);
         speed.setProgress(prefs.getInt("seek_speed", 22) - 5);
@@ -55,6 +95,7 @@ public final class NebulaMediaFeaturesFragment extends BaseFragment {
                 prefs.edit().putInt("seek_speed", value + 5).apply();
                 wave.value((value + 5) + " dp/s");
                 sample.configure(prefs.getInt("seek_style", 1), value + 5);
+                for (int i = 0; i < samples.length; i++) samples[i].configure(i, value + 5);
             }
             @Override public void onStartTrackingTouch(android.widget.SeekBar bar) {}
             @Override public void onStopTrackingTouch(android.widget.SeekBar bar) {}

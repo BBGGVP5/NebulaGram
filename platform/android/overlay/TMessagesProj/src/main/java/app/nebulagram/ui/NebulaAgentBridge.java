@@ -2,7 +2,7 @@ package app.nebulagram.ui;
 
 import android.net.LocalServerSocket;
 import android.net.LocalSocket;
-import android.os.SystemClock;
+import org.telegram.messenger.SharedConfig;
 import org.json.JSONObject;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -15,15 +15,16 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 
-/** Short-lived abstract Unix socket accessible to an authorized ADB shell only. */
+/** Opt-in local bridge for the authorized ADB shell. No TCP listener on the phone. */
 final class NebulaAgentBridge {
     private static volatile LocalServerSocket server;
-    private static long deadline;
+    private static String target;
     static JSONObject pending;
     static String question, answer, requestId;
 
     static void ask(String text) {
         requestId = java.util.UUID.randomUUID().toString();
+        target = NebulaAddons.prefs().getString("mcp_target", "mcp");
         question = text;
         answer = null;
     }
@@ -31,25 +32,34 @@ final class NebulaAgentBridge {
 
     private NebulaAgentBridge() {}
 
-    static boolean running() {
-        return server != null && SystemClock.elapsedRealtime() < deadline;
+    static boolean running() { return server != null; }
+
+    static void restore() {
+        if (running() || !NebulaAddons.prefs().getBoolean("mcp_enabled", false)) return;
+        try { start(); } catch (IOException | SecurityException ignored) {}
+    }
+
+    private static void start() throws IOException {
+        LocalServerSocket socket = new LocalServerSocket("nebulagram.mcp");
+        server = socket;
+        new Thread(() -> listen(socket), "NebulaMCP").start();
     }
 
     static void toggle() throws IOException {
-        boolean active = running();
-        if (server != null) stop(server);
-        if (active) return;
-        LocalServerSocket socket = new LocalServerSocket("nebulagram.mcp");
-        deadline = SystemClock.elapsedRealtime() + 900000L;
-        server = socket;
-        new Thread(() -> listen(socket), "NebulaMCP").start();
-        AndroidUtilities.runOnUIThread(() -> stop(socket), 900000L);
+        if (running()) {
+            NebulaAddons.prefs().edit().putBoolean("mcp_enabled", false).apply();
+            stop(server);
+        } else {
+            start();
+            NebulaAddons.prefs().edit().putBoolean("mcp_enabled", true).apply();
+        }
     }
 
     private static void stop(LocalServerSocket socket) {
         if (server != socket) return;
         server = null;
-        question = answer = requestId = null;
+        question = answer = requestId = target = null;
+        pending = null;
         try { android.system.Os.shutdown(socket.getFileDescriptor(), android.system.OsConstants.SHUT_RDWR); }
         catch (Exception ignored) {}
         try { socket.close(); } catch (IOException ignored) {}
@@ -87,7 +97,7 @@ final class NebulaAgentBridge {
         JSONObject result = new JSONObject();
         if (!running() || server != socket) return result.put("error", "Session ended");
         BaseFragment screen = LaunchActivity.getLastFragment();
-        if (screen == null || screen.getFragmentView() == null || !screen.getFragmentView().hasWindowFocus()) {
+        if (SharedConfig.appLocked || SharedConfig.isWaitingForPasscodeEnter || screen == null || screen.getFragmentView() == null || !screen.getFragmentView().hasWindowFocus()) {
             return result.put("error", "Open NebulaGram in the foreground");
         }
         switch (request.optString("name")) {
@@ -104,7 +114,7 @@ final class NebulaAgentBridge {
                         .put("shape_roundness", NebulaShape.roundness()).put("liquid_animations", NebulaAppearance.liquidAnimations());
             case "nebula_request":
                 if (question == null || answer != null) return result.put("status", "No pending request");
-                return result.put("id", requestId).put("question", question);
+                return result.put("id", requestId).put("question", question).put("target", target);
             case "nebula_reply":
                 JSONObject args = request.optJSONObject("arguments");
                 if (args == null || requestId == null || !requestId.equals(args.optString("id")) || answer != null) {
@@ -113,6 +123,10 @@ final class NebulaAgentBridge {
                 String reply = args.optString("text").trim();
                 if (reply.isEmpty() || reply.length() > 4000) return result.put("error", "Expected 1..4000 characters");
                 answer = reply;
+                if (pending == null) {
+                    try { pending = NebulaAddons.parse(reply); }
+                    catch (Exception ignored) { /* A regular answer has no installable preset. */ }
+                }
                 if (changed != null) changed.run();
                 return result.put("status", "Reply available on device");
             case "nebula_propose":

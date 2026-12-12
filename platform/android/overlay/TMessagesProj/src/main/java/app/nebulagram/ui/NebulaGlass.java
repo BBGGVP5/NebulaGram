@@ -29,7 +29,7 @@ public final class NebulaGlass {
             quality = Math.max(0, Math.min(2, prefs.getInt("glass_quality", 0)));
             opacity = custom ? .25f + clamp(prefs.getInt("glass_opacity", 63)) * .0075f : .72f;
             blur = custom ? clamp(prefs.getInt("glass_blur", 40)) * .3f : 12f;
-            refraction = custom ? clamp(prefs.getInt("glass_refraction", 0)) * .005f : 0f;
+            refraction = custom ? clamp(prefs.getInt("glass_refraction", 68)) * .005f : .34f;
             depth = prefs.getBoolean("glass_depth_enabled", true)
                     ? clamp(prefs.getInt("glass_depth", 35)) / 100f : 0f;
         }

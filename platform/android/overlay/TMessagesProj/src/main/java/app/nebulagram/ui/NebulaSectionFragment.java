@@ -423,8 +423,8 @@ public class NebulaSectionFragment extends BaseFragment {
                     }).create());
         });
         bubbles.add(new NebulaRow(context).icon(R.drawable.msg_photo_settings)
-                .title(NebulaText.text("Размытые сообщения", "Blurred messages"))
-                .subtitle(NebulaText.text("Вместо заливки — размытые обои под пузырём. Работает с обоями-картинками и градиентами", "Bubbles show the blurred wallpaper instead of a solid fill. Works with picture and gradient wallpapers"), false)
+                .title(NebulaText.text("Стеклянные сообщения", "Glass messages"))
+                .subtitle(NebulaText.text("Блики и преломление по контуру пузыря", "Highlights and refraction along bubble edges"), false)
                 .trailing(NebulaRow.TRAIL_SWITCH).checked(NebulaMessageBlur.enabled())
                 .withClick(v -> {
                     boolean enabled = ((NebulaRow) v).toggleChecked();

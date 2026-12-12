@@ -38,7 +38,11 @@ public final class NebulaGlassRuntime {
         else app.registerReceiver(receiver, filter);
         if (Build.VERSION.SDK_INT >= 29 && power != null) Thermal.observe(power);
         app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
-            public void onActivityResumed(Activity a) { visible.add(a); refresh(); }
+            public void onActivityResumed(Activity a) {
+                visible.add(a);
+                refresh();
+                if (a instanceof org.telegram.ui.LaunchActivity) NebulaAgentBridge.restore();
+            }
             public void onActivityPaused(Activity a) { visible.remove(a); }
             public void onActivityDestroyed(Activity a) { visible.remove(a); }
             public void onActivityCreated(Activity a, Bundle state) { }

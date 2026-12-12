@@ -4,8 +4,8 @@ root=Path(__file__).resolve().parents[1]
 ui=root/'platform/android/overlay/TMessagesProj/src/main/java/app/nebulagram/ui'
 home=(ui/'NebulaSettingsFragment.java').read_text(encoding='utf-8')
 body=home[home.index('private void buildSections('):home.index('private NebulaRow hub(')]
-# Cherrygram-style compact settings groups: NebulaLink at top, main Settings card, and NebulaGram.
-groups=['"NebulaLink"','"Настройки"','"NebulaGram"']
+# Identity, connection status, compact categories and real project links.
+groups=['"NebulaGram"','"NebulaLink"','"Категории"','"Ссылки"']
 positions=[body.index(g) for g in groups]
 assert positions==sorted(positions),positions
 assert body.index('artwork(R.drawable.nebula_set_about)') > positions[1] and 'sections.addView(about,' in body

@@ -70,7 +70,7 @@ public final class NebulaSettingsSearch {
     private static ArrayList<Entry> indexedEntries() {
         ArrayList<Entry> result = new ArrayList<>();
         result.add(new Entry(-62, NebulaText.text("Результаты в поле ввода", "Inline results"), NebulaText.text("Калькулятор, валюты, единицы, часовые пояса", "Calculator, currencies, units, time zones"), R.drawable.msg_edit));
-        result.add(new Entry(NebulaSectionFragment.SECTION_CHATS, NebulaText.text("Размытые сообщения", "Blurred messages"), NebulaText.text("Пузыри с размытыми обоями", "Bubbles with blurred wallpaper"), R.drawable.msg_photo_settings));
+        result.add(new Entry(NebulaSectionFragment.SECTION_CHATS, NebulaText.text("Стеклянные сообщения", "Glass messages"), NebulaText.text("Пузыри с размытыми обоями", "Bubbles with blurred wallpaper"), R.drawable.msg_photo_settings));
         result.add(new Entry(NebulaSectionFragment.SECTION_CHATS, NebulaText.text("Адаптивная шапка", "Adaptive header"), NebulaText.text("Во всех чатах и в «Избранном»", "In every chat and Saved Messages"), R.drawable.msg_customize));
         result.add(new Entry(-28, NebulaText.text("Строка быстрых действий", "Quick action row"), NebulaText.text("Ответ, копирование, пересылка иконками · анимация Cherrygram", "Reply, copy, forward as icons · Cherrygram animation"), R.drawable.msg_list));
         result.add(new Entry(-34, NebulaText.text("Свой шрифт", "Custom font"), "TTF · OTF", R.drawable.msg_edit));

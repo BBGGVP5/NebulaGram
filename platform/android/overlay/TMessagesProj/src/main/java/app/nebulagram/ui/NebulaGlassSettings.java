@@ -25,7 +25,7 @@ public final class NebulaGlassSettings {
         previewHint.setPadding(dp(18),dp(8),dp(18),dp(12));parent.addView(previewHint);
         SeekBar transparency = slider(details,NebulaText.text("Прозрачность", "Transparency"),Math.round(75-NebulaGlass.value("opacity",63)*.75f),75,n->{NebulaGlass.setValue("opacity",Math.round((75-n)/.75f));preview.invalidate();});
         SeekBar blurAmount = slider(details,NebulaText.text("Размытие", "Blur"),NebulaGlass.value("blur",40),n->{NebulaGlass.setValue("blur",n);preview.invalidate();});
-        SeekBar refraction = slider(details,NebulaText.text("Преломление", "Refraction"),NebulaGlass.value("refraction",0),n->{NebulaGlass.setValue("refraction",n);preview.invalidate();});
+        SeekBar refraction = slider(details,NebulaText.text("Преломление", "Refraction"),NebulaGlass.value("refraction",68),n->{NebulaGlass.setValue("refraction",n);preview.invalidate();});
         SeekBar[] depthControl = new SeekBar[1];
         NebulaRow depthToggle = NebulaExtras.toggle(c,R.drawable.msg_customize,
                 NebulaText.text("Объём и тень", "Depth and shadow"),null,
@@ -74,6 +74,21 @@ public final class NebulaGlassSettings {
         card.add(NebulaExtras.toggle(c, R.drawable.nebula_cupertino_sliders,
                 NebulaText.text("Анимации стекла", "Glass animations"), null,
                 NebulaAppearance.liquidAnimations(), value -> { NebulaAppearance.setLiquidAnimations(value); preview.invalidate(); }));
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            final int blurFlag = org.telegram.messenger.LiteMode.FLAG_CHAT_BLUR;
+            final int glassFlag = org.telegram.messenger.LiteMode.FLAG_LIQUID_GLASS;
+            final int flags = blurFlag | (android.os.Build.VERSION.SDK_INT >= 33 ? glassFlag : 0);
+            boolean active = org.telegram.messenger.LiteMode.isEnabledSetting(blurFlag)
+                    && (android.os.Build.VERSION.SDK_INT < 33 || org.telegram.messenger.LiteMode.isEnabledSetting(glassFlag));
+            card.add(NebulaExtras.toggle(c, R.drawable.msg_customize, NebulaText.text("Стекло Telegram", "Telegram glass"),
+                    NebulaText.text("Размытие и преломление на панелях и кнопках", "Blur and refraction on controls"),
+                    active, value -> {
+                        org.telegram.messenger.LiteMode.toggleFlag(flags, value);
+                        org.telegram.utils.glass.GlassEngine.getCurrentGlassSettings();
+                        NebulaGlassRuntime.invalidateWindows();
+                        preview.invalidate();
+                    }));
+        }
         card.add(customize);
         TextView hint = new TextView(c);
         Runnable updateStatus = () -> {

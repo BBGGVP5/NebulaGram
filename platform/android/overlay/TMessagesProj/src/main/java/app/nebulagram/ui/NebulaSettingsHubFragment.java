@@ -92,6 +92,7 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
         if (!card.isEmpty()) NebulaFormUi.group(content, category == CHATS ? NebulaText.text("Оформление", "Appearance") : title().toString(), card);
         if (category == TOOLS) {
             NebulaCard ai = new NebulaCard(context);
+            ai.add(row(context, R.drawable.msg_msgbubble, "Чат с ИИ", "AI chat", "Вопрос, текст или фото", "Ask about text or an image", () -> presentFragment(new NebulaAiFragment())));
             ai.add(row(context, R.drawable.nebula_ai_spark, "Nebula AI", "Nebula AI", "Чат, модель и инструкции", "Chat, model and instructions", () -> presentFragment(new NebulaAiSettingsFragment())));
             ai.add(row(context, R.drawable.msg_settings, "Сервисы ИИ", "AI services", "Подключения и ключи", "Connections and keys", () -> presentFragment(new NebulaAiServicesFragment())));
             ai.add(row(context, R.drawable.msg_customize, "Дополнения и MCP", "Add-ons and MCP",
@@ -105,7 +106,7 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
             NebulaCard media = new NebulaCard(context);
             media.add(row(context, R.drawable.msg_videocall, "Камера", "Camera", "Съёмка и кружки", "Capture and round videos", () -> presentFragment(new NebulaCameraFragment())));
             media.add(row(context, R.drawable.msg_filled_data_music, "Музыка и документы", "Music and documents", "Плеер, тексты песен и просмотр PDF", "Player, lyrics and PDF viewer", () -> presentFragment(new NebulaMediaFeaturesFragment())));
-            NebulaFormUi.group(content, NebulaText.text("Медиа", "Media"), media);
+            NebulaFormUi.group(content, NebulaText.text("Воспроизведение и съёмка", "Playback and capture"), media);
             NebulaProgressPicker.addControls(content);
         }
         if (category == CHATS) {
@@ -146,13 +147,13 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
 
     private NebulaRow row(Context context, int icon, String titleRu, String titleEn,
                           String detailRu, String detailEn, Runnable open) {
-        return new NebulaRow(context).icon(icon).title(NebulaText.text(titleRu, titleEn))
-                .subtitle(NebulaText.text(detailRu, detailEn), false)
-                .trailing(NebulaRow.TRAIL_CHEVRON).withClick(v -> open.run());
+        NebulaRow row = new NebulaRow(context).icon(icon).title(NebulaText.text(titleRu, titleEn));
+        row.setContentDescription(NebulaText.text(titleRu, titleEn) + ". " + NebulaText.text(detailRu, detailEn));
+        return row.compact().trailing(NebulaRow.TRAIL_CHEVRON).withClick(v -> open.run());
     }
 
     private NebulaRow section(Context context, int icon, String titleRu, String titleEn, int id) {
-        return new NebulaRow(context).icon(icon).title(NebulaText.text(titleRu, titleEn))
+        return new NebulaRow(context).icon(icon).title(NebulaText.text(titleRu, titleEn)).compact()
                 .trailing(NebulaRow.TRAIL_CHEVRON)
                 .withClick(v -> presentFragment(new NebulaSectionFragment(id)));
     }

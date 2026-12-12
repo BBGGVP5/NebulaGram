@@ -99,7 +99,9 @@ assert 'if (style == Style.TELEGRAM || rect.width() <= 0f) return false;' in pro
 assert 'NebulaProgressPicker.show(context,' in appearance
 assert 'NebulaShapeProgress.drawPreview(canvas, bounds, paint, selected,' in picker
 assert 'NebulaShapeProgress.select(picker.selected);' in picker
-assert 'NebulaShapeProgress.select(' not in picker.split('private void select(', 1)[1]
+assert 'NebulaShapeProgress.select(' not in picker.split('private void select(', 1)[1].split('private static TextView label(', 1)[0]
+assert 'NebulaShapeProgress.select(style);' in picker and 'new LayoutParams(0, dp(68), 1f)' in picker
+assert 'resolveSize(Math.max(dp(60), getSuggestedMinimumHeight()), height)' in picker
 assert 'setAnimationMatrix' in switch and 'SDK_INT < 29' in switch, 'folder styles use the animation matrix, guarded'
 
 if len(sys.argv) > 1:

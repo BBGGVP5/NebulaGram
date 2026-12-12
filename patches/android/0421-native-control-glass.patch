@@ -1,0 +1,42 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
+@@ -331,12 +331,28 @@
+         nebulaGlassRevision = app.nebulagram.ui.NebulaGlass.revision();
+ 
+         backgroundColor = colorProvider.getBackgroundColor();
++        // Keep per-control colors, including the transparent glass used for selection masks.
++        boolean nebulaLens = liquidGlassEffectAllowed && app.nebulagram.ui.NebulaGlass.animations()
++                && !app.nebulagram.ui.NebulaGlass.reduced() && getGlassSettings().isBlurEnabled;
++        implInvalidated = true;
++        if (nebulaLens && !(colorProvider instanceof app.nebulagram.ui.NebulaMenuStyle.Material)) {
++            int opacity = android.graphics.Color.alpha(backgroundColor);
++            if (opacity > 0) {
++                int limit = Math.round(255f * (app.nebulagram.ui.NebulaGlass.custom()
++                        ? Math.max(.60f, app.nebulagram.ui.NebulaGlass.opacity()) : .74f));
++                backgroundColor = (backgroundColor & 0x00ffffff) | (Math.min(opacity, limit) << 24);
++            }
++        }
+         float depth = app.nebulagram.ui.NebulaGlass.depth();
+         shadowColor = depth <= 0f ? 0 : Theme.multAlpha(colorProvider.getShadowColor(), Math.min(1f, depth * 1.8f));
+         setShadowParams(dpf2(1f + depth * 12f), 0f, dpf2(depth * 5f));
+         strokeColorTop = app.nebulagram.ui.NebulaAppearance.glassHighlights() ? colorProvider.getStrokeColorTop() : 0;
+         strokeColorBottom = app.nebulagram.ui.NebulaAppearance.glassHighlights() ? colorProvider.getStrokeColorBottom() : 0;
+         // the outline and the shadow may follow the theme too (e.g. compact mode's glass)
++        if (nebulaLens && app.nebulagram.ui.NebulaGlass.highlights() && android.graphics.Color.alpha(backgroundColor) > 0) {
++            if (android.graphics.Color.alpha(strokeColorTop) < 70) strokeColorTop = 0x46ffffff;
++            if (android.graphics.Color.alpha(strokeColorBottom) < 24) strokeColorBottom = 0x18ffffff;
++        }
+         outlineShadowColor = colorProvider.getOutlineShadowColor();
+         outlineColor = colorProvider.getOutlineColor();
+         outlineWidth = colorProvider.getOutlineWidth();
+@@ -1300,7 +1316,8 @@
+                     body.left - b.left, body.top - b.top,
+                     boundProps.shaderRadii[0], boundProps.shaderRadii[2], boundProps.shaderRadii[4], boundProps.shaderRadii[6],
+                     thickness,
+-                    boundProps.liquidIntensity,
++                    app.nebulagram.ui.NebulaGlass.animations() && app.nebulagram.ui.NebulaGlass.custom()
++                            ? app.nebulagram.ui.NebulaGlass.refraction() : boundProps.liquidIntensity,
+                     boundProps.liquidIndex,
+                     backgroundColor,
+                     originX - sL, originY - sT,

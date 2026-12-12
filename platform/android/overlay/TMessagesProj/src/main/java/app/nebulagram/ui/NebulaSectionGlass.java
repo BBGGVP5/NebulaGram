@@ -33,6 +33,7 @@ public final class NebulaSectionGlass {
     private Hardware hardware;
     private long startedAt = -1;
     private int accent;
+    private final NebulaLens highlights = new NebulaLens();
 
     public NebulaSectionGlass(View owner) {
         this.owner = owner;
@@ -63,27 +64,28 @@ public final class NebulaSectionGlass {
 
         int tint = sectionTint(page, surface, dark);
         float opacity = NebulaGlass.custom() ? Math.max(.32f, NebulaGlass.opacity()) : dark ? .54f : .76f;
+        boolean painted = false;
         if (live) {
             int nextAccent = owner instanceof NebulaCard ? NebulaSettingsStyle.accent(owner.getContext()) : 0;
             if (hardware == null || nextAccent != accent) {
                 hardware = new Hardware(owner instanceof NebulaCard && !NebulaShape.separateRows() ? 1 : 12);
                 accent = nextAccent;
             }
-            if (hardware.draw(canvas, owner, bounds, top, bottom, page, tint, dark, opacity, alpha, progress)) return;
+            painted = hardware.draw(canvas, owner, bounds, top, bottom, page, tint, dark, opacity, alpha, progress);
         }
 
         radii[0] = radii[1] = radii[2] = radii[3] = top;
         radii[4] = radii[5] = radii[6] = radii[7] = bottom;
         path.rewind();
         path.addRoundRect(bounds, radii, Path.Direction.CW);
-        paint.setStyle(Paint.Style.FILL);
-        paint.setColor(Theme.multAlpha(tint, alpha * opacity));
-        canvas.drawPath(path, paint);
-        if (NebulaGlass.highlights() && (top > 0f || bottom > 0f)) {
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(AndroidUtilities.dpf2(.6f));
-            paint.setColor(Theme.multAlpha(dark ? 0x30ffffff : 0x26000000, alpha));
+        if (!painted) {
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(Theme.multAlpha(tint, alpha * opacity));
             canvas.drawPath(path, paint);
+        }
+        if (top > 0f || bottom > 0f) {
+            float shift = owner.getHeight() == 0 ? 0 : bounds.centerY() / owner.getHeight() - .5f;
+            highlights.draw(canvas, path, bounds, dark, alpha, shift + (1f - progress) * .32f, false);
         }
     }
 
@@ -138,11 +140,7 @@ public final class NebulaSectionGlass {
                 try {
                     backdrop.drawColor(page);
                     // Capture only the layer behind the cards. Drawing the list here would feed its own glass back in.
-                    if (owner instanceof NebulaCard) {
-                        GradientDrawable gradient = NebulaSettingsStyle.pageGradient(owner.getContext());
-                        gradient.setBounds(0, 0, width, height);
-                        gradient.draw(backdrop);
-                    } else if (background instanceof ColorDrawable || background instanceof GradientDrawable
+                    if (background instanceof ColorDrawable || background instanceof GradientDrawable
                             || background instanceof NebulaProfileStyle.PageBackground
                             || background instanceof NebulaProfileStyle.SectionsPage) {
                         background.draw(backdrop);
@@ -174,7 +172,7 @@ public final class NebulaSectionGlass {
             }
             card.setBounds(Math.round(bounds.left), Math.round(bounds.top), Math.round(bounds.right), Math.round(bounds.bottom));
             card.setRadius(top, top, bottom, bottom);
-            card.setIntensity(progress * (NebulaGlass.custom() ? NebulaGlass.refraction() : .08f));
+            card.setIntensity(progress * NebulaGlass.refraction());
             card.setAlpha(Math.round(alpha * 255f));
             card.draw(canvas);
             return true;

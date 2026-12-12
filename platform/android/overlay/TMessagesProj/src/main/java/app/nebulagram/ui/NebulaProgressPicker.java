@@ -84,9 +84,10 @@ final class NebulaProgressPicker extends LinearLayout {
     static void addControls(LinearLayout content) {
         Context context = content.getContext();
         NebulaCard card = new NebulaCard(context);
-        Preview preview = new Preview(context, NebulaTheme.of(context).primary());
-        preview.setMinimumHeight(dp(88));
-        card.add(preview);
+        NebulaTheme theme = NebulaTheme.of(context);
+        LinearLayout choices = new LinearLayout(context);
+        choices.setPadding(dp(6), dp(6), dp(6), dp(6));
+        card.add(choices);
         NebulaRow row = new NebulaRow(context).title(NebulaText.text("Индикатор", "Indicator"))
                 .value(NebulaShapeProgress.selected().label()).trailing(NebulaRow.TRAIL_CHEVRON);
         LinearLayout tuning = new LinearLayout(context);
@@ -94,7 +95,15 @@ final class NebulaProgressPicker extends LinearLayout {
         Runnable refresh = () -> {
             NebulaShapeProgress.Style current = NebulaShapeProgress.selected();
             row.value(current.label());
-            preview.restart();
+            for (int i = 0; i < choices.getChildCount(); i++) {
+                View item = choices.getChildAt(i);
+                boolean on = current.ordinal() == i;
+                item.setSelected(on);
+                item.setAlpha(on ? 1f : .65f);
+                item.setBackground(on ? NebulaLens.control(NebulaTheme.of(context).primaryContainer(), 16) : null);
+            }
+            View preview = choices.getChildAt(current.ordinal());
+            ((Preview) preview).restart();
             tuning.removeAllViews();
             if (current == NebulaShapeProgress.Style.TELEGRAM) return;
             slider(tuning, preview, NebulaText.text("Толщина", "Thickness"), "width", 1, 6, 3);
@@ -115,6 +124,18 @@ final class NebulaProgressPicker extends LinearLayout {
                 slider(tuning, preview, NebulaText.text("Зазор", "Gap"), "gap", 2, 22, 13);
             }
         };
+        for (NebulaShapeProgress.Style style : NebulaShapeProgress.Style.values()) {
+            Preview sample = new Preview(context, theme.primary());
+            sample.override = style;
+            sample.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+            sample.setContentDescription(style.label());
+            sample.setOnClickListener(v -> {
+                NebulaShapeProgress.select(style);
+                NebulaHaptics.tick(v);
+                refresh.run();
+            });
+            choices.addView(sample, new LayoutParams(0, dp(68), 1f));
+        }
         row.withClick(v -> show(context, applied -> refresh.run()));
         card.add(row);
         card.add(tuning);
@@ -164,6 +185,10 @@ final class NebulaProgressPicker extends LinearLayout {
             paint.setStrokeWidth(dp(3));
             paint.setStrokeCap(Paint.Cap.ROUND);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+
+        @Override protected void onMeasure(int width, int height) {
+            setMeasuredDimension(resolveSize(dp(62), width), resolveSize(Math.max(dp(60), getSuggestedMinimumHeight()), height));
         }
 
         void restart() {

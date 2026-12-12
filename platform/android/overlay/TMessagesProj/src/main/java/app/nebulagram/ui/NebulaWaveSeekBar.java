@@ -58,6 +58,7 @@ public final class NebulaWaveSeekBar extends View {
     }
 
     @Override public boolean onTouchEvent(MotionEvent event) {
+        if (!isEnabled()) return false;
         float inset = AndroidUtilities.dp(12), width = getWidth() - inset * 2;
         float value = width <= 0 ? 0 : Math.max(0, Math.min(1, (event.getX() - inset) / width));
         switch (event.getActionMasked()) {

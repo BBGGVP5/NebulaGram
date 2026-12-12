@@ -34,7 +34,8 @@ public final class NebulaMenuBackdrop {
 
     /** A readable sheet surface sampled from the separate originating chat window. */
     public static void attachSheet(View sheet, View anchor, Theme.ResourcesProvider provider) {
-        if (anchor == null || Build.VERSION.SDK_INT < 31 || !LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR)) {
+        if (anchor == null || Build.VERSION.SDK_INT < 31 || NebulaGlass.reduced() || !LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR)) {
+            sheet.setBackground(NebulaLens.control(NebulaMenuStyle.surface(provider), 24));
             return;
         }
         attachHardware(sheet, anchor.getRootView(), provider, false, true);

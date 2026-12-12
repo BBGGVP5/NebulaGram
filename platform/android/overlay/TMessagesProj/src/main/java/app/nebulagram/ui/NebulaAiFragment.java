@@ -50,8 +50,24 @@ public final class NebulaAiFragment extends BaseFragment {
         provider = nanoSettingsOnly ? NebulaAiClient.NANO : Math.max(0, Math.min(NebulaAiClient.MAX_PROVIDER, prefs.getInt("provider", 0)));
         NebulaFormUi.bar(this, actionBar, c, "Nebula AI");
         NebulaTheme t = NebulaTheme.of(c); actionBar.setBackgroundColor(t.opaqueSurface()); actionBar.setTitleColor(t.onSurface()); actionBar.setItemsColor(t.onSurface(), false);
-        actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() { @Override public void onItemClick(int id) { if (id == -1) finishFragment(); } });
-        content = new LinearLayout(c); content.setOrientation(LinearLayout.VERTICAL); content.setBackgroundColor(t.opaqueSurface()); content.setPadding(dp(16), dp(12), dp(16), dp(8));
+        actionBar.createMenu().addItem(7, R.drawable.ic_ab_other).setContentDescription(text("Меню помощника", "Assistant menu"));
+        actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
+            @Override public void onItemClick(int id) {
+                if (id == -1) {
+                    if (selectedPage > 0 && !nanoSettingsOnly && chat != null && !initial.isEmpty()) selectPage(0);
+                    else finishFragment();
+                } else if (id == 7) {
+                    String[] items = {text("Чат", "Chat"), text("Подключение", "Connection"),
+                            text("Инструкции", "Instructions"), text("Сервисы ИИ", "AI services"),
+                            text("Дополнения и MCP", "Add-ons and MCP")};
+                    showDialog(new NebulaDialog.Builder(c).setTitle("Nebula AI").setItems(items, (d, index) -> {
+                        if (index < 3) selectPage(index);
+                        else presentFragment(index == 3 ? new NebulaAiServicesFragment() : new NebulaAddonsFragment());
+                    }).create());
+                }
+            }
+        });
+        content = new LinearLayout(c); content.setOrientation(LinearLayout.VERTICAL); content.setBackgroundColor(t.opaqueSurface()); content.setPadding(dp(12), dp(2), dp(12), dp(8));
         build(c);
         return fragmentView = NebulaSettingsLayout.wrap(c, actionBar, content, -12);
     }
@@ -66,9 +82,7 @@ public final class NebulaAiFragment extends BaseFragment {
         LinearLayout navigation = new LinearLayout(c);
         navigation.setBaselineAligned(false);
         navigation.setPadding(dp(4), dp(4), dp(4), dp(4));
-        android.graphics.drawable.GradientDrawable track = new android.graphics.drawable.GradientDrawable();
-        track.setColor(NebulaTheme.of(c).surfaceContainer()); track.setCornerRadius(dp(18));
-        navigation.setBackground(track);
+        navigation.setBackground(NebulaLens.control(NebulaTheme.of(c).surfaceContainer(), 22));
         String[] names = {text("Чат", "Chat"), text("Подключение", "Connection"), text("Инструкции", "Instructions")};
         for (int i = 0; i < tabs.length; i++) {
             final int page = i;
@@ -233,6 +247,7 @@ public final class NebulaAiFragment extends BaseFragment {
     private void selectPage(int page) {
         selectedPage = page;
         hero.setVisibility(page == 0 ? View.GONE : View.VISIBLE);
+        ((View) tabs[0].getParent()).setVisibility(page == 0 ? View.GONE : View.VISIBLE);
         NebulaTheme theme = NebulaTheme.of(content.getContext());
         for (int i = 0; i < pages.length; i++) {
             boolean active = page == i;

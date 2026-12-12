@@ -92,9 +92,7 @@ public class NebulaButton extends TextView {
         // всегда, а ripple остаётся ограничен формой кнопки.
         GradientDrawable fill = null;
         if (fillColor != 0) {
-            fill = new GradientDrawable();
-            fill.setCornerRadius(radius);
-            fill.setColor(fillColor);
+            fill = NebulaLens.control(fillColor, radius / AndroidUtilities.dpf2(1));
             if (strokeColor != 0) {
                 fill.setStroke(AndroidUtilities.dp(1), strokeColor);
             }

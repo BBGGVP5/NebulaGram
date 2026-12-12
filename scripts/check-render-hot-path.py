@@ -51,7 +51,7 @@ class GlassPrefsCheck {
  static void near(float actual,float expected){check(Math.abs(actual-expected)<.0001,"wrong effective setting: "+actual+" vs "+expected);}
  public static void main(String[] args){
   var c=ApplicationLoader.applicationContext;var p=c.p;
-  near(NebulaGlass.opacity(),.72f);near(NebulaGlass.blur(),12f);near(NebulaGlass.refraction(),0f);check(!NebulaGlass.custom(),"default override");
+  near(NebulaGlass.opacity(),.72f);near(NebulaGlass.blur(),12f);near(NebulaGlass.refraction(),.34f);check(!NebulaGlass.custom(),"default override");
   int reads=p.reads,lookups=c.lookups;
   for(int i=0;i<10000;i++){NebulaGlass.custom();NebulaGlass.opacity();NebulaGlass.blur();NebulaGlass.refraction();NebulaGlass.animations();}
   check(p.reads==reads&&c.lookups==lookups,"render hot path repeatedly reads preferences");
@@ -70,7 +70,7 @@ class GlassPrefsCheck {
   check(NebulaGlass.revision()==revision,"identical preset rebuilds glass");
   // Imported/external preference edits must not leave cached values stale.
   p.edit().putInt("glass_blur",100).putInt("glass_opacity",100).apply();near(NebulaGlass.blur(),30);near(NebulaGlass.opacity(),1);
-  p.edit().putBoolean("glass_custom",false).apply();near(NebulaGlass.opacity(),.72f);near(NebulaGlass.blur(),12);near(NebulaGlass.refraction(),0f);
+  p.edit().putBoolean("glass_custom",false).apply();near(NebulaGlass.opacity(),.72f);near(NebulaGlass.blur(),12);near(NebulaGlass.refraction(),.34f);
   reads=p.reads;p.edit().putInt("unrelated",1).apply();check(p.reads==reads,"unrelated setting rebuilds glass cache");
   p.edit().clear().apply();check(!NebulaGlass.custom(),"clear ignored");near(NebulaGlass.opacity(),.72f);
   for(int mode=0;mode<3;mode++)for(int mask=0;mask<8;mask++) {
@@ -78,7 +78,7 @@ class GlassPrefsCheck {
    check(NebulaGlass.reduced()==(mode==2||mode==0&&mask!=0),"adaptive policy mismatch");
   }
   NebulaGlass.quality(0);NebulaGlass.environment(true,false,false);near(NebulaGlass.blur(),6);near(NebulaGlass.refraction(),0);near(NebulaGlass.opacity(),.85f);
-  NebulaGlass.environment(false,false,false);near(NebulaGlass.blur(),12);near(NebulaGlass.refraction(),0f);
+  NebulaGlass.environment(false,false,false);near(NebulaGlass.blur(),12);near(NebulaGlass.refraction(),.34f);
   NebulaGlass.custom(true);NebulaGlass.setValue("blur",100);NebulaGlass.quality(2);near(NebulaGlass.blur(),6);NebulaGlass.quality(1);near(NebulaGlass.blur(),30);
   reads=p.reads;lookups=c.lookups;for(int i=0;i<10000;i++){NebulaGlass.reduced();NebulaGlass.blur();}check(p.reads==reads&&c.lookups==lookups,"adaptive draw polls settings");
   System.out.println("Glass preferences: 40,000 warmed getter calls without preference access; edits, bounds and reset passed");

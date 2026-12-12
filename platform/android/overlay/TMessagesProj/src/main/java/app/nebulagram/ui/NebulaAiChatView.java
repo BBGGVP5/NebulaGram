@@ -47,11 +47,11 @@ public final class NebulaAiChatView extends LinearLayout {
         this.settings = settings;
         theme = NebulaTheme.of(context);
         setOrientation(VERTICAL);
-        setPadding(dp(4), dp(8), dp(4), dp(8));
+        setPadding(0, dp(4), 0, dp(4));
         setBackgroundColor(theme.opaqueSurface());
         LinearLayout bar = new LinearLayout(context); bar.setOrientation(HORIZONTAL); bar.setGravity(Gravity.CENTER_VERTICAL);
         chatsButton = control(""); chatsButton.setMinHeight(dp(44)); chatsButton.setMinWidth(dp(44)); chatsButton.setPadding(dp(8), 0, dp(8), 0);
-        chatsButton.setBackground(actionBackground());
+        chatsButton.setBackground(NebulaLens.control(theme.surfaceContainer(), 24));
         android.graphics.drawable.Drawable historyIcon = context.getResources().getDrawable(R.drawable.nebula_ai_chat_history).mutate();
         historyIcon.setBounds(0, 0, dp(20), dp(20)); historyIcon.setColorFilter(theme.onSurfaceVariant(), PorterDuff.Mode.SRC_IN);
         chatsButton.setCompoundDrawablesRelative(historyIcon, null, null, null); chatsButton.setCompoundDrawablePadding(dp(4));
@@ -60,17 +60,20 @@ public final class NebulaAiChatView extends LinearLayout {
         status.setTypeface(AndroidUtilities.bold());
         status.setMaxLines(2); status.setEllipsize(TextUtils.TruncateAt.END);
         status.setMinHeight(dp(48));
-        status.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        status.setGravity(Gravity.CENTER);
         status.setPadding(dp(12), dp(6), dp(10), dp(6));
-        status.setBackground(actionBackground());
+        status.setBackground(NebulaLens.control(theme.surfaceContainer(), 24));
         status.setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.msg_arrowright, 0);
         status.setCompoundDrawablePadding(dp(6));
         if (status.getCompoundDrawables()[2] != null) status.getCompoundDrawables()[2].mutate().setColorFilter(theme.primary(), PorterDuff.Mode.SRC_IN);
         status.setOnClickListener(v -> settings.run());
         status.setContentDescription(text("Выбранная модель. Изменить подключение", "Selected model. Change connection"));
-        bar.addView(status, new LayoutParams(0, -2, 1));
+        LayoutParams modelParams = new LayoutParams(0, -2, 1);
+        modelParams.setMargins(dp(8), 0, dp(8), 0);
+        bar.addView(status, modelParams);
         ImageButton reset = icon(R.drawable.nebula_ai_chat_new, text("Новый чат", "New chat"));
         reset.setOnClickListener(v -> resetConversation());
+        reset.setBackground(NebulaLens.control(theme.surfaceContainer(), 24));
         bar.addView(reset, new LayoutParams(dp(44), dp(48))); addView(bar);
         scroll = new ScrollView(context); scroll.setFillViewport(true); scroll.setClipToPadding(false);
         messages = new LinearLayout(context); messages.setOrientation(VERTICAL); messages.setPadding(dp(8), dp(16), dp(8), dp(16));
@@ -78,7 +81,7 @@ public final class NebulaAiChatView extends LinearLayout {
         addView(scroll, new LayoutParams(-1, 0, 1));
         LinearLayout input = new LinearLayout(context); input.setGravity(Gravity.BOTTOM);
         input.setPadding(dp(12), dp(6), dp(6), dp(6));
-        GradientDrawable capsule = shape(theme.surfaceContainer(), 28); input.setBackground(capsule);
+        input.setBackground(NebulaLens.control(theme.surfaceContainer(), 28));
         composer = new EditText(context); composer.setTextSize(16); composer.setTextColor(theme.onSurface());
         composer.setHintTextColor(theme.onSurfaceVariant()); composer.setHint(text("Напишите запрос…", "Write a prompt…"));
         composer.setBackgroundColor(Color.TRANSPARENT); composer.setPadding(dp(4), dp(12), dp(4), dp(12));
@@ -86,10 +89,12 @@ public final class NebulaAiChatView extends LinearLayout {
         composer.setIncludeFontPadding(false); composer.setGravity(Gravity.START | Gravity.CENTER_VERTICAL); composer.setMinHeight(dp(44));
         composer.setMaxLines(5); composer.setFilters(new InputFilter[]{new InputFilter.LengthFilter(50000)});
         composer.setImeOptions(EditorInfo.IME_ACTION_SEND | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        composer.setText(initial); input.addView(composer, new LayoutParams(0, -2, 1));
+        composer.setText(initial); composer.setSelection(composer.length());
+        NebulaTypingEffect.attach(composer);
+        input.addView(composer, new LayoutParams(0, -2, 1));
         send = new ImageButton(context); send.setImageResource(R.drawable.nebula_ai_chat_send); send.setColorFilter(theme.onPrimaryContainer());
         send.setPadding(dp(11), dp(11), dp(11), dp(11)); send.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        send.setBackground(shape(theme.primaryContainer(), 22)); send.setContentDescription(text("Отправить", "Send"));
+        send.setBackground(NebulaLens.control(theme.primary(), 22)); send.setColorFilter(theme.onPrimary()); send.setContentDescription(text("Отправить", "Send"));
         send.setOnClickListener(v -> { if (active != null) stop(); else send(); });
         LayoutParams sendParams = new LayoutParams(dp(44), dp(44)); sendParams.gravity = Gravity.BOTTOM;
         input.addView(send, sendParams); addView(input, new LayoutParams(-1, -2));
@@ -223,9 +228,11 @@ public final class NebulaAiChatView extends LinearLayout {
         String model = p.getString("model_" + provider, "").trim();
         if (provider == NebulaAiClient.NANO) {
             NebulaNanoAi.prewarm();
-            status.setText("Gemini Nano · " + (p.getBoolean("nano_preview", false) ? "Preview" : "Stable")
-                    + " · " + (p.getBoolean("nano_fast", false) ? text("Быстрая", "Fast") : text("Полная", "Full")));
+            status.setText("Gemini Nano");
+            status.setCompoundDrawablesWithIntrinsicBounds(R.drawable.nebula_ai_spark, 0, R.drawable.msg_arrowright, 0);
+            for (android.graphics.drawable.Drawable d : status.getCompoundDrawables()) if (d != null) d.mutate().setTint(theme.primary());
         } else {
+            status.setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.msg_arrowright, 0);
             String name = provider == NebulaAiClient.CUSTOM && NebulaAiClient.NEURODECK.equals(p.getString("endpoint", ""))
                     ? "NeuroDeck" : NebulaAiServices.providerName(provider);
             status.setText(name + " · " + (model.isEmpty() ? text("выберите модель", "choose a model") : model));
@@ -235,17 +242,65 @@ public final class NebulaAiChatView extends LinearLayout {
     private void welcome() {
         cancellationNotice = null;
         messages.removeAllViews();
-        ImageView glyph = new ImageView(getContext()); glyph.setImageResource(R.drawable.nebula_ai_spark); glyph.setColorFilter(theme.primary());
-        LayoutParams icon = new LayoutParams(dp(48), dp(48)); icon.topMargin = dp(20); icon.bottomMargin = dp(20); messages.addView(glyph, icon);
-        TextView title = label(text("С чего начнём?", "Where shall we start?"), 28, theme.onSurface());
-        title.setTypeface(AndroidUtilities.bold()); messages.addView(title);
-        TextView hint = label(text("Задайте вопрос, разберите текст или придумайте что-нибудь вместе.", "Ask a question, work through a text, or create something together."), 15, theme.onSurfaceVariant());
-        hint.setPadding(0, dp(12), 0, dp(24)); messages.addView(hint);
-        for (String suggestion : new String[]{text("Объясни простыми словами", "Explain in simple terms"), text("Помоги написать текст", "Help me write"), text("Предложи идеи", "Suggest ideas")}) {
-            TextView chip = control(suggestion + "  ↗"); chip.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-            chip.setBackground(shape(theme.surfaceContainer(), 18));
-            LayoutParams params = new LayoutParams(-1, -2); params.bottomMargin = dp(8); messages.addView(chip, params);
-            chip.setOnClickListener(v -> { composer.setText(suggestion + " "); composer.setSelection(composer.length()); composer.requestFocus(); AndroidUtilities.showKeyboard(composer); });
+        messages.setGravity(Gravity.CENTER_VERTICAL);
+        Context c = getContext();
+        ImageView glyph = new ImageView(c);
+        glyph.setImageResource(R.drawable.nebula_ai_spark);
+        glyph.setColorFilter(theme.primary());
+        glyph.setBackground(NebulaLens.control(theme.surfaceContainer(), 36));
+        glyph.setPadding(dp(15), dp(15), dp(15), dp(15));
+        LayoutParams icon = new LayoutParams(dp(72), dp(72));
+        icon.gravity = Gravity.CENTER_HORIZONTAL;
+        icon.bottomMargin = dp(15);
+        messages.addView(glyph, icon);
+        if (animations()) {
+            glyph.setScaleX(.72f); glyph.setScaleY(.72f); glyph.setRotation(-12);
+            glyph.animate().scaleX(1).scaleY(1).rotation(0).setDuration(380)
+                    .setInterpolator(new android.view.animation.OvershootInterpolator(.9f)).start();
+        }
+        TextView title = label(text("Чем помочь?", "How can I help?"), 25, theme.onSurface());
+        title.setTypeface(AndroidUtilities.bold());
+        title.setGravity(Gravity.CENTER);
+        messages.addView(title);
+        boolean nano = c.getSharedPreferences("nebula_ai_settings", 0).getInt("provider", 0) == NebulaAiClient.NANO;
+        TextView hint = label(nano ? text("Gemini Nano отвечает на устройстве", "Gemini Nano runs on your device")
+                : text("Выберите задачу или задайте вопрос", "Pick a task or ask a question"), 13, theme.onSurfaceVariant());
+        hint.setGravity(Gravity.CENTER);
+        hint.setPadding(0, dp(5), 0, dp(22)); messages.addView(hint);
+        String[] names = {text("Сократить", "Summarize"), text("Объяснить", "Explain"),
+                text("Улучшить текст", "Rewrite"), text("Дополнение", "Add-on")};
+        String[] prompts = {text("Кратко выдели главное и выводы из текста", "Summarize the key points of this text"),
+                text("Объясни простыми словами", "Explain in simple terms"),
+                text("Сохрани смысл и сделай текст яснее", "Make this clearer without changing the meaning"),
+                text("Создай дополнение NebulaGram для", "Create a NebulaGram add-on for")};
+        int[] icons = {R.drawable.msg_list, R.drawable.msg_search, R.drawable.msg_edit, R.drawable.msg_customize};
+        for (int r = 0; r < 2; r++) {
+            LinearLayout pair = new LinearLayout(c);
+            pair.setBaselineAligned(false);
+            messages.addView(pair, new LayoutParams(-1, -2));
+            for (int i = 0; i < 2; i++) {
+                final int index = r * 2 + i;
+                TextView chip = control(names[index]);
+                chip.setTextColor(theme.onSurface());
+                chip.setGravity(Gravity.CENTER);
+                android.graphics.drawable.Drawable symbol = c.getResources().getDrawable(icons[index]).mutate();
+                symbol.setBounds(0, 0, dp(21), dp(21));
+                symbol.setTint(theme.primary());
+                chip.setCompoundDrawables(null, symbol, null, null);
+                chip.setCompoundDrawablePadding(dp(6));
+                chip.setPadding(dp(6), dp(13), dp(6), dp(13));
+                chip.setBackground(NebulaLens.control(theme.surfaceContainer(), 20));
+                LayoutParams params = new LayoutParams(0, -1, 1);
+                params.setMargins(dp(4), dp(4), dp(4), dp(4));
+                pair.addView(chip, params);
+                chip.setOnClickListener(v -> {
+                    String draft = composer.getText().toString().trim();
+                    composer.setText(prompts[index] + " " + draft);
+                    composer.setSelection(composer.length());
+                    composer.requestFocus();
+                    AndroidUtilities.showKeyboard(composer);
+                });
+            }
         }
     }
     private TextView label(String value, int size, int color) {
@@ -272,7 +327,9 @@ public final class NebulaAiChatView extends LinearLayout {
     private void bottom() { scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN)); }
     private void user(String value) {
         TextView view = label(value, 16, theme.onSurface()); view.setTextIsSelectable(true);
-        view.setPadding(dp(16), dp(12), dp(16), dp(12)); view.setBackground(shape(theme.surfaceContainer(), 22)); view.setMaxWidth(Math.max(dp(120), (int)(AndroidUtilities.displaySize.x * 0.82f) - dp(32)));
+        messages.setGravity(Gravity.TOP);
+        view.setTextColor(theme.onPrimaryContainer());
+        view.setPadding(dp(16), dp(12), dp(16), dp(12)); view.setBackground(NebulaLens.control(theme.primaryContainer(), 21)); view.setMaxWidth(Math.max(dp(120), (int)(AndroidUtilities.displaySize.x * 0.82f) - dp(32)));
         LayoutParams params = new LayoutParams(-2, -2); params.gravity = Gravity.END; params.leftMargin = dp(32); params.bottomMargin = dp(18);
         messages.addView(view, params);
     }
@@ -286,6 +343,7 @@ public final class NebulaAiChatView extends LinearLayout {
             rich.setSpan(span, mark.start, mark.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             if (mark.kind == NebulaAiMarkdown.HEADING) rich.setSpan(new RelativeSizeSpan(1.13f), mark.start, mark.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
+        view.setLineSpacing(dp(4), 1.03f);
         view.setText(rich); messages.addView(view, new LayoutParams(-1, -2));
         LinearLayout actions = new LinearLayout(getContext()); actions.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         ImageButton copy = icon(R.drawable.msg_copy, text("Копировать ответ", "Copy answer"));
@@ -377,10 +435,13 @@ public final class NebulaAiChatView extends LinearLayout {
         }
         String selectedRole = NebulaAiRoles.prompt();
         String userInstruction = selectedRole.isEmpty() ? p.getString("prompt", "") : selectedRole;
-        String context = "You are inside NebulaGram for Android, opened from " + origin
-                + ". You can see only the supplied text and any explicitly attached image. Never claim access to other messages or to have made changes.";
-        final String instruction = context + "\n" + userInstruction
-                + (provider == NebulaAiClient.NANO && userInstruction.length() > 3200 ? "" : "\n" + NebulaAddons.SCHEMA);
+        boolean local = provider == NebulaAiClient.NANO;
+        String context = local ? text("Ты помощник NebulaGram. Отвечай на языке запроса, кратко и точно.", "You are NebulaGram's assistant. Reply concisely in the user's language.")
+                : "You are inside NebulaGram for Android, opened from " + origin
+                + ". You can see only supplied text and explicitly attached images. Never claim access to other messages or to have made changes.";
+        String lower = message.toLowerCase(java.util.Locale.ROOT);
+        boolean addon = lower.contains("дополнени") || lower.contains("плагин") || lower.contains("add-on") || lower.contains("addon");
+        final String instruction = context + "\n" + userInstruction + (addon ? "\n" + NebulaAddons.SCHEMA : "");
         final NebulaAiClient.Options options = NebulaAiOptions.capture();
         if (provider == NebulaAiClient.NANO && instruction.length() > 4000) {
             Toast.makeText(getContext(), text("Сократите инструкции до 4000 символов для Gemini Nano", "Shorten instructions to 4000 characters for Gemini Nano"), Toast.LENGTH_LONG).show(); settings.run(); return;
@@ -388,7 +449,7 @@ public final class NebulaAiChatView extends LinearLayout {
         final String key;
         try { key = provider == NebulaAiClient.NANO ? "" : NebulaAiSecrets.read(provider); }
         catch (Exception e) { Toast.makeText(getContext(), text("Введите API-ключ заново", "Re-enter your API key"), Toast.LENGTH_SHORT).show(); settings.run(); return; }
-        final String identity = NebulaTranslationSettings.connectionIdentity() + ":" + instruction;
+        final String identity = NebulaTranslationSettings.connectionIdentity() + ":" + context + "\n" + userInstruction;
         NebulaAiChats.Chat selectedChat = NebulaAiChats.current();
         if (selectedChat != null && !selectedChat.id.equals(chatId)) restoreChat(selectedChat);
         if (selectedChat != null && !selectedChat.identity.isEmpty() && !selectedChat.identity.equals(identity)) restoreChat(NebulaAiChats.fresh());

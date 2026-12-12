@@ -131,9 +131,8 @@ public final class NebulaSettingsStyle {
 
     /** Clean rounded search field surface with an accent border when focused. */
     public static GradientDrawable searchBackground(Context context, boolean focused) {
-        GradientDrawable background = new GradientDrawable();
+        GradientDrawable background = NebulaLens.control(cardFillColor(context), 22);
         background.setCornerRadius(NebulaShape.radius(22));
-        background.setColor(cardFillColor(context));
         if (focused) {
             background.setStroke(Math.max(1, AndroidUtilities.dp(1.25f)),
                     ColorUtils.setAlphaComponent(accent(context), 150));
@@ -160,24 +159,8 @@ public final class NebulaSettingsStyle {
         return header;
     }
 
-    static GradientDrawable pageGradient(Context context) {
-        int page = basePageColor(context);
-        int accent = accent(context);
-        boolean dark = NebulaTheme.of(context).isDark();
-        return new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{
-                ColorUtils.blendARGB(page, accent, dark ? .24f : .14f), page,
-                ColorUtils.blendARGB(page, accent, dark ? .12f : .07f)});
-    }
-
-    /** Applies the live theme-matched page background to a settings page container. */
     public static void applyPageBackground(View view) {
-        if (view == null) return;
-        int page = basePageColor(view.getContext());
-        if (!NebulaSectionGlass.enabled()) {
-            view.setBackgroundColor(page);
-            return;
-        }
-        view.setBackground(pageGradient(view.getContext()));
+        if (view != null) view.setBackgroundColor(basePageColor(view.getContext()));
     }
 
     /** Styles any settings row icon as a clean Cherrygram-like gradient squircle with a crisp white glyph. */

@@ -15,6 +15,7 @@ public final class NebulaAddonsFragment extends BaseFragment {
     private LinearLayout column;
     private EditText editor, question;
     private String draft = "";
+    private boolean expanded;
     private final Runnable refresh = this::rebuild;
 
     @Override public View createView(Context context) {
@@ -44,11 +45,11 @@ public final class NebulaAddonsFragment extends BaseFragment {
 
     private void rebuild() {
         Context c = column.getContext();
-        if (editor != null) draft = editor.getText().toString();
+        if (editor != null) { draft = editor.getText().toString(); editor = null; }
         column.removeAllViews();
         NebulaCard bridge = new NebulaCard(c);
-        bridge.add(new NebulaRow(c).title(text("Мост MCP на 15 минут", "15-minute MCP bridge"))
-                .subtitle(text("Через ADB · тип экрана, запросы и дополнения", "Over ADB · screen type, requests and add-ons"), false)
+        bridge.add(new NebulaRow(c).title(text("Подключение к компьютеру", "Desktop connection"))
+                .subtitle(text("Автозапуск MCP · только в открытом приложении", "Start MCP automatically · foreground only"), false)
                 .trailing(NebulaRow.TRAIL_SWITCH).checked(NebulaAgentBridge.running())
                 .withClick(v -> {
                     try { NebulaAgentBridge.toggle(); }
@@ -56,13 +57,26 @@ public final class NebulaAddonsFragment extends BaseFragment {
                     rebuild();
                 }));
         if (NebulaAgentBridge.running()) {
+            String[] ids = {"mcp", "codex", "claude"};
+            String[] agents = {text("Другой клиент MCP", "Other MCP client"), "Codex", "Claude"};
+            int selected = Math.max(0, java.util.Arrays.asList(ids).indexOf(NebulaAddons.prefs().getString("mcp_target", "mcp")));
+            bridge.add(new NebulaRow(c).title(text("Агент", "Agent")).value(agents[selected])
+                    .trailing(NebulaRow.TRAIL_CHEVRON).withClick(v -> new NebulaDialog.Builder(c)
+                        .setTitle(text("Агент на ПК", "Desktop agent")).setSelectedIndex(selected).setItems(agents, (d, i) -> {
+                            if (NebulaAgentBridge.question != null && NebulaAgentBridge.answer == null) {
+                                Toast.makeText(c, text("Сначала отмените запрос", "Cancel the pending request first"), Toast.LENGTH_SHORT).show();
+                                return;
+                            }
+                            NebulaAddons.prefs().edit().putString("mcp_target", ids[i]).apply();
+                            rebuild();
+                        }).show()));
             String input = question != null ? question.getText().toString() : "";
             question = NebulaFormUi.cardField(c, text("Задача для агента на ПК", "Task for desktop agent"), 2, 2000);
             question.setText(input);
             bridge.add(question);
             boolean waiting = NebulaAgentBridge.question != null && NebulaAgentBridge.answer == null;
             bridge.add(new NebulaRow(c).title(waiting ? text("Отменить запрос", "Cancel request")
-                    : text("Передать агенту", "Share with agent")).withClick(v -> {
+                    : text("Отправить", "Send") + " · " + agents[selected]).withClick(v -> {
                 if (waiting) {
                     NebulaAgentBridge.requestId = NebulaAgentBridge.question = null;
                 } else {
@@ -76,8 +90,8 @@ public final class NebulaAddonsFragment extends BaseFragment {
             if (NebulaAgentBridge.question != null) {
                 bridge.add(NebulaFormUi.note(c, NebulaAgentBridge.question));
                 android.widget.TextView answer = NebulaFormUi.note(c, waiting
-                        ? text("Попросите агента на ПК вызвать nebula_request и ответить через nebula_reply.",
-                        "Ask the desktop agent to call nebula_request and respond with nebula_reply.")
+                        ? (selected == 0 ? text("Ожидаем ответ клиента MCP", "Waiting for the MCP client")
+                        : text("Ожидаем ответ с ПК. Оставьте приложение открытым.", "Waiting for the desktop agent. Keep the app open."))
                         : NebulaAgentBridge.answer);
                 answer.setTextIsSelectable(true);
                 bridge.add(answer);
@@ -88,14 +102,21 @@ public final class NebulaAddonsFragment extends BaseFragment {
         if (NebulaAgentBridge.pending != null) {
             bridge.add(new NebulaRow(c).title(text("Предложение MCP", "MCP suggestion"))
                     .subtitle(NebulaAgentBridge.pending.optString("name"), false).withClick(v -> {
-                        editor.setText(NebulaAgentBridge.pending.toString());
+                        draft = NebulaAgentBridge.pending.toString();
+                        editor = null;
+                        expanded = true;
                         NebulaAgentBridge.pending = null;
                         rebuild();
                     }));
         }
         NebulaFormUi.group(column, "Claude · Codex · Antigravity", bridge);
-        column.addView(NebulaFormUi.note(c, text("На компьютере подключите scripts/nebulagram-mcp.py как сервер stdio. Доступ получают авторизованные компьютеры ADB.",
-                "On your computer use scripts/nebulagram-mcp.py as a stdio server. Authorized ADB computers can connect.")));
+        column.addView(NebulaFormUi.note(c, text("Авторизованные через ADB компьютеры видят тип экрана и задачи, которые вы отправляете.",
+                "Computers authorized over ADB can read the screen type and tasks you share.")));
+        column.addView(new NebulaRow(c).title(text("Как подключить", "Connection guide")).trailing(NebulaRow.TRAIL_CHEVRON)
+                .withClick(v -> new NebulaDialog.Builder(c).setTitle("NebulaGram MCP").setMessage(text(
+                "Подключите телефон по USB и подтвердите ADB. На ПК из папки проекта запустите python scripts/nebulagram-mcp.py --listen. Выберите Claude или Codex и отправьте задачу. Для Antigravity и других клиентов добавьте скрипт как сервер stdio без --listen и выберите «Другой клиент MCP».",
+                "Authorize USB debugging. From the project folder run python scripts/nebulagram-mcp.py --listen and choose Claude or Codex. For Antigravity or another MCP client register the script as stdio without --listen and select Other MCP client."))
+                .setPositiveButton("OK", null).show()));
         NebulaCard local = new NebulaCard(c);
         for (JSONObject addon : NebulaAddons.installed()) {
             String name = addon.optString("name");
@@ -104,7 +125,7 @@ public final class NebulaAddonsFragment extends BaseFragment {
                             text("Применить", "Apply"), text("Изменить", "Edit"), text("Удалить из списка", "Remove from list")
                     }, (dialog, index) -> {
                         if (index == 0) NebulaAddons.review(c, addon, refresh);
-                        else if (index == 1) editor.setText(addon.toString());
+                        else if (index == 1) { draft = addon.toString(); editor = null; expanded = true; rebuild(); }
                         else { NebulaAddons.remove(name); rebuild(); }
                     }).show()));
         }
@@ -117,7 +138,11 @@ public final class NebulaAddonsFragment extends BaseFragment {
         }
         local.add(new NebulaRow(c).icon(R.drawable.nebula_ai_spark).title(text("Создать с ИИ", "Create with AI"))
                 .withClick(v -> presentFragment(new NebulaAiFragment(text("Создай дополнение NebulaGram для ", "Create a NebulaGram add-on for ")))));
+        local.add(new NebulaRow(c).icon(R.drawable.msg_edit).title(text("Редактор JSON", "JSON editor"))
+                .value(expanded ? text("Свернуть", "Hide") : text("Открыть", "Open"))
+                .withClick(v -> { expanded = !expanded; rebuild(); }));
         NebulaFormUi.group(column, text("Мои дополнения", "My add-ons"), local);
+        if (!expanded) return;
         column.addView(NebulaFormUi.note(c, text("Вставьте JSON или начните с примера. prompt добавляет команду в инструменты текста. settings меняет оформление.",
                 "Paste JSON or start with an example. prompt adds a text tool and settings changes appearance.")));
         editor = NebulaFormUi.field(c, "JSON", 6, 4096);

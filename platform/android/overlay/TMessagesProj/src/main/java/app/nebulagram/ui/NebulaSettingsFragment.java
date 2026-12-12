@@ -275,8 +275,25 @@ public class NebulaSettingsFragment extends BaseFragment {
     }
 
     private void buildSections(Context context) {
-        // Единая компактная структура в стиле Cherrygram: NebulaLink в самом верху,
-        // затем главная карточка «Настройки» и блок сообщества NebulaGram.
+        NebulaTheme theme = NebulaTheme.of(context);
+        LinearLayout identity = new LinearLayout(context);
+        identity.setOrientation(LinearLayout.VERTICAL);
+        identity.setGravity(Gravity.CENTER_HORIZONTAL);
+        identity.setPadding(0, AndroidUtilities.dp(18), 0, AndroidUtilities.dp(6));
+        NebulaIconArt art = new NebulaIconArt(context);
+        art.setIcon(NebulaBrandPalette.current());
+        art.setContentDescription(NebulaText.text("Иконка приложения", "App icon"));
+        art.setOnClickListener(v -> presentFragment(new NebulaIconPickerFragment()));
+        identity.addView(art, new LinearLayout.LayoutParams(AndroidUtilities.dp(64), AndroidUtilities.dp(64)));
+        android.widget.TextView brand = NebulaBrandUi.text(context, 21, theme.onSurface(), true);
+        brand.setText("NebulaGram");
+        brand.setPadding(0, AndroidUtilities.dp(9), 0, AndroidUtilities.dp(2));
+        identity.addView(brand);
+        android.widget.TextView build = NebulaBrandUi.text(context, 12, theme.onSurfaceVariant(), false);
+        build.setText(NebulaAboutFragment.versionName(context) + "  ·  Telegram " + org.telegram.messenger.BuildVars.BUILD_VERSION_STRING);
+        identity.addView(build);
+        identity.setOnClickListener(v -> presentFragment(new NebulaAboutFragment()));
+        sections.addView(identity);
         NebulaCard connection = new NebulaCard(context).noDividers();
         linkRow = new NebulaRow(context).artwork(R.drawable.nebula_set_link)
                 .title("NebulaLink")
@@ -287,7 +304,7 @@ public class NebulaSettingsFragment extends BaseFragment {
         sections.addView(connection, cardParams());
 
         NebulaCard main = new NebulaCard(context);
-        main.sectionTitle(NebulaText.text("Настройки", "Settings"));
+        main.sectionTitle(NebulaText.text("Категории", "Categories"));
         main.add(hub(context, R.drawable.nebula_set_general, "Основные", "General",
                 "Аккаунты, боты, истории и поведение", "Accounts, bots, stories and behavior", NebulaSettingsHubFragment.GENERAL));
         main.add(hub(context, R.drawable.nebula_set_appearance, "Внешний вид", "Appearance",
@@ -301,12 +318,12 @@ public class NebulaSettingsFragment extends BaseFragment {
         main.add(hub(context, R.drawable.nebula_set_ai, "ИИ и перевод", "AI and translation",
                 "Ассистент, локальные модели, перевод и голоса", "Assistant, local models, translation and voices", NebulaSettingsHubFragment.TOOLS));
         main.add(new NebulaRow(context).artwork(R.drawable.nebula_set_about).title(NebulaText.text("О приложении", "About"))
-                .subtitle(NebulaText.text("Версия, обновления, значки и поддержка", "Version, updates, badges and support"), false)
+                .compact().trailing(NebulaRow.TRAIL_CHEVRON)
                 .withClick(v -> presentFragment(new NebulaAboutFragment())));
         sections.addView(main, cardParams());
 
         NebulaCard about = new NebulaCard(context);
-        about.sectionTitle("NebulaGram");
+        about.sectionTitle(NebulaText.text("Ссылки", "Links"));
         // Здесь только то, что существует. Канал у проекта один; бета-канал,
         // форум и аккаунт разработчика появятся, когда появятся сами, а не
         // ссылками в никуда.
@@ -327,14 +344,9 @@ public class NebulaSettingsFragment extends BaseFragment {
             if ("connected".equals(state)) {
                 org.json.JSONObject server = result.data.optJSONObject("server");
                 String name = server == null ? "" : NebulaLinkRow.serverLabel(server);
-                int latency = server == null ? 0 : server.optInt("latency_ms");
                 String detail = name == null || name.isEmpty()
                         ? NebulaText.text("Туннель подключён", "Tunnel connected")
-                        : (NebulaLatency.isMeasured(latency, server.optLong("checked_at"))
-                                ? NebulaText.text("Подключено · ", "Connected · ") + name + " · "
-                                        + NebulaLatency.format(latency, server.optString("latency_method"),
-                                                server.optLong("checked_at"), LocaleController.getString(R.string.NebulaMs), "", "")
-                                : NebulaText.text("Подключено · ", "Connected · ") + name);
+                        : NebulaText.text("Подключено · ", "Connected · ") + name;
                 target.subtitle(detail, true);
             } else if ("connecting".equals(state)) {
                 target.subtitle(NebulaText.text("Подключение…", "Connecting…"), true);
@@ -346,8 +358,11 @@ public class NebulaSettingsFragment extends BaseFragment {
 
     private NebulaRow hub(Context context, int artwork, String titleRu, String titleEn,
                           String detailRu, String detailEn, int category) {
-        return new NebulaRow(context).artwork(artwork).title(NebulaText.text(titleRu, titleEn))
-                .subtitle(NebulaText.text(detailRu, detailEn), false)
+        NebulaRow row = new NebulaRow(context);
+        if (category == NebulaSettingsHubFragment.MEDIA) row.icon(artwork);
+        else row.artwork(artwork);
+        row.setContentDescription(NebulaText.text(titleRu, titleEn) + ". " + NebulaText.text(detailRu, detailEn));
+        return row.title(NebulaText.text(titleRu, titleEn)).compact().trailing(NebulaRow.TRAIL_CHEVRON)
                 .withClick(v -> {
                     if (category == NebulaSettingsHubFragment.GENERAL) {
                         presentFragment(new NebulaSectionFragment(NebulaSectionFragment.SECTION_GENERAL));

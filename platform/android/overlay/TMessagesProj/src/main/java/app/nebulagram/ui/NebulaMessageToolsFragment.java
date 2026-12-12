@@ -163,6 +163,7 @@ public final class NebulaMessageToolsFragment extends BaseFragment {
         output.setTextColor(theme.onSurface()); output.setTextSize(16);
         output.setTextIsSelectable(true); output.setLineSpacing(dp(3), 1f);
         output.setPadding(dp(16), dp(8), dp(16), dp(16));
+        output.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
         output.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         ImageView copy = new ImageView(c);
         copy.setImageResource(R.drawable.msg_copy); copy.setColorFilter(theme.primary());
@@ -249,11 +250,11 @@ public final class NebulaMessageToolsFragment extends BaseFragment {
         if(targetLanguage==null||targetLanguage.isEmpty())targetLanguage="en";
         target=new NebulaRow(c).title(t("Язык перевода","Translation language")).subtitle(languageLabel(),true)
                 .trailing(NebulaRow.TRAIL_CHEVRON).themeAccent(fg,muted,accent).withClick(v->chooseLanguage());
-        target.setBackground(NebulaAiPanelUi.cardDrawable(c,rp,18));
+        target.setBackground(NebulaLens.control(NebulaAiPanelUi.tint(NebulaAiPanelUi.cardFill(c,rp), .64f), 18));
         target.setClipToOutline(true);
         NebulaAiPanelUi.add(column,target,0);
         resultSection=new LinearLayout(c);resultSection.setOrientation(LinearLayout.VERTICAL);
-        NebulaCard result=new NebulaCard(c);result.setBackground(NebulaAiPanelUi.cardDrawable(c,rp,18));
+        NebulaCard result=new NebulaCard(c);result.setBackground(NebulaLens.control(NebulaAiPanelUi.tint(NebulaAiPanelUi.cardFill(c,rp), .72f), 18));
         LinearLayout resultHeader=new LinearLayout(c);resultHeader.setGravity(android.view.Gravity.CENTER_VERTICAL);
         TextView label=NebulaAiPanelUi.caption(c,t("Расшифровка","Transcript"),rp);label.setTypeface(AndroidUtilities.bold());
         label.setPadding(dp(16),dp(12),0,dp(6));resultHeader.addView(label,new LinearLayout.LayoutParams(0,-2,1));
@@ -263,6 +264,7 @@ public final class NebulaMessageToolsFragment extends BaseFragment {
         copy.setOnClickListener(v->{if(!lastResult.isEmpty())AndroidUtilities.addToClipboard(lastRichResult);});
         copyResult=copy;copy.setVisibility(View.GONE);resultHeader.addView(copy,new LinearLayout.LayoutParams(dp(44),dp(44)));
         result.addView(resultHeader);output=resultView(c);output.setTextColor(fg);output.setTextSize(16);output.setMinHeight(dp(112));
+        output.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
         output.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         result.addView(output,new LinearLayout.LayoutParams(-1,-2));addAudioResultActions(result,c);
         resultSection.addView(result);NebulaAiPanelUi.add(column,resultSection,10);
@@ -445,6 +447,7 @@ public final class NebulaMessageToolsFragment extends BaseFragment {
     private void updatePrimary() {
         if (primaryAction == null) return;
         if(audioPopup) {
+            primaryAction.setVisibility(busy ? View.GONE : View.VISIBLE);
             NebulaAiPanelUi.enabled(primaryAction,!busy);
             primaryAction.setText(busy?t("Распознаём…","Transcribing…"):originalTranscript.isEmpty()?t("Распознать речь","Transcribe speech"):t("Распознать ещё раз","Transcribe again"));
             return;

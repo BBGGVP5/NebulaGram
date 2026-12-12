@@ -22,7 +22,7 @@ sources = {
     "android/graphics/drawable/GradientDrawable.java": "package android.graphics.drawable; public class GradientDrawable { public void setCornerRadius(int x){} public void setColor(int x){} }",
     "Check.java": """public class Check {
     static class View { static final int VISIBLE=0,GONE=8; int visibility; boolean selected;
-        String draft="keep this draft"; Object getContext(){return this;}
+        static View parent=new View(); Object getParent(){return parent;} String draft="keep this draft"; Object getContext(){return this;}
         void setVisibility(int x){visibility=x;} void setSelected(boolean x){selected=x;}
         void setTextColor(int x){} void setBackground(Object x){} }
     static class NebulaTheme { static NebulaTheme of(Object x){return new NebulaTheme();}
@@ -35,6 +35,7 @@ sources = {
         Check check=new Check(); View[] original=check.pages.clone();
         for(int n=0;n<600;n++) {
             int page=n%3; check.selectPage(page);
+            if(View.parent.visibility!=(page==0?8:0))throw new AssertionError("Chat toolbar visibility");
             if(check.selectedPage!=page) throw new AssertionError("selected page");
             for(int i=0;i<3;i++) {
                 if(check.pages[i]!=original[i] || !check.pages[i].draft.equals("keep this draft"))
