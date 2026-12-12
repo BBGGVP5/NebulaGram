@@ -98,6 +98,7 @@ static class StatusTitle {
  float rightDrawableScale=1;boolean rightDrawableOutside=true;
  Icon rightDrawable=new Icon(),rightDrawable2;
  Object canvas=null;
+ int getMeasuredWidth(){return 300+28+(rightDrawable2==null?0:28);}
  int getMaxTextWidth(){return 300;}int getMeasuredHeight(){return 30;}int getPaddingTop(){return 6;}
  void draw(){STATUS_DRAW}
 }
@@ -125,6 +126,13 @@ public static void main(String[] args){
   StatusTitle t=new StatusTitle();t.offsetX=offset;t.textWidth=textWidth;if(second)t.rightDrawable2=new Icon();t.draw();
   check(t.rightDrawable.left==offset+textWidth+4,"premium emoji fails to follow centered title offset");
   if(second)check(t.rightDrawable2.left==t.rightDrawable.right+4,"mute/verified icon overlaps premium status");
+ }
+ for(boolean second:new boolean[]{false,true})for(float scale:new float[]{.5f,1f,1.25f}){
+  StatusTitle t=new StatusTitle();t.offsetX=98;t.textWidth=290;t.paddingRight=6;t.rightDrawableScale=scale;
+  if(second)t.rightDrawable2=new Icon();
+  t.draw();
+  check((second?t.rightDrawable2:t.rightDrawable).right==t.getMeasuredWidth()-t.paddingRight,"centered status clips past the edge");
+  if(second)check(t.rightDrawable2.left==t.rightDrawable.right+4,"scaled status icons overlap");
  }
  for(boolean layoutFloating:new boolean[]{false,true})for(float d:new float[]{1,2.25f,3})for(int width:new int[]{320,360,448,800})for(int title:new int[]{12,100,600})for(int status:new int[]{0,80,650}){
   density=d;floating=layoutFloating;Header h=new Header();h.subtitleTextView.setGravity(floating?1:3);h.titleTextView.naturalWidth=dp(title);h.subtitleTextView.naturalWidth=dp(status);h.subtitleTextView.visibility=status==0?GONE:VISIBLE;

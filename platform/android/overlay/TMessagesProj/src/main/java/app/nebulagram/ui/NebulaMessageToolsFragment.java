@@ -37,6 +37,7 @@ public final class NebulaMessageToolsFragment extends BaseFragment {
         params.maxHeightFraction = .8f;
         params.maxHeightDp = 560;
         params.swipeDismiss = true;
+        params.glassBackground = NebulaMenuBackdrop.canBlurSheet(tools.backdropAnchor);
         params.canSwipeDismiss = () -> tools.contentScroll == null || !tools.contentScroll.canScrollVertically(-1);
         params.onDismiss = () -> {
             if (onDismiss != null) onDismiss.run();

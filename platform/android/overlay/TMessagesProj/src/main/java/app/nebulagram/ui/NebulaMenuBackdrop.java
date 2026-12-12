@@ -32,9 +32,14 @@ public final class NebulaMenuBackdrop {
         attach(popup, anchor, provider, false);
     }
 
+    static boolean canBlurSheet(View anchor) {
+        return anchor != null && Build.VERSION.SDK_INT >= 31 && !NebulaGlass.reduced()
+                && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR);
+    }
+
     /** A readable sheet surface sampled from the separate originating chat window. */
     public static void attachSheet(View sheet, View anchor, Theme.ResourcesProvider provider) {
-        if (anchor == null || Build.VERSION.SDK_INT < 31 || NebulaGlass.reduced() || !LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR)) {
+        if (!canBlurSheet(anchor)) {
             sheet.setBackground(NebulaLens.control(NebulaMenuStyle.surface(provider), 24));
             return;
         }

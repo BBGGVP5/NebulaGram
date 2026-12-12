@@ -50,6 +50,8 @@ need(theme, r'type == TYPE_APP_ICON', 'the app icon row must stay clickable (isE
 row = (ui / 'NebulaAppIconRow.java').read_text(encoding='utf-8')
 need(row, r'NebulaBrandPalette\.current\(\)', 'the row must show the launcher icon that is enabled now')
 need(row, r'art\.setIcon\(current\)', 'the row preview must draw the current LauncherIcon')
+need(row, r'super\.onMeasure\(\s*MeasureSpec\.makeMeasureSpec\(MeasureSpec\.getSize\(widthMeasureSpec\), MeasureSpec\.EXACTLY\)',
+     'the row must take the full list width (LinearLayoutManager gives WRAP_CONTENT, the card follows the cell bounds)')
 picker = (ui / 'NebulaIconPickerFragment.java').read_text(encoding='utf-8')
 need(picker, r'LauncherIconController\.LauncherIcon\.values\(\)', 'the carousel must list NebulaGram LauncherIconController icons')
 palette = (ui / 'NebulaBrandPalette.java').read_text(encoding='utf-8')

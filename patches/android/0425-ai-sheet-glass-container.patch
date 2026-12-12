@@ -1,0 +1,21 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BaseFragment.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BaseFragment.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BaseFragment.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BaseFragment.java
+@@ -1196,7 +1196,7 @@
+                     if (params.swipeDismiss) {
+                         bounded.setPadding(0, AndroidUtilities.dp(12), 0, 0);
+                         bounded.setClipToPadding(false);
+-                        bounded.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray, fragment.getResourceProvider()));
++                        if (!params.glassBackground) bounded.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray, fragment.getResourceProvider()));
+                         bounded.setClipToOutline(true);
+                         bounded.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                             @Override public void getOutline(View v, android.graphics.Outline outline) {
+@@ -1738,6 +1738,8 @@
+         public Runnable onOpenAnimationFinished;
+         public Runnable onPreFinished;
+         public boolean occupyNavigationBar;
++        /** Only sheets that paint their own blurred material opt in. */
++        public boolean glassBackground;
+     }
+ 
+     public EdgeToEdgeSupportMode getEdgeToEdgeSupportMode() {
