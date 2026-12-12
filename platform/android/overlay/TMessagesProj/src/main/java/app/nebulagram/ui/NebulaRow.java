@@ -385,6 +385,19 @@ public class NebulaRow extends FrameLayout {
      * explanation share that line: the value comes first and takes the accent
      * colour, so a screen can be read by scanning the coloured words.
      */
+    /** Larger entry rows for the Nebula settings root only. */
+    public NebulaRow settingsLandingSize() {
+        setMinimumHeight(AndroidUtilities.dp(60));
+        setPaddingRelative(AndroidUtilities.dp(15), AndroidUtilities.dp(10),
+                AndroidUtilities.dp(15), AndroidUtilities.dp(10));
+        LayoutParams size = (LayoutParams) icon.getLayoutParams();
+        size.width = size.height = AndroidUtilities.dp(36);
+        icon.setLayoutParams(size);
+        if (icon.getVisibility() == VISIBLE) indentDp(48);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        return this;
+    }
+
     public NebulaRow compact() {
         setMinimumHeight(AndroidUtilities.dp(48));
         setPaddingRelative(AndroidUtilities.dp(14), AndroidUtilities.dp(7), AndroidUtilities.dp(14), AndroidUtilities.dp(7));
