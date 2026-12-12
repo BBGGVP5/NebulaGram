@@ -268,9 +268,19 @@ public final class NebulaAiChatController: UIViewController, UITextViewDelegate 
                     self.textViewDidChange(self.composer)
                     self.composer.becomeFirstResponder()
                 }
-                button.setImage(UIImage(systemName: symbol), for: .normal)
+                var configuration = UIButton.Configuration.plain()
+                configuration.title = name
+                configuration.image = UIImage(systemName: symbol)
+                configuration.contentInsets = NSDirectionalEdgeInsets(top: 14, leading: 8, bottom: 14, trailing: 8)
+                configuration.titleAlignment = .center
+                configuration.titleLineBreakMode = .byWordWrapping
+                configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+                    var result = attributes
+                    result.font = UIFont.preferredFont(forTextStyle: .subheadline)
+                    return result
+                }
+                button.configuration = configuration
                 button.titleLabel?.textAlignment = .center
-                button.contentEdgeInsets = UIEdgeInsets(top: 14, left: 8, bottom: 14, right: 8)
                 button.heightAnchor.constraint(greaterThanOrEqualToConstant: 64).isActive = true
                 NebulaSettingsStyle.glassControl(button, theme: theme, radius: 20)
                 pair.addArrangedSubview(button)
