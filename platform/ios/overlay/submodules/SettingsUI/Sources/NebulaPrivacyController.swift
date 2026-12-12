@@ -8,6 +8,65 @@ import SwiftSignalKit
 import AccountContext
 import NebulaSettingsContract
 import TelegramPresentationData
+import AsyncDisplayKit
+import WallpaperBackgroundNode
+
+/// Use the same non-chat renderer as Telegram's theme preview. The shared
+/// theme, not any open conversation, owns this wallpaper. No chat or peer is read.
+private final class NebulaWinterWallpaperView: UIView {
+    private let node: WallpaperBackgroundNode
+    private var ready: Disposable?
+
+    static func make(context: AccountContext) -> UIView? {
+        let data = context.sharedContext.currentPresentationData.with { $0 }
+        var wallpaper = data.chatWallpaper
+        let shared = context.sharedContext.accountManager.mediaBox
+        let local = context.account.postbox.mediaBox
+        switch wallpaper {
+        case let .image(representations, _):
+            guard let image = largestImageRepresentation(representations),
+                  shared.completedResourcePath(image.resource) != nil ||
+                    local.completedResourcePath(image.resource) != nil else { return nil }
+        case let .file(file):
+            if shared.completedResourcePath(file.file.resource) == nil &&
+                local.completedResourcePath(file.file.resource) == nil {
+                // A missing pattern can still show its own palette, without a download.
+                guard file.isPattern, let first = file.settings.colors.first else { return nil }
+                wallpaper = file.settings.colors.count == 1 ? .color(first)
+                    : .gradient(.init(id: nil, colors: file.settings.colors, settings: file.settings))
+            }
+        case .emoticon:
+            return nil
+        default:
+            break
+        }
+        let node = createWallpaperBackgroundNode(context: context, forChatDisplay: false)
+        node.updateIsLooping(false)
+        node.update(wallpaper: wallpaper, animated: false)
+        node.updateBubbleTheme(bubbleTheme: data.theme, bubbleCorners: data.chatBubbleCorners)
+        return NebulaWinterWallpaperView(node: node)
+    }
+
+    private init(node: WallpaperBackgroundNode) {
+        self.node = node
+        super.init(frame: .zero)
+        clipsToBounds = true
+        node.view.alpha = 0
+        addSubview(node.view)
+        ready = (node.isReady |> filter { $0 } |> take(1) |> deliverOnMainQueue).start(next: { [weak self] _ in
+            self?.node.view.alpha = 1
+        })
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+    deinit { ready?.dispose() }
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard !bounds.isEmpty else { return }
+        node.frame = bounds
+        node.updateLayout(size: bounds.size, displayMode: .aspectFill, transition: .immediate)
+    }
+}
 
 /// Per-account retention, chat behavior, story archiving and chat-list presentation settings.
 final class NebulaPrivacyController: UITableViewController {
@@ -17,6 +76,7 @@ final class NebulaPrivacyController: UITableViewController {
     private let mode: Int
     var openAppLock: (() -> Void)?
     private var operation: Disposable?
+    private var themeObservation: Disposable?
     private var busy = false
     private var helpExpanded = false
     private var account: Int64 { context.account.peerId.toInt64() }
@@ -33,11 +93,28 @@ final class NebulaPrivacyController: UITableViewController {
         title = mode == 1 ? (russian ? "Поведение чатов" : "Chat behavior") : mode == 2 ? (russian ? "Истории" : "Stories") : mode == 3 ? (russian ? "Скрыть строки чатов" : "Hide chat rows") : (russian ? "Удалённые сообщения" : "Deleted messages")
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-    deinit { operation?.dispose() }
+    deinit {
+        operation?.dispose()
+        themeObservation?.dispose()
+    }
     private func text(_ russian: String, _ english: String) -> String { ru ? russian : english }
     override func viewDidLoad() {
         super.viewDidLoad()
-        let theme = currentTheme
+        applyAppearance(currentTheme)
+        if mode == 1 {
+            var previous = context.sharedContext.currentPresentationData.with { $0 }
+            themeObservation = (context.sharedContext.presentationData |> deliverOnMainQueue).start(next: { [weak self] data in
+                guard let self, previous.theme !== data.theme || previous.chatWallpaper != data.chatWallpaper else { return }
+                previous = data
+                self.applyAppearance(data.theme)
+                self.tableView.reloadData()
+            })
+        }
+        navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .done, target: self, action: #selector(close))
+        tableView.rowHeight = UITableView.automaticDimension
+        tableView.estimatedRowHeight = 60
+    }
+    private func applyAppearance(_ theme: PresentationTheme) {
         NebulaSettingsStyle.apply(theme: theme, to: self)
         tableView.backgroundColor = theme.list.blocksBackgroundColor
         tableView.separatorColor = theme.list.itemSecondaryTextColor.withAlphaComponent(0.12)
@@ -48,9 +125,6 @@ final class NebulaPrivacyController: UITableViewController {
         navigationAppearance.titleTextAttributes = [.foregroundColor: theme.list.itemPrimaryTextColor]
         navigationController?.navigationBar.standardAppearance = navigationAppearance
         navigationController?.navigationBar.scrollEdgeAppearance = navigationAppearance
-        navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .done, target: self, action: #selector(close))
-        tableView.rowHeight = UITableView.automaticDimension
-        tableView.estimatedRowHeight = 60
     }
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
@@ -130,7 +204,9 @@ final class NebulaPrivacyController: UITableViewController {
         }
         if indexPath.section == 7 {
             if indexPath.row == 4 {
-                let sample = NebulaWinterPreview(accent: theme.list.itemAccentColor, surface: theme.list.plainBackgroundColor, russian: ru)
+                let sample = NebulaWinterPreview(accent: theme.list.itemAccentColor,
+                    surface: theme.list.blocksBackgroundColor, russian: ru,
+                    wallpaper: NebulaWinterWallpaperView.make(context: context))
                 sample.translatesAutoresizingMaskIntoConstraints = false
                 cell.selectionStyle = .none
                 cell.contentView.addSubview(sample)

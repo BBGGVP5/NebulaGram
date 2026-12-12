@@ -75,8 +75,19 @@ public enum NebulaSettingsStyle {
     }
 
     public static func icon(symbol: String, color: UIColor? = nil) -> UIImage? {
+        return icon(symbol: symbol, color: color, prominent: false)
+    }
+
+    static func icon(symbol: String, color: UIColor? = nil, prominent: Bool) -> UIImage? {
         let pack = NebulaSettingsStore.shared.iconPack
-        if pack == 0, let native = nativeSettingsIcon(symbol: symbol) { return native }
+        let side: CGFloat = prominent ? 34 : 30
+        let size = CGSize(width: side, height: side)
+        if pack == 0, let native = nativeSettingsIcon(symbol: symbol) {
+            guard prominent && native.size.width < side else { return native }
+            return UIGraphicsImageRenderer(size: size).image { _ in
+                native.draw(in: CGRect(origin: .zero, size: size))
+            }.withRenderingMode(.alwaysOriginal)
+        }
         let packed = NebulaIconPackArtwork.image(symbol: symbol, pack: pack)
         let glyph = packed == nil && pack == 1 ? NebulaSettingsSymbols.path(for: symbol) : nil
         let fallback = packed ?? UIImage(systemName: symbol,
@@ -87,7 +98,9 @@ public enum NebulaSettingsStyle {
         accent.getHue(&hue, saturation: &sat, brightness: &bri, alpha: &alpha)
         let top = UIColor(hue: hue, saturation: max(0, sat * 0.92), brightness: min(1, bri * 1.08), alpha: alpha)
         let bottom = UIColor(hue: hue, saturation: min(1, sat * 1.06), brightness: max(0, bri * 0.84), alpha: alpha)
-        return UIGraphicsImageRenderer(size: CGSize(width: 30, height: 30)).image { context in
+        return UIGraphicsImageRenderer(size: size).image { context in
+            // Draw the artwork directly at the target screen scale, not a scaled 30 pt bitmap.
+            context.cgContext.scaleBy(x: side / 30.0, y: side / 30.0)
             let rect = CGRect(x: 0, y: 0, width: 30, height: 30)
             let path = UIBezierPath(roundedRect: rect, cornerRadius: 9)
             path.addClip()
