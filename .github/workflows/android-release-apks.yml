@@ -1,0 +1,251 @@
+name: Android release pack (4 APK)
+run-name: Android • 4 APK • universal run ${{ inputs.universal_run_id }}
+
+# Fast checks stay in android.yml (one arm64 APK on push). This workflow is
+# manual and produces artifacts only, never a tag, GitHub Release or update.
+on:
+  workflow_dispatch:
+    inputs:
+      universal_run_id:
+        description: 'GitHub run ID of a manual universal build on main (android.yml)'
+        type: string
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: android-release-pack-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 190
+    env:
+      UNIVERSAL_RUN_ID: ${{ inputs.universal_run_id }}
+      NDK_VERSION: 27.2.12479018
+      CMAKE_VERSION: 3.22.1
+      NEBULA_ABIS: arm64-v8a,armeabi-v7a,x86_64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Pin the exact source and version of the universal APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$UNIVERSAL_RUN_ID" =~ ^[1-9][0-9]{0,18}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$UNIVERSAL_RUN_ID" > "$RUNNER_TEMP/universal.json"
+          python3 - <<'PY'
+          import json, os, re, subprocess as sp
+          from pathlib import Path
+          job = json.loads((Path(os.environ['RUNNER_TEMP']) / 'universal.json').read_text())
+          assert job['id'] == int(os.environ['UNIVERSAL_RUN_ID'])
+          assert job['head_repository']['full_name'] == os.environ['GITHUB_REPOSITORY']
+          assert job['path'] == '.github/workflows/android.yml'
+          assert job['head_branch'] == 'main' and job['event'] == 'workflow_dispatch'
+          assert job['conclusion'] in (None, 'success')
+          sha = job['head_sha']
+          assert re.fullmatch('[a-f0-9]{40}', sha)
+          if sha != os.environ['GITHUB_SHA']:
+              # The initial installation can follow a universal already in flight.
+              # Never combine binaries across application or build-script changes.
+              assert sp.check_output(['git', 'rev-parse', 'HEAD^'], text=True).strip() == sha
+              changed = sp.check_output(['git', 'diff', '--name-only', sha, 'HEAD'], text=True).splitlines()
+              assert changed == ['.github/workflows/android-release-apks.yml'], changed
+              sp.run(['git', 'switch', '--detach', sha], check=True)
+          assert sp.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip() == sha
+          sp.run(['python3', 'scripts/android-version.py', 'prepare',
+                  '--run-number', str(job['run_number']), '--github-env', os.environ['GITHUB_ENV']], check=True)
+          print('Shared source:', sha, 'universal run:', job['run_number'])
+          PY
+
+      - name: Fetch pinned Telegram and its native dependencies
+        run: |
+          set -euo pipefail
+          git config --global http.version HTTP/1.1
+          git config --global http.lowSpeedLimit 512
+          git config --global http.lowSpeedTime 120
+          fetch() {
+            local attempt
+            for attempt in 1 2 3; do
+              if "$@"; then return 0; fi
+              if [ "$attempt" -lt 3 ]; then sleep 5; fi
+            done
+            return 1
+          }
+          fetch git submodule update --init --depth 1 --jobs 8 vendor/telegram-android
+          fetch git -C vendor/telegram-android submodule update --init --checkout --force --depth 1 --jobs 8 --recursive
+          python3 tests/android/check-dependency-checkout.py vendor/telegram-android
+          python3 scripts/check-upstream-series.py android --tree vendor/telegram-android
+          version=$(grep '^APP_VERSION_NAME=' vendor/telegram-android/gradle.properties | cut -d= -f2)
+          [[ "$version" =~ ^[0-9]+(\.[0-9]+){1,3}$ ]]
+          echo "TG_VERSION=$version" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: bind/go.mod
+          cache-dependency-path: '**/go.sum'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;36.0.0'
+      - name: Install pinned native toolchain
+        run: |
+          sdkmanager --install "ndk;$NDK_VERSION" "cmake;$CMAKE_VERSION"
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          build-root-directory: vendor/telegram-android
+          cache-read-only: true
+
+      - name: Build one NebulaLink AAR and apply the checked source overlay
+        run: |
+          python3 scripts/check-build-core.py
+          bash scripts/build-core.sh android
+          bash scripts/apply-overlay.sh android
+          python3 scripts/check-java.py --duplicates-only
+          python3 scripts/check-native-java-syntax.py vendor/telegram-android
+          python3 scripts/check-settings-contract.py
+          python3 scripts/check-chat-native.py vendor/telegram-android
+          python3 scripts/check-centered-header-emoji.py --tree vendor/telegram-android
+
+      - name: Configure Telegram API for the same standalone flavor
+        env:
+          TELEGRAM_APP_ID: ${{ secrets.TELEGRAM_APP_ID }}
+          TELEGRAM_APP_HASH: ${{ secrets.TELEGRAM_APP_HASH }}
+        run: bash scripts/inject-keys.sh android
+
+      - name: Compile three standalone APKs with Gradle ABI filters
+        working-directory: vendor/telegram-android
+        run: |
+          set -euo pipefail
+          source ../../scripts/retry-network.sh
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          IFS=, read -ra abis <<< "$NEBULA_ABIS"
+          for abi in "${abis[@]}"; do
+            echo "::group::Standalone $abi"
+            args=(--no-daemon -I ../../scripts/check-nano-runtime.init.gradle
+                  -PnebulaAbis="$abi" -PnebulaMinify=true
+                  -PnebulaVersionName="$NEBULA_VERSION" -PnebulaVersionCode="$NEBULA_BUILD_CODE")
+            retry_network ./gradlew "${args[@]}" \
+              :TMessagesProj_AppStandalone:verifyNebulaNanoRuntime \
+              :TMessagesProj_AppStandalone:checkAfatStandaloneAarMetadata \
+              :TMessagesProj_AppStandalone:assembleAfatStandalone
+            mapfile -t apks < <(find . -path '*/outputs/apk/afat/standalone/*' -name app.apk)
+            [[ ${#apks[@]} == 1 ]]
+            cp -- "${apks[0]}" "$GITHUB_WORKSPACE/out/NebulaGram-$NEBULA_VERSION-TG-$TG_VERSION-$abi.apk"
+            echo "::endgroup::"
+          done
+
+      - name: Import the unmodified universal APK from the matching run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, shutil, subprocess as sp, time, zipfile
+          env = os.environ
+          job = json.loads((Path(env['RUNNER_TEMP']) / 'universal.json').read_text())
+          url = 'repos/' + env['GITHUB_REPOSITORY'] + '/actions/'
+          def get(path):
+              return json.loads(sp.check_output(['gh', 'api', url + path]))
+          ref = 'runs/' + str(job['id'])
+          for _ in range(40):
+              fresh = get(ref)
+              if fresh['status'] == 'completed':
+                  break
+              time.sleep(30)
+          assert fresh['head_sha'] == job['head_sha'] and fresh['conclusion'] == 'success'
+          meta, = [a for a in get(ref + '/artifacts')['artifacts']
+                   if a['name'] == 'nebulagram-apk' and not a['expired']]
+          assert meta['workflow_run']['head_sha'] == job['head_sha'] and meta['workflow_run']['id'] == job['id']
+          assert 0 < meta['size_in_bytes'] < 1024**3
+          archive = Path(env['RUNNER_TEMP']) / 'universal.zip'
+          with archive.open('wb') as stream:
+              sp.run(['gh', 'api', url + 'artifacts/' + str(meta['id']) + '/zip'], stdout=stream, check=True)
+          assert archive.stat().st_size == meta['size_in_bytes']
+          with archive.open('rb') as stream:
+              assert 'sha256:' + hashlib.file_digest(stream, 'sha256').hexdigest() == meta['digest']
+          prefix = f"NebulaGram-{env['NEBULA_VERSION']}-TG-{env['TG_VERSION']}"
+          with zipfile.ZipFile(archive) as z:
+              item, = z.infolist()
+              assert item.filename == prefix + '-b' + env['NEBULA_BUILD_CODE'] + '-universal.apk'
+              assert 0 < item.file_size < 1024**3
+              with z.open(item) as src, (Path('out') / (prefix + '-universal.apk')).open('xb') as dst:
+                  shutil.copyfileobj(src, dst)
+          PY
+
+      - name: Verify package, version, certificate, alignment and exact ABI contents
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, os, re, subprocess as sp, zipfile
+          env = os.environ
+          tools = Path(env['ANDROID_HOME']) / 'build-tools' / '36.0.0'
+          prefix = f"NebulaGram-{env['NEBULA_VERSION']}-TG-{env['TG_VERSION']}"
+          variants = ['universal', *env['NEBULA_ABIS'].split(',')]
+          assert len(list(Path('out').glob('*.apk'))) == len(variants) == 4
+          expected_signer = None
+          for variant in variants:
+              path = Path('out') / (prefix + '-' + variant + '.apk')
+              sp.run(['python3', 'scripts/android-version.py', 'verify', '--aapt', tools / 'aapt', '--apk', path,
+                      '--version', env['NEBULA_VERSION'], '--code', env['NEBULA_BUILD_CODE']], check=True)
+              sp.run([tools / 'zipalign', '-c', '-P', '16', '4', path], check=True)
+              sig = sp.check_output([tools / 'apksigner', 'verify', '--verbose', '--print-certs', path], text=True)
+              signer, = re.findall(r'^Signer #\d+ certificate SHA-256 digest: ([0-9a-f]{64})', sig, re.M)
+              assert 'Verified using v2 scheme (APK Signature Scheme v2): true' in sig
+              if expected_signer is None:
+                  expected_signer = signer
+              assert signer == expected_signer
+              with zipfile.ZipFile(path) as z:
+                  assert z.testzip() is None
+                  names = set(z.namelist())
+                  assert len(names) == len(z.infolist())
+              actual = {n.split('/')[1] for n in names if n.startswith('lib/') and n.endswith('.so')}
+              expected = {'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'} if variant == 'universal' else {variant}
+              assert actual == expected, (variant, actual)
+              for abi in expected:
+                  assert f'lib/{abi}/libgojni.so' in names and f'lib/{abi}/libtwidget.so' in names
+                  assert any(n.startswith(f'lib/{abi}/libtmessages.') and n.endswith('.so') for n in names)
+              with path.open('rb') as stream:
+                  print(hashlib.file_digest(stream, 'sha256').hexdigest(), path.name)
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NebulaGram-universal
+          path: out/*-universal.apk
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NebulaGram-arm64-v8a
+          path: out/*-arm64-v8a.apk
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NebulaGram-armeabi-v7a
+          path: out/*-armeabi-v7a.apk
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NebulaGram-x86_64
+          path: out/*-x86_64.apk
+          if-no-files-found: error
+          compression-level: 0
