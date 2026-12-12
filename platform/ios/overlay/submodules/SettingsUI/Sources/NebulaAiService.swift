@@ -1,10 +1,39 @@
 import Foundation
+import CFNetwork
+import Network
 import NebulaSettingsContract
 #if canImport(FoundationModels)
 import FoundationModels
 #endif
 
+/// Normal requests keep URLSession's network policy. Strict Gemini mode needs an
+/// explicit HTTP CONNECT proxy from the system. Never install a global proxy,
+/// evaluate PAC code in the app, or fall back to a direct connection.
+extension NebulaGeminiRoute {
+    static func prepare(_ config: URLSessionConfiguration, route: NebulaGeminiRoute?) throws {
+        guard let route, route.requireProxy else { return }
+        guard #available(iOS 17.0, *),
+              let system = CFNetworkCopySystemProxySettings()?.takeRetainedValue(),
+              let proxies = CFNetworkCopyProxiesForURL(route.base as CFURL, system).takeRetainedValue() as? [[String: Any]],
+              let first = proxies.first, let type = first[kCFProxyTypeKey as String] as? String,
+              type == (kCFProxyTypeHTTP as String) || type == (kCFProxyTypeHTTPS as String),
+              let name = first[kCFProxyHostNameKey as String] as? String, !name.isEmpty,
+              let number = first[kCFProxyPortNumberKey as String] as? Int, (1...65535).contains(number),
+              let port = NWEndpoint.Port(rawValue: UInt16(number)) else { throw NebulaAiServiceError.proxyUnavailable }
+        let endpoint = NWEndpoint.hostPort(host: NWEndpoint.Host(name), port: port)
+        config.proxyConfigurations = [ProxyConfiguration(httpCONNECTProxy: endpoint)]
+    }
+}
+
+private final class NebulaAiRejectRedirects: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
+    }
+}
+
 enum NebulaAiServiceError: LocalizedError {
+    case proxyUnavailable
     case missingKey
     case invalidConfiguration
     case emptyInput
@@ -15,6 +44,7 @@ enum NebulaAiServiceError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
+        case .proxyUnavailable: return "Gemini requires a system HTTP proxy and iOS 17 or newer."
         case .missingKey: return "Add an API key for the selected provider."
         case .invalidConfiguration: return "Check the model and HTTPS API address."
         case .emptyInput: return "Enter text to send."
@@ -39,9 +69,9 @@ final class NebulaAiService {
         configuration.urlCache = nil
         configuration.timeoutIntervalForRequest = 20
         configuration.timeoutIntervalForResource = 120
-        return URLSession(configuration: configuration)
+        configuration.urlCredentialStorage = nil
+        return URLSession(configuration: configuration, delegate: NebulaAiRejectRedirects(), delegateQueue: nil)
     }()
-    private let session = NebulaAiService.transport
     private let overrideInstructions: String?
     private var instructions: String { overrideInstructions ?? settings.instructions }
 
@@ -71,6 +101,7 @@ final class NebulaAiService {
         }
         guard russian else { return error.localizedDescription }
         switch error {
+        case .proxyUnavailable: return "Для Gemini нужен системный HTTP-прокси и iOS 17 или новее."
         case .missingKey: return "Добавьте API-ключ в настройках подключения."
         case .invalidConfiguration: return "Проверьте модель и HTTPS-адрес сервиса."
         case .emptyInput: return "Введите сообщение."
@@ -127,13 +158,33 @@ final class NebulaAiService {
 
     private func generateRemote(input: String, onUpdate: ((String) async -> Void)?) async throws -> String {
         let provider = settings.provider
-        guard let key = try settings.apiKey(secrets: secrets), !key.isEmpty else {
-            throw NebulaAiServiceError.missingKey
-        }
-        guard let base = settings.endpoint(for: provider),
-              let modelValue = settings.model(for: provider).trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty else {
+        // A profile may change while a background request is starting. Resolve its
+        // origin and credential from the same immutable service snapshot.
+        let selected = settings.services.active
+        guard selected?.provider == provider || (selected == nil && !settings.services.migrated) else {
             throw NebulaAiServiceError.invalidConfiguration
         }
+        let raw: String?
+        if let selected { raw = try secrets.serviceKey(id: selected.id) }
+        else { raw = try secrets.key(for: provider) }
+        guard let stored = raw, !stored.isEmpty else { throw NebulaAiServiceError.missingKey }
+        let route = provider == .gemini ? try NebulaGeminiRoute(record: stored) : nil
+        let key = route?.key ?? stored
+        guard !key.contains("\n"), !key.contains("\r"),
+              let base = route?.base ?? selected?.url ?? settings.endpoint(for: provider),
+              let modelValue = (selected?.model ?? settings.model(for: provider)).trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty else {
+            throw NebulaAiServiceError.invalidConfiguration
+        }
+        let session: URLSession
+        if let route, route.requireProxy {
+            let configuration = URLSessionConfiguration.ephemeral
+            configuration.urlCredentialStorage = nil; configuration.httpCookieStorage = nil
+            configuration.httpShouldSetCookies = false; configuration.urlCache = nil
+            configuration.timeoutIntervalForRequest = 20; configuration.timeoutIntervalForResource = 120
+            try NebulaGeminiRoute.prepare(configuration, route: route)
+            session = URLSession(configuration: configuration, delegate: NebulaAiRejectRedirects(), delegateQueue: nil)
+        } else { session = Self.transport }
+        defer { if session !== Self.transport { session.invalidateAndCancel() } }
         let model = modelValue.hasPrefix("models/") ? String(modelValue.dropFirst(7)) : modelValue
         let encodedModel = model.addingPercentEncoding(withAllowedCharacters: CharacterSet.urlPathAllowed.subtracting(CharacterSet(charactersIn: "?#"))) ?? ""
         guard !encodedModel.isEmpty else { throw NebulaAiServiceError.invalidConfiguration }
@@ -191,9 +242,9 @@ final class NebulaAiService {
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
         if streaming, #available(iOS 15.0, *) {
             request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
-            return try await stream(request, provider: provider, onUpdate: settings.streaming ? onUpdate : nil)
+            return try await stream(request, session: session, provider: provider, onUpdate: settings.streaming ? onUpdate : nil)
         }
-        let (data, response) = try await data(for: request)
+        let (data, response) = try await data(for: request, session: session)
         try Task.checkCancellation()
         guard let response = response as? HTTPURLResponse else { throw NebulaAiServiceError.invalidResponse }
         guard (200..<300).contains(response.statusCode) else { throw NebulaAiServiceError.httpStatus(response.statusCode) }
@@ -206,7 +257,7 @@ final class NebulaAiService {
     }
 
     @available(iOS 15.0, *)
-    private func stream(_ request: URLRequest, provider: NebulaAiProvider, onUpdate: ((String) async -> Void)?) async throws -> String {
+    private func stream(_ request: URLRequest, session: URLSession, provider: NebulaAiProvider, onUpdate: ((String) async -> Void)?) async throws -> String {
         let (bytes, response) = try await session.bytes(for: request)
         guard let response = response as? HTTPURLResponse else { throw NebulaAiServiceError.invalidResponse }
         guard (200..<300).contains(response.statusCode) else { throw NebulaAiServiceError.httpStatus(response.statusCode) }
@@ -252,7 +303,7 @@ final class NebulaAiService {
         return request
     }
 
-    private func data(for request: URLRequest) async throws -> (Data, URLResponse) {
+    private func data(for request: URLRequest, session: URLSession) async throws -> (Data, URLResponse) {
         if #available(iOS 15.0, *) { return try await session.data(for: request) }
         let cancellation = NebulaAiTransferCancellation()
         return try await withTaskCancellationHandler(operation: {

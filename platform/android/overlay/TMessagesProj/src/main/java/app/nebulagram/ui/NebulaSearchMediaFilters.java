@@ -3,6 +3,7 @@ package app.nebulagram.ui;
 import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
 import android.util.SparseArray;
+import android.util.SparseIntArray;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -27,7 +28,7 @@ public final class NebulaSearchMediaFilters {
     public static final int NONE = 0, MEDIA = 1, FILES = 2, LINKS = 3, MUSIC = 4, VOICE = 5, GIFS = 6;
     static final int[] ORDER = {MEDIA, FILES, LINKS, MUSIC, VOICE, GIFS};
 
-    private static final SparseArray<int[]> selected = new SparseArray<>();
+    private static final SparseArray<SparseIntArray> selected = new SparseArray<>();
 
     private NebulaSearchMediaFilters() {}
 
@@ -40,12 +41,21 @@ public final class NebulaSearchMediaFilters {
     }
 
     static int type(int account, int guid) {
-        int[] state = selected.get(account);
-        return state != null && state[0] == guid ? state[1] : NONE;
+        SparseIntArray chats = selected.get(account);
+        return chats == null ? NONE : chats.get(guid, NONE);
     }
 
     static void set(int account, int guid, int type) {
-        selected.put(account, new int[]{guid, type});
+        SparseIntArray chats = selected.get(account);
+        if (type == NONE) {
+            if (chats != null) {
+                chats.delete(guid);
+                if (chats.size() == 0) selected.remove(account);
+            }
+        } else {
+            if (chats == null) selected.put(account, chats = new SparseIntArray());
+            chats.put(guid, type);
+        }
     }
 
     static TLRPC.MessagesFilter create(int type) {
@@ -66,7 +76,7 @@ public final class NebulaSearchMediaFilters {
             case FILES: return NebulaText.text("Файлы", "Files");
             case LINKS: return NebulaText.text("Ссылки", "Links");
             case MUSIC: return NebulaText.text("Музыка", "Music");
-            case VOICE: return NebulaText.text("Голосовые", "Voice & round");
+            case VOICE: return NebulaText.text("Голосовые и кружки", "Voice & round");
             case GIFS: return "GIF";
             default: return "";
         }
@@ -75,7 +85,6 @@ public final class NebulaSearchMediaFilters {
     /** Adds the chip row to {@code host} and keeps it just above {@code panel} while the panel shows. */
     public static Strip attach(FrameLayout host, View panel, int account, int guid,
                                Theme.ResourcesProvider resources, Runnable search) {
-        set(account, guid, NONE);
         Strip strip = new Strip(host.getContext(), panel, account, guid, resources, search);
         host.addView(strip, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 40, Gravity.TOP | Gravity.LEFT));
         return strip;
@@ -87,6 +96,9 @@ public final class NebulaSearchMediaFilters {
         private final Theme.ResourcesProvider resources;
         private final Runnable search;
         private final LinearLayout row;
+        private TextView author;
+        private boolean picking;
+        private boolean hasAuthor;
         private final int[] panelLocation = new int[2], hostLocation = new int[2];
         private final ViewTreeObserver.OnPreDrawListener follow = () -> { follow(); return true; };
 
@@ -121,6 +133,40 @@ public final class NebulaSearchMediaFilters {
             paint();
         }
 
+        /** Only installed when Telegram has supplied a member picker for this group. */
+        public void bindAuthorPicker(Runnable pick, Runnable clear) {
+            if (author != null) return;
+            author = new TextView(getContext());
+            author.setTag(-1);
+            author.setGravity(Gravity.CENTER);
+            author.setSingleLine(true);
+            author.setMaxWidth(AndroidUtilities.dp(164));
+            author.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            author.setPadding(AndroidUtilities.dp(14), 0, AndroidUtilities.dp(14), 0);
+            author.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            author.setOnClickListener(v -> {
+                if (hasAuthor) clear.run(); else pick.run();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, AndroidUtilities.dp(32));
+            lp.gravity = Gravity.CENTER_VERTICAL;
+            lp.rightMargin = AndroidUtilities.dp(6);
+            row.addView(author, 0, lp);
+            showAuthor(null, false);
+        }
+
+        public void showAuthor(String name, boolean choosing) {
+            picking = choosing;
+            hasAuthor = !android.text.TextUtils.isEmpty(name);
+            if (author != null) {
+                author.setText(hasAuthor ? name + " ×" : NebulaText.text("Автор", "Sender"));
+                author.setContentDescription(hasAuthor
+                        ? NebulaText.text("Убрать автора: ", "Remove sender: ") + name : author.getText());
+            }
+            if (choosing) setVisibility(GONE);
+            paint();
+            requestLayout();
+        }
+
         private void choose(int type) {
             set(account, guid, type(account, guid) == type ? NONE : type);
             paint();
@@ -130,7 +176,7 @@ public final class NebulaSearchMediaFilters {
         /** Clears the choice without searching, for when the search UI closes. */
         public void reset() {
             set(account, guid, NONE);
-            paint();
+            showAuthor(null, false);
         }
 
         private void paint() {
@@ -140,7 +186,8 @@ public final class NebulaSearchMediaFilters {
             int text = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resources);
             for (int i = 0; i < row.getChildCount(); i++) {
                 TextView chip = (TextView) row.getChildAt(i);
-                boolean on = (Integer) chip.getTag() == current;
+                boolean on = chip == author ? hasAuthor : (Integer) chip.getTag() == current;
+                chip.setSelected(on);
                 GradientDrawable background = new GradientDrawable();
                 background.setCornerRadius(AndroidUtilities.dp(16));
                 background.setColor(on ? accent : (surface & 0x00ffffff) | 0xe6000000);
@@ -164,7 +211,7 @@ public final class NebulaSearchMediaFilters {
         }
 
         private void follow() {
-            boolean shown = panel.isShown() && panel.getAlpha() > 0.01f && panel.getParent() != null;
+            boolean shown = !picking && panel.isShown() && panel.getAlpha() > 0.01f && panel.getParent() != null;
             int visibility = shown ? VISIBLE : GONE;
             if (getVisibility() != visibility) setVisibility(visibility);
             if (!shown) return;

@@ -212,13 +212,16 @@ public final class NebulaAiClient {
     }
     private JSONObject request(int provider, String url, String key, JSONObject body) throws Exception {
         if (cancelled) throw new InterruptedIOException();
-        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection(); connection = c;
+        NebulaGeminiRoute route = provider == GEMINI ? NebulaGeminiRoute.read(key) : null;
+        if (route == null && (key.indexOf('\r') >= 0 || key.indexOf('\n') >= 0)) throw new IOException("Invalid key");
+        HttpURLConnection c = route == null ? (HttpURLConnection) new URL(url).openConnection() : route.connect(url);
+        connection = c;
         try {
             if (cancelled) throw new InterruptedIOException();
             c.setInstanceFollowRedirects(false); c.setConnectTimeout(20000); c.setReadTimeout(120000);
             c.setRequestProperty("Accept", "application/json");
             if (provider == CLAUDE) { c.setRequestProperty("x-api-key", key); c.setRequestProperty("anthropic-version", "2023-06-01"); }
-            else if (provider == GEMINI) c.setRequestProperty("x-goog-api-key", key);
+            else if (route != null) c.setRequestProperty("x-goog-api-key", route.key);
             else if (!key.isEmpty()) c.setRequestProperty("Authorization", "Bearer " + key);
             if (body != null) {
                 c.setRequestMethod("POST"); c.setDoOutput(true); c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
@@ -239,13 +242,16 @@ public final class NebulaAiClient {
 
     private String streamRequest(int provider, String url, String key, JSONObject body, Progress progress) throws Exception {
         if (cancelled) throw new InterruptedIOException();
-        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection(); connection = c;
+        NebulaGeminiRoute route = provider == GEMINI ? NebulaGeminiRoute.read(key) : null;
+        if (route == null && (key.indexOf('\r') >= 0 || key.indexOf('\n') >= 0)) throw new IOException("Invalid key");
+        HttpURLConnection c = route == null ? (HttpURLConnection) new URL(url).openConnection() : route.connect(url);
+        connection = c;
         try {
             if (cancelled) throw new InterruptedIOException();
             c.setInstanceFollowRedirects(false); c.setConnectTimeout(20000); c.setReadTimeout(120000);
             c.setRequestProperty("Accept", "text/event-stream");
             if (provider == CLAUDE) { c.setRequestProperty("x-api-key", key); c.setRequestProperty("anthropic-version", "2023-06-01"); }
-            else if (provider == GEMINI) c.setRequestProperty("x-goog-api-key", key);
+            else if (route != null) c.setRequestProperty("x-goog-api-key", route.key);
             else if (!key.isEmpty()) c.setRequestProperty("Authorization", "Bearer " + key);
             c.setRequestMethod("POST"); c.setDoOutput(true); c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
             byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8); c.setFixedLengthStreamingMode(bytes.length);

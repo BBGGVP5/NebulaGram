@@ -1,5 +1,12 @@
 # Реестр хуков — android
 
+### 0428 — повторное связывание домашних виджетов
+
+`0428-home-screen-widget-account.patch` применяется после `0427-home-screen-widgets.patch`.
+
+- `ChatsWidgetProvider.java` (+15 / −38) и `ContactsWidgetProvider.java` (+16 / −39), `updateWidget` и `onDeleted`: привязка адаптера к текущему локальному аккаунту, нейтральная подложка и отмена старых касаний до чтения списка. Без настроек предлагается штатный выбор, а не текущий активный аккаунт.
+- `ChatsWidgetService.java` и `ContactsWidgetService.java` (по +35 / −23), фабрики `onCreate`, `getCount`, `getViewAt` и `onDataSetChanged`: проверка поколения до и после чтения данных, правильный аккаунт для аватара. При смене владельца, выходе или недоступной конфигурации старые строки не выдаются. Механизм входа и содержимое базы не меняются.
+
 ### 0163 — читаемый ИИ-редактор и собственная геометрия заголовка
 
 - `BottomSheet.java`, `onCreate`: перед стеклянной обёрткой проверяется `useNebulaSheetGlass()`; по умолчанию возвращает `true`, поэтому настройки остальных панелей сохраняются.
@@ -18,6 +25,8 @@
 
 | Патч | Файл апстрима | Якорь | Назначение | Добавлено / удалено |
 |---|---|---|---|---|
+| `0427-home-screen-widgets.patch` | `ChatsWidgetService.java` | `ChatsRemoteViewsFactory.getViewAt` | Цвет подписи, тихая и обычная метки, разделитель последней строки; размеры и действие задают штатные RemoteViews | +8 / −8 |
+| `0427-home-screen-widgets.patch` | `ContactsWidgetService.java` | `ContactsRemoteViewsFactory.getViewAt` | Центрирование состояний настройки и выхода в строке высотой 86 dp | +2 / −2 |
 | `0001-gradle-link-nebulalink-core.patch` | `TMessagesProj/build.gradle` | dependencies | Подключает Go-ядро | +9 / −0 |
 | `0002-application-loader-start-core.patch` | `ApplicationLoader.java` | onCreate | Инициализирует NebulaLink | +2 / −0 |
 | `0003-standalone-abi-splits.patch` | `TMessagesProj_AppStandalone/build.gradle` | перед defaultConfig.versionCode | Сохраняет подписанный sideload-пакет, собирает единый APK для всех ABI и держит снятие ресурсов в паре с минификацией | +17 / −0 |
@@ -42,6 +51,8 @@
 | `0046-theme-header-followup.patch` | DialogStoriesCell, ActionBar, ChatAvatarContainer, ChatActivity | Заголовки папок и топиков | Плавная смена папок, исчезновение статуса, общая геометрия и настройки пилюли, шапка топиков | +12 / −10 |
 | `0047-ios-icons-subtitle.patch` | ApplicationLoader, LaunchActivity, BackDrawable, GlassTabView, ChatActivityEnterViewAnimatedIconView, ChatAvatarContainer | Загрузка иконок и вторичная строка шапки | Переключаемые контурные значки, стрелка iOS, компактный приглушённый статус | +49 / −2 |
 | `0048-message-panel-spacing.patch` | ChatMessageCell, ChatActivityTopPanelLayout | getExtraTextX; checkBoundsAndClipping | Отступы текста внутри сообщений и скругление верхней панели темы | +4 / −4 |
+| `0429-nebulalink-widget.patch` | `AndroidManifest.xml` | перед `ChatsWidgetProvider` | Отдельный неэкспортируемый провайдер NebulaLink для домашнего экрана. Без периодического обновления, настроек учётной записи или сетевых данных. | +10 / −0 |
+| `0429-nebulalink-widget.patch` | `LaunchActivity.java` | `handleIntent` перед открытием ссылок настроек | Переход на штатный экран NebulaLink после блокировки и инициализации; без переключения профиля, подключения и повторов из истории. | +5 / −0 |
 
 Java-файлы находятся в `TMessagesProj/src/main/java/org/telegram/ui/`,
 кроме `ApplicationLoader.java` — он находится в `org/telegram/messenger/`.
@@ -1039,6 +1050,14 @@ pre-draw и повторяет её видимость и прозрачност
 текста поиск идёт по одному фильтру. Состояние привязано к паре аккаунт + `classGuid`,
 так что поиск в другом чате того же аккаунта его не наследует; `onSearchCollapse`
 сбрасывает его без запроса. Проверка: `check-exera-features.py`.
+
+### Ответы с таймкодом и поиск по отправителю
+
+| Патч | Файл апстрима | Якорь | Назначение | Добавлено / удалено |
+|---|---|---|---|---|
+| `0442-media-reply-search.patch` | `MediaDataController.java` | `searchMessagesInChat; nebulaEndSearch` | Отменяет предыдущий поиск этого экрана и не принимает запоздалый результат старого фильтра/автора на границе миграции группы. | +22 / −1 |
+| `0442-media-reply-search.patch` | `MessageObject.java` | `applyTimestampsHighlightForReplyMsg` | Разрешает штатные ссылки времени для ответов на обычные видеосообщения-кружки. | +1 / −1 |
+| `0442-media-reply-search.patch` | `ChatActivity.java` | `replyLayout; searchUserMessages; onCaptionCleared; video/audio seek` | Вставляет время в ответ на доступное медиа. Кнопка автора сохраняет тип, текст, область поиска; выбор пользователя не становится текстом запроса. | +97 / −28 |
 
 ### 0271 — поиск по картинке во встроенном браузере
 

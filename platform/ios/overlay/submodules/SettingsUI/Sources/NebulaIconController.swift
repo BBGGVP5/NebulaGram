@@ -5,7 +5,7 @@ import TelegramPresentationData
 public final class NebulaIconController: UICollectionViewController, UICollectionViewDelegateFlowLayout {
     private let russian: Bool
     private let theme: PresentationTheme?
-    private let names = ["Blue", "NewYear", "Ocean", "Aurora", "Sunset", "Graphite", "Pearl", "Ink", "Paper", "Mint", "Lavender", "Tangerine", "Rose", "Orbit", "Blueprint", "Nova", "Monogram"]
+    private let names = ["Blue", "NewYear", "Snowfall", "Ocean", "Aurora", "Sunset", "Graphite", "Pearl", "Ink", "Paper", "Mint", "Lavender", "Tangerine", "Rose", "Orbit", "Blueprint", "Nova", "Monogram"]
 
     public init(russian: Bool, theme: PresentationTheme? = nil) {
         self.russian = russian
@@ -39,6 +39,7 @@ public final class NebulaIconController: UICollectionViewController, UICollectio
     }
 
     private func displayName(for variant: String) -> String {
+        if variant == "Snowfall" { return russian ? "Снегопад" : "Snowfall" }
         if variant == "NewYear" { return russian ? "Новый год" : "New Year" }
         return variant
     }
@@ -123,6 +124,8 @@ private final class NebulaIconTile: UICollectionViewCell {
     }
 
     func configure(title label: String, image: UIImage?, selected: Bool, theme: PresentationTheme?) {
+        title.adjustsFontSizeToFitWidth = true
+        title.minimumScaleFactor = 0.78
         title.text = label
         title.textColor = selected ? (theme?.list.itemAccentColor ?? .systemBlue) : (theme?.list.itemPrimaryTextColor ?? .label)
         artwork.image = image
@@ -130,6 +133,11 @@ private final class NebulaIconTile: UICollectionViewCell {
         artwork.layer.borderWidth = selected ? 3 : 0
         artwork.layer.borderColor = (theme?.list.itemAccentColor ?? UIColor(red: 0.235, green: 0.553, blue: 0.941, alpha: 1)).cgColor
         accessibilityLabel = label
+        if label == "Снегопад" || label == "Snowfall" {
+            accessibilityValue = label == "Снегопад" ? "Белый самолёт и ледяные кристаллы в синем небе" : "White plane and ice crystals in a blue sky"
+        } else {
+            accessibilityValue = nil
+        }
         accessibilityTraits = selected ? [.button, .selected] : .button
     }
 }

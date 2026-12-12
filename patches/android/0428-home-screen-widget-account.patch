@@ -1,0 +1,450 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ChatsWidgetProvider.java b/TMessagesProj/src/main/java/org/telegram/messenger/ChatsWidgetProvider.java
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/ChatsWidgetProvider.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/ChatsWidgetProvider.java
+@@ -1,18 +1,15 @@
+ package org.telegram.messenger;
+ 
+ import android.app.Activity;
+-import android.app.PendingIntent;
+ import android.appwidget.AppWidgetManager;
+ import android.appwidget.AppWidgetProvider;
+ import android.content.Context;
+ import android.content.Intent;
+ import android.content.SharedPreferences;
+-import android.net.Uri;
+ import android.os.Bundle;
+ import android.widget.RemoteViews;
+ 
+ import org.telegram.ui.EditWidgetActivity;
+-import org.telegram.ui.LaunchActivity;
+ 
+ import java.util.ArrayList;
+ 
+@@ -46,10 +43,11 @@
+         SharedPreferences.Editor editor = preferences.edit();
+         for (int a = 0; a < appWidgetIds.length; a++) {
+             int accountId = preferences.getInt("account" + appWidgetIds[a], -1);
+-            if (accountId >= 0) {
++            if (NebulaWidgetBinding.known(accountId)) {
+                 AccountInstance accountInstance = AccountInstance.getInstance(accountId);
+                 accountInstance.getMessagesStorage().clearWidgetDialogs(appWidgetIds[a]);
+             }
++            NebulaWidgetBinding.forget(context, appWidgetIds[a]);
+             editor.remove("account" + appWidgetIds[a]);
+             editor.remove("type" + appWidgetIds[a]);
+             editor.remove("deleted" + appWidgetIds[a]);
+@@ -73,47 +71,26 @@
+ 
+         Intent intent2 = new Intent(context, ChatsWidgetService.class);
+         intent2.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId);
+-        intent2.setData(Uri.parse(intent2.toUri(Intent.URI_INTENT_SCHEME)));
++        NebulaWidgetBinding binding = NebulaWidgetBinding.begin(context, appWidgetManager, appWidgetId,
++                EditWidgetActivity.TYPE_CHATS, intent2);
++        if (binding == null) return;
++        ArrayList<Long> selectedDialogs = new ArrayList<>();
++        binding.account().getMessagesStorage().getWidgetDialogIds(appWidgetId, EditWidgetActivity.TYPE_CHATS, selectedDialogs, null, null, false);
+ 
+-        SharedPreferences preferences = context.getSharedPreferences("shortcut_widget", Activity.MODE_PRIVATE);
+-        boolean deleted = preferences.getBoolean("deleted" + appWidgetId, false);
+         int id;
+-        if (!deleted) {
+-            int accountId = preferences.getInt("account" + appWidgetId, -1);
+-            if (accountId == -1) {
+-                SharedPreferences.Editor editor = preferences.edit();
+-                editor.putInt("account" + appWidgetId, UserConfig.selectedAccount);
+-                editor.putInt("type" + appWidgetId, EditWidgetActivity.TYPE_CHATS).commit();
+-            }
+-            ArrayList<Long> selectedDialogs = new ArrayList<>();
+-            if (accountId >= 0) {
+-                AccountInstance.getInstance(accountId).getMessagesStorage().getWidgetDialogIds(appWidgetId, EditWidgetActivity.TYPE_CHATS, selectedDialogs, null, null, false);
+-            }
+-
+-            if (rows == 1 || selectedDialogs.size() <= 1) {
+-                id = R.layout.shortcut_widget_layout_1;
+-            } else if (rows == 2 || selectedDialogs.size() <= 2) {
+-                id = R.layout.shortcut_widget_layout_2;
+-            } else if (rows == 3 || selectedDialogs.size() <= 3) {
+-                id = R.layout.shortcut_widget_layout_3;
+-            } else {
+-                id = R.layout.shortcut_widget_layout_4;
+-            }
++        if (rows == 1 || selectedDialogs.size() <= 1) {
++            id = R.layout.shortcut_widget_layout_1;
++        } else if (rows == 2 || selectedDialogs.size() <= 2) {
++            id = R.layout.shortcut_widget_layout_2;
++        } else if (rows == 3 || selectedDialogs.size() <= 3) {
++            id = R.layout.shortcut_widget_layout_3;
+         } else {
+-            id = R.layout.shortcut_widget_layout_1;
++            id = R.layout.shortcut_widget_layout_4;
+         }
+         RemoteViews rv = new RemoteViews(context.getPackageName(), id);
+         rv.setRemoteAdapter(appWidgetId, R.id.list_view, intent2);
+         rv.setEmptyView(R.id.list_view, R.id.empty_view);
+ 
+-        Intent intent = new Intent(ApplicationLoader.applicationContext, LaunchActivity.class);
+-        intent.setAction("com.tmessages.openchat" + Math.random() + Integer.MAX_VALUE);
+-        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+-        intent.addCategory(Intent.CATEGORY_LAUNCHER);
+-        PendingIntent contentIntent = PendingIntent.getActivity(ApplicationLoader.applicationContext, 0, intent, PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+-
+-        rv.setPendingIntentTemplate(R.id.list_view, contentIntent);
+-        appWidgetManager.updateAppWidget(appWidgetId, rv);
+-        appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.list_view);
++        binding.publish(context, appWidgetManager, rv);
+     }
+ }
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ChatsWidgetService.java b/TMessagesProj/src/main/java/org/telegram/messenger/ChatsWidgetService.java
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/ChatsWidgetService.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/ChatsWidgetService.java
+@@ -1,10 +1,8 @@
+ package org.telegram.messenger;
+ 
+-import android.app.Activity;
+ import android.appwidget.AppWidgetManager;
+ import android.content.Context;
+ import android.content.Intent;
+-import android.content.SharedPreferences;
+ import android.graphics.Bitmap;
+ import android.graphics.BitmapFactory;
+ import android.graphics.BitmapShader;
+@@ -50,41 +48,51 @@
+     private RectF bitmapRect;
+     private LongSparseArray<TLRPC.Dialog> dialogs = new LongSparseArray<>();
+     private LongSparseArray<MessageObject> messageObjects = new LongSparseArray<>();
+-    private boolean deleted;
++    private final android.net.Uri adapterUri;
++    private NebulaWidgetBinding binding;
++    private boolean deleted = true;
+ 
+     public ChatsRemoteViewsFactory(Context context, Intent intent) {
+         mContext = context;
+         Theme.createDialogsResources(context);
+         appWidgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
+-        SharedPreferences preferences = context.getSharedPreferences("shortcut_widget", Activity.MODE_PRIVATE);
+-        int accountId = preferences.getInt("account" + appWidgetId, -1);
+-        if (accountId >= 0) {
+-            accountInstance = AccountInstance.getInstance(accountId);
+-        }
+-        deleted = preferences.getBoolean("deleted" + appWidgetId, false) || accountInstance == null;
++        adapterUri = intent.getData();
+     }
+ 
+     public void onCreate() {
+         ApplicationLoader.postInitApplication();
++        binding = NebulaWidgetBinding.attach(mContext, appWidgetId, adapterUri, false);
+     }
+ 
+     public void onDestroy() {
+ 
+     }
+ 
+-    public int getCount() {
+-        if (deleted) {
++    public synchronized int getCount() {
++        if (deleted && binding != null && binding.valid(mContext)) return 0;
++        if (deleted || binding == null || !binding.valid(mContext)) {
+             return 1;
+         }
+         return dids.size() + 1;
+     }
+ 
+-    public RemoteViews getViewAt(int position) {
+-        if (deleted) {
+-            RemoteViews rv = new RemoteViews(mContext.getPackageName(), R.layout.widget_deleted);
+-            rv.setTextViewText(R.id.widget_deleted_text, LocaleController.getString(R.string.WidgetLoggedOff));
+-            return rv;
+-        } else if (position >= dids.size()) {
++    private RemoteViews locked() {
++        if (NebulaWidgetBinding.switching(mContext, appWidgetId)) {
++            return new RemoteViews(mContext.getPackageName(), R.layout.ngw_pending);
++        }
++        RemoteViews rv = new RemoteViews(mContext.getPackageName(), R.layout.widget_deleted);
++        rv.setTextViewText(R.id.widget_deleted_text, LocaleController.getString(R.string.WidgetLoggedOff));
++        return rv;
++    }
++
++    public synchronized RemoteViews getViewAt(int position) {
++        if (deleted || binding == null || !binding.valid(mContext)) return locked();
++        RemoteViews row = render(position);
++        return binding.valid(mContext) ? row : locked();
++    }
++
++    private RemoteViews render(int position) {
++        if (position >= dids.size()) {
+             RemoteViews rv = new RemoteViews(mContext.getPackageName(), R.layout.widget_edititem);
+             rv.setTextViewText(R.id.widget_edititem_text, LocaleController.getString(R.string.TapToEditWidget));
+             Bundle extras = new Bundle();
+@@ -143,7 +151,7 @@
+         try {
+             Bitmap bitmap = null;
+             if (photoPath != null) {
+-                File path = FileLoader.getInstance(UserConfig.selectedAccount).getPathToAttach(photoPath, true);
++                File path = FileLoader.getInstance(accountInstance.getCurrentAccount()).getPathToAttach(photoPath, true);
+                 bitmap = BitmapFactory.decodeFile(path.toString());
+             }
+ 
+@@ -370,7 +378,7 @@
+     }
+ 
+     public int getViewTypeCount() {
+-        return 2;
++        return 4;
+     }
+ 
+     public long getItemId(int position) {
+@@ -381,16 +389,19 @@
+         return true;
+     }
+ 
+-    public void onDataSetChanged() {
++    public synchronized void onDataSetChanged() {
++        deleted = true;
+         dids.clear();
++        dialogs.clear();
+         messageObjects.clear();
+-        if (accountInstance == null || !accountInstance.getUserConfig().isClientActivated()) {
+-            return;
+-        }
++        accountInstance = null;
++        if (binding == null || !binding.valid(mContext)) return;
++        accountInstance = binding.account();
+         ArrayList<TLRPC.User> users = new ArrayList<>();
+         ArrayList<TLRPC.Chat> chats = new ArrayList<>();
+         LongSparseArray<TLRPC.Message> messages = new LongSparseArray<>();
+         accountInstance.getMessagesStorage().getWidgetDialogs(appWidgetId, 0, dids, dialogs, messages, users, chats);
++        if (!binding.valid(mContext)) return;
+         accountInstance.getMessagesController().putUsers(users, true);
+         accountInstance.getMessagesController().putChats(chats, true);
+         messageObjects.clear();
+@@ -398,5 +409,6 @@
+             MessageObject messageObject = new MessageObject(accountInstance.getCurrentAccount(), messages.valueAt(a), (LongSparseArray<TLRPC.User>) null, null, false, true);
+             messageObjects.put(messages.keyAt(a), messageObject);
+         }
++        deleted = !binding.valid(mContext);
+     }
+ }
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ContactsWidgetProvider.java b/TMessagesProj/src/main/java/org/telegram/messenger/ContactsWidgetProvider.java
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/ContactsWidgetProvider.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/ContactsWidgetProvider.java
+@@ -1,18 +1,15 @@
+ package org.telegram.messenger;
+ 
+ import android.app.Activity;
+-import android.app.PendingIntent;
+ import android.appwidget.AppWidgetManager;
+ import android.appwidget.AppWidgetProvider;
+ import android.content.Context;
+ import android.content.Intent;
+ import android.content.SharedPreferences;
+-import android.net.Uri;
+ import android.os.Bundle;
+ import android.widget.RemoteViews;
+ 
+ import org.telegram.ui.EditWidgetActivity;
+-import org.telegram.ui.LaunchActivity;
+ 
+ import java.util.ArrayList;
+ 
+@@ -40,10 +37,11 @@
+         SharedPreferences.Editor editor = preferences.edit();
+         for (int a = 0; a < appWidgetIds.length; a++) {
+             int accountId = preferences.getInt("account" + appWidgetIds[a], -1);
+-            if (accountId >= 0) {
++            if (NebulaWidgetBinding.known(accountId)) {
+                 AccountInstance accountInstance = AccountInstance.getInstance(accountId);
+                 accountInstance.getMessagesStorage().clearWidgetDialogs(appWidgetIds[a]);
+             }
++            NebulaWidgetBinding.forget(context, appWidgetIds[a]);
+             editor.remove("account" + appWidgetIds[a]);
+             editor.remove("type" + appWidgetIds[a]);
+             editor.remove("deleted" + appWidgetIds[a]);
+@@ -73,49 +71,28 @@
+ 
+         Intent intent2 = new Intent(context, ContactsWidgetService.class);
+         intent2.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId);
+-        intent2.setData(Uri.parse(intent2.toUri(Intent.URI_INTENT_SCHEME)));
++        NebulaWidgetBinding binding = NebulaWidgetBinding.begin(context, appWidgetManager, appWidgetId,
++                EditWidgetActivity.TYPE_CONTACTS, intent2);
++        if (binding == null) return;
++        ArrayList<Long> selectedDialogs = new ArrayList<>();
++        binding.account().getMessagesStorage().getWidgetDialogIds(appWidgetId, EditWidgetActivity.TYPE_CONTACTS, selectedDialogs, null, null, false);
+ 
+-        SharedPreferences preferences = context.getSharedPreferences("shortcut_widget", Activity.MODE_PRIVATE);
+-        boolean deleted = preferences.getBoolean("deleted" + appWidgetId, false);
+         int id;
+-        if (!deleted) {
+-            int accountId = preferences.getInt("account" + appWidgetId, -1);
+-            if (accountId == -1) {
+-                SharedPreferences.Editor editor = preferences.edit();
+-                editor.putInt("account" + appWidgetId, UserConfig.selectedAccount);
+-                editor.putInt("type" + appWidgetId, EditWidgetActivity.TYPE_CHATS).commit();
+-            }
+-            ArrayList<Long> selectedDialogs = new ArrayList<>();
+-            if (accountId >= 0) {
+-                AccountInstance.getInstance(accountId).getMessagesStorage().getWidgetDialogIds(appWidgetId, EditWidgetActivity.TYPE_CONTACTS, selectedDialogs, null, null, false);
+-            }
+-            int count = (int) Math.ceil(selectedDialogs.size() / 2.0f);
++        int count = (int) Math.ceil(selectedDialogs.size() / 2.0f);
+ 
+-            if (rows == 1 || count <= 1) {
+-                id = R.layout.contacts_widget_layout_1;
+-            } else if (rows == 2 || count <= 2) {
+-                id = R.layout.contacts_widget_layout_2;
+-            } else if (rows == 3 || count <= 3) {
+-                id = R.layout.contacts_widget_layout_3;
+-            } else {
+-                id = R.layout.contacts_widget_layout_4;
+-            }
++        if (rows == 1 || count <= 1) {
++            id = R.layout.contacts_widget_layout_1;
++        } else if (rows == 2 || count <= 2) {
++            id = R.layout.contacts_widget_layout_2;
++        } else if (rows == 3 || count <= 3) {
++            id = R.layout.contacts_widget_layout_3;
+         } else {
+-            id = R.layout.contacts_widget_layout_1;
++            id = R.layout.contacts_widget_layout_4;
+         }
+         RemoteViews rv = new RemoteViews(context.getPackageName(), id);
+         rv.setRemoteAdapter(appWidgetId, R.id.list_view, intent2);
+         rv.setEmptyView(R.id.list_view, R.id.empty_view);
+ 
+-        Intent intent = new Intent(ApplicationLoader.applicationContext, LaunchActivity.class);
+-        intent.setAction("com.tmessages.openchat" + Math.random() + Integer.MAX_VALUE);
+-        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+-        intent.addCategory(Intent.CATEGORY_LAUNCHER);
+-        PendingIntent contentIntent = PendingIntent.getActivity(ApplicationLoader.applicationContext, 0, intent, PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+-
+-        rv.setPendingIntentTemplate(R.id.list_view, contentIntent);
+-
+-        appWidgetManager.updateAppWidget(appWidgetId, rv);
+-        appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.list_view);
++        binding.publish(context, appWidgetManager, rv);
+     }
+ }
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ContactsWidgetService.java b/TMessagesProj/src/main/java/org/telegram/messenger/ContactsWidgetService.java
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/ContactsWidgetService.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/ContactsWidgetService.java
+@@ -1,10 +1,8 @@
+ package org.telegram.messenger;
+ 
+-import android.app.Activity;
+ import android.appwidget.AppWidgetManager;
+ import android.content.Context;
+ import android.content.Intent;
+-import android.content.SharedPreferences;
+ import android.graphics.Bitmap;
+ import android.graphics.BitmapFactory;
+ import android.graphics.BitmapShader;
+@@ -46,42 +44,52 @@
+     private Paint roundPaint;
+     private RectF bitmapRect;
+     private LongSparseArray<TLRPC.Dialog> dialogs = new LongSparseArray<>();
+-    private boolean deleted;
++    private final android.net.Uri adapterUri;
++    private NebulaWidgetBinding binding;
++    private boolean deleted = true;
+ 
+     public ContactsRemoteViewsFactory(Context context, Intent intent) {
+         mContext = context;
+         Theme.createDialogsResources(context);
+         appWidgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
+-        SharedPreferences preferences = context.getSharedPreferences("shortcut_widget", Activity.MODE_PRIVATE);
+-        int accountId = preferences.getInt("account" + appWidgetId, -1);
+-        if (accountId >= 0) {
+-            accountInstance = AccountInstance.getInstance(accountId);
+-        }
+-        deleted = preferences.getBoolean("deleted" + appWidgetId, false) || accountInstance == null;
++        adapterUri = intent.getData();
+     }
+ 
+     public void onCreate() {
+         ApplicationLoader.postInitApplication();
++        binding = NebulaWidgetBinding.attach(mContext, appWidgetId, adapterUri, true);
+     }
+ 
+     public void onDestroy() {
+ 
+     }
+ 
+-    public int getCount() {
+-        if (deleted) {
++    public synchronized int getCount() {
++        if (deleted && binding != null && binding.valid(mContext)) return 0;
++        if (deleted || binding == null || !binding.valid(mContext)) {
+             return 1;
+         }
+         int count = (int) Math.ceil(dids.size() / 2.0f);
+         return count + 1;
+     }
+ 
+-    public RemoteViews getViewAt(int position) {
+-        if (deleted) {
+-            RemoteViews rv = new RemoteViews(mContext.getPackageName(), R.layout.ngw_contact_deleted);
+-            rv.setTextViewText(R.id.widget_deleted_text, LocaleController.getString(R.string.WidgetLoggedOff));
+-            return rv;
+-        } else if (position >= getCount() - 1) {
++    private RemoteViews locked() {
++        if (NebulaWidgetBinding.switching(mContext, appWidgetId)) {
++            return new RemoteViews(mContext.getPackageName(), R.layout.ngw_pending);
++        }
++        RemoteViews rv = new RemoteViews(mContext.getPackageName(), R.layout.ngw_contact_deleted);
++        rv.setTextViewText(R.id.widget_deleted_text, LocaleController.getString(R.string.WidgetLoggedOff));
++        return rv;
++    }
++
++    public synchronized RemoteViews getViewAt(int position) {
++        if (deleted || binding == null || !binding.valid(mContext)) return locked();
++        RemoteViews row = render(position);
++        return binding.valid(mContext) ? row : locked();
++    }
++
++    private RemoteViews render(int position) {
++        if (position >= (dids.size() + 1) / 2) {
+             RemoteViews rv = new RemoteViews(mContext.getPackageName(), R.layout.ngw_contact_edititem);
+             rv.setTextViewText(R.id.widget_edititem_text, LocaleController.getString(R.string.TapToEditWidgetShort));
+             Bundle extras = new Bundle();
+@@ -137,7 +145,7 @@
+                 try {
+                     Bitmap bitmap = null;
+                     if (photoPath != null) {
+-                        File path = FileLoader.getInstance(UserConfig.selectedAccount).getPathToAttach(photoPath, true);
++                        File path = FileLoader.getInstance(accountInstance.getCurrentAccount()).getPathToAttach(photoPath, true);
+                         bitmap = BitmapFactory.decodeFile(path.toString());
+                     }
+ 
+@@ -217,7 +225,7 @@
+     }
+ 
+     public int getViewTypeCount() {
+-        return 2;
++        return 4;
+     }
+ 
+     public long getItemId(int position) {
+@@ -228,16 +236,20 @@
+         return true;
+     }
+ 
+-    public void onDataSetChanged() {
++    public synchronized void onDataSetChanged() {
++        deleted = true;
+         dids.clear();
+-        if (accountInstance == null || !accountInstance.getUserConfig().isClientActivated()) {
+-            return;
+-        }
++        dialogs.clear();
++        accountInstance = null;
++        if (binding == null || !binding.valid(mContext)) return;
++        accountInstance = binding.account();
+         ArrayList<TLRPC.User> users = new ArrayList<>();
+         ArrayList<TLRPC.Chat> chats = new ArrayList<>();
+         LongSparseArray<TLRPC.Message> messages = new LongSparseArray<>();
+         accountInstance.getMessagesStorage().getWidgetDialogs(appWidgetId, 1, dids, dialogs, messages, users, chats);
++        if (!binding.valid(mContext)) return;
+         accountInstance.getMessagesController().putUsers(users, true);
+         accountInstance.getMessagesController().putChats(chats, true);
++        deleted = !binding.valid(mContext);
+     }
+ }

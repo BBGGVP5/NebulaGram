@@ -125,6 +125,8 @@ final class NebulaAiConnectionController: UITableViewController {
     private let nameField = UITextField()
     private let modelField = UITextField()
     private let endpointField = UITextField()
+    private let geminiField = UITextField()
+    private let geminiProxy = UISwitch()
     private let keyField = UITextField()
     init(connection: NebulaAiConnection?, russian: Bool, theme: PresentationTheme?, recovering: Bool = false, audioSpeech: Bool? = nil, audioProvider: NebulaAiProvider = .openAI, savedCallback: ((NebulaAiConnection) -> Void)? = nil) {
         var initial = connection ?? NebulaAiConnection(name: "", provider: .openAI)
@@ -151,13 +153,53 @@ final class NebulaAiConnectionController: UITableViewController {
             field.addTarget(self, action: #selector(cancelCatalog), for: .editingChanged)
         }
         keyField.isSecureTextEntry = true; endpointField.keyboardType = .URL
+        geminiField.keyboardType = .URL
+        geminiField.autocorrectionType = .no; geminiField.autocapitalizationType = .none
+        geminiField.font = .preferredFont(forTextStyle: .body); geminiField.adjustsFontForContentSizeCategory = true
+        geminiField.textColor = theme?.list.itemPrimaryTextColor ?? .label
+        geminiField.placeholder = ru ? "Base URL · пусто для Google" : "Base URL · blank for Google"
+        geminiField.accessibilityLabel = geminiField.placeholder
+        geminiField.addTarget(self, action: #selector(geminiChanged), for: .editingChanged)
+        geminiProxy.accessibilityLabel = ru ? "Требовать системный прокси" : "Require a system proxy"
+        geminiProxy.addTarget(self, action: #selector(cancelCatalog), for: .valueChanged)
+        if #unavailable(iOS 17.0) { geminiProxy.isEnabled = false }
+        if value.provider == .gemini, let previous = try? existingGemini(),
+           let route = try? NebulaGeminiRoute(record: previous) {
+            if route.base.absoluteString != NebulaGeminiRoute.google { geminiField.text = route.base.absoluteString }
+            geminiProxy.isOn = route.requireProxy
+            if route.requireProxy { geminiProxy.isEnabled = true } // Allow reset after a device downgrade.
+        }
         navigationItem.rightBarButtonItem = UIBarButtonItem(title: ru ? "Сохранить" : "Save", style: .done, target: self, action: #selector(save))
     }
+    @objc private func geminiChanged() {
+        keyField.text = ""
+        cancelCatalog()
+    }
+    private func existingGemini() throws -> String? {
+        guard value.provider == .gemini else { return nil }
+        if recovering {
+            guard value.id == "legacy-\(NebulaAiProvider.gemini.rawValue)" else { return nil }
+            return try NebulaAiSecrets.shared.key(for: .gemini)
+        }
+        guard NebulaAiSettings.shared.services.connections.contains(where: {
+            $0.id == value.id && $0.provider == .gemini
+        }) else { return nil }
+        return try NebulaAiSecrets.shared.serviceKey(id: value.id)
+    }
+    private func geminiCredential() throws -> String {
+        try NebulaGeminiRoute.updated(saved: existingGemini(), entered: keyField.text ?? "",
+            address: geminiField.text ?? "", requireProxy: geminiProxy.isOn)
+    }
     override func numberOfSections(in tableView: UITableView) -> Int { isNew ? 3 : 4 }
-    private var fields: [UITextField] { value.provider == .appleIntelligence ? [nameField] : value.provider == .custom ? [nameField, endpointField, modelField, keyField] : [nameField, modelField, keyField] }
-    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { section == 0 ? providers.count : section == 1 ? fields.count : section == 2 && value.provider == .appleIntelligence ? 0 : 1 }
+    private var fields: [UITextField] { value.provider == .appleIntelligence ? [nameField] : value.provider == .custom ? [nameField, endpointField, modelField, keyField] : value.provider == .gemini ? [nameField, geminiField, modelField, keyField] : [nameField, modelField, keyField] }
+    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { section == 0 ? providers.count : section == 1 ? fields.count + (value.provider == .gemini ? 1 : 0) : section == 2 && value.provider == .appleIntelligence ? 0 : 1 }
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
-        section == 1 ? (ru ? "Пустое поле ключа сохраняет прежний ключ. Он хранится только в связке ключей." : "An empty key field keeps the existing key. Keys are stored only in Keychain.") : nil
+        if section == 1 && value.provider == .gemini {
+            return ru
+                ? "Для зеркала укажите доверенный HTTPS-адрес, например https://ai.example/v1beta, и отдельный ключ. Туда уйдут запросы этого сервиса, включая переводы и аудио. Для возврата очистите адрес и введите ключ Google. Обязательный HTTP-прокси работает с iOS 17; если он не настроен, запрос не начнётся."
+                : "Use a trusted HTTPS mirror, e.g. https://ai.example/v1beta, with its own key. It receives this service’s requests, including translations and audio. Clear the address and enter a Google key to reset. Requiring a system HTTP proxy needs iOS 17 and blocks requests if none is set."
+        }
+        return section == 1 ? (ru ? "Пустое поле ключа сохраняет прежний ключ. Он хранится только в связке ключей." : "An empty key field keeps the existing key. Keys are stored only in Keychain.") : nil
     }
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = UITableViewCell(style: .default, reuseIdentifier: nil); NebulaSettingsStyle.finish(cell, theme: theme)
@@ -165,6 +207,9 @@ final class NebulaAiConnectionController: UITableViewController {
             let provider = providers[indexPath.row]
             cell.textLabel?.text = provider == .custom ? (ru ? "Свой сервис" : "Custom service") : provider.title
             if provider == value.provider { cell.backgroundColor = (theme?.list.itemAccentColor ?? .systemBlue).withAlphaComponent(0.16); cell.accessibilityTraits.insert(.selected) }
+        } else if indexPath.section == 1 && value.provider == .gemini && indexPath.row == fields.count {
+            cell.textLabel?.text = geminiProxy.accessibilityLabel
+            cell.textLabel?.numberOfLines = 0; cell.accessoryView = geminiProxy; cell.selectionStyle = .none
         } else if indexPath.section == 1 {
             let field = fields[indexPath.row]; field.translatesAutoresizingMaskIntoConstraints = false
             cell.contentView.addSubview(field)
@@ -179,6 +224,7 @@ final class NebulaAiConnectionController: UITableViewController {
         if indexPath.section == 0 {
             cancelCatalog(); view.endEditing(true)
             let provider = providers[indexPath.row]
+            if provider != value.provider { keyField.text = "" }
             if let audioSpeech, provider != value.provider { keyField.text = ""; modelField.text = Self.audioModel(provider: provider, speech: audioSpeech); nameField.text = provider.title + (ru ? " · аудио" : " · audio") }
             value.provider = provider; tableView.reloadData()
         } else if indexPath.section == 2 { chooseModel()
@@ -201,10 +247,12 @@ final class NebulaAiConnectionController: UITableViewController {
         if catalogTask != nil { cancelCatalog(); return }
         guard #available(iOS 15.0, *) else { reportCatalog(); return }
         view.endEditing(true)
-        var connection = value; connection.endpoint = (endpointField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        var connection = value; connection.endpoint = value.provider == .gemini ? "" : (endpointField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         var key = (keyField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         do {
-            if key.isEmpty, let original = NebulaAiSettings.shared.services.connections.first(where: { $0.id == connection.id }), original.provider == connection.provider, original.url?.host == connection.url?.host {
+            if connection.provider == .gemini {
+                key = try geminiCredential()
+            } else if key.isEmpty, let original = NebulaAiSettings.shared.services.connections.first(where: { $0.id == connection.id }), original.provider == connection.provider, original.url?.host == connection.url?.host {
                 key = try NebulaAiSecrets.shared.serviceKey(id: connection.id) ?? ""
             } else if key.isEmpty, recovering, let original = try NebulaAiSettings.shared.services.recoverableLegacy(secrets: .shared).first(where: { $0.id == connection.id }), original.provider == connection.provider, let host = original.url?.host, host == connection.url?.host {
                 key = try NebulaAiSecrets.shared.key(for: original.provider) ?? ""
@@ -233,8 +281,11 @@ final class NebulaAiConnectionController: UITableViewController {
     @objc private func save() {
         value.name = (nameField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         value.model = (modelField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        value.endpoint = (endpointField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let key = (keyField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        value.endpoint = value.provider == .gemini ? "" : (endpointField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        var key = (keyField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if value.provider == .gemini {
+            do { key = try geminiCredential() } catch { report(); return }
+        }
         if audioSpeech != nil && isNew && key.isEmpty {
             let alert = UIAlertController(title: ru ? "Добавьте API-ключ" : "Add an API key", message: ru ? "Для этого аудиосервиса нужен ваш ключ OpenAI или Gemini." : "This audio service needs your OpenAI or Gemini key.", preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: "OK", style: .default)); present(alert, animated: true); return

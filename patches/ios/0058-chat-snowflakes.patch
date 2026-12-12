@@ -2,7 +2,12 @@ diff --git a/submodules/TelegramUI/Sources/ChatController.swift b/submodules/Tel
 index 4dfb608..ff462d0 100644
 --- a/submodules/TelegramUI/Sources/ChatController.swift
 +++ b/submodules/TelegramUI/Sources/ChatController.swift
-@@ -401,6 +401,38 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -7,3 +7,4 @@
+ import TelegramCore
+ import ChatCompanion
++import NebulaLinkUI
+ import SafariServices
+@@ -401,6 +402,15 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
      
      var selectMessagePollOptionDisposables: DisposableDict<MessageId>?
      var selectPollOptionFeedback: HapticFeedback?
@@ -11,37 +16,14 @@ index 4dfb608..ff462d0 100644
 +    private func nebulaUpdateSnow() {
 +        self.nebulaSnowLayer?.removeFromSuperlayer()
 +        self.nebulaSnowLayer = nil
-+        guard UserDefaults.standard.bool(forKey: "nebula.chat.snowflakes"),
-+              !UIAccessibility.isReduceMotionEnabled,
-+              !ProcessInfo.processInfo.isLowPowerModeEnabled else { return }
-+        let image = UIGraphicsImageRenderer(size: CGSize(width: 6, height: 6)).image { _ in
-+            UIColor.white.withAlphaComponent(0.75).setFill()
-+            UIBezierPath(ovalIn: CGRect(x: 1, y: 1, width: 4, height: 4)).fill()
-+        }
-+        let cell = CAEmitterCell()
-+        cell.contents = image.cgImage
-+        cell.birthRate = 3
-+        cell.lifetime = 12
-+        cell.velocity = 65
-+        cell.velocityRange = 25
-+        cell.emissionLongitude = .pi / 2
-+        cell.emissionRange = .pi / 10
-+        cell.scaleRange = 0.35
-+        cell.alphaSpeed = -0.06
-+        let layer = CAEmitterLayer()
-+        layer.emitterShape = .line
-+        layer.emitterMode = .surface
-+        layer.emitterCells = [cell]
-+        layer.frame = self.view.bounds
-+        layer.emitterPosition = CGPoint(x: self.view.bounds.midX, y: 0)
-+        layer.emitterSize = CGSize(width: self.view.bounds.width, height: 1)
++        let layer = NebulaWinterSnow(bounds: self.view.bounds, sample: false)
 +        self.view.layer.addSublayer(layer)
 +        self.nebulaSnowLayer = layer
 +    }
      
      var updateMessageTodoDisposables: DisposableDict<MessageId>?
  
-@@ -7842,6 +7874,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -7842,6 +7852,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
          self.prewarmSideListPanel()
          // The chat's unread counters are on screen again: asked again if it was away.
          self.context.account.viewTracker.updateMessageCounterContextShown(context: self.messageCounterContext, isShown: true)
@@ -49,7 +31,7 @@ index 4dfb608..ff462d0 100644
          
          self.didAppear = true
          
-@@ -8300,6 +8333,8 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -8300,6 +8311,8 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
          self.forwardSideListAppearance(.willDisappear, animated: animated)
  
          self.walletTransferAnimationsVisible = false
@@ -58,7 +40,7 @@ index 4dfb608..ff462d0 100644
          NebulaChatLockGate.seal(host: self)
          
          if #available(iOS 18.0, *) {
-@@ -8522,6 +8557,9 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -8522,6 +8535,9 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
      private func chatContainerLayoutUpdated(_ layout: ContainerViewLayout, transition: ContainedViewLayoutTransition) {
          self.suspendNavigationBarLayout = true
          super.containerLayoutUpdated(layout, transition: transition)

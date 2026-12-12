@@ -5,6 +5,7 @@
 
 | Патч | Файл апстрима | Якорь | Назначение | Строк |
 |---|---|---|---|---|
+| 0145-home-screen-widgets.patch | `Telegram/WidgetKitWidget/TodayViewController.swift` | `AvatarItemView.body`; `WidgetView.body`, `chatBottomLine`, `chatsUpdateTimestampView`; `AvatarsWidgetView.body` | Компоненты NebulaWidgetSurface со штатными ссылками на аккаунт/чат, системным тоном и удаляемым фоном. Не меняет провайдеры, интенты и семейства WidgetKit. | 9 |
 | 0001-nebula-settings-bootstrap.patch | `submodules/SettingsUI/BUILD` | `deps` | Зависимость нативного экрана от отдельного Foundation-модуля | 1 |
 | 0001-nebula-settings-bootstrap.patch | `PeerInfoScreen/Sources/PeerInfoScreen.swift` | `PeerInfoSettingsSection.appearance` | Отдельная секция NebulaGram | 1 |
 | 0001-nebula-settings-bootstrap.patch | `PeerInfoScreen/Sources/PeerInfoSettingsItems.swift` | `languageName` | Пункт NebulaGram, уникальный id 9700 | 4 |
@@ -36,11 +37,20 @@
 | 0028-primary-nebula-icon.patch | `Telegram/BUILD` | `composer_icon_folders` | Делает фирменную иконку NebulaGram основным ресурсом iOS до первого запуска | 1 |
 | 0029-default-nebula-theme.patch | `submodules/TelegramUIPreferences/Sources/PresentationThemeSettings.swift` | `defaultSettings` | Использует фирменный синий акцент при первом запуске, сохраняя выбор темы существующих пользователей | 1 |
 | 0030-round-video-zoom-slider.patch | `submodules/TelegramUI/Components/VideoMessageCameraScreen/Sources/VideoMessageCameraScreen.swift` | `Node` | Добавляет нативный ползунок зума с пределом активной камеры к записи круглого видео | 7 |
+| 0146-nebulalink-widget.patch | `Telegram/WidgetKitWidget/TodayViewController.swift` | `AllWidgets.body` | Самостоятельная карточка NebulaLink рядом с прежними быстрыми действиями. Две ширины, один переход, без данных аккаунта и статуса подключения. | 1 |
 
 | 0032-ai-home-chat.patch | `submodules/ChatListUI/Sources/ChatListController.swift`, `submodules/TelegramUI/Sources/TelegramRootController.swift` | `storyButton`, `addRootControllers`, icon rendering | Опциональная кнопка ИИ на месте камеры со штатным стеклом, живое обновление выбора и открытие UIKit-чата через уведомление, ограниченное текущим root controller | 30+ |
 | 0033-navigation-parity.patch | `TelegramRootController.swift`, `PeerInfoScreen.swift`, `PeerInfoNavigationButtons.swift`, `PeerInfoNavigationItems.swift`, `ChatListController.swift`, `TabBarContollerNode.swift`, `TabBarComponent.swift` и Bazel `BUILD` | штатные контроллеры вкладок, кнопки шапки и компонент нижней панели | Отдельная вкладка профиля, скрытие профиля/настроек с запасным переходом, подписи и компактная ширина нижней панели, скрытие камеры и создания чата на главной; изменения применяются без перезапуска | 60+ |
 | 0034-hide-send-as.patch | `ChatTextInputPanelNode.swift`, `ChatTextInputPanelNode/BUILD` | `hasSendAsButton`, `displaySendAsAvatarButton`, `requestLayout` | Скрывает аватар «Отправить от имени» в обоих проходах измерения и отрисовки, освобождает место в поле ввода и обновляет панель без смены отправителя | 15 |
 | 0035-chat-title-alignment.patch | `ChatTitleView.swift`, `ChatTitleView/BUILD` | `titleFrame`, `activityFrame`, `requestUpdate` | Переключает положение заголовка и подзаголовка чата между штатным центром и выравниванием влево; обновляет открытый чат при смене настройки | 15 |
+| 0162-media-reply-search.patch | `ChatPresentationInterfaceState.swift` | `ChatSearchData` | Хранит вид контента отдельно от автора и запроса; не теряет тип при обновлении результатов. | 16 |
+| 0162-media-reply-search.patch | `SearchMessages.swift` | `fromInputPeer` | Если автор стал недоступен, не расширяет поиск до всего чата. | 4 |
+| 0162-media-reply-search.patch | `ChatSearchNavigationContentNode.swift` | `updateLayout; update` | Меню типов сообщений в строке поиска обычного облачного чата. | 15 |
+| 0162-media-reply-search.patch | `ReplyAccessoryPanelNode.swift` | `messageView; updateState` | Кнопка времени на исходном доступном медиа, проверка длины и актуального ответа, независимые жесты. | 53 |
+| 0162-media-reply-search.patch | `ChatControllerLoadDisplayNode.swift` | `beginMessageSearch; toggleMembersSearch` | Возвращает исходный текст после выбора или отмены выбора автора. | 11 |
+| 0162-media-reply-search.patch | `ChatControllerNode.swift` | `searchNavigationNode; loadMoreSearchResults` | Меняет фильтр, сбрасывает предыдущую страницу и отбрасывает запоздалую выдачу. | 15 |
+| 0162-media-reply-search.patch | `ChatControllerUpdateSearch.swift` | `derivedSearchState` | Передаёт тип, автора и тему в штатный peer-поиск, в том числе без слова. | 8 |
+| 0162-media-reply-search.patch | `ChatTagSearchInputPanelNode.swift` | `displaySearchMembers` | Выбор участника после ввода запроса в разрешённых группах. | 2 |
 | 0036-next-channel-prompt.patch | `TelegramUI/Sources/ChatController.swift` | `updateNextChannelToReadVisibility`, `updateChatPresentationInterfaceState` | Отключает предложение перейти к следующему каналу без изменения счётчиков; пересчитывает открытый чат при смене навигации и формата времени | 15 |
 | 0037-message-time-seconds.patch | `StringForMessageTimestampStatus.swift`, `ChatMessageDateAndStatusNode/BUILD` | `stringForMessageTimestamp` | Передаёт параметр `withSeconds` штатному форматтеру для обычных, отредактированных и импортированных сообщений | 6 |
 

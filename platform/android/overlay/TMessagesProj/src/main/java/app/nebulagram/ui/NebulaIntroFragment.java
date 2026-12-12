@@ -30,6 +30,7 @@ public class NebulaIntroFragment extends BaseFragment {
             R.string.NebulaIntroLinkSubtitle
     };
     private int page;
+    private NebulaTheme theme;
     private NebulaIntroArt art;
     private TextView title;
     private TextView subtitle;
@@ -54,48 +55,72 @@ public class NebulaIntroFragment extends BaseFragment {
     public void onResume() {
         super.onResume();
         if (title != null) {
-            language.setText("🌐  " + LocaleController.getString(R.string.NebulaChangeLanguage));
-            previous.setText(LocaleController.getString(R.string.Back));
+            refreshTheme();
+            art.setAnimated(motionAllowed());
+            art.setForeground(true);
+            language.setText(LocaleController.getString(R.string.NebulaChangeLanguage));
+            language.setContentDescription(language.getText());
+            previous.setText(NebulaText.text("Назад", LocaleController.getString(R.string.Back)));
             skip.setText(LocaleController.getString(R.string.NebulaIntroSkip));
             displayedLanguage = null;
             showPage(page);
         }
     }
 
+    @Override public void onPause() {
+        if (art != null) art.setForeground(false);
+        super.onPause();
+    }
+
+    @Override public boolean onBackPressed(boolean invoked) {
+        if (!super.onBackPressed(invoked)) return false;
+        if (page == 0) return true;
+        if (invoked) showPage(page - 1);
+        return false;
+    }
+
+    private static boolean motionAllowed() {
+        return NebulaGlass.animations() && !NebulaGlass.reduced()
+                && (android.os.Build.VERSION.SDK_INT < 26 || android.animation.ValueAnimator.areAnimatorsEnabled());
+    }
+
     @Override
     public View createView(Context context) {
-        NebulaTheme theme = NebulaTheme.of(context);
         actionBar.setAddToContainer(false);
         actionBar.setVisibility(View.GONE);
         NebulaOnboardingLayout root = new NebulaOnboardingLayout(context);
 
-        // Как в обзоре Telegram: живая картинка сверху, под ней заголовок
-        // и описание по центру, внизу шаги и кнопка.
+        theme = NebulaTheme.of(context);
+        progress = null;
         art = new NebulaIntroArt(context);
-        art.setAnimated(NebulaGlass.animations() && !NebulaGlass.reduced()
-                && (android.os.Build.VERSION.SDK_INT < 26 || android.animation.ValueAnimator.areAnimatorsEnabled()));
+        art.setAnimated(motionAllowed());
         root.content.addView(art, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        title = text(context, 26, theme.onSurface(), true);
+        title = text(context, 30, theme.onSurface(), true);
+        title.setLetterSpacing(-0.032f);
+        if (android.os.Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
         title.setGravity(Gravity.CENTER_HORIZONTAL);
-        title.setMaxLines(4);
         title.setIncludeFontPadding(false);
         LinearLayout.LayoutParams titleParams = width();
         titleParams.topMargin = NebulaLoginStyle.compact(20);
         root.content.addView(title, titleParams);
 
-        subtitle = text(context, 16, theme.onSurfaceVariant(), false);
+        subtitle = text(context, 16, NebulaOrbitAuthView.copy(theme.isDark()), false);
+        subtitle.setLineSpacing(AndroidUtilities.dp(4), 1f);
         subtitle.setGravity(Gravity.CENTER_HORIZONTAL);
-        subtitle.setMaxLines(8);
         subtitle.setIncludeFontPadding(false);
         LinearLayout.LayoutParams subtitleParams = width();
         subtitleParams.topMargin = AndroidUtilities.dp(10);
         subtitleParams.leftMargin = subtitleParams.rightMargin = AndroidUtilities.dp(8);
         root.content.addView(subtitle, subtitleParams);
 
+        // One stable caption footprint across the five scenes. A narrower viewport
+        // may grow beyond the minimum and the native ScrollView remains available.
+        subtitle.setMinLines(4);
         next = new NebulaButton(context, NebulaButton.STYLE_FILLED);
         NebulaOnboardingLayout.action(next);
+        NebulaOrbitAuthView.action(next,theme.isDark());
         next.setOnClickListener(v -> {
             if (page < TITLES.length - 1) showPage(page + 1);
             else continueToSignIn();
@@ -106,14 +131,14 @@ public class NebulaIntroFragment extends BaseFragment {
         root.setOnSwipeListener(direction -> showPage(Math.max(0,
                 Math.min(TITLES.length - 1, page + direction))));
         language = new NebulaButton(context, NebulaButton.STYLE_TEXT);
-        language.setText("🌐  " + LocaleController.getString(R.string.NebulaChangeLanguage));
+        language.setText(LocaleController.getString(R.string.NebulaChangeLanguage));
         language.setContentDescription(LocaleController.getString(R.string.NebulaChangeLanguage));
         language.setOnClickListener(v -> presentFragment(new NebulaLanguageFragment()));
         skip = new NebulaButton(context, NebulaButton.STYLE_TEXT);
         skip.setText(LocaleController.getString(R.string.NebulaIntroSkip));
         skip.setOnClickListener(v -> continueToSignIn());
         previous = new NebulaButton(context, NebulaButton.STYLE_TEXT);
-        previous.setText(LocaleController.getString(R.string.Back));
+        previous.setText(NebulaText.text("Назад", LocaleController.getString(R.string.Back)));
         previous.setOnClickListener(v -> showPage(Math.max(0, page - 1)));
         secondaryActions = new LinearLayout(context);
         secondaryActions.setOrientation(LinearLayout.HORIZONTAL);
@@ -127,9 +152,20 @@ public class NebulaIntroFragment extends BaseFragment {
         addSecondary(language);
         addSecondary(skip);
         actions = root.actions;
+        root.installOrbit(art);
         showPage(page);
         fragmentView = root;
         return root;
+    }
+
+    private void refreshTheme() {
+        theme=NebulaTheme.of(title.getContext());
+        art.refreshColors();
+        title.setTextColor(theme.onSurface());
+        subtitle.setTextColor(NebulaOrbitAuthView.copy(theme.isDark()));
+        NebulaOrbitAuthView.action(next,theme.isDark());
+        for (NebulaButton button : new NebulaButton[]{language,skip,previous})
+            button.setTextColor(theme.onSurface());
     }
 
     private void showPage(int index) {
@@ -140,33 +176,16 @@ public class NebulaIntroFragment extends BaseFragment {
         int previousPage = page;
         page = index;
         int direction = Integer.compare(index, previousPage);
-        float offset = AndroidUtilities.dp(14) * direction * (LocaleController.isRTL ? -1 : 1);
-        boolean animate = direction != 0 && NebulaGlass.animations() && !NebulaGlass.reduced()
-                && (android.os.Build.VERSION.SDK_INT < 26 || android.animation.ValueAnimator.areAnimatorsEnabled());
-        for (View view : new View[]{art, title, subtitle}) {
-            view.animate().cancel();
-            view.setAlpha(animate ? Math.max(.6f, view.getAlpha()) : 1f);
-            view.setTranslationX(animate ? offset : 0f);
-        }
+        boolean animate = direction != 0 && motionAllowed();
+        art.setAnimated(motionAllowed());
         art.setPage(index);
-        title.setText(new String[]{NebulaText.text("Добро пожаловать\nв NebulaGram", "Welcome to\nNebulaGram"),
-                NebulaText.text("Оформление\nпод вас", "Designed\naround you"),
-                NebulaText.text("Ваше личное\nпространство", "Your private\nspace"),
-                NebulaText.text("ИИ-помощник\nвсегда рядом", "An AI assistant\nat hand"),
-                NebulaText.text("NebulaLink\nуже внутри", "NebulaLink,\nbuilt in")}[index]);
-        subtitle.setText(new String[]{
-                NebulaText.text("Ваши чаты и близкие люди — и возможности, которых нет в обычном Telegram.", "Your chats and your people — plus features regular Telegram doesn't have."),
-                NebulaText.text("Цвет акцента, иконка, темы и папки. Настройте всё так, как удобно именно вам.", "Accent color, app icon, themes and folders. Set everything up the way you like."),
-                NebulaText.text("Код-пароль и биометрия закроют приложение и отдельные чаты от чужих глаз.", "A passcode and biometrics keep the app and individual chats away from prying eyes."),
-                NebulaText.text("Переводите сообщения и выделяйте главное с моделью, которую выберете сами.", "Translate messages and pull out the key points with a model you choose."),
-                NebulaText.text("Добавьте подписку Xray, выберите сервер и управляйте подключением прямо в приложении.", "Add an Xray subscription, pick a server and manage the connection right in the app.")
-        }[index]);
-        if (animate) {
-            for (View view : new View[]{art, title, subtitle}) {
-                view.animate().alpha(1f).translationX(0).setDuration(220)
-                        .setInterpolator(org.telegram.ui.Components.CubicBezierInterpolator.EASE_OUT_QUINT).start();
-            }
-        }
+        String message = LocaleController.getString(TITLES[index]);
+        title.setText(index == 0 ? highlight(message, "NebulaGram", theme.primary()) : message);
+        subtitle.setText(LocaleController.getString(SUBTITLES[index]));
+        // Join the scene's settling movement. The illustration itself is never
+        // translated as a card and neighboring labels don't slide across it.
+        appear(title, animate, 0);
+        appear(subtitle, animate, 60);
         next.setText(LocaleController.getString(index == TITLES.length - 1
                 ? R.string.NebulaAuthStart : R.string.NebulaIntroNext));
         previous.setVisibility(index == 0 ? View.GONE : View.VISIBLE);
@@ -182,38 +201,61 @@ public class NebulaIntroFragment extends BaseFragment {
             setSecondaryParams(previous, true, false);
             setSecondaryParams(skip, true, false);
         }
-        if (progress != null) actions.removeView(progress);
-        progress = dots(actions.getContext(), index);
-        actions.addView(progress, 0);
+        if (progress == null) {
+            progress = dots(actions.getContext(), index);
+            actions.addView(progress, 0);
+        }
+        LinearLayout row=(LinearLayout)progress;
+        for (int i=0;i<row.getChildCount();i++) {
+            android.widget.FrameLayout target=(android.widget.FrameLayout)row.getChildAt(i);
+            target.setContentDescription(LocaleController.getString(TITLES[i]) + ", " + (i + 1) + " / " + TITLES.length);
+            target.setSelected(index==i);
+            View dot=target.getChildAt(0);
+            ((android.graphics.drawable.GradientDrawable) dot.getBackground()).setColor(
+                    i == index ? theme.primary() : NebulaTheme.stateLayer(theme.onSurface(),.34f));
+            dot.animate().cancel();
+            float scale=i==index ? 1f : .27f;
+            if(animate)dot.animate().scaleX(scale).setDuration(320).start();
+            else dot.setScaleX(scale);
+        }
         title.announceForAccessibility(title.getText());
+    }
+
+    private static void appear(View label, boolean animate, long delay) {
+        label.animate().cancel();
+        label.setAlpha(animate ? .20f : 1f);
+        label.setTranslationY(animate ? AndroidUtilities.dp(11) : 0);
+        if (animate) label.animate().alpha(1).translationY(0).setStartDelay(delay).setDuration(380)
+                .setInterpolator(org.telegram.ui.Components.CubicBezierInterpolator.EASE_OUT_QUINT).start();
     }
 
     /** Тот же вид шагов, что и на экранах входа: вытянутая текущая полоска. */
     private View dots(Context context, int selected) {
-        NebulaTheme theme = NebulaTheme.of(context);
         LinearLayout row = new LinearLayout(context); row.setGravity(Gravity.CENTER);
-        row.setPadding(0, AndroidUtilities.dp(10), 0, AndroidUtilities.dp(22));
+        row.setPadding(0, 0, 0, AndroidUtilities.dp(6));
         for (int i=0;i<TITLES.length;i++) {
             View dot = new View(context);
             android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
             shape.setCornerRadius(AndroidUtilities.dp(3));
-            shape.setColor(i == selected ? theme.primary() : theme.outline());
+            shape.setColor(theme.primary());
             dot.setBackground(shape);
-            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(
-                    AndroidUtilities.dp(i == selected ? 24 : 6), AndroidUtilities.dp(6));
-            size.leftMargin = size.rightMargin = AndroidUtilities.dp(3);
-            row.addView(dot, size);
+            android.widget.FrameLayout target = new android.widget.FrameLayout(context);
+            target.addView(dot, new android.widget.FrameLayout.LayoutParams(
+                    AndroidUtilities.dp(24), AndroidUtilities.dp(6), Gravity.CENTER));
+            row.addView(target, new LinearLayout.LayoutParams(AndroidUtilities.dp(40), AndroidUtilities.dp(44)));
             final int pageIndex = i;
-            dot.setContentDescription(NebulaText.text("Экран " + (i + 1), "Page " + (i + 1)));
-            dot.setOnClickListener(v -> showPage(pageIndex));
-            dot.setClickable(true);
-            dot.setFocusable(true);
+            target.setSelected(selected == i);
+            target.setOnClickListener(v -> showPage(pageIndex));
+            target.setFocusable(true);
         }
         return row;
     }
 
     private void addSecondary(NebulaButton button) {
-        button.setSingleLine();
+        button.setTextColor(theme.onSurface());
+        button.setSingleLine(false);
+        button.setMaxLines(2);
+        button.setPadding(AndroidUtilities.dp(5), 0, AndroidUtilities.dp(5), 0);
         button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, AndroidUtilities.dp(44));
@@ -265,5 +307,5 @@ public class NebulaIntroFragment extends BaseFragment {
     }
 
     @Override
-    public boolean isLightStatusBar() { return !NebulaTheme.of(getContext()).isDark(); }
+    public boolean isLightStatusBar() { return theme != null && !theme.isDark(); }
 }

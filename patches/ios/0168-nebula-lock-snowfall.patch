@@ -1,0 +1,210 @@
+diff --git a/Telegram/BUILD b/Telegram/BUILD
+index 0f671d5..a7da5a4 100644
+--- a/Telegram/BUILD
++++ b/Telegram/BUILD
+@@ -360,2 +360,3 @@ alternate_icon_folders = [
+     "NebulaNewYearIcon",
++    "NebulaSnowfallIcon",
+ ]
+diff --git a/Telegram/Telegram-iOS/AlternateIcons-iPad.plist b/Telegram/Telegram-iOS/AlternateIcons-iPad.plist
+index ed47275..c95c636 100644
+--- a/Telegram/Telegram-iOS/AlternateIcons-iPad.plist
++++ b/Telegram/Telegram-iOS/AlternateIcons-iPad.plist
+@@ -216,2 +216,8 @@
+     </dict>
++    <key>NebulaSnowfallIcon</key>
++    <dict>
++        <key>CFBundleIconFiles</key>
++        <array><string>NebulaSnowfallIcon</string></array>
++        <key>UIPrerenderedIcon</key><true/>
++    </dict>
+ </dict>
+\ No newline at end of file
+diff --git a/Telegram/Telegram-iOS/AlternateIcons.plist b/Telegram/Telegram-iOS/AlternateIcons.plist
+index 8f1adb6..b778118 100644
+--- a/Telegram/Telegram-iOS/AlternateIcons.plist
++++ b/Telegram/Telegram-iOS/AlternateIcons.plist
+@@ -210,2 +210,8 @@
+     </dict>
++    <key>NebulaSnowfallIcon</key>
++    <dict>
++        <key>CFBundleIconFiles</key>
++        <array><string>NebulaSnowfallIcon</string></array>
++        <key>UIPrerenderedIcon</key><true/>
++    </dict>
+ </dict>
+\ No newline at end of file
+diff --git a/submodules/TelegramUI/Sources/AppDelegate.swift b/submodules/TelegramUI/Sources/AppDelegate.swift
+index 7c0ee05..1df6409 100644
+--- a/submodules/TelegramUI/Sources/AppDelegate.swift
++++ b/submodules/TelegramUI/Sources/AppDelegate.swift
+@@ -286,2 +286,89 @@ private func nebulaPrivateContainerUrl() -> URL? {
+     private let badgeDisposable = MetaDisposable()
++
++    // Never queue a manual lock behind the ordinary "wait for unlock" deep-link gate.
++    // The cover is transient: the real PIN, biometrics and session state stay in AppLock.
++    private var nebulaLockPending = false
++    private weak var nebulaPasscodeSetup: ViewController?
++
++    private func nebulaLockFromHome(_ completion: @escaping (Bool) -> Void) {
++        guard !self.nebulaLockPending else {
++            completion(false)
++            return
++        }
++        self.nebulaLockPending = true
++        let cover = UIView(frame: self.window?.bounds ?? .zero)
++        cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
++        cover.backgroundColor = .black
++        cover.accessibilityViewIsModal = true
++        self.window?.addSubview(cover)
++        let finish: (Bool) -> Void = { [weak self] accepted in
++            cover.removeFromSuperview()
++            self?.nebulaLockPending = false
++            completion(accepted)
++        }
++        let _ = (self.sharedContextPromise.get()
++        |> take(1)
++        |> deliverOnMainQueue).start(next: { [weak self] shared in
++            let manager = shared.sharedContext.accountManager
++            let lock = shared.sharedContext.appLockContext
++            let _ = (manager.accessChallengeData()
++            |> take(1)
++            |> deliverOnMainQueue).start(next: { [weak self] challenge in
++                guard let self else {
++                    finish(false)
++                    return
++                }
++                if challenge.data.isLockable {
++                    // Same transition as the padlock in the chat list. Never synthesize
++                    // a successful unlock, read a code, or start biometrics ourselves.
++                    lock.lock()
++                    let _ = (combineLatest(queue: .mainQueue(), lock.isPasscodeLocked, manager.accessChallengeData())
++                    |> filter { locked, current in locked || !current.data.isLockable }
++                    |> take(1)
++                    |> deliverOnMainQueue).start(next: { locked, _ in
++                        finish(locked)
++                    })
++                } else {
++                    let _ = (self.context.get()
++                    |> take(1)
++                    |> deliverOnMainQueue).start(next: { [weak self] context in
++                        guard let self, let context, self.contextValue === context else {
++                            finish(false)
++                            return
++                        }
++                        let navigation = context.rootController
++                        if let current = self.nebulaPasscodeSetup, navigation.topViewController === current {
++                            finish(true)
++                            return
++                        }
++                        let _ = (passcodeOptionsAccessController(context: context.context, replaceController: { [weak self, weak context] next in
++                            guard let self, let context, self.contextValue === context else { return }
++                            self.nebulaPasscodeSetup = next
++                            context.rootController.replaceTopController(next, animated: true)
++                        }, authorizationCompleted: { [weak self, weak context] result in
++                            guard case let .success(session) = result else { return }
++                            guard let self, let context, self.contextValue === context,
++                                  let current = self.nebulaPasscodeSetup, context.rootController.topViewController === current else {
++                                session.invalidate()
++                                return
++                            }
++                            let next = passcodeOptionsController(context: context.context, settingsSession: session)
++                            self.nebulaPasscodeSetup = nil
++                            context.rootController.replaceTopController(next, animated: true)
++                        })
++                        |> deliverOnMainQueue).start(next: { [weak self, weak context] next in
++                            guard let self, let context, self.contextValue === context, let next else {
++                                finish(false)
++                                return
++                            }
++                            self.nebulaPasscodeSetup = next
++                            context.rootController.pushViewController(next, animated: false)
++                            finish(true)
++                        })
++                    })
++                }
++            })
++        })
++    }
++
+     private let quickActionsDisposable = MetaDisposable()
+@@ -1691,14 +1778,5 @@ private func nebulaPrivateContainerUrl() -> URL? {
+                     |> take(1)
+-                    |> map { primaryAndAccounts -> (AccountContext, EnginePeer, Int32)? in
+-                        return primaryAndAccounts.1.first
+-                    }
+-                    |> map { accountAndPeer -> String? in
+-                        if let (_, peer, _) = accountAndPeer {
+-                            return peer.displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder)
+-                        } else {
+-                            return nil
+-                        }
+-                    } |> mapToSignal { otherAccountName -> Signal<[ApplicationShortcutItem], NoError> in
+-                        let presentationData = context.context.sharedContext.currentPresentationData.with { $0 }
+-                        return .single(applicationShortcutItems(strings: presentationData.strings, otherAccountName: otherAccountName))
++                    |> map { accounts -> [ApplicationShortcutItem] in
++                        let strings = presentationData.strings
++                        return applicationShortcutItems(strings: strings, hasOtherAccount: !accounts.1.isEmpty)
+                     }
+@@ -3075,2 +3153,6 @@ private func nebulaPrivateContainerUrl() -> URL? {
+     func handleShortcutItem(_ shortcutItem: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) {
++        if shortcutItem.type == ApplicationShortcutItemType.nebulaLock.rawValue {
++            self.nebulaLockFromHome(completionHandler)
++            return
++        }
+         let _ = (self.sharedContextPromise.get()
+@@ -3097,2 +3179,4 @@ private func nebulaPrivateContainerUrl() -> URL? {
+                                     context.switchAccount()
++                                case .nebulaLock:
++                                    return // Already consumed, never replay after authentication.
+                                 case .appIcon:
+diff --git a/submodules/TelegramUI/Sources/ApplicationShortcutItem.swift b/submodules/TelegramUI/Sources/ApplicationShortcutItem.swift
+index cbaac75..9b1a5e6 100644
+--- a/submodules/TelegramUI/Sources/ApplicationShortcutItem.swift
++++ b/submodules/TelegramUI/Sources/ApplicationShortcutItem.swift
+@@ -12,2 +12,3 @@ enum ApplicationShortcutItemType: String {
+     case appIcon
++    case nebulaLock
+ }
+@@ -35,2 +36,8 @@ extension ApplicationShortcutItem {
+                 icon = UIApplicationShortcutIcon(templateImageName: "Shortcuts/Account")
++            case .nebulaLock:
++                if #available(iOS 13.0, *) {
++                    icon = UIApplicationShortcutIcon(systemImageName: "lock.fill")
++                } else {
++                    icon = UIApplicationShortcutIcon(type: .confirmation)
++                }
+             case .appIcon:
+@@ -42,18 +49,16 @@ extension ApplicationShortcutItem {
+
+-func applicationShortcutItems(strings: PresentationStrings, otherAccountName: String?) -> [ApplicationShortcutItem] {
+-    if let otherAccountName = otherAccountName {
+-        return [
+-            ApplicationShortcutItem(type: .search, title: strings.Common_Search, subtitle: nil),
+-            ApplicationShortcutItem(type: .compose, title: strings.Compose_NewMessage, subtitle: nil),
+-            ApplicationShortcutItem(type: .savedMessages, title: strings.Conversation_SavedMessages, subtitle: nil),
+-            ApplicationShortcutItem(type: .account, title: strings.Shortcut_SwitchAccount, subtitle: otherAccountName)
+-        ]
+-    } else {
+-        return [
+-            ApplicationShortcutItem(type: .search, title: strings.Common_Search, subtitle: nil),
+-            ApplicationShortcutItem(type: .compose, title: strings.Compose_NewMessage, subtitle: nil),
+-            ApplicationShortcutItem(type: .savedMessages, title: strings.Conversation_SavedMessages, subtitle: nil),
+-            ApplicationShortcutItem(type: .appIcon, title: strings.Shortcut_AppIcon, subtitle: nil)
+-        ]
+-    }
++func applicationShortcutItems(strings: PresentationStrings, hasOtherAccount: Bool) -> [ApplicationShortcutItem] {
++    let title = strings.baseLanguageCode.lowercased().hasPrefix("ru") ? "Заблокировать" : "Lock app"
++    // The OS may clip the tail of a long list. Keep the lock and the contextual
++    // action at the front; retain every existing action and no account subtitle.
++    let contextual = hasOtherAccount
++        ? ApplicationShortcutItem(type: .account, title: strings.Shortcut_SwitchAccount, subtitle: nil)
++        : ApplicationShortcutItem(type: .appIcon, title: strings.Shortcut_AppIcon, subtitle: nil)
++    return [
++        ApplicationShortcutItem(type: .nebulaLock, title: title, subtitle: nil),
++        ApplicationShortcutItem(type: .search, title: strings.Common_Search, subtitle: nil),
++        ApplicationShortcutItem(type: .compose, title: strings.Compose_NewMessage, subtitle: nil),
++        contextual,
++        ApplicationShortcutItem(type: .savedMessages, title: strings.Conversation_SavedMessages, subtitle: nil)
++    ]
+ }

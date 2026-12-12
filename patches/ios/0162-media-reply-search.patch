@@ -1,0 +1,310 @@
+diff --git a/submodules/ChatPresentationInterfaceState/Sources/ChatPresentationInterfaceState.swift b/submodules/ChatPresentationInterfaceState/Sources/ChatPresentationInterfaceState.swift
+index acc31af..841c889 100644
+--- a/submodules/ChatPresentationInterfaceState/Sources/ChatPresentationInterfaceState.swift
++++ b/submodules/ChatPresentationInterfaceState/Sources/ChatPresentationInterfaceState.swift
+@@ -80,4 +80,6 @@ public enum ChatSearchDomainSuggestionContext: Equatable {
+ 
+ public struct ChatSearchData: Equatable {
++    public let nebulaType: NebulaSearchType
++    public let nebulaMemberQuery: String?
+     public let query: String
+     public let domain: ChatSearchDomain
+@@ -85,5 +87,7 @@ public struct ChatSearchData: Equatable {
+     public let resultsState: ChatSearchResultsState?
+     
+-    public init(query: String = "", domain: ChatSearchDomain = .everything, domainSuggestionContext: ChatSearchDomainSuggestionContext = .none, resultsState: ChatSearchResultsState? = nil) {
++    public init(query: String = "", domain: ChatSearchDomain = .everything, domainSuggestionContext: ChatSearchDomainSuggestionContext = .none, resultsState: ChatSearchResultsState? = nil, nebulaType: NebulaSearchType = .all, nebulaMemberQuery: String? = nil) {
++        self.nebulaType = nebulaType
++        self.nebulaMemberQuery = nebulaMemberQuery
+         self.query = query
+         self.domain = domain
+@@ -93,5 +97,5 @@ public struct ChatSearchData: Equatable {
+     
+     public static func ==(lhs: ChatSearchData, rhs: ChatSearchData) -> Bool {
+-        if lhs.query != rhs.query {
++        if lhs.query != rhs.query || lhs.nebulaType != rhs.nebulaType || lhs.nebulaMemberQuery != rhs.nebulaMemberQuery {
+             return false
+         }
+@@ -109,17 +113,17 @@ public struct ChatSearchData: Equatable {
+     
+     public func withUpdatedQuery(_ query: String) -> ChatSearchData {
+-        return ChatSearchData(query: query, domain: self.domain, domainSuggestionContext: self.domainSuggestionContext, resultsState: self.resultsState)
++        return ChatSearchData(query: query, domain: self.domain, domainSuggestionContext: self.domainSuggestionContext, resultsState: self.resultsState, nebulaType: self.nebulaType, nebulaMemberQuery: self.nebulaMemberQuery)
+     }
+     
+     public func withUpdatedDomain(_ domain: ChatSearchDomain) -> ChatSearchData {
+-        return ChatSearchData(query: self.query, domain: domain, domainSuggestionContext: self.domainSuggestionContext, resultsState: self.resultsState)
++        return ChatSearchData(query: self.query, domain: domain, domainSuggestionContext: self.domainSuggestionContext, resultsState: self.resultsState, nebulaType: self.nebulaType, nebulaMemberQuery: self.nebulaMemberQuery)
+     }
+     
+     public func withUpdatedDomainSuggestionContext(_ domain: ChatSearchDomainSuggestionContext) -> ChatSearchData {
+-        return ChatSearchData(query: self.query, domain: self.domain, domainSuggestionContext: domainSuggestionContext, resultsState: self.resultsState)
++        return ChatSearchData(query: self.query, domain: self.domain, domainSuggestionContext: domainSuggestionContext, resultsState: self.resultsState, nebulaType: self.nebulaType, nebulaMemberQuery: self.nebulaMemberQuery)
+     }
+     
+     public func withUpdatedResultsState(_ resultsState: ChatSearchResultsState?) -> ChatSearchData {
+-        return ChatSearchData(query: self.query, domain: self.domain, domainSuggestionContext: self.domainSuggestionContext, resultsState: resultsState)
++        return ChatSearchData(query: self.query, domain: self.domain, domainSuggestionContext: self.domainSuggestionContext, resultsState: resultsState, nebulaType: self.nebulaType, nebulaMemberQuery: self.nebulaMemberQuery)
+     }
+ }
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/SearchMessages.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/SearchMessages.swift
+index d16a100..d00954b 100644
+--- a/submodules/TelegramCore/Sources/TelegramEngine/Messages/SearchMessages.swift
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/SearchMessages.swift
+@@ -396,4 +396,8 @@ func _internal_searchMessages(account: Account, location: SearchMessagesLocation
+                     }
+                 }
++                // Never broaden a member-scoped search if the chosen peer disappeared.
++                if fromId != nil && fromInputPeer == nil {
++                    return .single((nil, nil))
++                }
+                 var inputSavedPeer: Api.InputPeer? = nil
+                 if let subPeer = values.subPeer {
+diff --git a/submodules/TelegramUI/Components/Chat/ChatSearchNavigationContentNode/Sources/ChatSearchNavigationContentNode.swift b/submodules/TelegramUI/Components/Chat/ChatSearchNavigationContentNode/Sources/ChatSearchNavigationContentNode.swift
+index 5b255be..8ad001a 100644
+--- a/submodules/TelegramUI/Components/Chat/ChatSearchNavigationContentNode/Sources/ChatSearchNavigationContentNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatSearchNavigationContentNode/Sources/ChatSearchNavigationContentNode.swift
+@@ -26,4 +26,6 @@ public final class ChatSearchNavigationContentNode: NavigationBarContentNode {
+     private let backgroundView: GlassBackgroundView
+     private let iconView: UIImageView
++    public var nebulaTypeSelected: ((NebulaSearchType) -> Void)?
++    private let nebulaTypeButton = NebulaTypePicker(type: .system)
+     private var activityIndicator: ActivityIndicator?
+     private let searchBar: SearchBarNode
+@@ -93,4 +95,7 @@ public final class ChatSearchNavigationContentNode: NavigationBarContentNode {
+         self.view.addSubview(self.backgroundContainer)
+         self.backgroundView.contentView.addSubview(self.searchBar.view)
++        self.nebulaTypeButton.onSelect = { [weak self] type in self?.nebulaTypeSelected?(type) }
++        self.nebulaTypeButton.isHidden = true
++        self.backgroundView.contentView.addSubview(self.nebulaTypeButton)
+         
+         self.backgroundContainer.contentView.addSubview(self.close.background)
+@@ -196,7 +201,10 @@ public final class ChatSearchNavigationContentNode: NavigationBarContentNode {
+             activityIndicator.view.removeFromSuperview()
+         }
+-        self.iconView.isHidden = self.hasActivity
++        let typeWidth: CGFloat = self.nebulaTypeButton.visibleType == nil ? 36.0 : 44.0
++        self.nebulaTypeButton.isHidden = self.hasActivity || self.nebulaTypeButton.visibleType == nil
++        self.nebulaTypeButton.frame = CGRect(x: 0.0, y: 0.0, width: typeWidth, height: 44.0)
++        self.iconView.isHidden = self.hasActivity || !self.nebulaTypeButton.isHidden
+         
+-        let searchBarFrame = CGRect(origin: CGPoint(x: 36.0, y: 0.0), size: CGSize(width: backgroundFrame.width - 36.0 - 4.0, height: 44.0))
++        let searchBarFrame = CGRect(origin: CGPoint(x: typeWidth, y: 0.0), size: CGSize(width: max(0.0, backgroundFrame.width - typeWidth - 4.0), height: 44.0))
+         transition.setFrame(view: self.searchBar.view, frame: searchBarFrame)
+         self.searchBar.updateLayout(boundingSize: searchBarFrame.size, leftInset: 0.0, rightInset: 0.0, transition: transition.containedViewLayoutTransition)
+@@ -240,4 +248,7 @@ public final class ChatSearchNavigationContentNode: NavigationBarContentNode {
+     public func update(presentationInterfaceState: ChatPresentationInterfaceState) {
+         if let search = presentationInterfaceState.search {
++            if self.nebulaTypeButton.configure(presentationInterfaceState, search: search), let params = self.params {
++                let _ = self.updateLayout(size: params.size, leftInset: params.leftInset, rightInset: params.rightInset, transition: .immediate)
++            }
+             self.searchBar.updateThemeAndStrings(
+                 theme: SearchBarNodeTheme(
+diff --git a/submodules/TelegramUI/Components/Chat/ReplyAccessoryPanelNode/Sources/ReplyAccessoryPanelNode.swift b/submodules/TelegramUI/Components/Chat/ReplyAccessoryPanelNode/Sources/ReplyAccessoryPanelNode.swift
+index b7910f7..027d217 100644
+--- a/submodules/TelegramUI/Components/Chat/ReplyAccessoryPanelNode/Sources/ReplyAccessoryPanelNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ReplyAccessoryPanelNode/Sources/ReplyAccessoryPanelNode.swift
+@@ -22,4 +22,16 @@ import CompositeTextNode
+ 
+ public final class ReplyAccessoryPanelNode: AccessoryPanelNode {
++    let timecodeButton = HighlightableButtonNode()
++    private let timecodeGate = NebulaReplyGestureGate()
++    var timecodeDuration: Double?
++    weak var timecodeAction: UIAlertAction?
++
++    var timecodeEnabled: Bool {
++        guard let layout = self.validLayout, self.timecodeDuration != nil, self.innerSubject == nil,
++              layout.interfaceState.interfaceState.editMessage == nil,
++              layout.interfaceState.interfaceState.replyMessageSubject?.messageId == self.messageId else { return false }
++        if #available(iOS 13.0, *) { return true }
++        return false
++    }
+     private let messageDisposable = MetaDisposable()
+     public let chatPeerId: EnginePeer.Id
+@@ -113,9 +125,18 @@ public final class ReplyAccessoryPanelNode: AccessoryPanelNode {
+         self.addSubnode(self.imageNode)
+         self.addSubnode(self.actionArea)
++        self.timecodeButton.isHidden = true
++        self.timecodeButton.accessibilityTraits = [.button]
++        self.timecodeButton.displaysAsynchronously = false
++        self.timecodeButton.addTarget(self, action: #selector(self.insertTimecode), forControlEvents: [.touchUpInside])
++        self.addSubnode(self.timecodeButton)
++        self.timecodeGate.button = self.timecodeButton.view
++        self.updateTimecodeImage()
+         
+         self.messageDisposable.set((context.account.postbox.messageView(messageId)
+         |> deliverOnMainQueue).startStrict(next: { [weak self] messageView in
+             if let strongSelf = self {
++                strongSelf.timecodeDuration = nil
+                 if messageView.message == nil {
++                    strongSelf.timecodeButton.isHidden = true
+                     Queue.mainQueue().justDispatch {
+                         strongSelf.interfaceInteraction?.setupReplyMessage(nil, nil, { _, _ in })
+@@ -125,4 +146,15 @@ public final class ReplyAccessoryPanelNode: AccessoryPanelNode {
+ 
+                 let message = messageView.message
++                if let message, message.id == strongSelf.messageId, message.id.peerId == strongSelf.chatPeerId,
++                   message.id.namespace == Namespaces.Message.Cloud, message.id.id > 0, !message.containsSecretMedia,
++                   message.minAutoremoveOrClearTimeout != viewOnceTimeout {
++                    for case let file as TelegramMediaFile in message.media {
++                        if (file.isVideo || file.isVoice || file.isMusic || file.isInstantVideo),
++                           let duration = file.duration, duration.isFinite, duration > 0 {
++                            strongSelf.timecodeDuration = Double(duration)
++                            break
++                        }
++                    }
++                }
+ 
+                 var authorName = ""
+@@ -390,6 +422,10 @@ public final class ReplyAccessoryPanelNode: AccessoryPanelNode {
+         super.didLoad()
+         
+-        self.view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(self.tapGesture(_:))))
+-        self.view.addGestureRecognizer(UILongPressGestureRecognizer(target: self, action: #selector(self.longPressGesture(_:))))
++        let tap = UITapGestureRecognizer(target: self, action: #selector(self.tapGesture(_:)))
++        let press = UILongPressGestureRecognizer(target: self, action: #selector(self.longPressGesture(_:)))
++        tap.delegate = self.timecodeGate
++        press.delegate = self.timecodeGate
++        self.view.addGestureRecognizer(tap)
++        self.view.addGestureRecognizer(press)
+     }
+     
+@@ -409,4 +445,6 @@ public final class ReplyAccessoryPanelNode: AccessoryPanelNode {
+         if self.theme !== theme || force {
+             self.theme = theme
++            self.strings = strings
++            self.updateTimecodeImage()
+             
+             self.closeButton.setImage(PresentationResourcesChat.chatInputPanelCloseIconImage(theme), for: [])
+@@ -453,5 +491,6 @@ public final class ReplyAccessoryPanelNode: AccessoryPanelNode {
+         let leftInset: CGFloat = 55.0 + inset
+         let textLineInset: CGFloat = 10.0
+-        let rightInset: CGFloat = 55.0
++        let timecodeWidth: CGFloat = self.timecodeEnabled ? 44.0 : 0.0
++        let rightInset: CGFloat = 55.0 + timecodeWidth + inset
+         let textRightInset: CGFloat = 20.0
+         
+@@ -459,6 +498,8 @@ public final class ReplyAccessoryPanelNode: AccessoryPanelNode {
+         let closeButtonFrame = CGRect(origin: CGPoint(x: bounds.width - closeButtonSize.width - inset, y: 2.0), size: closeButtonSize)
+         self.closeButton.frame = closeButtonFrame
++        self.timecodeButton.isHidden = timecodeWidth == 0.0
++        self.timecodeButton.frame = CGRect(x: closeButtonFrame.minX - timecodeWidth, y: 1.0, width: timecodeWidth, height: 44.0)
+         
+-        self.actionArea.frame = CGRect(origin: CGPoint(x: leftInset, y: 2.0), size: CGSize(width: closeButtonFrame.minX - leftInset, height: bounds.height))
++        self.actionArea.frame = CGRect(origin: CGPoint(x: leftInset, y: 2.0), size: CGSize(width: max(0.0, closeButtonFrame.minX - timecodeWidth - leftInset), height: bounds.height))
+ 
+         if self.lineNode.supernode == self {
+@@ -478,10 +519,10 @@ public final class ReplyAccessoryPanelNode: AccessoryPanelNode {
+         }
+         
+-        let titleSize = self.titleNode.update(constrainedSize: CGSize(width: bounds.size.width - leftInset - textLineInset - rightInset - textRightInset - imageTextInset, height: bounds.size.height))
++        let titleSize = self.titleNode.update(constrainedSize: CGSize(width: max(0.0, bounds.size.width - leftInset - textLineInset - rightInset - textRightInset - imageTextInset), height: bounds.size.height))
+         if self.titleNode.supernode == self {
+             self.titleNode.frame = CGRect(origin: CGPoint(x: leftInset + textLineInset + imageTextInset, y: 7.0), size: titleSize)
+         }
+         
+-        let textSize = self.textNode.updateLayout(CGSize(width: bounds.size.width - leftInset - textLineInset - rightInset - textRightInset - imageTextInset, height: bounds.size.height))
++        let textSize = self.textNode.updateLayout(CGSize(width: max(0.0, bounds.size.width - leftInset - textLineInset - rightInset - textRightInset - imageTextInset), height: bounds.size.height))
+         let textFrame = CGRect(origin: CGPoint(x: leftInset + textLineInset + imageTextInset - self.textNode.insets.left, y: 25.0 - self.textNode.insets.top), size: textSize)
+         if self.textNode.supernode == self {
+diff --git a/submodules/TelegramUI/Sources/Chat/ChatControllerLoadDisplayNode.swift b/submodules/TelegramUI/Sources/Chat/ChatControllerLoadDisplayNode.swift
+index 859c97e..221252a 100644
+--- a/submodules/TelegramUI/Sources/Chat/ChatControllerLoadDisplayNode.swift
++++ b/submodules/TelegramUI/Sources/Chat/ChatControllerLoadDisplayNode.swift
+@@ -2293,5 +2293,9 @@ extension ChatControllerImpl {
+                 }
+                 
++                strongSelf.searchResultsController = nil
+                 strongSelf.updateChatPresentationInterfaceState(animated: true, interactive: interactive, { current in
++                    if case .member = domain, let search = current.search, case .members = search.domain {
++                        return current.updatedSearch(search.nebulaSelectedDomain(domain, query: query))
++                    }
+                     return current.updatedSearch(current.search == nil ? ChatSearchData(domain: domain).withUpdatedQuery(query) : current.search?.withUpdatedDomain(domain).withUpdatedQuery(query))
+                 }, completion: { [weak strongSelf] _ in
+@@ -2425,7 +2429,8 @@ extension ChatControllerImpl {
+         }, toggleMembersSearch: { [weak self] value in
+             if let strongSelf = self {
++                strongSelf.searchResultsController = nil
+                 strongSelf.updateChatPresentationInterfaceState(animated: true, interactive: true, { state in
+                     if value {
+-                        return state.updatedSearch(ChatSearchData(query: "", domain: .members, domainSuggestionContext: .none, resultsState: nil))
++                        return state.updatedSearch((state.search ?? ChatSearchData()).nebulaMemberPicker())
+                     } else if let search = state.search {
+                         switch search.domain {
+@@ -2433,7 +2438,7 @@ extension ChatControllerImpl {
+                             return state
+                         case .members:
+-                            return state.updatedSearch(ChatSearchData(query: "", domain: .everything, domainSuggestionContext: .none, resultsState: nil))
++                            return state.updatedSearch(search.nebulaSelectedDomain(.everything, query: ""))
+                         case .member:
+-                            return state.updatedSearch(ChatSearchData(query: "", domain: .members, domainSuggestionContext: .none, resultsState: nil))
++                            return state.updatedSearch(search.nebulaSelectedDomain(.everything, query: search.query))
+                         }
+                     } else {
+diff --git a/submodules/TelegramUI/Sources/ChatControllerNode.swift b/submodules/TelegramUI/Sources/ChatControllerNode.swift
+index aff1ac7..c17f003 100644
+--- a/submodules/TelegramUI/Sources/ChatControllerNode.swift
++++ b/submodules/TelegramUI/Sources/ChatControllerNode.swift
+@@ -3955,4 +3955,6 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
+                                 }
+                                 
++                                guard controller.searchState?.location == currentSearchState.location,
++                                      controller.searchState?.query == currentSearchState.query else { return }
+                                 controller.searchResult.set(.single((results, updatedState, currentSearchState.location)))
+                                 
+@@ -4350,4 +4352,17 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
+                     }
+                     self.searchNavigationNode = ChatSearchNavigationContentNode(context: self.context, theme: self.chatPresentationInterfaceState.theme, strings: self.chatPresentationInterfaceState.strings, chatLocation: self.chatPresentationInterfaceState.chatLocation, interaction: interfaceInteraction, presentationInterfaceState: self.chatPresentationInterfaceState)
++                    self.searchNavigationNode?.nebulaTypeSelected = { [weak self] value in
++                        guard let self, let controller = self.controller else { return }
++                        self.inlineSearchResultsScrollingState = nil
++                        self.loadMoreSearchResultsDisposable?.dispose()
++                        controller.searchResultsController = nil
++                        controller.updateChatPresentationInterfaceState(animated: true, interactive: true, { current in
++                            guard let search = current.search, search.nebulaType != value else { return current }
++                            switch search.domain {
++                            case .members, .tag: return current
++                            case .everything, .member: return current.updatedSearch(search.withUpdatedNebulaType(value))
++                            }
++                        })
++                    }
+                 }
+                 if let navigationBar = self.navigationBar {
+diff --git a/submodules/TelegramUI/Sources/ChatControllerUpdateSearch.swift b/submodules/TelegramUI/Sources/ChatControllerUpdateSearch.swift
+index 925b489..3b69245 100644
+--- a/submodules/TelegramUI/Sources/ChatControllerUpdateSearch.swift
++++ b/submodules/TelegramUI/Sources/ChatControllerUpdateSearch.swift
+@@ -46,5 +46,5 @@ extension ChatControllerImpl {
+             switch search.domain {
+             case .everything:
+-                derivedSearchState = ChatSearchState(query: search.query, location: .peer(peerId: peerId, fromId: nil, tags: nil, reactions: reactions, threadId: threadId, minDate: nil, maxDate: nil), loadMoreState: loadMoreStateFromResultsState(search.resultsState))
++                derivedSearchState = ChatSearchState(query: search.query, location: .peer(peerId: peerId, fromId: nil, tags: search.nebulaType.tags, reactions: reactions, threadId: threadId, minDate: nil, maxDate: nil), loadMoreState: loadMoreStateFromResultsState(search.resultsState))
+             case let .tag(reaction):
+                 derivedSearchState = ChatSearchState(query: search.query, location: .peer(peerId: peerId, fromId: nil, tags: nil, reactions: reactions ?? [reaction], threadId: threadId, minDate: nil, maxDate: nil), loadMoreState: loadMoreStateFromResultsState(search.resultsState))
+@@ -52,5 +52,5 @@ extension ChatControllerImpl {
+                 derivedSearchState = nil
+             case let .member(peer):
+-                derivedSearchState = ChatSearchState(query: search.query, location: .peer(peerId: peerId, fromId: peer.id, tags: nil, reactions: reactions, threadId: threadId, minDate: nil, maxDate: nil), loadMoreState: loadMoreStateFromResultsState(search.resultsState))
++                derivedSearchState = ChatSearchState(query: search.query, location: .peer(peerId: peerId, fromId: peer.id, tags: search.nebulaType.tags, reactions: reactions, threadId: threadId, minDate: nil, maxDate: nil), loadMoreState: loadMoreStateFromResultsState(search.resultsState))
+             }
+         }
+@@ -63,6 +63,6 @@ extension ChatControllerImpl {
+                     var queryIsEmpty = false
+                     if searchState.query.isEmpty {
+-                        if case let .peer(_, fromId, _, reactions, _, _, _) = searchState.location {
+-                            if fromId == nil {
++                        if case let .peer(_, fromId, tags, reactions, _, _, _) = searchState.location {
++                            if fromId == nil && tags == nil {
+                                 queryIsEmpty = true
+                             }
+diff --git a/submodules/TelegramUI/Sources/ChatTagSearchInputPanelNode.swift b/submodules/TelegramUI/Sources/ChatTagSearchInputPanelNode.swift
+index 816e4ee..9d84244 100644
+--- a/submodules/TelegramUI/Sources/ChatTagSearchInputPanelNode.swift
++++ b/submodules/TelegramUI/Sources/ChatTagSearchInputPanelNode.swift
+@@ -221,5 +221,5 @@ final class ChatTagSearchInputPanelNode: ChatInputPanelNode {
+             }
+         }
+-        let displaySearchMembers = (params.interfaceState.search?.query.isEmpty ?? true) && canSearchMembers
++        let displaySearchMembers = canSearchMembers
+         
+         var canChangeListMode = false

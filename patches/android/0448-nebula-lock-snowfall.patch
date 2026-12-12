@@ -1,0 +1,265 @@
+diff --git a/TMessagesProj/config/release/AndroidManifest_standalone.xml b/TMessagesProj/config/release/AndroidManifest_standalone.xml
+index ae0b402..f813891 100644
+--- a/TMessagesProj/config/release/AndroidManifest_standalone.xml
++++ b/TMessagesProj/config/release/AndroidManifest_standalone.xml
+@@ -60,6 +60,7 @@
+                 <category android:name="android.intent.category.LAUNCHER" />
+                 <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
+             </intent-filter>
++            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+         </activity-alias>
+ 
+         <activity-alias
+@@ -76,6 +77,7 @@
+                 <category android:name="android.intent.category.LAUNCHER" />
+                 <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
+             </intent-filter>
++            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+         </activity-alias>
+ 
+         <activity-alias
+@@ -92,6 +94,7 @@
+                 <category android:name="android.intent.category.LAUNCHER" />
+                 <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
+             </intent-filter>
++            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+         </activity-alias>
+ 
+         <activity-alias
+@@ -108,6 +111,7 @@
+                 <category android:name="android.intent.category.LAUNCHER" />
+                 <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
+             </intent-filter>
++            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+         </activity-alias>
+ 
+         <activity-alias
+@@ -124,5 +128,6 @@
+                 <category android:name="android.intent.category.LAUNCHER" />
+                 <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
+             </intent-filter>
++            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+         </activity-alias>
+ 
+@@ -337,6 +342,21 @@
+             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+         </activity-alias>
+ 
++        <activity-alias
++            android:enabled="false"
++            android:name="org.telegram.messenger.NebulaSnowfallIcon"
++            android:targetActivity="org.telegram.ui.LaunchActivity"
++            android:icon="@mipmap/nebula_launcher_snowfall"
++            android:roundIcon="@mipmap/nebula_launcher_snowfall"
++            android:exported="true">
++            <intent-filter>
++                <action android:name="android.intent.action.MAIN" />
++                <category android:name="android.intent.category.LAUNCHER" />
++                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
++            </intent-filter>
++            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
++        </activity-alias>
++
+     </application>
+ 
+ </manifest>
+diff --git a/TMessagesProj/src/main/AndroidManifest.xml b/TMessagesProj/src/main/AndroidManifest.xml
+index aaef3a4..3296bbe 100644
+--- a/TMessagesProj/src/main/AndroidManifest.xml
++++ b/TMessagesProj/src/main/AndroidManifest.xml
+@@ -919,6 +919,21 @@
+             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+         </activity-alias>
+ 
++        <activity-alias
++            android:enabled="false"
++            android:name="org.telegram.messenger.NebulaSnowfallIcon"
++            android:targetActivity="org.telegram.ui.LaunchActivity"
++            android:icon="@mipmap/nebula_launcher_snowfall"
++            android:roundIcon="@mipmap/nebula_launcher_snowfall"
++            android:exported="true">
++            <intent-filter>
++                <action android:name="android.intent.action.MAIN" />
++                <category android:name="android.intent.category.LAUNCHER" />
++                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
++            </intent-filter>
++            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
++        </activity-alias>
++
+         <receiver android:name="app.nebulagram.ui.NebulaTaskReminder" android:exported="false">
+             <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>
+         </receiver>
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java
+index 403360e..855287b 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java
+@@ -4987,17 +4987,13 @@ public class MediaDataController extends BaseController {
+         if (Build.VERSION.SDK_INT < 23) {
+             return;
+         }
+-        int maxShortcuts = ShortcutManagerCompat.getMaxShortcutCountPerActivity(ApplicationLoader.applicationContext) - 2;
+-        if (maxShortcuts <= 0) {
+-            maxShortcuts = 5;
+-        }
++        final int maxShortcuts = ShortcutManagerCompat.getMaxShortcutCountPerActivity(ApplicationLoader.applicationContext);
++        // Preserve Telegram’s two reserved slots, plus lock and compose.
++        final int maxHints = Math.max(0, (maxShortcuts > 0 ? maxShortcuts : 5) - 4);
+         ArrayList<TLRPC.TL_topPeer> hintsFinal = new ArrayList<>();
+-        if (SharedConfig.passcodeHash.length() <= 0) {
+-            for (int a = 0; a < hints.size(); a++) {
++        if (SharedConfig.passcodeHash.isEmpty()) {
++            for (int a = 0; a < hints.size() && a < maxHints; a++) {
+                 hintsFinal.add(hints.get(a));
+-                if (hintsFinal.size() == maxShortcuts - 2) {
+-                    break;
+-                }
+             }
+         }
+         boolean recreateShortcuts = Build.VERSION.SDK_INT >= 30;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+index 76fce71..c43e8cf 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+@@ -1591,8 +1591,68 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+         return handleIntent(intent, isNew, restore, fromPassword, null, true, false);
+     }
+ 
++    private java.lang.ref.WeakReference<BaseFragment> nebulaLockSetup;
++
++    /**
++     * A launcher action never carries a peer, URL, account switch or PIN.
++     * In particular, do not replay arbitrary extras past the authentication gate.
++     */
++    private boolean handleNebulaLockShortcut(Intent request, boolean isNew, boolean restore, boolean fromPassword) {
++        final boolean fresh = !restore && !fromPassword
++                && (request.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0;
++        request.setAction(null);
++        request.setDataAndType(null, null);
++        request.setClipData(null);
++        request.replaceExtras((Bundle) null);
++        final Intent home = new Intent(Intent.ACTION_MAIN);
++        if (!fresh) {
++            return handleIntent(home, isNew, restore, false);
++        }
++        if (!SharedConfig.passcodeHash.isEmpty()) {
++            // Same manual-lock route as the lock in DialogsActivity. This is
++            // deliberately not an authentication, nor a request to unlock.
++            SharedConfig.appLocked = true;
++            SharedConfig.saveConfig();
++            if (!isNew && passcodeSaveIntent == null) {
++                // Cold start still needs its ordinary root after a real unlock.
++                passcodeSaveIntent = home;
++                passcodeSaveIntentIsNew = false;
++                passcodeSaveIntentIsRestore = false;
++            }
++            if (!SharedConfig.isWaitingForPasscodeEnter || passcodeDialog == null || !passcodeDialog.isShowing()) {
++                showPasscodeActivity(false, false, -1, -1, null, null);
++            }
++            return true;
++        }
++
++        // If a passcode isn't configured, use Telegram's access/setup flow.
++        // Never set appLocked for this case or present above another auth prompt.
++        handleIntent(home, isNew, false, false);
++        final int account = UserConfig.selectedAccount;
++        if (UserConfig.getInstance(account).isClientActivated()) {
++            AndroidUtilities.runOnUIThread(() -> {
++                if (isFinishing() || isDestroyed() || currentAccount != account
++                        || UserConfig.selectedAccount != account || !UserConfig.getInstance(account).isClientActivated()
++                        || !SharedConfig.passcodeHash.isEmpty() || SharedConfig.appLocked || SharedConfig.isWaitingForPasscodeEnter) {
++                    return;
++                }
++                BaseFragment top = getLastFragment();
++                if (top == null || top instanceof PasscodeActivity || (nebulaLockSetup != null && nebulaLockSetup.get() == top)) {
++                    return;
++                }
++                BaseFragment setup = PasscodeActivity.determineOpenFragment();
++                nebulaLockSetup = new java.lang.ref.WeakReference<>(setup);
++                presentFragment(setup);
++            });
++        }
++        return true;
++    }
++
+     @SuppressLint("Range")
+     private boolean handleIntent(Intent intent, boolean isNew, boolean restore, boolean fromPassword, Browser.Progress progress, boolean rebuildFragments, boolean openedTelegram) {
++        if (intent != null && "app.nebulagram.action.LOCK_APPLICATION".equals(intent.getAction())) {
++            return handleNebulaLockShortcut(intent, isNew, restore, fromPassword);
++        }
+         if (GiftInfoBottomSheet.handleIntent(intent, progress)) {
+             return true;
+         }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java b/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
+index 904a95a..800e502 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
+@@ -52,7 +52,8 @@ public class LauncherIconController {
+         ORBIT("NebulaOrbitIcon", R.drawable.nebula_launcher_orbit_background, R.mipmap.nebula_launcher_orbit_foreground, R.string.NebulaLauncherOrbit),
+         BLUEPRINT("NebulaBlueprintIcon", R.drawable.nebula_launcher_blueprint_background, R.mipmap.nebula_launcher_blueprint_foreground, R.string.NebulaLauncherBlueprint),
+         NOVA("NebulaNovaIcon", R.drawable.nebula_launcher_nova_background, R.mipmap.nebula_launcher_nova_foreground, R.string.NebulaLauncherNova),
+-        MONOGRAM("NebulaMonogramIcon", R.drawable.nebula_launcher_monogram_background, R.mipmap.nebula_launcher_monogram_foreground, R.string.NebulaLauncherMonogram);
++        MONOGRAM("NebulaMonogramIcon", R.drawable.nebula_launcher_monogram_background, R.mipmap.nebula_launcher_monogram_foreground, R.string.NebulaLauncherMonogram),
++        SNOWFALL("NebulaSnowfallIcon", R.drawable.nebula_launcher_snowfall_background, R.mipmap.nebula_launcher_snowfall_foreground, R.string.NebulaLauncherSnowfall);
+ 
+         public final String key;
+         public final int background;
+diff --git a/TMessagesProj/src/main/res/xml/shortcuts.xml b/TMessagesProj/src/main/res/xml/shortcuts.xml
+index 915bf73..fe3c176 100644
+--- a/TMessagesProj/src/main/res/xml/shortcuts.xml
++++ b/TMessagesProj/src/main/res/xml/shortcuts.xml
+@@ -1,5 +1,15 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
++    <shortcut android:shortcutId="nebula_lock"
++        android:enabled="true"
++        android:icon="@drawable/nebula_lock_shortcut"
++        android:shortcutShortLabel="@string/NebulaLockApp"
++        android:shortcutLongLabel="@string/NebulaLockAppLong">
++        <intent android:action="app.nebulagram.action.LOCK_APPLICATION"
++            android:targetPackage="app.nebulagram.messenger"
++            android:targetClass="org.telegram.ui.LaunchActivity" />
++    </shortcut>
++
+     <share-target android:targetClass="org.telegram.ui.LaunchActivity">
+         <data android:mimeType="*/*" />
+         <category android:name="org.telegram.messenger.SHORTCUT_SHARE" />
+diff --git a/TMessagesProj_AppStandalone/build.gradle b/TMessagesProj_AppStandalone/build.gradle
+index 9c6ff0e..c0b39fe 100644
+--- a/TMessagesProj_AppStandalone/build.gradle
++++ b/TMessagesProj_AppStandalone/build.gradle
+@@ -168,8 +168,35 @@ telegramApp {
+     apkName = "app.apk"
+ }
+ 
++// ShortcutParser reads targetPackage literally (even "@string/..." is not
++// dereferenced). Materialize the final id per variant including debug suffixes.
++// This task writes only to the generated application resource directory.
++abstract class NebulaLockResources extends DefaultTask {
++    @Input abstract Property<String> getTargetId()
++    @InputFile @PathSensitive(PathSensitivity.RELATIVE) abstract RegularFileProperty getSourceXml()
++    @OutputDirectory abstract DirectoryProperty getResourceDir()
++
++    @TaskAction void createShortcut() {
++        String id = targetId.get()
++        if (!(id ==~ /[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+/)) {
++            throw new GradleException("Invalid launcher application id")
++        }
++        String text = sourceXml.get().asFile.getText("UTF-8")
++        String pattern = 'android:targetPackage="app.nebulagram.messenger"'
++        if (text.count(pattern) != 1) throw new GradleException("Missing lock shortcut anchor")
++        File out = resourceDir.file("xml/shortcuts.xml").get().asFile
++        out.parentFile.mkdirs()
++        out.setText(text.replace(pattern, 'android:targetPackage="' + id + '"'), "UTF-8")
++    }
++}
++
+ androidComponents {
+     onVariants(selector().all()) { variant ->
++        def lockTask = tasks.register("generate" + variant.name.capitalize() + "NebulaLock", NebulaLockResources) { task ->
++            task.targetId.set(variant.applicationId)
++            task.sourceXml.set(rootProject.layout.projectDirectory.file("TMessagesProj/src/main/res/xml/shortcuts.xml"))
++        }
++        variant.sources.res.addGeneratedSourceDirectory(lockTask, { task -> task.resourceDir })
+         if (project.hasProperty("nebulaVersionCode")) {
+             int code = Integer.parseInt(project.property("nebulaVersionCode").toString())
+             variant.outputs.each { output ->

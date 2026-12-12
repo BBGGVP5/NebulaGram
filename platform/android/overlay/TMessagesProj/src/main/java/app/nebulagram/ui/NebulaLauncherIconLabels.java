@@ -13,6 +13,7 @@ public final class NebulaLauncherIconLabels {
     public static String description(LauncherIconController.LauncherIcon icon) {
         switch (icon) {
             case DEFAULT: return NebulaText.text("Белый самолёт в голубом сиянии", "White plane in a blue glow");
+            case SNOWFALL: return NebulaText.text("Белый самолёт и ледяные кристаллы в синем небе", "White plane and ice crystals in a blue sky");
             case NEWYEAR: return NebulaText.text("Снежинки и красный колпак на фоне зимнего неба", "Snowflakes and a red cap against a winter sky");
             case VINTAGE: return NebulaText.text("Белый самолёт на бирюзовом фоне", "White plane over ocean teal");
             case AQUA: return NebulaText.text("Мягкий переход от сиреневого к фиолетовому", "Soft lilac and violet gradient");

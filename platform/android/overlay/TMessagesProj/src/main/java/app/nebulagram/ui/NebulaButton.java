@@ -34,6 +34,22 @@ public class NebulaButton extends TextView {
     /** Soft accent container: secondary navigation such as skipping an intro. */
     public static final int STYLE_TONAL = 3;
 
+    private final NebulaWinter.Trim winter = new NebulaWinter.Trim(this);
+
+    @Override public boolean onTouchEvent(android.view.MotionEvent event) {
+        winter.touch(event);
+        return super.onTouchEvent(event);
+    }
+    void pulseWinter() { winter.hit(); }
+    boolean winterFilled() { return style == STYLE_FILLED; }
+    @Override protected void onDraw(android.graphics.Canvas canvas) {
+        super.onDraw(canvas);
+        winter.drawButton(canvas,this);
+    }
+    @Override public boolean performClick() {
+        if (!isInTouchMode()) winter.hit();
+        return super.performClick();
+    }
     private final int style;
     private final float radius;
 

@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/shortcut_widget_item"
+    android:layout_width="match_parent"
+    android:layout_height="72dp"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:background="@drawable/ngw_tap"
+    android:theme="@style/Theme.TMessages.AppWidget">
+
+    <ImageView
+        android:id="@+id/shortcut_widget_item_avatar"
+        style="@style/NgWidgetPortrait"
+        android:layout_marginStart="9dp"
+        android:layout_marginEnd="10dp" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:layout_height="match_parent"
+        android:layout_marginEnd="12dp"
+        android:orientation="vertical"
+        android:baselineAligned="false">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="35dp"
+            android:orientation="horizontal"
+            android:baselineAligned="false"
+            android:gravity="bottom">
+
+            <TextView
+                android:id="@+id/shortcut_widget_item_text"
+                style="@style/NgWidgetText"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="24dp"
+                android:layout_marginEnd="5dp"
+                android:text="?attr/widgetPreviewTitle"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="13dp"
+                android:autoSizeMaxTextSize="16sp"
+                android:autoSizeStepGranularity="1dp" />
+
+            <TextView
+                android:id="@+id/shortcut_widget_item_time"
+                style="@style/NgWidgetText"
+                android:layout_height="24dp"
+                android:maxWidth="85dp"
+                android:fontFamily="sans-serif"
+                android:text="?attr/widgetPreviewTime"
+                android:textColor="@color/ngw_hint"
+                android:textSize="12sp"
+                android:fontFeatureSettings="tnum" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="24dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:baselineAligned="false">
+
+            <TextView
+                android:id="@+id/shortcut_widget_item_message"
+                style="@style/NgWidgetText"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="match_parent"
+                android:fontFamily="sans-serif"
+                android:text="?attr/widgetPreviewContent"
+                android:textSize="14sp"
+                android:textColor="@color/ngw_secondary"
+                android:autoLink="none" />
+
+            <TextView
+                android:id="@+id/shortcut_widget_item_badge"
+                style="@style/NgWidgetBadge"
+                android:layout_marginStart="6dp"
+                android:text="2"
+                android:visibility="?attr/widgetPreviewDot" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/shortcut_widget_item_divider"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="12dp"
+            android:background="@color/ngw_separator" />
+    </LinearLayout>
+</LinearLayout>

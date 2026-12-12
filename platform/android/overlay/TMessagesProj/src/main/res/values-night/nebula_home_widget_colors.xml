@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ngw_top">#1B1F26</color>
+    <color name="ngw_bottom">#17243D</color>
+    <color name="ngw_rim">#353F54</color>
+    <color name="ngw_name">#F1F4FC</color>
+    <color name="ngw_secondary">#C0C9DC</color>
+    <color name="ngw_hint">#A6B4CD</color>
+    <color name="ngw_accent">#A8C7FA</color>
+    <color name="ngw_tonal">#233F6E</color>
+    <color name="ngw_on_tonal">#D3E3FD</color>
+    <color name="ngw_separator">#2F9FAFCB</color>
+    <color name="ngw_ring">#42608A</color>
+    <color name="ngw_pressed">#22A8C7FA</color>
+    <color name="ngw_badge">#A8C7FA</color>
+    <color name="ngw_muted">#B6BCC9</color>
+    <color name="ngw_badge_text">#101318</color>
+</resources>

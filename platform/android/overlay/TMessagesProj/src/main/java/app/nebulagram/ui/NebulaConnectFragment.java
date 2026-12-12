@@ -1,13 +1,13 @@
 package app.nebulagram.ui;
 
 import android.content.Context;
-import android.graphics.drawable.GradientDrawable;
 import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
-import android.widget.ImageView;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -27,7 +27,8 @@ public class NebulaConnectFragment extends BaseFragment {
     /** Сколько серверов показывать на первом экране: остальное — в настройках. */
     private static final int VISIBLE_SERVERS = 100;
 
-    private NebulaAuthArt art;
+    private NebulaOrbitAuthView art;
+    private boolean dark;
     private EditTextBoldCursor input;
     private NebulaButton connect;
     private NebulaButton another;
@@ -35,6 +36,13 @@ public class NebulaConnectFragment extends BaseFragment {
     private TextView title;
     private TextView subtitle;
     private LinearLayout field;
+    private NebulaOrbitAuthView.EntryGlass inputGlass;
+    private NebulaWinter.Trim winterInput;
+    private boolean inputInvalid;
+    private void markInput(boolean invalid) {
+        inputInvalid = invalid;
+        inputGlass.state(invalid, input.hasFocus());
+    }
     private TextView hint;
     private LinearLayout servers;
     private boolean busy;
@@ -56,59 +64,90 @@ public class NebulaConnectFragment extends BaseFragment {
         actionBar.setVisibility(View.GONE);
         NebulaOnboardingLayout root = new NebulaOnboardingLayout(context);
 
-        art = new NebulaAuthArt(NebulaAuthArt.KIND_LINK, theme.primary(), theme.onSurfaceVariant());
-        ImageView image = new ImageView(context);
-        image.setImageDrawable(art);
-        image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        // Плитки под рисунком нет: в макетах её не было, а здесь она ещё и
-        // срезала расходящуюся волну по краям квадрата.
-        int badge = NebulaLoginStyle.compact(120);
-        LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(badge, badge);
-        badgeParams.gravity = Gravity.CENTER_HORIZONTAL;
-        badgeParams.bottomMargin = NebulaLoginStyle.compact(18);
-        root.content.addView(image, badgeParams);
+        dark = theme.isDark();
+        art = new NebulaOrbitAuthView(context, false, dark);
+        root.addView(art.backdrop(), 0, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        LinearLayout.LayoutParams badgeParams = NebulaIntroFragment.width();
+        badgeParams.bottomMargin = NebulaLoginStyle.compact(10);
+        root.content.addView(art, badgeParams);
 
         root.content.setGravity(Gravity.TOP);
-        root.content.setPadding(0, NebulaLoginStyle.compact(12), 0, NebulaLoginStyle.compact(12));
+        root.content.setPadding(0, NebulaLoginStyle.compact(4), 0, NebulaLoginStyle.compact(12));
         // Тот же вид, что у приветствия и шагов входа: всё по центру, без
         // надписи над заголовком. Что шаг необязательный, говорит подпись.
-        title = NebulaIntroFragment.text(context, 26, theme.onSurface(), true);
+        title = NebulaIntroFragment.text(context, 28, NebulaOrbitAuthView.title(dark), true);
         title.setGravity(Gravity.CENTER_HORIZONTAL);
+        title.setLetterSpacing(-0.035f);
+        if (android.os.Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
         title.setText(NebulaIntroFragment.highlight(
-                LocaleController.getString(R.string.NebulaAuthLinkTitle), "NebulaLink", theme.primary()));
+                LocaleController.getString(R.string.NebulaAuthLinkTitle), "NebulaLink", NebulaOrbitAuthView.accent(dark)));
         root.content.addView(title, NebulaIntroFragment.width());
-        subtitle = NebulaIntroFragment.text(context, 16, theme.onSurfaceVariant(), false);
+        subtitle = NebulaIntroFragment.text(context, 15, NebulaOrbitAuthView.copy(dark), false);
         subtitle.setGravity(Gravity.CENTER_HORIZONTAL);
         subtitle.setMaxLines(6);
-        subtitle.setText(LocaleController.getString(R.string.NebulaAuthLinkSubtitle));
+        subtitle.setText(NebulaText.text("Добавьте свою подписку или ключ сервера. Через NebulaLink идёт только трафик мессенджера.",
+                "Add your subscription or server key. NebulaLink only carries messenger traffic."));
         LinearLayout.LayoutParams subtitleParams = NebulaIntroFragment.width();
-        subtitleParams.topMargin = AndroidUtilities.dp(12);
+        subtitleParams.topMargin = AndroidUtilities.dp(8);
         root.content.addView(subtitle, subtitleParams);
 
         field = new LinearLayout(context);
         field.setOrientation(LinearLayout.VERTICAL);
-        field.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(16), AndroidUtilities.dp(18), AndroidUtilities.dp(12));
-        GradientDrawable surface = new GradientDrawable();
-        surface.setColor(theme.surfaceContainer());
-        surface.setCornerRadius(AndroidUtilities.dp(26));
-        field.setBackground(surface);
-        TextView label = NebulaIntroFragment.text(context, 13, theme.primary(), true);
+        // Keep the label and paste control outside the optical edge of the editor.
+        field.setPadding(0, AndroidUtilities.dp(4), 0, AndroidUtilities.dp(4));
+        inputGlass = new NebulaOrbitAuthView.EntryGlass(dark);
+        inputInvalid = false;
+        TextView label = NebulaIntroFragment.text(context, 13, NebulaOrbitAuthView.accent(dark), true);
         label.setText(LocaleController.getString(R.string.NebulaAuthLinkField));
+        label.setPadding(AndroidUtilities.dp(14), 0, AndroidUtilities.dp(14), AndroidUtilities.dp(7));
         field.addView(label, NebulaIntroFragment.width());
 
-        input = new EditTextBoldCursor(context);
+        input = new EditTextBoldCursor(context) {
+            @Override public boolean onTouchEvent(android.view.MotionEvent event) {
+                if (winterInput != null) winterInput.touch(event);
+                return super.onTouchEvent(event);
+            }
+        };
+        winterInput = new NebulaWinter.Trim(input);
         input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        input.setTextColor(theme.onSurface());
-        input.setHintTextColor(theme.onSurfaceVariant());
-        input.setCursorColor(theme.primary());
+        input.setTextColor(NebulaOrbitAuthView.title(dark));
+        input.setTextDirection(View.TEXT_DIRECTION_LTR);
+        input.setOnFocusChangeListener((v, focused) -> {
+            inputGlass.state(inputInvalid, focused);
+            if (focused) winterInput.focus();
+            if (focused) field.post(() -> {
+                if (field.isAttachedToWindow() && input.hasFocus()) field.requestRectangleOnScreen(
+                        new android.graphics.Rect(0, 0, field.getWidth(), field.getHeight()), true);
+            });
+        });
+        input.setHintTextColor(NebulaOrbitAuthView.copy(dark));
+        input.setCursorColor(NebulaOrbitAuthView.accent(dark));
         input.setHint(LocaleController.getString(R.string.NebulaAuthLinkHint));
         input.setContentDescription(LocaleController.getString(R.string.NebulaAuthLinkField));
         input.setSingleLine();
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        input.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        input.setBackground(null);
-        input.setPadding(0, AndroidUtilities.dp(14), 0, AndroidUtilities.dp(10));
-        input.setMinimumHeight(AndroidUtilities.dp(48));
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI
+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        int imeFlags = EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI;
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            imeFlags |= EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING;
+            input.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        }
+        input.setImeOptions(imeFlags);
+        input.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence value, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence value, int start, int before, int count) {}
+            @Override public void afterTextChanged(android.text.Editable value) {
+                if (status == null || busy || destroyed || loginOpened || field.getVisibility() != View.VISIBLE) return;
+                if (status.getVisibility() == View.VISIBLE) {
+                    status.setVisibility(View.GONE);
+                    markInput(false);
+                }
+            }
+        });
+        input.setBackground(inputGlass);
+        input.setPadding(AndroidUtilities.dp(17), AndroidUtilities.dp(13), AndroidUtilities.dp(17), AndroidUtilities.dp(13));
+        input.setMinimumHeight(AndroidUtilities.dp(54));
         input.setOnEditorActionListener((view, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_DONE) {
                 submit();
@@ -118,6 +157,9 @@ public class NebulaConnectFragment extends BaseFragment {
         });
         field.addView(input, NebulaIntroFragment.width());
         NebulaButton clipboard = new NebulaButton(context, NebulaButton.STYLE_TEXT);
+        clipboard.setTextColor(NebulaOrbitAuthView.accent(dark));
+        clipboard.setBackground(NebulaOrbitAuthView.field(dark, false, false));
+        clipboard.setGravity(Gravity.CENTER);
         clipboard.setText(NebulaText.text("Вставить из буфера", "Paste from clipboard"));
         clipboard.setOnClickListener(v -> {
             if (busy || destroyed || loginOpened) return;
@@ -132,27 +174,21 @@ public class NebulaConnectFragment extends BaseFragment {
                 input.setText(value);
                 input.setSelection(input.length());
                 status.setVisibility(View.GONE);
+                markInput(false);
             }
         });
-        field.addView(clipboard, NebulaIntroFragment.width());
+        LinearLayout.LayoutParams pasteParams = NebulaIntroFragment.width();
+        pasteParams.topMargin = AndroidUtilities.dp(8);
+        field.addView(clipboard, pasteParams);
         LinearLayout.LayoutParams fieldParams = NebulaIntroFragment.width();
-        fieldParams.topMargin = NebulaLoginStyle.compact(22);
+        fieldParams.topMargin = NebulaLoginStyle.compact(18);
         root.content.addView(field, fieldParams);
 
-        hint = NebulaIntroFragment.text(context, 12, theme.onSurfaceVariant(), false);
-        hint.setText(LocaleController.getString(R.string.NebulaAuthLinkFormats));
-        // Значок папки перед перечислением: строка длинная, и без якоря слева
-        // она читается как продолжение подписи поля, а не как отдельная справка.
-        android.graphics.drawable.Drawable folder =
-                androidx.core.content.ContextCompat.getDrawable(context, R.drawable.files_folder);
-        if (folder != null) {
-            folder.setColorFilter(theme.onSurfaceVariant(), android.graphics.PorterDuff.Mode.SRC_IN);
-            int size = AndroidUtilities.dp(16);
-            folder.setBounds(0, 0, size, size);
-            hint.setCompoundDrawablesRelative(folder, null, null, null);
-            hint.setCompoundDrawablePadding(AndroidUtilities.dp(8));
-            hint.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        }
+        hint = NebulaIntroFragment.text(context, 12, NebulaOrbitAuthView.copy(dark), false);
+        hint.setText(NebulaText.text("Поддерживаются VLESS, VMess, Trojan, Shadowsocks, Hysteria2 и TUIC",
+                "Supports VLESS, VMess, Trojan, Shadowsocks, Hysteria2 and TUIC"));
+        hint.setGravity(Gravity.CENTER);
+        hint.setPadding(AndroidUtilities.dp(6),0,AndroidUtilities.dp(6),0);
         LinearLayout.LayoutParams hintParams = NebulaIntroFragment.width();
         hintParams.topMargin = AndroidUtilities.dp(12);
         root.content.addView(hint, hintParams);
@@ -167,33 +203,37 @@ public class NebulaConnectFragment extends BaseFragment {
         serverParams.topMargin = AndroidUtilities.dp(20);
         root.content.addView(servers, serverParams);
 
-        status = NebulaIntroFragment.text(context, 14, theme.onSurfaceVariant(), false);
+        status = NebulaIntroFragment.text(context, 14, NebulaOrbitAuthView.copy(dark), false);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        status.setGravity(Gravity.CENTER);
         status.setVisibility(View.GONE);
         LinearLayout.LayoutParams statusParams = NebulaIntroFragment.width();
         statusParams.topMargin = AndroidUtilities.dp(12);
         root.content.addView(status, statusParams);
 
         connect = new NebulaButton(context, NebulaButton.STYLE_FILLED);
-        connect.setText(LocaleController.getString(R.string.NebulaConnect) + (LocaleController.isRTL ? "  ←" : "  →"));
+        connect.setText(LocaleController.getString(R.string.NebulaConnect));
         connect.setOnClickListener(v -> submit());
         NebulaOnboardingLayout.action(connect);
+        NebulaOrbitAuthView.action(connect, dark);
         root.actions.addView(connect);
         another = new NebulaButton(context, NebulaButton.STYLE_TEXT);
-        another.setText(LocaleController.getString(R.string.NebulaAuthPickAnother) + (LocaleController.isRTL ? "  ←" : "  →"));
+        another.setText(LocaleController.getString(R.string.NebulaAuthPickAnother));
         another.setVisibility(View.GONE);
         another.setOnClickListener(v -> paste());
         NebulaOnboardingLayout.action(another);
+        another.setTextColor(NebulaOrbitAuthView.accent(dark));
         root.actions.addView(another);
         NebulaButton skip = new NebulaButton(context, NebulaButton.STYLE_TEXT);
-        skip.setText(LocaleController.getString(R.string.NebulaAuthDirectAction) + (LocaleController.isRTL ? "  ←" : "  →"));
+        skip.setText(LocaleController.getString(R.string.NebulaAuthDirectAction));
         skip.setOnClickListener(v -> openLogin());
         NebulaOnboardingLayout.action(skip);
+        skip.setTextColor(NebulaOrbitAuthView.copy(dark));
         root.actions.addView(skip);
 
-        TextView optional = NebulaIntroFragment.text(context, 12, theme.onSurfaceVariant(), false);
+        TextView optional = NebulaIntroFragment.text(context, 12, NebulaOrbitAuthView.copy(dark), false);
         optional.setGravity(Gravity.CENTER);
-        optional.setText(LocaleController.getString(R.string.NebulaAuthLinkOptional));
+        optional.setText(NebulaText.text("Настроить можно и после входа", "You can set this up after signing in"));
         root.actions.addView(optional, NebulaIntroFragment.width());
         LinearLayout.LayoutParams connectionParams = NebulaIntroFragment.width();
         connectionParams.topMargin = AndroidUtilities.dp(14);
@@ -294,6 +334,7 @@ public class NebulaConnectFragment extends BaseFragment {
         }
         selected = data.optString("selected");
         total = data.optInt("total", list.length());
+        art.setVisibility(View.GONE);
         title.setText(LocaleController.getString(R.string.NebulaAuthPickTitle));
         subtitle.setText(LocaleController.getString(R.string.NebulaAuthPickSubtitle));
         field.setVisibility(View.GONE);
@@ -310,12 +351,15 @@ public class NebulaConnectFragment extends BaseFragment {
         if (busy || destroyed || loginOpened) return;
         title.setText(NebulaIntroFragment.highlight(
                 LocaleController.getString(R.string.NebulaAuthLinkTitle), "NebulaLink",
-                NebulaTheme.of(getContext()).primary()));
-        subtitle.setText(LocaleController.getString(R.string.NebulaAuthLinkSubtitle));
+                NebulaOrbitAuthView.accent(dark)));
+        subtitle.setText(NebulaText.text("Добавьте свою подписку или ключ сервера. Через NebulaLink идёт только трафик мессенджера.",
+                "Add your subscription or server key. NebulaLink only carries messenger traffic."));
+        art.setVisibility(View.VISIBLE);
         servers.setVisibility(View.GONE);
         another.setVisibility(View.GONE);
         status.setVisibility(View.GONE);
         field.setVisibility(View.VISIBLE);
+        markInput(false);
         hint.setVisibility(View.VISIBLE);
         input.setText("");
         input.requestFocus();
@@ -358,6 +402,7 @@ public class NebulaConnectFragment extends BaseFragment {
         if (!description.isEmpty()) summary += (summary.isEmpty() ? "" : " · ") + description;
         row.subtitle(summary, active);
         row.selection(active);
+        row.setSelected(active);
         NebulaTheme theme = NebulaTheme.of(context);
         int latency = server.optInt("latency_ms");
         String method = server.optString("latency_method");
@@ -368,9 +413,9 @@ public class NebulaConnectFragment extends BaseFragment {
                         LocaleController.getString(R.string.NebulaNoReply)),
                 latency < 0 ? (theme.isDark() ? 0xFFFFB4AB : 0xFFBA1A1A)
                         : NebulaLatency.isMeasured(latency, checkedAt) && NebulaLatency.displayMillis(latency, method) < 300
-                        ? theme.success() : theme.onSurfaceVariant());
+                        ? theme.success() : NebulaOrbitAuthView.copy(dark));
         row.withClick(v -> {
-            if (busy || id.isEmpty() || id.equals(selected)) return;
+            if (busy || destroyed || loginOpened || id.isEmpty() || id.equals(selected)) return;
             selected = id;
             render(list);
         });
@@ -394,19 +439,20 @@ public class NebulaConnectFragment extends BaseFragment {
         busy = false;
         input.setEnabled(true);
         connect.setEnabled(true);
-        connect.setText(LocaleController.getString(R.string.NebulaConnect) + (LocaleController.isRTL ? "  ←" : "  →"));
+        connect.setText(LocaleController.getString(R.string.NebulaConnect));
     }
 
     private void fail(String message) {
         show(message);
-        status.setTextColor(org.telegram.ui.ActionBar.Theme.getColor(
-                org.telegram.ui.ActionBar.Theme.key_text_RedRegular));
+        status.setTextColor(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_text_RedBold));
+        if (field.getVisibility() == View.VISIBLE)
+            markInput(true);
     }
 
     private void show(String message) {
         status.setVisibility(View.VISIBLE);
         status.setText(message);
-        status.setTextColor(NebulaTheme.of(getContext()).onSurfaceVariant());
+        status.setTextColor(NebulaOrbitAuthView.copy(dark));
     }
 
     private void openLogin() {

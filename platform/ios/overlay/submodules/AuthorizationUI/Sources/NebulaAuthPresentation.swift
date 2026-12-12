@@ -14,21 +14,21 @@ struct NebulaAuthCopy {
     var next: String { russian ? "Далее" : "Next" }
     var skip: String { russian ? "Пропустить обзор" : "Skip tour" }
     func tourTitle(_ page: Int) -> String {
-        let ru = [welcome, "NebulaGram под тебя", "Больше контроля над чатами", "ИИ на твоих условиях", "NebulaLink, когда нужен"]
-        let en = [welcome, "Make NebulaGram yours", "More control over chats", "AI on your terms", "NebulaLink when you need it"]
+        let ru = ["Это NebulaGram", "Твой интерфейс", "Больше контроля", "AI по желанию", "Своё подключение"]
+        let en = ["This is NebulaGram", "Your interface", "More control", "Optional AI", "Your connection"]
         return (russian ? ru : en)[min(max(page, 0), 4)]
     }
     func tourSubtitle(_ page: Int) -> String {
-        let ru = [subtitle,
-                  "Выбирай оформление чатов, настроек и нижних папок. Нужные действия всегда под рукой.",
-                  "Настрой отображение, защити личные экраны и при желании включи архив удалённых сообщений.",
-                  "Подключи поддерживаемую модель в настройках NebulaGram и обращайся к помощнику, когда он нужен.",
-                  "Добавь подписку Xray или ключ сервера. Настройка подключения необязательна и доступна прямо в приложении."]
-        let en = [subtitle,
-                  "Choose the look of chats, settings and bottom folders. Keep the controls that matter close at hand.",
-                  "Choose what stays visible, protect private screens and turn on the deleted-message archive when you need it.",
-                  "Connect a supported model in NebulaGram settings and use the built-in assistant when it is useful to you.",
-                  "Import an Xray subscription or a server key. Connection setup is optional and stays inside the app."]
+        let ru = ["Неофициальный клиент Telegram для Android и iOS. Настройте вид чатов, выберите ИИ и способ подключения.",
+                  "Настройте вид чатов и панелей. Разместите папки над списком чатов или под ним.",
+                  "Скройте имена, фото и тексты в списке чатов. Внутри переписки всё останется видно.",
+                  "Выберите провайдера ИИ в настройках NebulaGram и обращайтесь к помощнику, когда он нужен.",
+                  "В NebulaLink можно добавить свой сервер или подписку. Через него идёт только трафик мессенджера."]
+        let en = ["An unofficial Telegram client for Android and iOS. Customize your chats, choose an AI provider and set up your connection.",
+                  "Style your chats and panels. Place folders above or below the chat list.",
+                  "Hide names, photos and previews in your chat list. Opening a conversation still shows its contents.",
+                  "Choose an AI provider in NebulaGram Settings. Ask the assistant for help only when you need it.",
+                  "Add a server or subscription to NebulaLink. Only messenger traffic uses this connection."]
         return (russian ? ru : en)[min(max(page, 0), 4)]
     }
 }
@@ -47,6 +47,7 @@ final class NebulaAuthArtView: UIView {
     private var phase = 0
     private var active = true
     private var digits: [UILabel] = []
+    private var typing: [CALayer] = []
     init(kind: Kind, accent: UIColor) {
         self.kind = kind
         self.accent = accent
@@ -55,7 +56,15 @@ final class NebulaAuthArtView: UIView {
         isUserInteractionEnabled = false
         isAccessibilityElement = false
         contentMode = .redraw
-        if kind == .phone || kind == .code {
+        if kind == .phone {
+            accessibilityElementsHidden = true
+            for color in [Self.trail, Self.blueLight, Self.paper] {
+                let dot = CALayer()
+                dot.backgroundColor = color.cgColor
+                layer.addSublayer(dot)
+                typing.append(dot)
+            }
+        } else if kind == .code {
             for _ in 0..<5 {
                 let label = UILabel()
                 label.textAlignment = .center
@@ -69,6 +78,7 @@ final class NebulaAuthArtView: UIView {
         }
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(accessibilityChanged), name: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil)
+        center.addObserver(self, selector: #selector(accessibilityChanged), name: Notification.Name.NSProcessInfoPowerStateDidChange, object: nil)
         center.addObserver(self, selector: #selector(background), name: UIApplication.willResignActiveNotification, object: nil)
         center.addObserver(self, selector: #selector(foreground), name: UIApplication.didBecomeActiveNotification, object: nil)
     }
@@ -81,6 +91,22 @@ final class NebulaAuthArtView: UIView {
     @objc private func foreground() { active = true; updateTimer() }
     private func updateTimer() {
         timer?.invalidate(); timer = nil
+        if kind == .phone {
+            let play = window != nil && !isHidden && active && !UIAccessibility.isReduceMotionEnabled
+                && !ProcessInfo.processInfo.isLowPowerModeEnabled
+            for (index, dot) in typing.enumerated() {
+                if !play { dot.removeAnimation(forKey: "orbit.typing"); continue }
+                if dot.animation(forKey: "orbit.typing") != nil { continue }
+                let drift = CAKeyframeAnimation(keyPath: "transform.translation.y")
+                drift.values = [0, -2.6, 0, 0]
+                drift.keyTimes = [0, 0.18, 0.36, 1]
+                drift.duration = 2.7
+                drift.beginTime = dot.convertTime(CACurrentMediaTime(), from: nil) + 0.17 * Double(index)
+                drift.repeatCount = .infinity
+                dot.add(drift, forKey: "orbit.typing")
+            }
+            return
+        }
         guard !digits.isEmpty, window != nil, !isHidden, active, !UIAccessibility.isReduceMotionEnabled else {
             digits.forEach { $0.layer.removeAllAnimations() }
             return
@@ -94,8 +120,8 @@ final class NebulaAuthArtView: UIView {
         RunLoop.main.add(timer, forMode: .common)
     }
     private func updateDigits(animated: Bool) {
-        // Decorative examples only; never mirror a real phone number or login code.
-        let examples = kind == .phone ? ["+6217", "+7786", "+2049"] : ["•••••", "•1•••", "••7••"]
+        // Decorative examples only; never mirror a real login code.
+        let examples = ["•••••", "•1•••", "••7••"]
         for (index, character) in examples[phase].enumerated() {
             let label = digits[index]
             label.text = String(character)
@@ -110,6 +136,18 @@ final class NebulaAuthArtView: UIView {
     }
     override func layoutSubviews() {
         super.layoutSubviews()
+        if kind == .phone {
+            let scale = min(bounds.width / 212, bounds.height / 162)
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            for (index, dot) in typing.enumerated() {
+                dot.bounds = CGRect(x: 0, y: 0, width: 7 * scale, height: 7 * scale)
+                dot.position = CGPoint(x: bounds.midX + (13 + CGFloat(index) * 15) * scale, y: bounds.midY - 24 * scale)
+                dot.cornerRadius = 3.5 * scale
+            }
+            CATransaction.commit()
+            return
+        }
         guard !digits.isEmpty else { return }
         let width = min(250, bounds.width)
         let gap: CGFloat = 4
@@ -122,9 +160,73 @@ final class NebulaAuthArtView: UIView {
         }
     }
 
+    private static let trail = UIColor(red: 187/255, green: 214/255, blue: 1, alpha: 1)
+    private static let blueLight = UIColor(red: 71/255, green: 212/255, blue: 231/255, alpha: 1)
+    private static let paper = UIColor(red: 0.94, green: 0.97, blue: 1, alpha: 1)
+    private static let ink = UIColor(red: 0.14, green: 0.18, blue: 0.31, alpha: 1)
+
+    /// Scales within the upstream phone illustration slot. No interaction with the
+    /// country picker, keyboard, passkey link, number field or submission.
+    private func drawPhone(_ context: CGContext) {
+        let scale = min(bounds.width / 212, bounds.height / 162)
+        guard scale > 0 else { return }
+        context.saveGState()
+        defer { context.restoreGState() }
+        context.translateBy(x: bounds.midX, y: bounds.midY)
+        context.scaleBy(x: scale, y: scale)
+        func capsule(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ r: CGFloat, _ color: UIColor) {
+            color.setFill()
+            UIBezierPath(roundedRect: CGRect(x: x, y: y, width: w, height: h), cornerRadius: r).fill()
+        }
+        context.saveGState()
+        context.rotate(by: -0.21)
+        accent.withAlphaComponent(0.39).setStroke()
+        let orbit = UIBezierPath(ovalIn: CGRect(x: -103, y: -35, width: 206, height: 70))
+        orbit.lineWidth = 1.2
+        orbit.stroke()
+        capsule(94, -14, 7, 7, 3.5, Self.blueLight)
+        capsule(-89, -23, 5, 5, 2.5, Self.trail)
+        context.restoreGState()
+        context.saveGState()
+        context.rotate(by: -0.12)
+        let device = UIBezierPath(roundedRect: CGRect(x: -49, y: -67, width: 80, height: 134), cornerRadius: 21)
+        let spectrum = [Self.paper.cgColor, Self.trail.cgColor, UIColor(red: 18/255, green: 65/255, blue: 143/255, alpha: 1).cgColor]
+        if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: spectrum as CFArray, locations: nil) {
+            context.saveGState()
+            device.addClip()
+            context.drawLinearGradient(gradient, start: CGPoint(x: -52, y: -72), end: CGPoint(x: 32, y: 73), options: [])
+            context.restoreGState()
+        }
+        Self.paper.withAlphaComponent(0.76).setStroke()
+        device.lineWidth = 1.1
+        device.stroke()
+        capsule(-44, -62, 70, 124, 17, Self.ink)
+        capsule(-22, -55, 26, 3.5, 2, Self.paper.withAlphaComponent(0.75))
+        capsule(-21, 54, 24, 2.7, 1.5, Self.paper.withAlphaComponent(0.75))
+        for index in 0..<9 {
+            let x = -31 + CGFloat(index % 3) * 18
+            let y = 1 + CGFloat(index / 3) * 14
+            capsule(x, y, 7.5, 7.5, 3.75, index == 2 ? Self.blueLight : Self.paper.withAlphaComponent(0.37))
+        }
+        capsule(-65, 8, 37, 37, 18.5, Self.ink)
+        capsule(-62, 11, 31, 31, 15.5, Self.blueLight)
+        capsule(-54.5, 24.7, 16, 3.6, 1.8, Self.ink)
+        capsule(-48.3, 18.5, 3.6, 16, 1.8, Self.ink)
+        context.restoreGState()
+        capsule(-9, -42, 74, 36, 16, Self.ink)
+        let bubble = UIBezierPath(roundedRect: CGRect(x: -9, y: -42, width: 74, height: 36), cornerRadius: 16)
+        Self.paper.withAlphaComponent(0.64).setStroke()
+        bubble.lineWidth = 1
+        bubble.stroke()
+    }
+
     override func draw(_ rect: CGRect) {
         if !digits.isEmpty { return }
         guard let context = UIGraphicsGetCurrentContext() else { return }
+        if kind == .phone {
+            drawPhone(context)
+            return
+        }
         let side = min(bounds.width, bounds.height)
         context.translateBy(x: (bounds.width - side) / 2, y: (bounds.height - side) / 2)
         context.scaleBy(x: side / 200, y: side / 200)

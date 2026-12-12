@@ -11,6 +11,16 @@ Protocol references: [OpenAI text generation](https://developers.openai.com/api/
 The client uses OpenAI Responses with `store: false`, Claude Messages, Gemini `generateContent`, or Chat Completions for a custom compatible server. Automatic retries and credential-bearing redirects are disabled. Provider response bodies and request content are not logged. Protocol checks use local deterministic fixtures; they do not use a paid account or send real messages.
 
 
+## Gemini connections (Android and iOS)
+
+In **AI assistant → Services**, add or edit a **Gemini** service. Android also exposes the same controls on **Connection**. They do not affect Gemini Nano, Apple Intelligence, Telegram, or other providers.
+
+* **Base URL** empty means Google at https://generativelanguage.googleapis.com/v1beta. A trusted Gemini-compatible HTTPS mirror can use an API prefix, e.g. https://ai.example/v1beta. A bare HTTPS hostname adds /v1beta. Use a DNS hostname, optional port and simple path only. Credentials, query strings, escaped separators and fragments are not accepted.
+* Enter a **separate key for this destination**. Changing the host, port or path clears unsaved key input and cannot silently reuse the previous key. A blank key retains a saved key only for the same destination. The URL, routing mode and key are bound in one Android Keystore-encrypted / iOS Keychain record, never in the public profile. For easy switching, save Google and the mirror as separate services. To reset an existing service, clear the URL, enter its Google key again and save.
+* The chosen service handles its model catalog, generated text, streams, opted-in translations, and any audio features configured to use that service. The mirror receives content and its own x-goog-api-key header. Only use a mirror you trust. No credential-bearing redirects or fallback to another host.
+* **Require a system proxy** opts into a mandatory OS-provided HTTP CONNECT proxy for this service. If the OS returns direct or no usable proxy, the request stops. Static HTTP proxies are supported, not manual proxy credentials, SOCKS or app-managed PAC scripts. On iOS this option requires iOS 17 or newer. When turned off the normal platform networking policy still applies; this switch does not disable OS VPNs or managed proxy settings. TLS verification remains the platform default.
+* Test without a network or account: scripts/check-ai-services.py runs tests/android/GeminiRouteCheck.java with a local synthetic HTTPS handler. iOS route and secret-storage cases are part of NebulaAiServicesTests.
+
 ## AI in a chat (Android and iOS)
 
 Open **Message tools → Settings → AI in chats** for a particular chat. On iOS the chat menu also contains **AI in this chat**. Global AI connection settings link to the composer shortcut setting; chat-specific translation is configured from that chat.

@@ -1,0 +1,86 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ChatsWidgetService.java b/TMessagesProj/src/main/java/org/telegram/messenger/ChatsWidgetService.java
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/ChatsWidgetService.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/ChatsWidgetService.java
+@@ -199,7 +199,7 @@
+             }
+             CharSequence messageString;
+             CharSequence messageNameString;
+-            int textColor = mContext.getResources().getColor(R.color.widget_text);
++            int textColor = R.color.ngw_secondary;
+             if (message.messageOwner instanceof TLRPC.TL_messageService) {
+                 if (ChatObject.isChannel(chat) && (message.messageOwner.action instanceof TLRPC.TL_messageActionHistoryClear ||
+                         message.messageOwner.action instanceof TLRPC.TL_messageActionChannelMigrateFrom)) {
+@@ -207,7 +207,7 @@
+                 } else {
+                     messageString = message.messageText;
+                 }
+-                textColor = mContext.getResources().getColor(R.color.widget_action_text);
++                textColor = R.color.ngw_accent;
+             } else {
+                 boolean needEmoji = true;
+                 if (chat != null && fromChat == null && (!ChatObject.isChannel(chat) || ChatObject.isMegagroup(chat))) {
+@@ -239,7 +239,7 @@
+                         }
+                         stringBuilder = SpannableStringBuilder.valueOf(String.format(messageFormat, emoji + mess.replace('\n', ' '), messageNameString));
+                     } else if (message.messageOwner.media != null && !message.isMediaEmpty()) {
+-                        textColor = mContext.getResources().getColor(R.color.widget_action_text);
++                        textColor = R.color.ngw_accent;
+                         String innerMessage;
+                         if (message.messageOwner.media instanceof TLRPC.TL_messageMediaPoll) {
+                             TLRPC.TL_messageMediaPoll mediaPoll = (TLRPC.TL_messageMediaPoll) message.messageOwner.media;
+@@ -318,7 +318,7 @@
+                             AndroidUtilities.highlightText(messageString, message.highlightedWords, null);
+                         }
+                         if (message.messageOwner.media != null && !message.isMediaEmpty()) {
+-                            textColor = mContext.getResources().getColor(R.color.widget_action_text);
++                            textColor = R.color.ngw_accent;
+                         }
+                     }
+                 }
+@@ -326,7 +326,7 @@
+ 
+             rv.setTextViewText(R.id.shortcut_widget_item_time, LocaleController.stringForMessageListDate(message.messageOwner.date));
+             rv.setTextViewText(R.id.shortcut_widget_item_message, messageString.toString());
+-            rv.setTextColor(R.id.shortcut_widget_item_message, textColor);
++            app.nebulagram.ui.NebulaHomeWidget.messageColor(rv, mContext, textColor);
+         } else {
+             if (dialog != null && dialog.last_message_date != 0) {
+                 rv.setTextViewText(R.id.shortcut_widget_item_time, LocaleController.stringForMessageListDate(dialog.last_message_date));
+@@ -339,9 +339,9 @@
+             rv.setTextViewText(R.id.shortcut_widget_item_badge, String.format("%d", dialog.unread_count));
+             rv.setViewVisibility(R.id.shortcut_widget_item_badge, View.VISIBLE);
+             if (accountInstance.getMessagesController().isDialogMuted(dialog.id, 0)) {
+-                rv.setInt(R.id.shortcut_widget_item_badge, "setBackgroundResource", R.drawable.widget_badge_muted_background);
++                rv.setInt(R.id.shortcut_widget_item_badge, "setBackgroundResource", R.drawable.ngw_muted);
+             } else {
+-                rv.setInt(R.id.shortcut_widget_item_badge, "setBackgroundResource", R.drawable.widget_badge_background);
++                rv.setInt(R.id.shortcut_widget_item_badge, "setBackgroundResource", R.drawable.ngw_badge);
+             }
+         } else {
+             rv.setViewVisibility(R.id.shortcut_widget_item_badge, View.GONE);
+@@ -360,7 +360,7 @@
+         fillInIntent.putExtras(extras);
+         rv.setOnClickFillInIntent(R.id.shortcut_widget_item, fillInIntent);
+ 
+-        rv.setViewVisibility(R.id.shortcut_widget_item_divider, position == getCount() ? View.GONE : View.VISIBLE);
++        rv.setViewVisibility(R.id.shortcut_widget_item_divider, position == dids.size() - 1 ? View.GONE : View.VISIBLE);
+ 
+         return rv;
+     }
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ContactsWidgetService.java b/TMessagesProj/src/main/java/org/telegram/messenger/ContactsWidgetService.java
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/ContactsWidgetService.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/ContactsWidgetService.java
+@@ -78,11 +78,11 @@
+ 
+     public RemoteViews getViewAt(int position) {
+         if (deleted) {
+-            RemoteViews rv = new RemoteViews(mContext.getPackageName(), R.layout.widget_deleted);
++            RemoteViews rv = new RemoteViews(mContext.getPackageName(), R.layout.ngw_contact_deleted);
+             rv.setTextViewText(R.id.widget_deleted_text, LocaleController.getString(R.string.WidgetLoggedOff));
+             return rv;
+         } else if (position >= getCount() - 1) {
+-            RemoteViews rv = new RemoteViews(mContext.getPackageName(), R.layout.widget_edititem);
++            RemoteViews rv = new RemoteViews(mContext.getPackageName(), R.layout.ngw_contact_edititem);
+             rv.setTextViewText(R.id.widget_edititem_text, LocaleController.getString(R.string.TapToEditWidgetShort));
+             Bundle extras = new Bundle();
+             extras.putInt("appWidgetId", appWidgetId);

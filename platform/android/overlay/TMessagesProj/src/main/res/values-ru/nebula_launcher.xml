@@ -17,4 +17,7 @@
     <string name="NebulaLauncherNova">Нова</string>
     <string name="NebulaLauncherMonogram">Монограмма</string>
     <string name="NebulaLauncherNewyear">Новый год</string>
+    <string name="NebulaLauncherSnowfall">Снегопад</string>
+    <string name="NebulaLockApp">Заблокировать</string>
+    <string name="NebulaLockAppLong">Заблокировать NebulaGram</string>
 </resources>

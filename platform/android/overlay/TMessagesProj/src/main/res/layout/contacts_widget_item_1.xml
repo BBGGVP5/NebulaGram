@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/contacts_widget_item1"
+    android:layout_width="0dp"
+    android:layout_weight="0.5"
+    android:layout_height="86dp"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:background="@drawable/ngw_tap"
+    android:theme="@style/Theme.TMessages.AppWidget">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="54dp">
+        <ImageView
+            android:id="@+id/contacts_widget_item_avatar1"
+            style="@style/NgWidgetPortrait"
+            android:layout_gravity="bottom|center_horizontal" />
+
+        <FrameLayout
+            android:id="@+id/contacts_widget_item_badge_bg1"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:padding="1dp"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginStart="16dp"
+            android:background="@drawable/ngw_badge_rim"
+            android:visibility="?attr/widgetPreviewDot">
+
+            <TextView
+                android:id="@+id/contacts_widget_item_badge1"
+                style="@style/NgWidgetBadge"
+                android:maxWidth="34dp"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:text="2" />
+        </FrameLayout>
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/contacts_widget_item_text1"
+        style="@style/NgWidgetContactName"
+        android:text="?attr/widgetPreviewTitle" />
+</LinearLayout>

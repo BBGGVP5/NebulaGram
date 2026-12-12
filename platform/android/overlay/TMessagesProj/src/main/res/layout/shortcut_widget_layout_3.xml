@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/NgWidgetSurface"
+    android:layout_height="220dp">
+    <include layout="@layout/ngw_list" />
+</FrameLayout>

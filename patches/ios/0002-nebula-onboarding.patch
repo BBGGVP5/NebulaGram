@@ -343,7 +343,7 @@ index 47bf5e3..bf03194 100644
          
          transition.updateFrame(node: self.managedAnimationNode, frame: self.animationNode.frame)
          
-+        self.nebulaBackdrop.setFieldFrame(self.phoneAndCountryNode.frame.insetBy(dx: 12, dy: -6))
++        self.nebulaBackdrop.setFieldFrame(self.phoneAndCountryNode.frame, phoneRow: self.phoneAndCountryNode.phoneInputNode, code: self.phoneAndCountryNode.phoneInputNode.countryCodeField.textField, number: self.phoneAndCountryNode.phoneInputNode.numberField.textField, country: self.phoneAndCountryNode.countryButton, glyph: self.phoneAndCountryNode.countryButtonArrow)
          self.titleActivateAreaNode.frame = self.titleNode.frame
          // The notice may carry the "log in using Passkey" link: a link element whose activation is the link's tap.
          self.noticeActivateAreaNode.applyAccessibilityText(self.noticeNode.attributedText ?? NSAttributedString(), linkAttribute: NSAttributedString.Key(rawValue: "URL"), open: { [weak self] _ in

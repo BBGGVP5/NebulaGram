@@ -9,12 +9,16 @@ private final class NebulaAudioRedirects: NSObject, URLSessionTaskDelegate {
 struct NebulaAudioService {
     private let base: URL, key: String, model: String, voice: String, style: String, speed: Double
     private let provider: NebulaAiProvider
+    private let gemini: NebulaGeminiRoute?
     let title: String
     init(speech: Bool = false, settings: NebulaAiSettings = .shared, audio: NebulaAudioPreferences = .shared) throws {
         audio.migrate(services: settings.services)
         guard let connection = audio.connection(speech: speech, services: settings.services), let base = connection.url else { throw NebulaAiServiceError.invalidConfiguration }
-        guard let key = try NebulaAiSecrets.shared.serviceKey(id: connection.id), !key.isEmpty, !key.contains("\r"), !key.contains("\n") else { throw NebulaAiServiceError.missingKey }
-        self.base = base; self.key = key; self.provider = connection.provider; self.title = connection.name
+        guard let stored = try NebulaAiSecrets.shared.serviceKey(id: connection.id) else { throw NebulaAiServiceError.missingKey }
+        let route = connection.provider == .gemini ? try NebulaGeminiRoute(record: stored) : nil
+        let key = route?.key ?? stored
+        guard !key.isEmpty, !key.contains("\r"), !key.contains("\n") else { throw NebulaAiServiceError.missingKey }
+        self.gemini = route; self.base = route?.base ?? base; self.key = key; self.provider = connection.provider; self.title = connection.name
         self.model = try NebulaAudioProtocol.model(audio.model(speech: speech, connection: connection))
         self.voice = audio.voice(provider: connection.provider); self.style = audio.style; self.speed = audio.speed
     }
@@ -41,6 +45,8 @@ struct NebulaAudioService {
         try Task.checkCancellation()
         let config = URLSessionConfiguration.ephemeral; config.httpCookieStorage = nil; config.httpShouldSetCookies = false; config.urlCache = nil
         config.timeoutIntervalForRequest = 60; config.timeoutIntervalForResource = 180
+        config.urlCredentialStorage = nil
+        try NebulaGeminiRoute.prepare(config, route: gemini)
         let session = URLSession(configuration: config, delegate: NebulaAudioRedirects(), delegateQueue: nil); defer { session.invalidateAndCancel() }
         var request = URLRequest(url: base.appendingPathComponent(path)); request.httpMethod = "POST"; request.httpBody = body
         request.setValue(type, forHTTPHeaderField: "Content-Type"); request.setValue(provider == .openAI ? "Bearer " + key : key, forHTTPHeaderField: provider == .openAI ? "Authorization" : "x-goog-api-key")

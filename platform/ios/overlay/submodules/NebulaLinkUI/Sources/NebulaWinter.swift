@@ -1,0 +1,326 @@
+import UIKit
+
+/// The pre-existing snow flag retains its value; frost has a separate local preference.
+public enum NebulaWinter {
+    public static let snowKey = "nebula.chat.snowflakes"
+    public static let frostKey = "nebula.ui.edgeFrost"
+    static let changed = Notification.Name("NebulaWinter.Changed")
+    public static var snow: Bool { UserDefaults.standard.bool(forKey: snowKey) }
+    public static var frost: Bool { UserDefaults.standard.object(forKey: frostKey) as? Bool ?? true }
+    public static func set(snow: Bool? = nil, frost: Bool? = nil) {
+        if let value = snow { UserDefaults.standard.set(value, forKey: snowKey) }
+        if let value = frost { UserDefaults.standard.set(value, forKey: frostKey) }
+        NotificationCenter.default.post(name: changed, object: nil)
+    }
+    static var moving: Bool {
+        !UIAccessibility.isReduceMotionEnabled && !ProcessInfo.processInfo.isLowPowerModeEnabled
+            && UIApplication.shared.applicationState == .active
+    }
+    static var signals: [Notification.Name] {
+        [changed, UIAccessibility.reduceMotionStatusDidChangeNotification, .NSProcessInfoPowerStateDidChange,
+         UIApplication.didBecomeActiveNotification, UIApplication.willResignActiveNotification]
+    }
+}
+
+/// One bounded emitter per visible chat (or compact settings sample), never a display link.
+public final class NebulaWinterSnow: CAEmitterLayer {
+    private var sample = false
+    public init(bounds: CGRect, sample: Bool) {
+        super.init()
+        self.sample = sample
+        frame = bounds
+        emitterShape = .line
+        emitterMode = .surface
+        emitterPosition = CGPoint(x: bounds.midX, y: 0)
+        emitterSize = CGSize(width: bounds.width, height: 1)
+        masksToBounds = true
+        for signal in NebulaWinter.signals {
+            NotificationCenter.default.addObserver(self, selector: #selector(refresh(_:)), name: signal, object: nil)
+        }
+        apply(active: NebulaWinter.moving)
+    }
+    public override init(layer: Any) {
+        super.init(layer: layer) // Core Animation's presentation copy has no observers.
+    }
+    public required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+    deinit { NotificationCenter.default.removeObserver(self) }
+    @objc private func refresh(_ note: Notification) {
+        apply(active: note.name != UIApplication.willResignActiveNotification && NebulaWinter.moving)
+    }
+    private func apply(active: Bool) {
+        guard active && NebulaWinter.snow else {
+            birthRate = 0
+            emitterCells = nil
+            isHidden = true
+            return
+        }
+        if emitterCells != nil && !isHidden { return }
+        isHidden = false
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 6, height: 6)).image { _ in
+            (sample ? UIColor(red: 0.39, green: 0.69, blue: 0.94, alpha: 0.86) : UIColor.white.withAlphaComponent(0.75)).setFill()
+            UIBezierPath(ovalIn: CGRect(x: 1, y: 1, width: 4, height: 4)).fill()
+        }
+        let cell = CAEmitterCell()
+        cell.contents = image.cgImage
+        cell.birthRate = sample ? 7 : 3
+        cell.lifetime = sample ? 2.5 : 12
+        cell.velocity = sample ? 49 : 65
+        cell.velocityRange = 18
+        cell.emissionLongitude = .pi / 2
+        cell.emissionRange = .pi / 10
+        cell.scale = 0.65
+        cell.scaleRange = 0.32
+        cell.alphaSpeed = sample ? -0.29 : -0.06
+        emitterCells = [cell]
+        birthRate = 1
+    }
+}
+
+/// Side-only crystals, with one short animation per event. No gesture recognizer, timers or text access.
+public final class NebulaWinterEdge: UIView {
+    private var flakes: [CAShapeLayer] = []
+    private var last: CFTimeInterval = -1
+    private var shown: CFTimeInterval = 0
+    private let color: UIColor
+    public init(color: UIColor) {
+        self.color = color
+        super.init(frame: .zero)
+        isUserInteractionEnabled = false
+        accessibilityElementsHidden = true
+        clipsToBounds = true
+        isOpaque = false
+        contentMode = .redraw
+        for signal in NebulaWinter.signals {
+            NotificationCenter.default.addObserver(self, selector: #selector(refresh(_:)), name: signal, object: nil)
+        }
+        update()
+    }
+    public required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+    deinit { NotificationCenter.default.removeObserver(self) }
+    public static func decorate(_ button: UIControl, color: UIColor) {
+        if button.subviews.contains(where: { $0 is NebulaWinterEdge }) { return }
+        let edge = NebulaWinterEdge(color: color)
+        edge.frame = button.bounds
+        edge.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        button.addSubview(edge)
+        button.addTarget(edge, action: #selector(NebulaWinterEdge.pulse), for: .touchDown)
+    }
+    public override func didMoveToWindow() {
+        super.didMoveToWindow()
+        shown = CACurrentMediaTime()
+        update()
+    }
+    @objc private func refresh(_ note: Notification) {
+        if note.name == UIApplication.willResignActiveNotification { stop() }
+        update()
+    }
+    private func stop() { for f in flakes { f.removeAllAnimations() } }
+    private func update() {
+        isHidden = !NebulaWinter.frost
+        if isHidden || window == nil || !NebulaWinter.moving { stop() }
+        setNeedsDisplay()
+    }
+    // The device compositor caches this drawing until size, theme or layout
+    // direction changes. A tap animates separate tiny layers, never this canvas.
+    private var frostTint: UIColor {
+        let c = color.resolvedColor(with: traitCollection)
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        guard c.getRed(&r, green: &g, blue: &b, alpha: &a) else { return c }
+        let lit = traitCollection.userInterfaceStyle == .dark
+        let paper: CGFloat = lit ? 0.69 : 0.08
+        let tint: CGFloat = lit ? 0.31 : 0.79
+        return UIColor(red: min(1, paper + tint*r), green: min(1, paper + tint*g),
+                       blue: min(1, paper + tint*b), alpha: 1)
+    }
+    public override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+        super.traitCollectionDidChange(previous)
+        if previous?.userInterfaceStyle != traitCollection.userInterfaceStyle ||
+            previous?.layoutDirection != traitCollection.layoutDirection {
+            setNeedsDisplay()
+        }
+    }
+    public override func draw(_ rect: CGRect) {
+        let w = bounds.width, h = bounds.height
+        guard w >= 70, h >= 30, NebulaWinter.frost else { return }
+        let rtl = effectiveUserInterfaceLayoutDirection == .rightToLeft
+        let radius = min(h/2, superview is UIButton ? 14 : 21)
+        UIBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), cornerRadius: radius - 0.5).addClip()
+        let opacity: [CGFloat] = [0.09, 0.17, 0.27, 0.38, 0.54, 0.75]
+        let levels = opacity.map { _ in UIBezierPath() }
+        func corner(top: Bool) {
+            var seed: UInt32 = top ? 9846251 : 587293
+            func next() -> CGFloat {
+                seed = seed &* 1664525 &+ 1013904223
+                return CGFloat(seed >> 8) / 16777216
+            }
+            func pt(_ u: CGFloat, _ v: CGFloat) -> CGPoint {
+                CGPoint(x: top != rtl ? w-u : u, y: top ? v : h-v)
+            }
+            let reach = min(w * (top ? 0.29 : 0.18), top ? 76 : 40)
+            let tail = min(h * (top ? 0.57 : 0.45), top ? 34 : 25)
+            func dust(_ u: CGFloat, _ v: CGFloat, _ radius: CGFloat, _ tone: Int) {
+                guard u <= reach, v <= tail, u <= 10 || v <= min(11,h*0.22) else { return }
+                let p = pt(u,v)
+                let circle = CGRect(x: p.x-radius, y: p.y-radius, width: radius*2, height: radius*2)
+                levels[tone].append(UIBezierPath(ovalIn: circle))
+            }
+            func needle(_ u: CGFloat, _ v: CGFloat, _ a: CGFloat, _ b: CGFloat, _ size: CGFloat, _ tone: Int) {
+                let d = hypot(a,b)
+                guard d >= 0.2 else { return }
+                let px = -b*size/d, py = a*size/d
+                let p = levels[tone]
+                p.move(to: pt(u+px,v+py))
+                p.addLine(to: pt(u+a,v+b))
+                p.addLine(to: pt(u-px,v-py))
+                p.close()
+            }
+            let r = min(radius,min(reach,tail))
+            let total = (top ? 66 : 34) + Int(reach * (top ? 1.6 : 1.04))
+            for i in 0..<total {
+                let zone = next(), t = next(), depth = next()*next()
+                let u: CGFloat, v: CGFloat
+                var power: CGFloat
+                if zone < 0.45 {
+                    let a = 1.571*t
+                    let ray = r - 1 - depth*min(9.5,r*0.67)
+                    u = r - cos(a)*ray
+                    v = r - sin(a)*ray
+                    power = 0.94 - depth*0.74
+                } else if zone < 0.86 {
+                    let slide = t*t
+                    u = r + (reach-r)*slide
+                    v = 0.8 + depth*(0.98-slide*0.59)*min(10,h*0.21)
+                    power = (1-slide*0.95)*(0.66-depth*0.52)
+                } else {
+                    u = 0.8 + depth*7.7
+                    v = r + (tail-r)*t
+                    power = (1-t*0.9)*(0.72-depth*0.49)
+                }
+                if !top { power *= 0.77 }
+                let band = min(5,Int(power*(2.5+next()*4)))
+                dust(u,v,0.17+next()*0.39,band)
+                if i.isMultiple(of: 5), v<10.5, u<reach-2 {
+                    let angle = next() * CGFloat.pi
+                    let length = 1.6 + next() * (top ? 5.4 : 3.3)
+                    let dx = cos(angle)*length
+                    var dy = sin(angle)*length
+                    if u+dx > 10 && v+dy > h*0.22 { dy = min(dy,h*0.22-v) }
+                    needle(u,v,dx,dy,0.17,min(3,band))
+                    needle(u,v,-dx*0.7,-dy*0.7,0.13,min(2,band))
+                    if band >= 2 { needle(u+dx*0.44,v+dy*0.44,(dx-dy)*0.31,(dy+dx)*0.31,0.13,1) }
+                }
+            }
+            let points = top ? 8 : 4
+            for i in 0..<points {
+                let t = (CGFloat(i)+next()*0.6)/CGFloat(points)
+                let u = r*0.58+t*(reach-r*0.64)
+                var v = 1.4+next()*min(5.2,h*0.1)
+                if u<r { v += max(0, r-sqrt(max(0,r*r-(r-u)*(r-u)))) }
+                let band = Int((top ? 5.0 : 4.0)*(1-t*0.84))
+                let size = (1.04+next()*2.2)*(1.12-0.53*t)
+                for k in 0..<4 {
+                    let angle = CGFloat(k)*1.5708 + (0.14+0.27*t)
+                    let len = size*(k.isMultiple(of: 2) ? 1.24 : 0.89)
+                    needle(u,v,cos(angle)*len,sin(angle)*len,0.31,band)
+                }
+                dust(u,v,0.56,min(5,band+1))
+            }
+        }
+        corner(top: true)
+        corner(top: false)
+        let tint = frostTint
+        for (i,p) in levels.enumerated() {
+            tint.withAlphaComponent(opacity[i]).setFill()
+            p.fill()
+        }
+    }
+
+    @objc public func focusPulse() {
+        if CACurrentMediaTime() - shown > 0.32 { pulse() }
+    }
+    @objc public func pulse() {
+        let now = CACurrentMediaTime()
+        guard window != nil, !isHidden, NebulaWinter.moving, bounds.width >= 70, now - last > 0.36 else { return }
+        last = now
+        if flakes.isEmpty {
+            for _ in 0..<8 {
+                let flake = CAShapeLayer()
+                flake.opacity = 0
+                flake.path = UIBezierPath(ovalIn: CGRect(x: -1.25, y: -1.25, width: 2.5, height: 2.5)).cgPath
+                layer.addSublayer(flake)
+                flakes.append(flake)
+            }
+        }
+        for (i, flake) in flakes.enumerated() {
+            flake.fillColor = frostTint.cgColor
+            let d = 3 + CGFloat(i % 4) * 1.65
+            let x = i.isMultiple(of: 2) ? d : bounds.width - d
+            let rtl = effectiveUserInterfaceLayoutDirection == .rightToLeft
+            let fromTop = !i.isMultiple(of: 2) != rtl
+            let y = bounds.height * (fromTop ? 0.25 : 0.60)
+            let start = CGPoint(x: x, y: y + CGFloat(i % 3) * 2 - 2)
+            let path = UIBezierPath()
+            path.move(to: start)
+            path.addQuadCurve(to: CGPoint(x: x, y: bounds.height - 4),
+                              controlPoint: CGPoint(x: x + (i.isMultiple(of: 2) ? 4 : -4), y: start.y - 10))
+            let movement = CAKeyframeAnimation(keyPath: "position")
+            movement.path = path.cgPath
+            let fade = CAKeyframeAnimation(keyPath: "opacity")
+            fade.values = [0, 0.95, 0.80, 0]
+            let group = CAAnimationGroup()
+            group.duration = 0.54 + 0.032 * Double(i % 4)
+            movement.duration = group.duration
+            fade.duration = group.duration
+            group.animations = [movement,fade]
+            flake.add(group, forKey: "tap")
+        }
+    }
+}
+
+/// Interactive, non-editable sample; the same controls and event renderer are used in onboarding.
+public final class NebulaWinterPreview: UIView {
+    private var snow: NebulaWinterSnow?
+    public init(accent: UIColor, surface: UIColor, russian: Bool) {
+        super.init(frame: .zero)
+        layer.cornerRadius = 18
+        clipsToBounds = true
+        backgroundColor = surface
+        let buttons = UIStackView()
+        buttons.distribution = .fillEqually
+        buttons.spacing = 10
+        buttons.translatesAutoresizingMaskIntoConstraints = false
+        for (index, label) in (russian ? ["Поле", "Нажать"] : ["Field", "Tap"]).enumerated() {
+            let item = UIButton(type: .system)
+            item.setTitle(label, for: .normal)
+            item.layer.cornerRadius = 18
+            item.setTitleColor(accent, for: .normal)
+            item.backgroundColor = accent.withAlphaComponent(index == 0 ? 0.09 : 0.17)
+            NebulaWinterEdge.decorate(item, color: accent)
+            buttons.addArrangedSubview(item)
+        }
+        addSubview(buttons)
+        NSLayoutConstraint.activate([
+            buttons.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
+            buttons.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
+            buttons.heightAnchor.constraint(equalToConstant: 48),
+            buttons.centerYAnchor.constraint(equalTo: centerYAnchor)
+        ])
+    }
+    public required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+    public override func didMoveToWindow() {
+        super.didMoveToWindow()
+        snow?.removeFromSuperlayer()
+        snow = nil
+        if window != nil {
+            let effect = NebulaWinterSnow(bounds: bounds, sample: true)
+            layer.insertSublayer(effect, at: 0)
+            snow = effect
+        }
+    }
+    public override func layoutSubviews() {
+        super.layoutSubviews()
+        snow?.frame = bounds
+        snow?.emitterPosition = CGPoint(x: bounds.midX, y: 0)
+        snow?.emitterSize = CGSize(width: bounds.width, height: 1)
+    }
+}

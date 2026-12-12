@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/NgWidgetSurface"
+    android:layout_height="148dp"
+    android:orientation="vertical">
+
+    <include layout="@layout/shortcut_widget_item" android:theme="@style/Theme.TMessages.AppWidget.Preview" />
+    <include layout="@layout/shortcut_widget_item" android:theme="@style/Theme.TMessages.AppWidget.Preview2" />
+</LinearLayout>

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="ngw_link_radius">22dp</dimen>
+    <string name="ngw_link_name" translatable="false">NebulaLink</string>
+
+    <style name="NgLinkSurface">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:background">@drawable/ngw_link_surface</item>
+        <item name="android:clipToOutline">true</item>
+    </style>
+    <style name="NgLinkTouch">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:contentDescription">@string/ngw_link_open</item>
+        <item name="android:importantForAccessibility">yes</item>
+        <item name="android:focusable">true</item>
+        <item name="android:background">@drawable/ngw_link_press</item>
+    </style>
+    <style name="NgLinkName">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">30dp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:text">@string/ngw_link_name</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:textColor">@color/ngw_link_ink</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">11dp</item>
+        <item name="android:autoSizeMaxTextSize">23sp</item>
+        <item name="android:autoSizeStepGranularity">1dp</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+    <style name="NgLinkShield">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:src">@drawable/nebula_link_shield</item>
+        <item name="android:tint">@color/ngw_link_ink</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+    <style name="NgLinkArrow">
+        <item name="android:layout_width">30dp</item>
+        <item name="android:layout_height">30dp</item>
+        <item name="android:src">@drawable/ngw_link_arrow</item>
+        <item name="android:background">@drawable/ngw_link_chip</item>
+        <item name="android:padding">6dp</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+</resources>

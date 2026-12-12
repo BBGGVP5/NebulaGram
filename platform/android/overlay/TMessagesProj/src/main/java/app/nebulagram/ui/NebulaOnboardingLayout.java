@@ -18,6 +18,10 @@ public final class NebulaOnboardingLayout extends FrameLayout {
     public final LinearLayout content;
     public final LinearLayout actions;
     private final LinearLayout column;
+    private final FrameLayout bounded;
+    private final ScrollView scroll;
+    private NebulaIntroArt orbit;
+    private boolean split;
     private OnSwipeListener onSwipeListener;
     private final int touchSlop;
     private float downX;
@@ -35,7 +39,7 @@ public final class NebulaOnboardingLayout extends FrameLayout {
         setBackgroundColor(NebulaTheme.of(context).surface());
         setLayoutDirection(LocaleController.isRTL ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
 
-        ScrollView scroll = new ScrollView(context);
+        scroll = new ScrollView(context);
         scroll.setFillViewport(true);
         scroll.setClipToPadding(false);
         scroll.setVerticalScrollBarEnabled(false);
@@ -43,7 +47,7 @@ public final class NebulaOnboardingLayout extends FrameLayout {
                 AndroidUtilities.dp(24), NebulaLoginStyle.compact(16));
         addView(scroll, new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
-        FrameLayout bounded = new FrameLayout(context);
+        bounded = new FrameLayout(context);
         scroll.addView(bounded, new ScrollView.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         column = new LinearLayout(context) {
             @Override
@@ -68,6 +72,42 @@ public final class NebulaOnboardingLayout extends FrameLayout {
         actions = new LinearLayout(context);
         actions.setOrientation(LinearLayout.VERTICAL);
         column.addView(actions, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+    }
+
+    // Scoped to the tour: credentials and NebulaLink retain their own styling.
+    public void installOrbit(NebulaIntroArt art) {
+        orbit = art;
+        setBackgroundColor(NebulaTheme.of(getContext()).surface());
+        addView(art.backdrop(), 0, new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+    }
+
+    @Override protected void onMeasure(int ws, int hs) {
+        if (orbit != null) {
+            int w = MeasureSpec.getSize(ws), h = MeasureSpec.getSize(hs);
+            boolean wide = w >= AndroidUtilities.dp(560) && w > h * 1.32f;
+            int edge = AndroidUtilities.dp(wide ? 22 : 24);
+            int top = AndroidUtilities.statusBarHeight + AndroidUtilities.dp(wide ? 8 : 13);
+            scroll.setPadding(edge, top, edge, AndroidUtilities.dp(wide ? 6 : 13));
+            if (wide != split) {
+                split = wide;
+                ((ViewGroup) orbit.getParent()).removeView(orbit);
+                if (wide) {
+                    bounded.addView(orbit, new FrameLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, Gravity.START));
+                } else {
+                    content.addView(orbit, 0, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, 1f));
+                }
+                scroll.scrollTo(0,0);
+            }
+            FrameLayout.LayoutParams cp = (FrameLayout.LayoutParams) column.getLayoutParams();
+            int half = Math.max(1,(w-2*edge)/2);
+            cp.gravity = wide ? Gravity.END : Gravity.CENTER_HORIZONTAL;
+            cp.width = wide ? half : LayoutParams.MATCH_PARENT;
+            if (wide) {
+                FrameLayout.LayoutParams artParams = (FrameLayout.LayoutParams) orbit.getLayoutParams();
+                artParams.width = half;
+            }
+        }
+        super.onMeasure(ws, hs);
     }
 
     public void setOnSwipeListener(OnSwipeListener listener) {

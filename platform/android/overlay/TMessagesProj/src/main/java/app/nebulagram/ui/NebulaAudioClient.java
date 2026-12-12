@@ -12,7 +12,10 @@ public final class NebulaAudioClient {
         public final int provider;
         public final String key, model, voice, style;
         public final double speed;
+        private final NebulaGeminiRoute gemini;
         public Configuration(int provider, String key, String model, String voice, String style, double speed) throws IOException {
+            gemini = provider == 2 ? NebulaGeminiRoute.read(key) : null;
+            if (gemini != null) key = gemini.key;
             if (provider != 0 && provider != 2 || key == null || key.isEmpty() || key.length() > 10000 || key.indexOf('\r') >= 0 || key.indexOf('\n') >= 0) throw new IOException("Configure an OpenAI or Gemini audio service");
             this.provider = provider; this.key = key; this.model = NebulaAudioProtocol.model(model); this.voice = voice; this.style = style; this.speed = speed;
         }
@@ -41,7 +44,10 @@ public final class NebulaAudioClient {
         return config.provider == 0 ? NebulaAudioProtocol.wave(response) : NebulaAudioProtocol.generatedAudio(new JSONObject(new String(response, StandardCharsets.UTF_8)));
     }
     private byte[] request(Configuration config, String path, byte[] body, String type, int max) throws Exception {
-        check(); HttpURLConnection c = (HttpURLConnection)new URL(config.base() + path).openConnection(); connection = c;
+        check();
+        HttpURLConnection c = config.gemini == null ? (HttpURLConnection)new URL(config.base() + path).openConnection()
+                : config.gemini.connect(config.base() + path);
+        connection = c;
         try {
             check(); c.setInstanceFollowRedirects(false); c.setConnectTimeout(20000); c.setReadTimeout(120000);
             c.setRequestMethod("POST"); c.setDoOutput(true); c.setRequestProperty("Content-Type", type);

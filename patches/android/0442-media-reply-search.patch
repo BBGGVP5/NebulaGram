@@ -1,0 +1,271 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java
+index 403360e..ef25e38 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java
+@@ -3774,4 +3774,22 @@ public class MediaDataController extends BaseController {
+     }
+ 
++    /** Invalidate pending callbacks only for this account's active search owner. */
++    public void nebulaEndSearch(int guid) {
++        if (guid != lastGuid) return;
++        ++lastReqId;
++        if (reqId != 0) getConnectionsManager().cancelRequest(reqId, true);
++        if (mergeReqId != 0) getConnectionsManager().cancelRequest(mergeReqId, true);
++        reqId = mergeReqId = 0;
++        loadingMoreSearchMessages = loadingSearchLocal = loadedPredirectedSearchLocal = false;
++        lastSearchUser = null;
++        lastSearchChat = null;
++        lastMergeDialogId = 0;
++        lastReturnedNum = messagesSearchCount[0] = messagesSearchCount[1] = messagesLocalSearchCount = 0;
++        messagesSearchEndReached[0] = messagesSearchEndReached[1] = true;
++        searchServerResultMessagesMap[0].clear();
++        searchServerResultMessagesMap[1].clear();
++        clearFoundMessageObjects();
++    }
++
+     public void clearFoundMessageObjects() {
+         searchResultMessages.clear();
+@@ -3941,6 +3959,8 @@ public class MediaDataController extends BaseController {
+                 }
+                 req.filter = app.nebulagram.ui.NebulaSearchMediaFilters.filter(currentAccount, guid);
++                lastGuid = guid;
++                final int mergeGeneration = ++lastReqId;
+                 mergeReqId = getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+-                    if (lastMergeDialogId == mergeDialogId) {
++                    if (lastMergeDialogId == mergeDialogId && mergeGeneration == lastReqId) {
+                         mergeReqId = 0;
+                         if (response != null) {
+@@ -4064,4 +4084,5 @@ public class MediaDataController extends BaseController {
+                         getMessagesController().putChats(res.chats, false);
+                         Runnable done = () -> {
++                            if (currentReqId != lastReqId) return;
+                             if (req.offset_id == 0 && queryWithDialogFinal == dialogId) {
+                                 lastReturnedNum = 0;
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
+index 723b40f..cf2bfdf 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
+@@ -8862,5 +8862,5 @@ public class MessageObject {
+         }
+ 
+-        if (replyMsg.isMusic() || replyMsg.isVoice()) {
++        if (replyMsg.isMusic() || replyMsg.isVoice() || (replyMsg.isRoundVideo() && !replyMsg.isRoundOnce())) {
+             addUrlsByPattern(isOutOwner(), text, false, 4, (int) replyMsg.getDuration(), false);
+         }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+index 2eee0d4..051861e 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -572,4 +572,5 @@ public class ChatActivity extends BaseFragment implements
+     private Runnable tapForForwardingOptionsHitRunnable;
+     private ImageView replyCloseImageView;
++    private ImageView nebulaTimecodeButton;
+     private MentionsContainerView mentionContainer;
+     private AnimatorSet mentionListAnimation;
+@@ -3443,4 +3444,8 @@ public class ChatActivity extends BaseFragment implements
+     @Override
+     public void onFragmentDestroy() {
++        if (nebulaSearchFilters != null) {
++            nebulaSearchFilters.reset();
++            getMediaDataController().nebulaEndSearch(classGuid);
++        }
+         AndroidUtilities.cancelRunOnUIThread(addToChatsOfferEnd); // [NEWS-ADD-CHATS]
+         if (channelMembershipMenu != null) channelMembershipMenu.dismissImmediately();
+@@ -8517,4 +8522,13 @@ public class ChatActivity extends BaseFragment implements
+ 
+         replyLayout = new ChatReplyContainer(context, themeDelegate);
++        nebulaTimecodeButton = new ImageView(context);
++        nebulaTimecodeButton.setScaleType(ImageView.ScaleType.CENTER);
++        nebulaTimecodeButton.setImageResource(R.drawable.nebula_reply_timecode);
++        nebulaTimecodeButton.setContentDescription(app.nebulagram.ui.NebulaMediaReply.label());
++        ThemeBind.colorFilter(nebulaTimecodeButton, Theme.key_glass_defaultIcon, getResourceProvider(), PorterDuff.Mode.MULTIPLY);
++        ThemeBind.selectorBackground(nebulaTimecodeButton, Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector), 1, AndroidUtilities.dp(19)), null, ThemeBind.of(Theme.key_listSelector), getResourceProvider());
++        nebulaTimecodeButton.setVisibility(View.GONE);
++        nebulaTimecodeButton.setOnClickListener(v -> nebulaInsertTimecode());
++        replyLayout.addView(nebulaTimecodeButton, LayoutHelper.createFrame(44, 46, Gravity.RIGHT | Gravity.CENTER_VERTICAL));
+         chatActivityEnterTopView.addReplyView(replyLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.NO_GRAVITY, 0, 0, 52, 0));
+ 
+@@ -11446,5 +11460,5 @@ public class ChatActivity extends BaseFragment implements
+         searchContainer.addView(searchCountText, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 30, Gravity.CENTER_VERTICAL, 0, -1, 97.33f, 0));
+         chatInputBubbleContainer.addView(searchContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, searchContainerHeight, Gravity.BOTTOM, 7, 0, 7, 0));
+-        if (chatMode != MODE_SEARCH) {
++        if (chatMode != MODE_SEARCH && currentEncryptedChat == null) {
+             nebulaSearchFilters = app.nebulagram.ui.NebulaSearchMediaFilters.attach(chatInputViewsContainer, searchContainer, currentAccount, classGuid, themeDelegate, this::nebulaSearchByMedia);
+         }
+@@ -11489,4 +11503,8 @@ public class ChatActivity extends BaseFragment implements
+             searchContainer.addView(searchUserButton, LayoutHelper.createFrame(44, 44, Gravity.LEFT | Gravity.TOP, 48, 0, 0, 0));
+             searchUserButton.setOnClickListener(view -> {
++                if (searchingForUser || searchItem == null || searchingHashtag != null) return;
++                String typed = searchItem.getSearchField().getText().toString();
++                nebulaMemberQuery = TextUtils.equals(typed, LocaleController.getString(R.string.SearchFrom)) ? "" : typed;
++                if (nebulaSearchFilters != null) nebulaSearchFilters.showAuthor(null, true);
+                 if (mentionContainer != null) {
+                     mentionContainer.setReversed(true);
+@@ -11505,4 +11523,7 @@ public class ChatActivity extends BaseFragment implements
+             });
+             searchUserButton.setContentDescription(LocaleController.getString(R.string.AccDescrSearchByUser));
++            if (nebulaSearchFilters != null) {
++                nebulaSearchFilters.bindAuthorPicker(() -> searchUserButton.callOnClick(), this::nebulaClearSender);
++            }
+         }
+ 
+@@ -11534,10 +11555,36 @@ public class ChatActivity extends BaseFragment implements
+     private app.nebulagram.ui.NebulaSearchMediaFilters.Strip nebulaSearchFilters;
+ 
++    private String nebulaMemberQuery;
++
++    private void nebulaClearSender() {
++        if (searchItem == null) return;
++        if (searchingForUser && mentionContainer != null) {
++            mentionContainer.getAdapter().searchUsernameOrHashtag(null, 0, null, false, true);
++            mentionContainer.getAdapter().setSearchingMentions(false);
++            mentionContainer.setReversed(false);
++        }
++        searchingForUser = false;
++        searchingUserMessages = null;
++        searchingChatMessages = null;
++        searchItem.setSearchFieldCaption(null);
++        searchItem.setSearchFieldHint(isSupportedTags() ? LocaleController.getString(R.string.SavedTagSearchHint) : LocaleController.getString(R.string.Search));
++        if (searchCalendarButton != null) searchCalendarButton.setVisibility(View.VISIBLE);
++        if (searchUserButton != null) searchUserButton.setVisibility(View.VISIBLE);
++        if (nebulaSearchFilters != null) nebulaSearchFilters.showAuthor(null, false);
++        if (nebulaMemberQuery != null) searchItem.setSearchFieldText(nebulaMemberQuery, false);
++        nebulaMemberQuery = null;
++        nebulaSearchByMedia();
++    }
++
+     private void nebulaSearchByMedia() {
+-        if (app.nebulagram.ui.NebulaSearchMediaFilters.active(currentAccount, classGuid) || !TextUtils.isEmpty(searchingQuery) || searchingUserMessages != null || searchingChatMessages != null) {
++        if (searchingForUser || searchingHashtag != null || searchItem == null) return;
++        searchingQuery = searchItem.getSearchField().getText().toString();
++        searchWas = true;
++        updateSearchButtons(0, 0, -1);
++        if (app.nebulagram.ui.NebulaSearchMediaFilters.active(currentAccount, classGuid) || searchingReaction != null || !TextUtils.isEmpty(searchingQuery) || searchingUserMessages != null || searchingChatMessages != null) {
+             getMediaDataController().searchMessagesInChat(searchingQuery == null ? "" : searchingQuery, dialog_id, mergeDialogId, classGuid, 0, threadMessageId, false, searchingUserMessages, searchingChatMessages, true, searchingReaction);
+         } else {
+-            getMediaDataController().clearFoundMessageObjects();
+-            updateSearchButtons(0, 0, -1);
++            getMediaDataController().nebulaEndSearch(classGuid);
++            showMessagesSearchListView(false);
+         }
+     }
+@@ -12290,4 +12337,29 @@ public class ChatActivity extends BaseFragment implements
+     }
+ 
++    private boolean nebulaCanStamp(MessageObject source) {
++        return fieldPanelShown == 2 && source != null && replyingMessageObject == source
++                && source.messageOwner != null && source.currentAccount == currentAccount
++                && source.getId() > 0 && source.getDialogId() == dialog_id && !DialogObject.isEncryptedDialog(dialog_id)
++                && !source.scheduled && !source.isEphemeral() && !source.isSecretMedia()
++                && !source.isVoiceOnce() && !source.isRoundOnce()
++                && (source.isVideo() || source.isMusic() || source.isVoice() || source.isRoundVideo())
++                && source.getDuration() > 0 && chatActivityEnterView != null
++                && !chatActivityEnterView.isNebulaForwardEditing() && editingMessageObject == null;
++    }
++
++    private void nebulaInsertTimecode() {
++        final MessageObject source = replyingMessageObject;
++        if (getParentActivity() == null || !nebulaCanStamp(source)) return;
++        MessageObject playing = getMediaController().getPlayingMessageObject();
++        int position = playing != null && playing.currentAccount == currentAccount
++                && playing.getDialogId() == dialog_id && playing.getId() == source.getId()
++                ? playing.audioProgressSec : source.audioProgressSec;
++        showDialog(app.nebulagram.ui.NebulaMediaReply.prompt(getParentActivity(), source.getDuration(), position, value -> {
++            if (getParentActivity() != null && nebulaCanStamp(source) && value < source.getDuration()) {
++                app.nebulagram.ui.NebulaMediaReply.insert(chatActivityEnterView.getEditField(), value);
++            }
++        }));
++    }
++
+     private void searchUserMessages(TLRPC.User user, TLRPC.Chat chat) {
+         searchingUserMessages = user;
+@@ -12318,6 +12390,9 @@ public class ChatActivity extends BaseFragment implements
+         mentionContainer.getAdapter().searchUsernameOrHashtag(null, 0, null, false, true);
+         searchItem.setSearchFieldHint(null);
+-        searchItem.clearSearchText();
+-        getMediaDataController().searchMessagesInChat(searchingQuery = "", dialog_id, mergeDialogId, classGuid, 0, threadMessageId, searchingUserMessages, searchingChatMessages, searchingReaction);
++        if (nebulaSearchFilters != null) nebulaSearchFilters.showAuthor(name, false);
++        searchingQuery = nebulaMemberQuery == null ? "" : nebulaMemberQuery;
++        nebulaMemberQuery = null;
++        searchItem.setSearchFieldText(searchingQuery, false);
++        getMediaDataController().searchMessagesInChat(searchingQuery, dialog_id, mergeDialogId, classGuid, 0, threadMessageId, searchingUserMessages, searchingChatMessages, searchingReaction);
+     }
+ 
+@@ -16772,10 +16847,14 @@ public class ChatActivity extends BaseFragment implements
+                 layoutParams1.leftMargin = layoutParams2.leftMargin = layoutParams3.leftMargin = AndroidUtilities.dp(96);
+             }
++            boolean showStamp = nebulaCanStamp(replyingMessageObject);
++            nebulaTimecodeButton.setVisibility(showStamp ? View.VISIBLE : View.GONE);
++            layoutParams1.rightMargin = layoutParams2.rightMargin = layoutParams3.rightMargin = showStamp ? AndroidUtilities.dp(44) : 0;
+             replyNameTextView.setLayoutParams(layoutParams1);
+             replyObjectTextView.setLayoutParams(layoutParams2);
+-            replyObjectTextView.setLayoutParams(layoutParams3);
++            replyObjectHintTextView.setLayoutParams(layoutParams3);
+             chatActivityEnterView.showTopView(true, openKeyboard);
+         } else {
+             fieldPanelShown = 0;
++            if (nebulaTimecodeButton != null) nebulaTimecodeButton.setVisibility(View.GONE);
+             if (replyingMessageObject == null && messagePreviewParams == null && foundWebPage == null && editingMessageObject == null && !chatActivityEnterView.isTopViewVisible() && topicsTabs == null) {
+                 messagePreviewParams = null;
+@@ -39086,5 +39165,5 @@ public class ChatActivity extends BaseFragment implements
+                         MessageObject obj = messagesDict[messageObject.replyMessageObject.getDialogId() == dialog_id ? 0 : 1].get(messageObject.replyMessageObject.getId());
+                         cell = null;
+-                        if (obj == null) {
++                        if (obj == null || obj.getDialogId() != messageObject.replyMessageObject.getDialogId() || obj.currentAccount != messageObject.replyMessageObject.currentAccount) {
+                             messageObject = messageObject.replyMessageObject;
+                         } else {
+@@ -39097,6 +39176,8 @@ public class ChatActivity extends BaseFragment implements
+             } else if (messageObject != null && str.startsWith("audio")) {
+                 int seekTime = Utilities.parseInt(str);
+-                if (!messageObject.isMusic() && messageObject.replyMessageObject != null) {
+-                    messageObject = messagesDict[messageObject.replyMessageObject.getDialogId() == dialog_id ? 0 : 1].get(messageObject.replyMessageObject.getId());
++                if (!messageObject.isMusic() && !messageObject.isVoice() && !messageObject.isRoundVideo() && messageObject.replyMessageObject != null) {
++                    MessageObject reply = messageObject.replyMessageObject;
++                    MessageObject loaded = messagesDict[reply.getDialogId() == dialog_id ? 0 : 1].get(reply.getId());
++                    messageObject = loaded != null && loaded.getDialogId() == reply.getDialogId() && loaded.currentAccount == reply.currentAccount ? loaded : reply;
+                 }
+                 if (messageObject == null) {
+@@ -39118,5 +39199,5 @@ public class ChatActivity extends BaseFragment implements
+                     cell.resetPressedLink(-1);
+                 }
+-                if (!messageObject.isVoice()) {
++                if (!messageObject.isVoice() && !messageObject.isRoundVideo()) {
+                     showDialog(new AudioPlayerAlert(getContext(), themeDelegate));
+                 }
+@@ -41029,4 +41110,6 @@ public class ChatActivity extends BaseFragment implements
+         @Override
+         public void onSearchCollapse() {
++            nebulaMemberQuery = null;
++            if (nebulaSearchFilters != null) getMediaDataController().nebulaEndSearch(classGuid);
+             searching = false;
+             if (nebulaSearchFilters != null) {
+@@ -41194,4 +41277,5 @@ public class ChatActivity extends BaseFragment implements
+         @Override
+         public void onSearchPressed(EditText editText) {
++            if (searchingForUser) return;
+             searchWas = true;
+             updateSearchButtons(0, 0, -1);
+@@ -41291,21 +41375,6 @@ public class ChatActivity extends BaseFragment implements
+         public void onCaptionCleared() {
+             createSearchContainer();
+-            if (searchingUserMessages != null || searchingChatMessages != null) {
+-                if (searchUserButton != null) {
+-                    searchUserButton.callOnClick();
+-                }
+-            } else {
+-                if (searchingForUser) {
+-                    mentionContainer.getAdapter().searchUsernameOrHashtag(null, 0, null, false, true);
+-                    searchingForUser = false;
+-                    searchItem.setSearchFieldText("", true);
+-                }
+-				searchItem.setSearchFieldHint(isSupportedTags() ? LocaleController.getString(R.string.SavedTagSearchHint) : LocaleController.getString(R.string.Search));
+-                searchCalendarButton.setVisibility(View.VISIBLE);
+-                if (searchUserButton != null) {
+-                    searchUserButton.setVisibility(View.VISIBLE);
+-                }
+-                searchingUserMessages = null;
+-                searchingChatMessages = null;
++            if (searchingForUser || searchingUserMessages != null || searchingChatMessages != null) {
++                nebulaClearSender();
+             }
+         }

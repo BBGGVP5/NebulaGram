@@ -1,6 +1,7 @@
 import Display
 import Foundation
 import UIKit
+import NebulaLinkUI
 import TelegramCore
 import TelegramUIPreferences
 import SwiftSignalKit
@@ -62,7 +63,7 @@ final class NebulaPrivacyController: UITableViewController {
     override func viewWillAppear(_ animated: Bool) { super.viewWillAppear(animated); if mode == 0 { hero.setPageVisible(true) } }
     override func viewWillDisappear(_ animated: Bool) { super.viewWillDisappear(animated); if mode == 0 { hero.setPageVisible(false) } }
     override func numberOfSections(in tableView: UITableView) -> Int { sections.count }
-    override func tableView(_ tableView: UITableView, numberOfRowsInSection displaySection: Int) -> Int { let section = sections[displaySection]; return section == 6 ? NebulaRetentionScope.allCases.count : section == 0 || section == 7 || section == 8 ? 3 : (section == 3 ? 2 : 1) }
+    override func tableView(_ tableView: UITableView, numberOfRowsInSection displaySection: Int) -> Int { let section = sections[displaySection]; return section == 7 ? 5 : section == 6 ? NebulaRetentionScope.allCases.count : section == 0 || section == 8 ? 3 : (section == 3 ? 2 : 1) }
     override func tableView(_ tableView: UITableView, titleForHeaderInSection displaySection: Int) -> String? {
         let section = sections[displaySection]
         return [text("Удалённые сообщения", "Deleted messages"), text("Оформление", "Appearance"), text("Локальный кэш", "Local cache"), text("Защита", "Protection"), nil, text("Пересылка", "Forwarding"), text("Где сохранять", "Where to save"), text("Чаты", "Chats"), text("Истории", "Stories"), text("Правки сообщений", "Message edits"), text("Показ списка", "List presentation")][section]
@@ -71,7 +72,7 @@ final class NebulaPrivacyController: UITableViewController {
         let section = sections[displaySection]
         if section == 10 { return text("Скрывает строки главного списка, архива и папок, истории в шапке и имена в экране «Аккаунты» NebulaGram. Открытые переписки, уведомления, другие профили и системные экраны не скрываются. Это оформление, а не блокировка доступа.", "Masks the main list, archive and folder rows, header stories and names in NebulaGram's Accounts screen. Open conversations, notifications, other profiles and system screens are not masked. This changes presentation, not access permissions.") }
         if section == 6 { return text("В «Избранном» сохраняется уже полученное на iPhone, удалённое с другого устройства. Удаление в этом приложении работает как обычно.", "Saved Messages already received on this iPhone are kept when deleted on another device. Deleting in this app works as usual.") }
-        if section == 7 { return text("Скрытый архив можно снова открыть из списка чатов. Настройка сохраняется в аккаунте Telegram.", "The hidden archive can still be opened from the chat list. Telegram stores this setting for your account.") }
+        if section == 7 { return text("Архив можно вернуть из списка чатов. Снег и иней настраиваются отдельно на этом устройстве.", "You can reopen the archive from the chat list. Snow and frost are set separately on this device.") }
         if section == 8 { return text("Истории выбранных типов будут скрываться через штатный архив Telegram для этого аккаунта.", "Stories from selected peer types will be hidden using Telegram's native story archive for this account.") }
         if section == 5 { return text("Редактор текста и подписей в меню пересылки. Вложения и альбомы сохраняются. Копия без автора, отправка вручную.", "Edit text and captions from forwarding options. Keep attachments and albums. An anonymous copy, sent manually.") }
         if section == 4 {
@@ -128,7 +129,22 @@ final class NebulaPrivacyController: UITableViewController {
             return cell
         }
         if indexPath.section == 7 {
-            NebulaSettingsHero.style(cell, symbol: indexPath.row == 0 ? "archivebox" : indexPath.row == 1 ? "hand.tap" : "snowflake")
+            if indexPath.row == 4 {
+                let sample = NebulaWinterPreview(accent: theme.list.itemAccentColor, surface: theme.list.plainBackgroundColor, russian: ru)
+                sample.translatesAutoresizingMaskIntoConstraints = false
+                cell.selectionStyle = .none
+                cell.contentView.addSubview(sample)
+                let guide = cell.contentView.layoutMarginsGuide
+                NSLayoutConstraint.activate([
+                    sample.leadingAnchor.constraint(equalTo: guide.leadingAnchor),
+                    sample.trailingAnchor.constraint(equalTo: guide.trailingAnchor),
+                    sample.topAnchor.constraint(equalTo: guide.topAnchor),
+                    sample.bottomAnchor.constraint(equalTo: guide.bottomAnchor),
+                    sample.heightAnchor.constraint(equalToConstant: 112)
+                ])
+                return cell
+            }
+            NebulaSettingsHero.style(cell, symbol: indexPath.row == 0 ? "archivebox" : indexPath.row == 1 ? "hand.tap" : indexPath.row == 2 ? "snowflake" : "sparkles")
             if indexPath.row == 0 {
                 cell.textLabel?.text = text("Архив в списке чатов", "Archive in chat list")
                 cell.detailTextLabel?.text = text("Скрыть или показать", "Hide or show")
@@ -140,11 +156,19 @@ final class NebulaPrivacyController: UITableViewController {
                 toggle.addTarget(self, action: #selector(chatHapticsChanged(_:)), for: .valueChanged)
                 cell.accessoryView = toggle; cell.selectionStyle = .none
             } else {
-                cell.textLabel?.text = text("Снежинки в чатах", "Snowflakes in chats")
+                let showSnow = indexPath.row == 2
+                let label = showSnow ? text("Снег", "Snow") : text("Иней и снежинки при нажатии", "Frost and flakes on tap")
+                cell.textLabel?.text = label
                 let toggle = NebulaSwitchControl()
-                toggle.isOn = UserDefaults.standard.bool(forKey: "nebula.chat.snowflakes")
-                toggle.addTarget(self, action: #selector(snowflakesChanged(_:)), for: .valueChanged)
-                cell.accessoryView = toggle; cell.selectionStyle = .none
+                toggle.accessibilityLabel = label
+                toggle.isOn = showSnow ? NebulaWinter.snow : NebulaWinter.frost
+                if showSnow {
+                    toggle.addTarget(self, action: #selector(snowflakesChanged(_:)), for: .valueChanged)
+                } else {
+                    toggle.addTarget(self, action: #selector(edgeFrostChanged(_:)), for: .valueChanged)
+                }
+                cell.accessoryView = toggle
+                cell.selectionStyle = .none
             }
             return cell
         }
@@ -214,8 +238,12 @@ final class NebulaPrivacyController: UITableViewController {
     @objc private func chatHapticsChanged(_ toggle: NebulaSwitchControl) {
         UserDefaults.standard.set(toggle.isOn, forKey: "nebula.chat.disableHaptics")
     }
+    @objc private func edgeFrostChanged(_ toggle: NebulaSwitchControl) {
+        NebulaWinter.set(frost: toggle.isOn)
+    }
+
     @objc private func snowflakesChanged(_ toggle: NebulaSwitchControl) {
-        UserDefaults.standard.set(toggle.isOn, forKey: "nebula.chat.snowflakes")
+        NebulaWinter.set(snow: toggle.isOn)
     }
     @objc private func forwardEditingChanged(_ toggle: NebulaSwitchControl) {
         NebulaForwardEditing.shared.enabled = toggle.isOn

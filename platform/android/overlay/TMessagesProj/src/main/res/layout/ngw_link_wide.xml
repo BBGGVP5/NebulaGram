@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/NgLinkSurface">
+
+    <ImageView
+        android:layout_width="192dp"
+        android:layout_height="160dp"
+        android:layout_gravity="end|bottom"
+        android:src="@drawable/ngw_link_orbits"
+        android:importantForAccessibility="no" />
+
+    <LinearLayout
+        android:id="@+id/ngw_link_target"
+        style="@style/NgLinkTouch"
+        android:paddingStart="11dp"
+        android:paddingEnd="14dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:baselineAligned="false">
+        <ImageView
+            android:layout_width="66dp"
+            android:layout_height="66dp"
+            android:src="@drawable/ngw_link_emblem"
+            android:scaleType="fitCenter"
+            android:importantForAccessibility="no" />
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="7dp"
+            android:layout_marginEnd="5dp"
+            android:orientation="vertical">
+            <TextView style="@style/NgLinkName" />
+            <TextView style="@style/NgLinkName"
+                android:layout_height="22dp"
+                android:fontFamily="sans-serif"
+                android:text="@string/ngw_link_settings"
+                android:textSize="12sp"
+                android:autoSizeMinTextSize="10dp"
+                android:autoSizeMaxTextSize="14sp"
+                android:textColor="@color/ngw_link_secondary" />
+        </LinearLayout>
+        <ImageView style="@style/NgLinkArrow" />
+    </LinearLayout>
+</FrameLayout>

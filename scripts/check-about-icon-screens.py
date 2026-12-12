@@ -94,6 +94,7 @@ update = method(picker, 'private void updateSelection(')
 assert 'apply.setEnabled(!inUse)' in update and 'NebulaLauncherIconLabels.description(icons[selected])' in update
 assert 'Листайте или нажмите' not in picker
 assert 'case NEWYEAR:' in read('NebulaLauncherIconLabels.java')
+assert 'case SNOWFALL:' in read('NebulaLauncherIconLabels.java')
 swipe = method(picker, 'public boolean isSwipeBackEnabled(')
 assert 'inside(carousel, event)' in swipe and 'inside(strip, event)' in swipe
 size = method(picker, 'protected void onSizeChanged(')
@@ -134,7 +135,7 @@ backgrounds = {}
 for xml in sorted(RES.glob('drawable/nebula_launcher_*_background.xml')):
     colors = [c for c in re.findall(r'Color="#([0-9A-Fa-f]{6,8})"', xml.read_text(encoding='utf-8')) if len(c) == 6][:2]
     backgrounds[xml.name[len('nebula_launcher_'):-len('_background.xml')]] = colors
-assert len(backgrounds) == 17, sorted(backgrounds)
+assert len(backgrounds) == 18, sorted(backgrounds)
 
 color_stub = '''package android.graphics;
 public class Color {
@@ -182,7 +183,7 @@ public class PaletteCheck {
   ok(NebulaBrandPalette.withAlpha(0xFF123456,0f)==0x00123456&&NebulaBrandPalette.withAlpha(0x00123456,1f)==0xFF123456,"alpha");
   CASES;
   ok(accents.size()>=12,"icons must look different: "+accents.size());
-  System.out.println("PASS: "+accents.size()+" distinct accents, readable Apply text and backdrops for 16 icons");
+  System.out.println("PASS: "+accents.size()+" distinct accents, readable Apply text and backdrops for 18 icons");
  }
 }'''.replace('CASES', cases)
 

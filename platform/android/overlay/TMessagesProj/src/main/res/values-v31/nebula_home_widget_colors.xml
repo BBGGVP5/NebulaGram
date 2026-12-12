@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ngw_bottom">@android:color/system_accent1_50</color>
+    <color name="ngw_rim">@android:color/system_accent1_100</color>
+    <color name="ngw_ring">@android:color/system_accent1_200</color>
+    <color name="ngw_accent">@android:color/system_accent1_700</color>
+    <color name="ngw_tonal">@android:color/system_accent1_100</color>
+    <color name="ngw_on_tonal">@android:color/system_accent1_900</color>
+    <color name="ngw_badge">@android:color/system_accent1_600</color>
+    <color name="ngw_muted">@android:color/system_neutral2_600</color>
+</resources>

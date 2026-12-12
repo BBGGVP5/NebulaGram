@@ -1,0 +1,35 @@
+diff --git a/TMessagesProj/src/main/AndroidManifest.xml b/TMessagesProj/src/main/AndroidManifest.xml
+--- a/TMessagesProj/src/main/AndroidManifest.xml
++++ b/TMessagesProj/src/main/AndroidManifest.xml
+@@ -672,6 +672,16 @@
+             android:name=".voip.CallNotificationSoundProvider"
+             android:exported="true"/>
+ 
++        <receiver android:name="app.nebulagram.ui.NebulaLinkWidget"
++            android:label="@string/ngw_link_name"
++            android:exported="false">
++            <meta-data android:name="android.appwidget.provider"
++                android:resource="@xml/ngw_link_info" />
++            <intent-filter>
++                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
++            </intent-filter>
++        </receiver>
++
+         <receiver android:name=".ChatsWidgetProvider" android:exported="false">
+             <meta-data android:name="android.appwidget.provider"
+                 android:resource="@xml/chats_widget_info" />
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+@@ -3466,6 +3466,11 @@
+         }
+ 
+         intent.setAction(null);
++        if (!restore && (flags & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0
++                && app.nebulagram.ui.NebulaLinkWidget.ACTION.equals(action)) {
++            AndroidUtilities.runOnUIThread(() -> app.nebulagram.ui.NebulaLinkWidget.open(getLastFragment()));
++            return true;
++        }
+         if (nebulaSettingLink != null) {
+             final String settingLink = nebulaSettingLink;
+             AndroidUtilities.runOnUIThread(() -> app.nebulagram.ui.NebulaSettingsLinks.open(getLastFragment(), settingLink));

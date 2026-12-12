@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ngw_link_start">#1E63D9</color>
+    <color name="ngw_link_end">#073C9D</color>
+    <color name="ngw_link_ink">#FFFFFF</color>
+    <color name="ngw_link_secondary">#E3EEFF</color>
+    <color name="ngw_link_border">#5E91F2</color>
+    <color name="ngw_link_orbit">#30E6F3FF</color>
+    <color name="ngw_link_chip">#26FFFFFF</color>
+    <color name="ngw_link_press">#1BFFFFFF</color>
+</resources>

@@ -1,0 +1,73 @@
+diff --git a/Telegram/WidgetKitWidget/TodayViewController.swift b/Telegram/WidgetKitWidget/TodayViewController.swift
+--- a/Telegram/WidgetKitWidget/TodayViewController.swift
++++ b/Telegram/WidgetKitWidget/TodayViewController.swift
+@@ -289,2 +289,3 @@
+                 Image(uiImage: avatarImage(accountPeerId: peer.accountPeerId, peer: peer.peer, size: CGSize(width: itemSize, height: itemSize), style: peer.peer.isForum ? .roundedRect : .round))
++                    .nebulaPortrait()
+                     .mask(peer.peer.isForum ? AnyView(RoundedRectangle(cornerRadius: itemSize * 0.25)) : AnyView(Circle()))
+@@ -466,9 +467,7 @@
+             }
+-            text += "\n"
+         case let .preview(index):
+             if index == 0 {
+-                text = "☀️ 23 °C\n☁️ Passing Clouds"
++                text = "☀️ 23 °C"
+             } else {
+                 text = "😂 \(presentationData.messageSticker)"
+-                text += "\n"
+             }
+@@ -479,4 +478,5 @@
+         let textView = Text(text)
+-            .lineLimit(2)
+-            .font(Font.system(size: 15.0, weight: .regular, design: .default))
++            .lineLimit(1)
++            .font(.footnote)
++            .minimumScaleFactor(0.82)
+             .foregroundColor(.secondary)
+@@ -671,4 +671,4 @@
+         return Text(text)
+-            .font(Font.system(size: 12.0))
+-            .foregroundColor(getUpdatedTextColor())
++            .font(.caption2)
++            .foregroundColor(.secondary)
+     }
+@@ -731,13 +731,3 @@
+     var body: some View {
+-        GeometryReader(content: { geometry in
+-            return VStack(alignment: .center, spacing: 0.0, content: {
+-                chatContentView(0, size: geometry.size)
+-                chatSeparatorView(size: geometry.size)
+-                chatContentView(1, size: geometry.size)
+-                chatUpdateView(size: geometry.size)
+-            })
+-        })
+-        .padding(0.0)
+-        .unredacted()
+-        .widgetBackground(Rectangle().foregroundColor(getBackgroundColor()))
++        NebulaWidgetChats(source: self, route: linkForPeer(accountId:id:), home: URL(string: "\(buildConfig.appSpecificUrlScheme)://"))
+     }
+@@ -835,23 +825,3 @@
+     var body: some View {
+-        return VStack(alignment: .center, spacing: 18.0, content: {
+-            HStack(alignment: .center, spacing: nil, content: {
+-                ForEach(0 ..< 4, id: \.self) { index in
+-                    itemView(index: index)
+-                    if index != 3 {
+-                        Spacer()
+-                    }
+-                }
+-            })
+-            HStack(alignment: .center, spacing: nil, content: {
+-                ForEach(0 ..< 4, id: \.self) { index in
+-                    itemView(index: 4 + index)
+-                    if index != 3 {
+-                        Spacer()
+-                    }
+-                }
+-            })
+-        })
+-        .padding(EdgeInsets(top: 10.0, leading: 10.0, bottom: 10.0, trailing: 10.0))
+-        .unredacted()
+-        .widgetBackground(Rectangle().foregroundColor(getBackgroundColor()))
++        NebulaWidgetContacts(source: self, route: linkForPeer(accountId:id:), home: URL(string: "\(buildConfig.appSpecificUrlScheme)://"))
+     }

@@ -40,7 +40,11 @@ public class NebulaIconArt extends View {
         icon = value;
         fullPreview = null;
         try {
-            if (value == LauncherIconController.LauncherIcon.DEFAULT || value == LauncherIconController.LauncherIcon.NEWYEAR) {
+            if (value == LauncherIconController.LauncherIcon.SNOWFALL) {
+                // A 176dp carousel tile is much larger than the launcher viewport.
+                // Keep its artwork crisp without enlarging a density-scaled mipmap.
+                fullPreview = getContext().getDrawable(org.telegram.messenger.R.drawable.nebula_preview_snowfall);
+            } else if (value == LauncherIconController.LauncherIcon.DEFAULT || value == LauncherIconController.LauncherIcon.NEWYEAR) {
                 String resName = value == LauncherIconController.LauncherIcon.NEWYEAR ? "nebula_preview_newyear" : "nebula_preview_blue";
                 int resId = getContext().getResources().getIdentifier(resName, "drawable", getContext().getPackageName());
                 if (resId != 0) fullPreview = getContext().getDrawable(resId);

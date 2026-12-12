@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 200 200" role="img" aria-labelledby="name">
+  <title id="name">NebulaGram · Снегопад</title>
+  <defs>
+    <linearGradient id="night" x2="1" y2="1">
+      <stop stop-color="#237BC9"/><stop offset="1" stop-color="#071341"/>
+    </linearGradient>
+    <radialGradient id="aurora" cx="0.14" cy="0.05" r="0.89">
+      <stop stop-color="#5EE6EF" stop-opacity=".85"/><stop offset=".48" stop-color="#1389FE" stop-opacity=".46"/><stop offset="1" stop-color="#0B346A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="horizon" cx=".98" cy="1.1" r=".7">
+      <stop stop-color="#75F6F5"/><stop offset=".45" stop-color="#2469DE" stop-opacity=".72"/><stop offset="1" stop-color="#082644" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="paper" x1=".2" y1=".24" x2=".62" y2=".86">
+      <stop stop-color="#FFFFFF"/><stop offset=".53" stop-color="#F7FEFF"/><stop offset="1" stop-color="#A2D9FF"/>
+    </linearGradient>
+    <linearGradient id="ridge" x1=".18" y1=".9" x2=".6" y2=".36">
+      <stop stop-color="#AED7FF"/><stop offset=".65" stop-color="#E0F5FF"/><stop offset="1" stop-color="#FFFFFF"/>
+    </linearGradient>
+    <path id="ray" d="M0 -13V0 M-4 -9L0 -5L4 -9"/>
+    <g id="crystal" fill="none" stroke="#E6FBFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+      <use href="#ray"/><use href="#ray" transform="rotate(60)"/><use href="#ray" transform="rotate(120)"/>
+      <use href="#ray" transform="rotate(180)"/><use href="#ray" transform="rotate(240)"/><use href="#ray" transform="rotate(300)"/>
+    </g>
+    <path id="star" d="M0 -8Q.9 -.9 7 0Q.9 .9 0 8Q-.9 .9 -7 0Q-.9 -.9 0 -8Z" fill="#F4FFFF"/>
+    <path id="mark" d="M148 52 96 138 88 104 54 96Z" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/>
+  </defs>
+  <rect id="base" width="200" height="200" fill="url(#night)"/>
+  <g id="snowfall">
+    <rect x="-52" y="-52" width="304" height="304" fill="url(#aurora)"/>
+    <rect x="-52" y="-52" width="304" height="304" fill="url(#horizon)"/>
+    <path d="M-65 198Q-6 146 86 177T265 127V256H-65Z" fill="#73CDFF" opacity=".23"/>
+    <path d="M-65 189Q53 228 121 179T265 158V256H-65Z" fill="#96D7FF" opacity=".4"/>
+    <path d="M-65 190Q50 248 136 190T265 190V256H-65Z" fill="#C5EFFF" opacity=".4"/>
+    <g fill="#D6F8FF">
+      <circle cx="26" cy="47" r="2" opacity=".78"/><circle cx="39" cy="23" r="1.6" opacity=".65"/>
+      <circle cx="78" cy="17" r="2.4"/><circle cx="137" cy="21" r="1.7" opacity=".68"/>
+      <circle cx="28" cy="101" r="2.8"/><circle cx="84" cy="53" r="2.3" opacity=".54"/>
+      <circle cx="173" cy="100" r="2" opacity=".78"/><circle cx="150" cy="156" r="2.4"/>
+      <circle cx="123" cy="147" r="1.3"/><circle cx="63" cy="159" r="1.9" opacity=".56"/>
+      <circle cx="164" cy="25" r="2" opacity=".7"/><circle cx="179" cy="56" r="1.6"/>
+      <circle cx="86" cy="177" r="1.6"/><circle cx="109" cy="168" r="2" opacity=".55"/>
+    </g>
+    <use href="#crystal" transform="translate(57 44) rotate(-17) scale(1.05)"/>
+    <use href="#crystal" transform="translate(152 123) rotate(15) scale(1.19)"/>
+    <use href="#star" transform="translate(108 35) scale(.92)"/>
+    <use href="#star" transform="translate(168 81) scale(1.23)"/>
+    <use href="#star" transform="translate(34 70) scale(.65)"/>
+    <use href="#star" transform="translate(39 152) scale(.58)"/>
+    <g transform="translate(2 3) scale(.98)">
+      <use href="#mark" transform="translate(0 5)" fill="#061D58" stroke="#061D58" opacity=".45"/>
+      <use href="#mark" fill="url(#paper)" stroke="url(#paper)"/>
+      <path d="M51.5 98.3Q49.6 95 54 93L147 50L87 104Z" fill="url(#ridge)" opacity=".8"/>
+      <path d="M88 104L149 51L93 111L96 138Z" fill="#7DBEEB" opacity=".73"/>
+      <path d="M44 148Q64 139 82 139" stroke="#E7FAFF" stroke-width="8.5" stroke-linecap="round" fill="none"/>
+      <path d="M40 124Q53 118 65 118" stroke="#A3E5FF" stroke-width="6.8" stroke-linecap="round" fill="none"/>
+    </g>
+  </g>
+</svg>

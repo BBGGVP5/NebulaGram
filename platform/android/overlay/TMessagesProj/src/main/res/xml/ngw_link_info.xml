@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="110dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="48dp"
+    android:maxResizeWidth="390dp"
+    android:maxResizeHeight="180dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="0"
+    android:initialLayout="@layout/ngw_link_small"
+    android:previewLayout="@layout/ngw_link_small"
+    android:previewImage="@drawable/ngw_link_preview"
+    android:description="@string/ngw_link_description"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen" />

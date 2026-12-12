@@ -26,6 +26,7 @@ public final class NebulaAiFragment extends BaseFragment {
     private int selectedPage = -1;
     private EditText key, model, endpoint, prompt;
     private NebulaAiChatView chat;
+    private NebulaGeminiEditor gemini;
     private final LinearLayout[] bodies = new LinearLayout[3];
     private TextView keyStatus;
     private NebulaButton clear, load;
@@ -134,14 +135,18 @@ public final class NebulaAiFragment extends BaseFragment {
                 }).create())));
         endpoint = field(c, settings, text("Адрес API", "API address"), "https://example.com/v1", prefs.getString("endpoint", "https://api.openai.com/v1"), false, 1000);
         ((View) endpoint.getParent()).setVisibility(provider == NebulaAiClient.CUSTOM ? View.VISIBLE : View.GONE);
+        gemini = provider == NebulaAiClient.GEMINI ? new NebulaGeminiEditor(c, settings,
+                () -> NebulaAiSecrets.read(NebulaAiClient.GEMINI),
+                () -> { if (key != null) key.setText(""); }, this::cancel) : null;
         key = field(c, settings, text("API-ключ", "API key"), text("Введите ключ провайдера", "Enter a provider key"), "", false, 2048);
+        key.setSaveEnabled(false);
         key.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         key.setTypeface(android.graphics.Typeface.DEFAULT);
         if (android.os.Build.VERSION.SDK_INT >= 26) key.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         keyStatus = label(c, "", 13, NebulaTheme.of(c).onSurfaceVariant());
         keyStatus.setPadding(dp(16), dp(6), dp(16), dp(6)); settings.add(keyStatus);
         clear = button(c, settings, text("Удалить сохранённый ключ", "Remove saved key"), false, v -> {
-            try { NebulaAiSecrets.save(provider, ""); NebulaAiServices.capture(); key.setText(""); refreshKeyStatus(); toast(text("Ключ удалён", "Key removed")); }
+            try { NebulaAiSecrets.save(provider, ""); if (gemini != null) gemini.reset(); NebulaAiServices.capture(); key.setText(""); refreshKeyStatus(); toast(text("Ключ удалён", "Key removed")); }
             catch (Exception e) { toast(text("Не удалось удалить ключ", "Unable to remove key")); }
         });
         model = field(c, settings, text("Модель", "Model"), text("Выберите из списка или введите ID", "Choose from the list or enter an ID"), prefs.getString("model_" + provider, ""), false, 256);
@@ -431,18 +436,26 @@ public final class NebulaAiFragment extends BaseFragment {
             if (provider != NebulaAiClient.NANO) {
                 NebulaAiClient.base(provider, endpoint.getText().toString());
                 String entered = key.getText().toString().trim();
-                if (!entered.isEmpty()) { NebulaAiSecrets.save(provider, entered); key.setText(""); }
+                if (gemini != null) {
+                    String saved = NebulaAiSecrets.read(provider);
+                    String updated = gemini.credential(saved, entered);
+                    if (!updated.equals(saved)) {
+                        NebulaAiSecrets.save(provider, updated);
+                        prefs.edit().putInt("connection_revision", prefs.getInt("connection_revision", 0) + 1).apply();
+                    }
+                    key.setText("");
+                } else if (!entered.isEmpty()) { NebulaAiSecrets.save(provider, entered); key.setText(""); }
             }
             SharedPreferences.Editor editor = prefs.edit().putInt("provider", provider)
                     .putString("prompt", prompt.getText().toString());
             if (provider != NebulaAiClient.NANO) editor.putString("model_" + provider, model.getText().toString().trim())
-                    .putString("endpoint", endpoint.getText().toString().trim());
+                    .putString("endpoint", gemini == null ? endpoint.getText().toString().trim() : "");
             editor.apply();
             NebulaAiServices.capture();
             refreshKeyStatus();
             if (chat != null) chat.refreshStatus();
             return true;
-        } catch (Exception e) { toast(text("Не удалось сохранить ключ или адрес API", "Unable to save key or API URL")); return false; }
+        } catch (Exception e) { toast(text("Проверьте адрес и ключ. Для нового зеркала нужен отдельный ключ.", "Check the address and key. Use a separate key for a new mirror.")); return false; }
     }
     private void loadModels() {
         if (client != null || !save() || provider == NebulaAiClient.NANO) return;

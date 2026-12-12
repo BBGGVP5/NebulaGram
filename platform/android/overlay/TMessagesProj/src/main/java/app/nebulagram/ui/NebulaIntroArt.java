@@ -1,519 +1,361 @@
 package app.nebulagram.ui;
 
 import android.content.Context;
-import android.graphics.*;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RadialGradient;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.graphics.Typeface;
 import android.os.SystemClock;
-import android.view.HapticFeedbackConstants;
-import android.view.MotionEvent;
 import android.view.View;
+import android.view.Choreographer;
 import org.telegram.messenger.AndroidUtilities;
 
 /**
- * Иллюстрации обзора: живые миниатюры экранов в духе Telegram.
- *
- * <p>Синяя шапка списка чатов, пузыри на обоях, аватарки с инициалами и
- * синий экран код-пароля — всё узнаётся сразу. Каждая сцена проигрывает
- * короткую петлю: собеседник печатает, меняется акцент, вводится код,
- * отвечает ИИ, пульсирует подключение. Без анимации показан готовый кадр.
- * Геометрия задана на холсте 360x360 и масштабируется под свободное место.
+ * Five local vector scenes on the active NebulaGram theme. The atmosphere is
+ * stable; only the bounded illustration is clocked. No account data or network.
  */
 public final class NebulaIntroArt extends View {
-    private static final float CANVAS = 360f;
-    /** Длина петли каждой сцены, мс. */
-    private static final long[] LOOP = {5200, 9600, 4600, 5600, 2400};
-    /** Кадр для режима без анимации: сцена в законченном виде. */
-    private static final long[] STILL = {3400, 0, 1000, 4000, 600};
-    private static final int GREEN = 0xff4fbf62;
-    private static final int[][] AVATARS = {
-            {0xff5caffa, 0xff408acf}, {0xffb694f9, 0xff6c61df}, {0xffff8aac, 0xffd95574}};
-    private static final int[] SWATCHES = {0, 0xff7f72e8, 0xff3fb47a, 0xffe46b8e, 0xfff09a37, 0xff3cb5c6};
+    // Sampled from design/icon/icon-rounded.png. The two trail colors are from mark.svg.
+    static final int BLUE = 0xff327edc, DEEP = 0xff12418f, LIGHT = 0xff47d4e7;
+    static final int ICE = 0xffeef4ff, VEIL = 0xffbbd6ff;
 
-    private final Paint p = new Paint(3);
-    private final RectF r = new RectF();
-    private final Path path = new Path();
-    private final Path clip = new Path();
-    private final java.util.ArrayList<Shade> gradients = new java.util.ArrayList<>();
-    private static final class Shade {
-        final float l,t,r,b; final int first,last; final LinearGradient shader;
-        Shade(float l,float t,float r,float b,int first,int last) {
-            this.l=l;this.t=t;this.r=r;this.b=b;this.first=first;this.last=last;
-            shader=new LinearGradient(l,t,r,b,first,last,Shader.TileMode.CLAMP);
+    static int tone(int from, int to, float k) {
+        return Color.rgb(Math.round(Color.red(from) * (1-k) + Color.red(to) * k),
+                Math.round(Color.green(from) * (1-k) + Color.green(to) * k),
+                Math.round(Color.blue(from) * (1-k) + Color.blue(to) * k));
+    }
+
+    /** The shell is theme-owned. Two soft banks of light stay anchored through
+     * swipes; the render thread can reuse this display list without sky redraws. */
+    static final class Air extends View {
+        private final Paint brush = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
+        private final boolean allowSplit;
+        private int surface, accent, ink;
+        private RadialGradient shade;
+        private RadialGradient cloud;
+        Air(Context context, boolean allowSplit) {
+            super(context);
+            this.allowSplit = allowSplit;
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            refresh();
         }
-    }
-    /** Градиенты кэшируются, поэтому сюда идут только постоянные цвета. */
-    private LinearGradient shade(float l,float t,float r,float b,int first,int last) {
-        for(int i=0;i<gradients.size();i++) {
-            Shade value=gradients.get(i);
-            if(value.l==l&&value.t==t&&value.r==r&&value.b==b&&value.first==first&&value.last==last) return value.shader;
-        }
-        Shade value=new Shade(l,t,r,b,first,last);gradients.add(value);return value.shader;
-    }
-
-    private int page;
-    private long start = SystemClock.uptimeMillis();
-    private boolean animated = true;
-
-    // Рисунки откликаются на нажатия. Пока их не трогали, идёт петля; после
-    // первого нажатия сцена слушается пальца: выбранный цвет и иконка,
-    // набранный код, включённое подключение.
-    private float originX, originY, unitScale;
-    private long interactUntil;
-    private int swatchChoice = -1, previousSwatch, iconChoice;
-    private long swatchAt;
-    private boolean privacyTouched;
-    private int typedDigits, keyPressed = -1;
-    private long keyAt, unlockAt = -1;
-    private boolean disconnected;
-    private long toggleAt;
-    private final boolean dark;
-    private final int ink, muted, accent, card, raised, edge, tint, header, onHeader;
-    private final int inBubble, outBubble, outText, outCheck, wallTop, wallBottom, listCheck;
-
-    private static int blend(int first, int last, float amount) {
-        int red = Math.round(Color.red(first) * (1 - amount) + Color.red(last) * amount);
-        int green = Math.round(Color.green(first) * (1 - amount) + Color.green(last) * amount);
-        int blue = Math.round(Color.blue(first) * (1 - amount) + Color.blue(last) * amount);
-        return Color.rgb(red, green, blue);
-    }
-    private static int alpha(int color, float amount) {
-        int value = Math.round((color >>> 24) * Math.max(0, Math.min(1, amount)));
-        return (color & 0x00ffffff) | (value << 24);
-    }
-    private static boolean light(int color) {
-        return Color.red(color) * .299f + Color.green(color) * .587f + Color.blue(color) * .114f > 150;
-    }
-
-    public NebulaIntroArt(Context context) {
-        super(context);
-        NebulaTheme theme = NebulaTheme.of(context);
-        int surface = theme.surface();
-        dark = !light(surface);
-        ink = theme.onSurface(); muted = theme.onSurfaceVariant(); accent = theme.primary();
-        // Цвета Telegram по умолчанию: белые карточки и синяя шапка днём,
-        // графитовые карточки и тёмная шапка ночью.
-        card = dark ? blend(surface, ink, .09f) : 0xffffffff;
-        raised = dark ? blend(card, ink, .07f) : 0xfff1f2f4;
-        edge = alpha(ink, dark ? .10f : .08f);
-        tint = blend(card, accent, dark ? .22f : .12f);
-        header = dark ? blend(card, ink, .05f) : blend(accent, 0xff000000, .08f);
-        onHeader = dark ? ink : 0xffffffff;
-        inBubble = dark ? blend(card, ink, .06f) : 0xffffffff;
-        outBubble = dark ? 0xff3a6ea5 : 0xffeffede;
-        outText = dark ? 0xffffffff : ink;
-        outCheck = dark ? 0xffcfe3ff : 0xff4fae4e;
-        wallTop = dark ? 0xff1e2b26 : 0xffdbddbb;
-        wallBottom = dark ? 0xff12191a : 0xff8fbf8f;
-        listCheck = dark ? accent : 0xff46aa36;
-        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-    }
-
-    public void setPage(int value) {
-        if (value != page) start = SystemClock.uptimeMillis();
-        page = value; invalidate();
-    }
-    /** Выключает петли, если пользователь отключил анимации. */
-    public void setAnimated(boolean value) {
-        if (value && !animated) start = SystemClock.uptimeMillis();
-        animated = value; invalidate();
-    }
-
-    /**
-     * Рисунок занимает всё место, что ему дали, а без ограничения просит
-     * квадрат по ширине колонки.
-     */
-    @Override protected void onMeasure(int w, int h) {
-        int width = MeasureSpec.getSize(w);
-        int preferred = Math.min(width, AndroidUtilities.dp(300 * NebulaLoginStyle.vertical()));
-        int height = MeasureSpec.getMode(h) == MeasureSpec.EXACTLY ? MeasureSpec.getSize(h)
-                : MeasureSpec.getMode(h) == MeasureSpec.AT_MOST ? Math.min(preferred, MeasureSpec.getSize(h))
-                : preferred;
-        setMeasuredDimension(width, height);
-    }
-    private String t(String ru, String en) { return NebulaText.text(ru, en); }
-    @Override protected void onDraw(Canvas c) {
-        float scale = Math.min(getWidth()/CANVAS, getHeight()/CANVAS);
-        // Крупнее этого миниатюра выглядит как настоящий экран, а не картинка.
-        scale = Math.min(scale, AndroidUtilities.dp(380) / CANVAS);
-        if (scale <= 0) return;
-        long time = animated ? (SystemClock.uptimeMillis() - start) % LOOP[page] : STILL[page];
-        originX = (getWidth()-CANVAS*scale)/2; originY = (getHeight()-CANVAS*scale)/2; unitScale = scale;
-        c.save(); c.translate(originX, originY); c.scale(scale, scale);
-        if(page==0) welcome(c,time); else if(page==1) design(c,time); else if(page==2) privacy(c,time); else if(page==3) ai(c,time); else link(c,time);
-        c.restore();
-        if (animated || SystemClock.uptimeMillis() < interactUntil) postInvalidateOnAnimation();
-    }
-
-    @Override public boolean onTouchEvent(MotionEvent event) {
-        if (unitScale <= 0) return false;
-        float x = (event.getX() - originX) / unitScale, y = (event.getY() - originY) / unitScale;
-        int action = event.getActionMasked();
-        if (action == MotionEvent.ACTION_DOWN) return x >= 0 && y >= 0 && x <= CANVAS && y <= CANVAS;
-        if (action != MotionEvent.ACTION_UP) return true;
-        if (tap(x, y, SystemClock.uptimeMillis())) {
-            performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-            interactUntil = SystemClock.uptimeMillis() + 1800;
+        void refresh() {
+            NebulaTheme theme = NebulaTheme.of(getContext());
+            int bg = theme.surface() | 0xff000000;
+            int color = theme.primary() | 0xff000000;
+            if (surface == bg && accent == color && shade != null) return;
+            surface = bg;
+            accent = color;
+            ink = theme.onSurface();
+            boolean dark = Color.green(surface) < Color.green(ink);
+            int blue = tone(BLUE, accent, .38f);
+            int sky = tone(LIGHT, accent, .42f);
+            shade = glow((blue & 0x00ffffff) | (dark ? 0x44000000 : 0x20000000));
+            cloud = glow((sky & 0x00ffffff) | (dark ? 0x30000000 : 0x21000000));
             invalidate();
         }
-        return true;
-    }
-
-    private static boolean near(float x, float y, float cx, float cy, float radius) {
-        return (x - cx) * (x - cx) + (y - cy) * (y - cy) <= radius * radius;
-    }
-
-    /** Нажатие в координатах холста 360x360. true — сцена изменилась. */
-    private boolean tap(float x, float y, long now) {
-        if (page == 1) {
-            for (int i = 0; i < SWATCHES.length; i++) {
-                if (near(x, y, 58 + i * 49, 238, 24)) {
-                    previousSwatch = swatchChoice >= 0 ? swatchChoice : 0;
-                    swatchChoice = i; swatchAt = now; return true;
-                }
-            }
-            for (int i = 0; i < 5; i++) {
-                if (x >= 38 + i * 56 && x <= 90 + i * 56 && y >= 296 && y <= 348) { iconChoice = i; return true; }
-            }
-            return false;
+        private void bank(Canvas c, Shader shader, float x, float y, float rx, float ry) {
+            c.save();
+            c.translate(x,y);
+            c.scale(rx,ry);
+            brush.setShader(shader);
+            brush.setColor(Color.WHITE);
+            c.drawCircle(0,0,1,brush);
+            c.restore();
         }
-        if (page == 2) {
-            for (int i = 0; i < 12; i++) {
-                if (!near(x, y, 124 + (i % 3) * 56, 196 + (i / 3) * 41, 21)) continue;
-                privacyTouched = true;
-                if (unlockAt >= 0) return false;
-                keyPressed = i; keyAt = now;
-                if (i == 9) { typedDigits = 4; unlockAt = now; }
-                else if (i == 11) typedDigits = Math.max(0, typedDigits - 1);
-                else if (++typedDigits >= 4) { typedDigits = 4; unlockAt = now + 150; }
-                return true;
-            }
-            return false;
-        }
-        if (page == 4) {
-            if (near(x, y, 180, 128, 50)) { disconnected = !disconnected; toggleAt = now; return true; }
-            return false;
-        }
-        // Чаты и ИИ: нажатие проигрывает сцену заново.
-        if (page == 0 || page == 3) { start = now; return true; }
-        return false;
-    }
-
-    private static float clamp(float v) { return Math.max(0, Math.min(1, v)); }
-    /** Плавный переход от 0 к 1 между моментами from и to. */
-    private static float span(long t, long from, long to) { float v = clamp((t - from) / (float) (to - from)); return v * v * (3 - 2 * v); }
-    /** Появление с лёгким перелётом, как у счётчиков Telegram. */
-    private static float pop(long t, long from) {
-        float u = clamp((t - from) / 320f);
-        return u <= 0 ? 0 : u * (1 + .28f * (float) Math.sin(Math.PI * u));
-    }
-
-    private void welcome(Canvas c, long t) {
-        int save = clipCard(c,30,26,330,334,24,card,card);
-        r.set(30,26,330,112); p.setColor(header); c.drawRect(r,p);
-        text(c,"NebulaGram",52,62,18,onHeader,true);
-        search(c,304,56,onHeader);
-        String[] tabs={t("Все","All"),t("Личные","Personal"),t("Работа","Work")};
-        float x=52;
-        for(int i=0;i<tabs.length;i++) {
-            p.setTypeface(AndroidUtilities.bold()); p.setTextSize(13);
-            float width=p.measureText(tabs[i]);
-            text(c,tabs[i],x,97,13,i==0?onHeader:alpha(onHeader,.6f),true);
-            if(i==0) { r.set(x-3,108,x+width+3,112); p.setColor(onHeader); c.drawRoundRect(r,2,2,p); }
-            x+=width+26;
-        }
-        String[] names={t("Избранное","Saved Messages"),t("Команда Nebula","Nebula team"),t("Аня","Anna")};
-        String[] initials={"","КН",t("А","A")};
-        // Новое сообщение приходит в 2.6 с и тает в конце петли.
-        float arrived = span(t,2600,2800) * (1 - span(t,4900,5200));
-        for(int i=0;i<3;i++) {
-            float y=150+i*60;
-            avatar(c,62,y,i,initials[i]);
-            fitText(c,names[i],96,y-4,14,150,ink,true);
-            if(i==0) { checks(c,268,y-8,listCheck,.8f); rightText(c,"16:40",314,y-4,11,muted,false); }
-            if(i==1) {
-                rightText(c,"12:30",314,y-4,11,muted,false);
-                p.setTypeface(AndroidUtilities.bold()); p.setTextSize(12);
-                String sender=t("Макс: ","Max: ");
-                float senderWidth=p.measureText(sender);
-                text(c,sender,96,y+16,12,accent,true);
-                fitText(c,t("Новая идея готова","The new idea is ready"),96+senderWidth,y+16,12,170-senderWidth,muted,false);
-                badge(c,304,y+12,"3",1);
-            }
-            if(i==0) fitText(c,t("Фото, ссылки и заметки","Photos, links and notes"),96,y+16,12,200,muted,false);
-            if(i==2) {
-                rightText(c,arrived>.5f?"16:42":"11:58",314,y-4,11,muted,false);
-                if(arrived<1) typing(c,96,y+16,t,1-arrived);
-                if(arrived>0) fitText(c,t("Увидимся вечером?","See you tonight?"),96,y+16,12,170,alpha(ink,arrived),false);
-                float s=pop(t,2600)*(1-span(t,4900,5200));
-                if(s>0) badge(c,304,y+12,"1",s);
-            }
-            if(i<2) divider(c,96,y+30,330,y+30);
-        }
-        c.restoreToCount(save);
-        outline(c,30,26,330,334,24);
-    }
-
-    private void design(Canvas c, long t) {
-        int step=(int)(t/1600)%SWATCHES.length, previous=(step+SWATCHES.length-1)%SWATCHES.length;
-        float k = t < 1600 ? 1 : span(t%1600,0,360);
-        if (swatchChoice >= 0) {
-            step = swatchChoice; previous = previousSwatch;
-            k = span(SystemClock.uptimeMillis() - swatchAt, 0, 300);
-        }
-        int current=blend(swatch(previous),swatch(step),k);
-        int save=clipCard(c,34,18,326,176,22,wallTop,wallBottom);
-        round(c,52,36,226,76,16,inBubble);
-        fitText(c,t("Новая тема готова?","New theme ready?"),66,61,13,118,ink,false);
-        rightText(c,"16:39",216,70,9,muted,false);
-        int bubble = dark ? blend(0xff1f2123,current,.62f) : blend(0xffffffff,current,.24f);
-        round(c,118,84,312,124,16,bubble);
-        fitText(c,t("Да, с моим акцентом","Yes, with my accent"),132,109,13,124,outText,false);
-        rightText(c,"16:40",288,118,9,alpha(outText,.6f),false);
-        checks(c,292,110,dark?alpha(0xffffffff,.85f):current,.65f);
-        round(c,52,132,120,162,16,inBubble);
-        for(int i=0;i<3;i++) circle(c,72+i*14,147,3.5f,alpha(muted,dots(t,i)));
-        c.restoreToCount(save);
-        outline(c,34,18,326,176,22);
-        text(c,t("Цвет акцента","Accent color"),42,208,12,muted,true);
-        float from=58+previous*49, to=58+step*49;
-        for(int i=0;i<SWATCHES.length;i++) circle(c,58+i*49,238,15,swatch(i));
-        ring(c,from+(to-from)*k,238,20,ink);
-        text(c,t("Иконка приложения","App icon"),42,286,12,muted,true);
-        for(int i=0;i<5;i++) {
-            float x=42+i*56;
-            int color=swatch(i);
-            if(i==0) gradientRound(c,x,300,x+44,344,13,blend(accent,0xffffffff,.25f),accent);
-            else gradientRound(c,x,300,x+44,344,13,blend(color,0xffffffff,.25f),color);
-            centeredText(c,"N",x+22,331,22,0xffffffff,true);
-        }
-        float iconX=42+iconChoice*56;
-        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.4f);p.setColor(ink);r.set(iconX-5,295,iconX+49,349);c.drawRoundRect(r,17,17,p);p.setStyle(Paint.Style.FILL);
-    }
-    private int swatch(int i) { return i==0 ? accent : SWATCHES[i]; }
-
-    private void privacy(Canvas c, long t) {
-        // Синий экран код-пароля Telegram: белые клавиши на цвете шапки.
-        int bottom=blend(header,0xff000000,dark?.25f:.18f);
-        int save=clipCard(c,66,14,294,346,30,header,bottom);
-        long[] presses={300,800,1300,1800};
-        int[] keys={1,4,7,10};
-        int typed=0;for(long press:presses) if(t>=press) typed++;
-        float unlocked=span(t,2200,2400)*(1-span(t,3700,3950));
-        if(t>=3950) typed=0;
-        final long now=SystemClock.uptimeMillis();
-        if (privacyTouched) {
-            // Код принят: замок открыт, точки зеленеют, потом всё сбрасывается.
-            if (unlockAt >= 0 && now - unlockAt > 1500) { unlockAt = -1; typedDigits = 0; }
-            typed = typedDigits;
-            unlocked = unlockAt >= 0 && now >= unlockAt ? span(now - unlockAt, 0, 220) : 0;
-        }
-        circle(c,180,62,24,alpha(onHeader,.16f));
-        lock(c,180,62,onHeader,unlocked);
-        centeredText(c,t("Код-пароль","Passcode"),180,110,16,onHeader,true);
-        fitCentered(c,t("Введите код, чтобы открыть","Enter it to unlock"),180,129,11,200,alpha(onHeader,.72f));
-        for(int i=0;i<4;i++) {
-            float x=150+i*20;
-            if(i<typed) circle(c,x,154,5.5f,blend(onHeader,GREEN,unlocked));
-            else { p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.6f);p.setColor(alpha(onHeader,.6f));c.drawCircle(x,154,5,p);p.setStyle(Paint.Style.FILL); }
-        }
-        for(int i=0;i<12;i++) {
-            float x=124+(i%3)*56, y=196+(i/3)*41;
-            if(i==9) { circle(c,x,y,17,alpha(onHeader,.14f+(privacyTouched&&keyPressed==9?.3f*(1-clamp((now-keyAt)/260f)):0))); fingerprint(c,x,y,onHeader); continue; }
-            if(i==11) { backspace(c,x,y,onHeader); continue; }
-            float pressed=0;
-            if (privacyTouched) { if (keyPressed == i) pressed = 1-clamp((now-keyAt)/260f); }
-            else for(int j=0;j<keys.length;j++) if(keys[j]==i && t>=presses[j]) pressed=Math.max(pressed,1-clamp((t-presses[j])/260f));
-            circle(c,x,y,17,alpha(onHeader,.14f+.3f*pressed));
-            centeredText(c,i==10?"0":String.valueOf(i+1),x,y+5.5f,16,onHeader,false);
-        }
-        c.restoreToCount(save);
-    }
-
-    private void ai(Canvas c, long t) {
-        gradientCircle(c,58,40,20,AVATARS[1][0],AVATARS[1][1]);
-        sparkle(c,58,40,10*(1+.08f*(float)Math.sin(t/260.0)),0xffffffff);
-        text(c,"Nebula AI",88,37,17,ink,true);
-        boolean typing = t>=500 && t<1600;
-        fitText(c,typing?t("печатает…","typing…"):t("бот","bot"),88,56,12,200,typing?accent:muted,false);
-        float out=1-span(t,5200,5600);
-        int save=clipCard(c,30,72,330,344,22,wallTop,wallBottom);
-        round(c,124,88,316,146,16,alpha(outBubble,out));
-        fitText(c,t("Объясни это проще","Make this easier to read"),138,110,13,162,alpha(outText,out),false);
-        fitText(c,t("и выдели главное","and highlight the key points"),138,128,13,124,alpha(outText,out),false);
-        rightText(c,"16:41",292,139,9,alpha(outText,.6f*out),false);
-        checks(c,296,131,alpha(outCheck,out),.65f);
-        if(typing) {
-            round(c,44,158,110,188,15,inBubble);
-            for(int i=0;i<3;i++) circle(c,63+i*14,173,3.5f,alpha(muted,dots(t,i)));
-        }
-        float reply=span(t,1600,1850)*out;
-        if(reply>0) {
-            float lift=(1-reply)*10;
-            round(c,44,158+lift,292,272+lift,16,alpha(inBubble,reply));
-            sparkle(c,62,177+lift,6,alpha(accent,reply));
-            fitText(c,t("Конечно, вот коротко:","Sure, here's the short version:"),74,182+lift,13,206,alpha(ink,reply),true);
-            String[] points={t("Самая важная мысль","The key idea"),t("Что можно сделать дальше","What to do next")};
-            for(int i=0;i<2;i++) {
-                float shown=span(t,2000+i*400,2250+i*400)*out;
-                float y=212+i*28+lift+(1-shown)*6;
-                circle(c,64,y-4,3.5f,alpha(accent,shown));
-                fitText(c,points[i],76,y,12,200,alpha(ink,shown),false);
-            }
-            rightText(c,"16:41",282,266+lift,9,alpha(muted,reply),false);
-        }
-        // Кнопки под ответом бота, как встроенная клавиатура Telegram.
-        float keys=span(t,2800,3050)*out;
-        if(keys>0) {
-            String[] labels={t("Перевести","Translate"),t("Кратко","Summary"),t("Ответить","Reply")};
-            for(int i=0;i<3;i++) {
-                float l=44+i*84, y=282+(1-keys)*8;
-                round(c,l,y,l+80,y+30,10,alpha(dark?0x66ffffff:0x40000000,keys));
-                fitCentered(c,labels[i],l+40,y+19.5f,11,70,alpha(0xffffffff,keys));
+        @Override protected void onDraw(Canvas c) {
+            int w = getWidth(), h = getHeight();
+            if (w == 0 || h == 0) return;
+            c.drawColor(surface);
+            boolean split = allowSplit && w >= AndroidUtilities.dp(560) && w > h * 1.32f;
+            float mid = split ? (getLayoutDirection()==LAYOUT_DIRECTION_RTL ? .75f : .25f) : .5f;
+            float radius = Math.min(w * (split ? .47f : .81f), h * .50f);
+            float top = split ? h * .41f : Math.min(w * .47f, h * .245f);
+            bank(c, shade, mid * w - radius * .36f, top * .64f, radius, radius * .90f);
+            bank(c, cloud, mid * w + radius * .29f, top * 1.18f, radius * .73f, radius * .64f);
+            brush.setShader(null);
+            float unit = Math.min(w,h) / 400f;
+            for (int i=1;i<=29;i++) {
+                float x = w * mid + sin(9.86f*i) * radius * .58f;
+                float y = top * (.82f + .72f*cos(15.91f*i));
+                brush.setColor((ink & 0x00ffffff) | ((27+i%5*7)<<24));
+                c.drawCircle(x,y,unit*(.45f+.21f*(i%4)),brush);
             }
         }
-        c.restoreToCount(save);
     }
 
-    private void link(Canvas c, long t) {
-        int save=clipCard(c,46,14,314,340,28,card,card);
-        text(c,"NebulaLink",70,52,18,ink,true);
-        // Кнопка включает и выключает подключение. Волны есть, только пока
-        // соединение живое.
-        float on = disconnected ? 1-span(SystemClock.uptimeMillis()-toggleAt,0,250) : span(SystemClock.uptimeMillis()-toggleAt,0,250);
-        if (toggleAt == 0) on = 1;
-        int power = blend(muted, accent, on);
-        for(int i=0;i<2;i++) {
-            float wave=((t+i*1200)%2400)/2400f;
-            circle(c,180,128,42+wave*30,alpha(accent,.22f*(1-wave)*on));
+    private static final float TWO_PI = (float) (Math.PI * 2);
+    private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
+    private final RectF rect = new RectF();
+    private final Path path = new Path();
+    private final Typeface bold = AndroidUtilities.bold();
+    private final LinearGradient pearl = new LinearGradient(63, 23, 290, 270,
+            new int[]{LIGHT,BLUE,DEEP},null,Shader.TileMode.CLAMP);
+    private final LinearGradient glass = new LinearGradient(39, 61, 305, 230,
+            new int[]{0xfa356aa1,0xfd203e6b,0xff122e51},null,Shader.TileMode.CLAMP);
+    private final Air sky;
+    private int page,previous;
+    private long epoch, activeSince, changed, frame;
+    private boolean running, resumed, animated = true, selected;
+    private float phase, opacity = 1f, entry = 1f;
+    private int primary, route;
+    private final Choreographer.FrameCallback tick = new Choreographer.FrameCallback() {
+        @Override public void doFrame(long nanos) {
+            if (!running || !isShown()) { suspend(); return; }
+            frame = Math.max(frame, epoch + nanos / 1_000_000L - activeSince);
+            invalidate();
+            Choreographer.getInstance().postFrameCallback(this);
         }
-        circle(c,180,128,42,blend(raised,tint,on));
-        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(5);p.setStrokeCap(Paint.Cap.ROUND);p.setColor(power);
-        r.set(162,110,198,146);c.drawArc(r,-55,290,false,p);c.drawLine(180,102,180,126,p);
-        p.setStyle(Paint.Style.FILL);p.setStrokeCap(Paint.Cap.BUTT);
-        p.setTypeface(AndroidUtilities.bold());p.setTextSize(14);
-        String status=disconnected?t("Отключено","Disconnected"):t("Подключено","Connected");
-        float statusWidth=p.measureText(status)+20;
-        float blink=.55f+.45f*(float)Math.cos(t/2400.0*Math.PI*2);
-        int statusColor=disconnected?muted:GREEN;
-        circle(c,180-statusWidth/2+4,197,4.5f,alpha(statusColor,disconnected?1:blink));
-        text(c,status,180-statusWidth/2+16,202,14,statusColor,true);
-        round(c,66,226,294,284,18,raised);
-        flag(c,94,255);
-        fitText(c,t("Финляндия","Finland"),116,253,13,92,ink,true);
-        fitText(c,"Helsinki · VLESS",116,270,10,92,muted,false);
-        ping(c,216,241,280,269,t("89 мс","89 ms"),t);
-        String change=t("Сменить сервер","Change server");
-        p.setTypeface(AndroidUtilities.bold());p.setTextSize(12);
-        float width=p.measureText(change);
-        text(c,change,180-(width+12)/2,316,12,accent,true);
-        chevron(c,180+(width+12)/2-3,312,accent);
-        c.restoreToCount(save);
-        outline(c,46,14,314,340,28);
+    };
+    public NebulaIntroArt(Context context) {
+        super(context);
+        sky = new Air(context,true);
+        refreshColors();
+        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        setOnClickListener(v -> { selected=!selected;invalidate(); });
+        setFocusable(false);
+    }
+    void refreshColors() {
+        NebulaTheme theme = NebulaTheme.of(getContext());
+        boolean dark = Color.green(theme.surface()) < Color.green(theme.onSurface());
+        primary = tone(theme.primary(), dark ? ICE : BLUE, .29f);
+        route = dark ? LIGHT : DEEP;
+        sky.refresh();
+        invalidate();
+    }
+    View backdrop() {return sky;}
+    void setForeground(boolean value) { resumed=value; sync(); }
+    public void setAnimated(boolean value) {
+        if (value==animated) return;
+        animated=value;
+        if (!value) previous=page;
+        sync();
+        invalidate();
+    }
+    public void setPage(int value) {
+        int next=Math.min(4,Math.max(0,value));
+        if(page!=next){previous=animated?page:next;page=next;selected=false;changed=frame;}
+        invalidate();
+    }
+    private void suspend() {
+        if (running) {
+            epoch=frame;
+            running=false;
+            Choreographer.getInstance().removeFrameCallback(tick);
+        }
+    }
+    private void sync() {
+        if (sky==null) return;
+        boolean active=animated && resumed && isAttachedToWindow() && isShown()
+                && getWindowVisibility()==VISIBLE && hasWindowFocus();
+        if (!active) suspend();
+        else if (!running) {
+            activeSince=SystemClock.uptimeMillis();
+            running=true;
+            Choreographer.getInstance().postFrameCallback(tick);
+        }
+    }
+    @Override protected void onWindowVisibilityChanged(int value) {super.onWindowVisibilityChanged(value);sync();}
+    @Override protected void onVisibilityChanged(View v,int value) {super.onVisibilityChanged(v,value);sync();}
+    @Override public void onWindowFocusChanged(boolean value) {super.onWindowFocusChanged(value);sync();}
+    @Override protected void onAttachedToWindow(){super.onAttachedToWindow();sync();}
+    @Override protected void onDetachedFromWindow(){suspend();super.onDetachedFromWindow();}
+    @Override protected void onMeasure(int ws,int hs){
+        int w=MeasureSpec.getSize(ws);
+        int target=Math.max(AndroidUtilities.dp(148),Math.min(AndroidUtilities.dp(234),Math.round(w*.73f)));
+        setMeasuredDimension(w,resolveSize(target,hs));
     }
 
-    /** Яркость точки «печатает» с волной слева направо. */
-    private static float dots(long t, int i) { return .35f + .65f * (.5f + .5f * (float) Math.sin(t / 170.0 - i * .9)); }
-    private void typing(Canvas c,float x,float baseline,long t,float alpha){
-        String label=t("печатает","typing");
-        fitText(c,label,x,baseline,12,120,alpha(accent,alpha),false);
-        p.setTextSize(12);p.setTypeface(Typeface.DEFAULT);
-        float end=x+p.measureText(label)+5;
-        for(int i=0;i<3;i++) circle(c,end+i*6,baseline-3.5f,1.8f,alpha(accent,alpha*dots(t,i)));
+    private static float sin(float r){return (float)Math.sin(r);}
+    private static float cos(float r){return (float)Math.cos(r);}
+    private static float smooth(float u){u=Math.min(1,Math.max(0,u));return u*u*(3-2*u);}
+    private static RadialGradient glow(int color){
+        return new RadialGradient(0,0,1,new int[]{color,color&0xffffff},null,Shader.TileMode.CLAMP);
     }
-    private int clipCard(Canvas c,float l,float top,float rr,float b,float rad,int first,int last){
-        int save=c.save();clip.reset();r.set(l,top,rr,b);clip.addRoundRect(r,rad,rad,Path.Direction.CW);c.clipPath(clip);
-        p.setStyle(Paint.Style.FILL);p.setShader(shade(l,top,rr,b,first,last));c.drawRect(r,p);p.setShader(null);
-        return save;
+    private void fill(int color) {
+        p.setShader(null);p.setColor(color);p.setAlpha(Math.round(Color.alpha(color)*opacity));p.setStyle(Paint.Style.FILL);
     }
-    private void outline(Canvas c,float l,float top,float rr,float b,float rad){r.set(l,top,rr,b);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.8f);p.setColor(edge);c.drawRoundRect(r,rad,rad,p);p.setStyle(Paint.Style.FILL);}
-    private void round(Canvas c,float l,float top,float rr,float b,float rad,int color){r.set(l,top,rr,b);p.setStyle(Paint.Style.FILL);p.setColor(color);c.drawRoundRect(r,rad,rad,p);}
-    private void gradientRound(Canvas c,float l,float top,float rr,float b,float rad,int first,int last){r.set(l,top,rr,b);p.setStyle(Paint.Style.FILL);p.setShader(shade(l,top,rr,b,first,last));c.drawRoundRect(r,rad,rad,p);p.setShader(null);}
-    private void gradientCircle(Canvas c,float x,float y,float radius,int first,int last){p.setStyle(Paint.Style.FILL);p.setShader(shade(x,y-radius,x,y+radius,first,last));c.drawCircle(x,y,radius,p);p.setShader(null);}
-    private void badge(Canvas c,float x,float y,String value,float scale){
-        circle(c,x,y,10*scale,accent);
-        if(scale>.6f) centeredText(c,value,x,y+3.8f*scale,11*scale,0xffffffff,true);
+    private void pen(int color,float width) {
+        fill(color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(width);
+        p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
     }
-    private void checks(Canvas c,float x,float y,int color,float size){
-        stroke(color,1.6f);
-        for(int i=0;i<2;i++){float o=i*5*size;c.drawLine(x+o,y+4*size,x+o+3*size,y+7*size,p);c.drawLine(x+o+3*size,y+7*size,x+o+9*size,y,p);}
-        fill();
+    private void dot(Canvas c,float x,float y,float r,int color){fill(color);c.drawCircle(x,y,r,p);}
+    private void bar(Canvas c,float x,float y,float w,float h,float r,int color){
+        fill(color);rect.set(x,y,x+w,y+h);c.drawRoundRect(rect,r,r,p);
     }
-    private void ring(Canvas c,float x,float y,float radius,int color){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.4f);p.setColor(color);c.drawCircle(x,y,radius,p);p.setStyle(Paint.Style.FILL);}
-    private void fitText(Canvas c,String s,float x,float y,float size,float available,int color,boolean bold){p.setTypeface(bold?AndroidUtilities.bold():Typeface.DEFAULT);p.setTextSize(size);float measured=p.measureText(s);text(c,s,x,y,measured>available?size*available/measured:size,color,bold);}
-    private void fitCentered(Canvas c,String s,float centerX,float y,float size,float available,int color){p.setTypeface(Typeface.DEFAULT);p.setTextSize(size);float measured=p.measureText(s);centeredText(c,s,centerX,y,measured>available?size*available/measured:size,color,false);}
-    private void circle(Canvas c,float x,float y,float radius,int color){p.setStyle(Paint.Style.FILL);p.setColor(color);c.drawCircle(x,y,radius,p);}
-    private void text(Canvas c,String s,float x,float y,float size,int color,boolean bold){p.setStyle(Paint.Style.FILL);p.setColor(color);p.setTextSize(size);p.setTypeface(bold?AndroidUtilities.bold():Typeface.DEFAULT);c.drawText(s,x,y,p);}
-    private void rightText(Canvas c,String s,float right,float baseline,float size,int color,boolean bold){p.setTypeface(bold?AndroidUtilities.bold():Typeface.DEFAULT);p.setTextSize(size);text(c,s,right-p.measureText(s),baseline,size,color,bold);}
-    private void divider(Canvas c,float sx,float sy,float ex,float ey){p.setColor(edge);p.setStrokeWidth(.8f);p.setStyle(Paint.Style.STROKE);c.drawLine(sx,sy,ex,ey,p);p.setStyle(Paint.Style.FILL);}
-    private void centeredText(Canvas c,String s,float centerX,float baseline,float size,int color,boolean bold){p.setTypeface(bold?AndroidUtilities.bold():Typeface.DEFAULT);p.setTextSize(size);text(c,s,centerX-p.measureText(s)*.5f,baseline,size,color,bold);}
-    private void stroke(int color,float width){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(width);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);p.setColor(color);}
-    private void fill(){p.setStyle(Paint.Style.FILL);p.setStrokeCap(Paint.Cap.BUTT);}
-    private void search(Canvas c,float x,float y,int color){stroke(color,2);c.drawCircle(x-2,y-2,6,p);c.drawLine(x+2.5f,y+2.5f,x+7,y+7,p);fill();}
-    /** Замок; lift от 0 до 1 приподнимает дужку — код принят. */
-    private void lock(Canvas c,float x,float y,int color,float lift){
-        float up=lift*6;
-        stroke(color,3);r.set(x-6.5f,y-13-up,x+6.5f,y+1-up);c.drawArc(r,180,180,false,p);
-        c.drawLine(x-6.5f,y-6-up,x-6.5f,y-2-up*(1-lift),p);c.drawLine(x+6.5f,y-6-up,x+6.5f,y-2,p);
-        fill();p.setColor(color);r.set(x-10,y-3,x+10,y+12);c.drawRoundRect(r,4,4,p);
+    private void pane(Canvas c,float x,float y,float w,float h,float r,Shader shader){
+        bar(c,x,y+6,w,h,r,0x31020312);
+        rect.set(x,y,x+w,y+h);fill(Color.WHITE);p.setShader(shader);c.drawRoundRect(rect,r,r,p);
+        pen(0x76ebf8ff,1.08f);c.drawRoundRect(rect,r,r,p);
+        pen(0x75ffffff,1.22f);c.drawLine(x+r,y+1,x+w*.58f,y+1,p);
     }
-    /**
-     * Отпечаток пальца: вложенные гребни-арки с «ножками» разной длины и
-     * короткой линией в центре — как значок сканера в Android. Сидит в
-     * круглой клавише, как и цифры.
-     */
-    private void fingerprint(Canvas c,float x,float y,int color){
-        stroke(color,1.4f);
-        float cy=y+.5f;
-        float[] radius={2.4f,4.8f,7.2f};
-        float[] left={5,7,4.5f};
-        float[] right={7.5f,4.5f,7};
-        c.drawLine(x,cy+1,x,cy+5,p);
-        for(int i=0;i<radius.length;i++){
-            float rad=radius[i];
-            r.set(x-rad,cy-rad,x+rad,cy+rad);c.drawArc(r,180,180,false,p);
-            c.drawLine(x-rad,cy,x-rad,cy+left[i],p);
-            c.drawLine(x+rad,cy,x+rad,cy+right[i],p);
-        }
-        r.set(x-9.6f,cy-9.6f,x+9.6f,cy+9.6f);c.drawArc(r,205,130,false,p);
-        fill();
+    private void label(Canvas c,String s,float x,float y,float size,int ink){
+        fill(ink);p.setTypeface(bold);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(size);c.drawText(s,x,y,p);
     }
-    private void backspace(Canvas c,float x,float y,int color){
-        stroke(color,1.8f);path.reset();path.moveTo(x-11,y);path.lineTo(x-5,y-7);path.lineTo(x+10,y-7);path.lineTo(x+10,y+7);path.lineTo(x-5,y+7);path.close();c.drawPath(path,p);
-        c.drawLine(x-1,y-3,x+5,y+3,p);c.drawLine(x+5,y-3,x-1,y+3,p);fill();
+    private void star(Canvas c,float x,float y,float r,int col){
+        path.reset();path.moveTo(x,y-r);path.quadTo(x,y,x+r*.85f,y);path.quadTo(x,y,x,y+r);
+        path.quadTo(x,y,x-r*.85f,y);path.quadTo(x,y,x,y-r);path.close();fill(col);c.drawPath(path,p);
     }
-    private void sparkle(Canvas c,float x,float y,float size,int color){
-        float waist=size*.28f;path.reset();path.moveTo(x,y-size);path.quadTo(x+waist,y-waist,x+size,y);path.quadTo(x+waist,y+waist,x,y+size);path.quadTo(x-waist,y+waist,x-size,y);path.quadTo(x-waist,y-waist,x,y-size);path.close();
-        fill();p.setColor(color);c.drawPath(path,p);
-    }
-    private void chevron(Canvas c,float x,float y,int color){stroke(color,2);c.drawLine(x-3,y-5,x+2,y,p);c.drawLine(x+2,y,x-3,y+5,p);fill();}
-    /** Аватарка Telegram: градиентный круг с инициалами, у «Избранного» — закладка. */
-    private void avatar(Canvas c,float x,float y,int type,String letters) {
-        gradientCircle(c,x,y,22,AVATARS[type][0],AVATARS[type][1]);
-        if(type==0) {
-            p.setColor(0xffffffff);path.reset();path.moveTo(x-7,y-10);path.lineTo(x+7,y-10);path.lineTo(x+7,y+10);path.lineTo(x,y+4.5f);path.lineTo(x-7,y+10);path.close();c.drawPath(path,p);
+    @Override protected void onDraw(Canvas c) {
+        int w=getWidth(),h=getHeight(); if(w<=0||h<=0)return;
+        // A single continuous orbit. Do not restart the phase on a text/page change.
+        phase=animated?(frame%7600L)*TWO_PI/7600f:1.34f;
+        float k=Math.min(w/346f,h/286f);
+        float elapsed=animated ? Math.max(0,frame-changed) : 900f;
+        float turn=page>previous ? 1f : -1f;
+        if(getLayoutDirection()==LAYOUT_DIRECTION_RTL)turn=-turn;
+        c.save();c.translate(w*.5f-180*k,h*.5f-141*k);c.scale(k,k);
+        // Keep the frame of reference, rather than sliding the card and the sky.
+        float blend=previous==page?1:smooth(elapsed/540f);
+        if(blend<1) {
+            float out=smooth(elapsed/295f);
+            if(out<1) layer(c,previous,1-out,1-.23f*out,-turn*11*out,4*out);
+            float into=smooth((elapsed-78)/455f);
+            if(into>0)layer(c,page,Math.min(1,into*2.7f),.80f+.20f*into,turn*10*(1-into),13*(1-into));
+            float a=4*blend*(1-blend);
+            opacity=a;
+            pen((route&0xffffff)|0x77000000,1.8f);
+            rect.set(57-26*blend,81-15*blend,303+26*blend,203+15*blend);
+            c.rotate(-23,180,140);
+            c.drawArc(rect,-160+turn*220*blend,70,false,p);
+            opacity=1;
         } else {
-            centeredText(c,letters,x,y+5.5f,15,0xffffffff,true);
+            previous=page;
+            layer(c,page,1,1,0,0);
+        }
+        c.restore();
+    }
+    private void layer(Canvas c,int which,float alpha,float scale,float angle,float rise) {
+        opacity=alpha;
+        entry=animated && which==page?smooth((frame-changed)/710f):1;
+        c.save();
+        c.translate(0,rise+(animated?3.2f*sin(phase):0));
+        c.scale(scale,scale,180,140);
+        c.rotate(angle,180,140);
+        switch(which){
+          case 1: design(c); break;
+          case 2: privacy(c); break;
+          case 3: assistant(c); break;
+          case 4: link(c); break;
+          default: welcome(c);
+        }
+        c.restore();
+        opacity=1;
+    }
+    private void orbit(Canvas c,float angle,float radius,float height,int color,float t){
+        c.save();c.rotate(angle,180,140);
+        rect.set(180-radius,140-height,180+radius,140+height);
+        pen((color&0xffffff)|0x67000000,1.25f);c.drawOval(rect,p);
+        pen((color&0xffffff)|0xc7000000,1.9f);c.drawArc(rect,t*180f/(float)Math.PI-36,36,false,p);
+        dot(c,180+radius*cos(t),140+height*sin(t),4.6f,color);c.restore();
+    }
+    private void welcome(Canvas c){
+        float open=entry;
+        if(selected)open=.78f;
+        orbit(c,-29-7*sin(phase),124+42*open,56,route,phase+.48f);
+        orbit(c,34+7*cos(phase),119+46*open,55,primary,-phase+.9f);
+        c.save();c.translate(180,140);c.scale(.88f+.12f*open,.88f+.12f*open);c.rotate(-9+3*sin(phase));c.translate(-180,-140);
+        pane(c,97,57,166,166,51,pearl);
+        pen(0x4af8faff,2);rect.set(105,65,255,215);c.drawRoundRect(rect,44,44,p);
+        // Same silhouette as design/icon/mark.svg.
+        c.save();c.translate(79,36);c.scale(1.02f,1.02f);
+        path.reset();path.moveTo(148,52);path.lineTo(96,138);path.lineTo(88,104);path.lineTo(54,96);path.close();
+        pen(ICE,13);p.setStyle(Paint.Style.FILL_AND_STROKE);c.drawPath(path,p);
+        path.reset();path.moveTo(44,148);path.cubicTo(58,142,70,139,82,139);pen(0xe4bbd6ff,9);c.drawPath(path,p);
+        path.reset();path.moveTo(40,124);path.cubicTo(49,120,57,118,65,118);pen(0xb9bbd6ff,7);c.drawPath(path,p);
+        c.restore();c.restore();
+        star(c,291,66,13,ICE);star(c,60,205,10,route);star(c,261,236,7,primary);
+    }
+
+    private void rows(Canvas c,float x,float y,float shown){
+        for(int i=0;i<3;i++){
+            int ink=i==0?LIGHT:i==1?VEIL:0xff99cdf9;
+            float top=y+42*i;
+            dot(c,x+16,top+14,14,ink);
+            dot(c,x+16,top+10,4.7f,0x990c2140);
+            bar(c,x+8,top+16,16,6.8f,3.4f,0x990c2140);
+            bar(c,x+39,top+4,62+18*(i%2),6.6f,3,0xccf0f3ff);
+            bar(c,x+39,top+17,98-i*11,5.4f,2.7f,0x79cadeff);
+            if(shown<1){
+                int alpha=Math.round(255*(1-shown));
+                bar(c,x-1,top-2,149,32,12,Color.argb(alpha,26,52,87));
+                for(int d=0;d<5;d++)dot(c,x+20+12*d,top+14,3,Color.argb(alpha,193,221,248));
+            }
         }
     }
-    private void flag(Canvas c,float x,float y) {
-        int save=c.save();clip.reset();clip.addCircle(x,y,12,Path.Direction.CW);c.clipPath(clip);
-        p.setColor(0xfff1f5fb);c.drawCircle(x,y,12,p);
-        p.setColor(0xff3976c7);r.set(x-5,y-12,x-1,y+12);c.drawRect(r,p);r.set(x-12,y-2,x+12,y+2);c.drawRect(r,p);
-        c.restoreToCount(save);
+    private void design(Canvas c){
+        float f=selected?1:(animated?smooth(.5f-.66f*cos(phase))*entry:0);
+        int color=tone(VEIL,LIGHT,f);
+        c.save();c.rotate(-9,180,141);pane(c,57,51,221,182,28,glass);c.restore();
+        pane(c,74,40,220,193,28,glass);
+        rows(c,97,96-32*f,1);
+        float y=55+129*f;
+        bar(c,91,y,183,34,17,0xe8151c39);
+        bar(c,96+58*f,y+4,55,26,13,color);
+        for(int j=0;j<3;j++)bar(c,108+j*57,y+15,31,5,2.5f,j==Math.round(f)?0xbc161f37:0x99deebff);
+        c.save();c.rotate(8,256,211);
+        pane(c,191,187,129,53,26,glass);
+        dot(c,218,213,12,VEIL);dot(c,256,213,12,LIGHT);dot(c,293,213,12,ICE);
+        pen(ICE,1.9f);c.drawCircle(218+38*f,213,16,p);
+        c.restore(); star(c,60,67,13,LIGHT);star(c,298,158,8,VEIL);
     }
-    private void ping(Canvas c,float l,float top,float rr,float bottom,String label,long t) {
-        r.set(l,top,rr,bottom);p.setColor(tint);c.drawRoundRect(r,(bottom-top)/2,(bottom-top)/2,p);
-        p.setTypeface(AndroidUtilities.bold());p.setTextSize(10);
-        Paint.FontMetrics metrics=p.getFontMetrics();
-        float baseline=(top+bottom)*.5f-(metrics.ascent+metrics.descent)*.5f;
-        float labelWidth=p.measureText(label), barsWidth=12, gap=5;
-        float start=(l+rr-(barsWidth+gap+labelWidth))*.5f;
-        float[] heights={3,6,9,12};
-        for(int i=0;i<heights.length;i++){
-            // Полоски по очереди вспыхивают, как замер задержки.
-            float glow=.55f+.45f*clamp(1-Math.abs(((t%2400)/2400f)*5-1-i));
-            stroke(alpha(accent,glow),2.2f);
-            c.drawLine(start+1+i*3.6f,baseline+1,start+1+i*3.6f,baseline+1-heights[i],p);
+    private void privacy(Canvas c){
+        float visible=selected?1:(animated?1-smooth((frame-changed-310)/850f):0);
+        float pulse=sin(phase);
+        pane(c,55,56,222,171,29,glass);rows(c,73,81,visible);
+        c.save();c.translate(247+19*(1-entry),157+4*pulse+21*(1-entry));c.rotate(-6+9*(1-entry));
+        path.reset();path.moveTo(0,-65);path.lineTo(59,-40);path.lineTo(56,1);
+        path.quadTo(54,44,0,72);path.quadTo(-54,44,-56,1);path.lineTo(-59,-40);path.close();
+        fill(BLUE);c.drawPath(path,p);pen(0xdfd7d4ff,2);c.drawPath(path,p);
+        c.scale(.91f,.91f);fill(0xff12345c);c.drawPath(path,p);
+        pen(LIGHT,7);rect.set(-17,-31-visible*7,17,14-visible*7);c.drawArc(rect,180,180,false,p);
+        c.drawLine(-17,-9-visible*7,-17,0,p);c.drawLine(17,-9-visible*7,17,-2-visible*7,p);
+        bar(c,-29,-6,58,43,12,LIGHT);
+        dot(c,0,11,5,0xff182449);bar(c,-2,10,4,13,2,0xff182449);
+        c.restore();star(c,269,64,14,ICE);star(c,57,207,8,LIGHT);
+    }
+    private void assistant(Canvas c){
+        float a=selected?.7f:phase + .36f * (1-entry);
+        orbit(c,-20,146,69,VEIL,a);
+        orbit(c,23,147,75,LIGHT,-a+.36f);
+        c.save();c.rotate(12*sin(a),180,140);
+        for(int i=0;i<6;i++){
+            c.rotate(60,180,140);rect.set(155,57+16*(1-entry),205,158);
+            fill(i%2==0?BLUE:LIGHT);c.drawRoundRect(rect,25,25,p);
+            rect.inset(7,7);fill(0x74203e65);c.drawRoundRect(rect,24,24,p);
         }
-        fill();text(c,label,start+barsWidth+gap,baseline,10,accent,true);
+        c.restore();
+        dot(c,180,140,43,0xff142e53);pen(0x93d8ccff,1.6f);c.drawCircle(180,140,41,p);
+        star(c,180,140,27+3*sin(a),ICE);
+        pane(c,41,50,73,46,22,glass);label(c,"AI",77,80,20,ICE);
+        pane(c,231,191,91,46,22,glass);label(c,"MCP",276,221,17,LIGHT);
+        star(c,286,67,10,VEIL);star(c,84,219,8,ICE);
+    }
+    private void link(Canvas c){
+        float t=selected?0:phase/TWO_PI;
+        c.save();c.rotate(-8,91,149);
+        pane(c,41,64,103,170,25,glass);bar(c,72,76,43,6,3,0x89e2ecff);
+        dot(c,92,151,35,0x6a327edc);pen(VEIL,2.2f);c.drawCircle(92,151,31,p);
+        pen(LIGHT,4);rect.set(78,137,106,165);c.drawArc(rect,-61,302,false,p);c.drawLine(92,132,92,146,p);
+        bar(c,72,219,39,4,2,0x80e0e9ff);c.restore();
+        for(int i=0;i<3;i++){
+            float y=72+46*i+(i+1)*9*(1-entry);pane(c,224,y,101,39,13,glass);
+            dot(c,242,y+19,4.3f,i==1?LIGHT:VEIL);
+            bar(c,262,y+16,44,5,2.5f,0x94d8ddff);
+        }
+        path.reset();path.moveTo(140,145);path.cubicTo(174,49,183,225,222,138);
+        pen(0x9078b4ef,2.4f);c.drawPath(path,p);
+        for(int j=0;j<2;j++){
+            float u=(t*2+.5f*j)%1f,v=1-u;
+            float x=140*v*v*v+3*174*v*v*u+3*183*v*u*u+222*u*u*u;
+            float y=145*v*v*v+3*49*v*v*u+3*225*v*u*u+138*u*u*u;
+            dot(c,x,y,10,0x3098c5f0);dot(c,x,y,4.6f,LIGHT);
+        }
+        star(c,195,65,13,ICE);star(c,241,231,10,LIGHT);
     }
 }

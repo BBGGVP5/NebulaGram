@@ -308,7 +308,7 @@ def main():
         assert (primary_icon / 'icon.json').is_file()
         assert (primary_icon / 'Assets/NebulaMark.svg').is_file()
         assert 'NebulaAppShortcuts.swift' in app_build
-        for variant in ('Blue', 'Ocean', 'Aurora', 'Sunset', 'Graphite', 'Pearl', 'Ink', 'Paper',
+        for variant in ('Blue', 'NewYear', 'Snowfall', 'Ocean', 'Aurora', 'Sunset', 'Graphite', 'Pearl', 'Ink', 'Paper',
                         'Mint', 'Lavender', 'Tangerine', 'Rose', 'Orbit', 'Blueprint', 'Nova', 'Monogram'):
             name = 'Nebula' + variant + 'Icon'
             assert '"' + name + '"' in app_build

@@ -23,20 +23,23 @@ private struct NebulaQuickView: View {
         return URL(string: "\(scheme)://settings/nebula/\(path)")!
     }
     private var content: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("NebulaGram").font(.headline)
-            Link(destination: destination("settings")) {
-                Label(ru ? "Настройки" : "Settings", systemImage: "gearshape.fill")
+        VStack(alignment: .leading, spacing: 9) {
+            NebulaWidgetHeading(title: "NebulaGram")
+            HStack(spacing: 9) {
+                NebulaWidgetShortcut(title: ru ? "Настройки" : "Settings", symbol: "gearshape.fill",
+                                     link: destination("settings"), primary: false)
+                NebulaWidgetShortcut(title: "NebulaLink", symbol: "shield.fill",
+                                     link: destination("link"), primary: true)
             }
-            Link(destination: destination("link")) {
-                Label("NebulaLink", systemImage: "shield.lefthalf.filled")
-            }
-        }.font(.subheadline).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        }
     }
+
     var body: some View {
         if #available(iOSApplicationExtension 17.0, iOS 17.0, *) {
-            content.containerBackground(for: .widget) { Color(.secondarySystemBackground) }
-        } else { content.padding().background(Color(.secondarySystemBackground)) }
+            content.nebulaWidgetSurface()
+        } else {
+            content.padding(13).nebulaWidgetSurface()
+        }
     }
 }
 @available(iOSApplicationExtension 14.0, iOS 14.0, *)

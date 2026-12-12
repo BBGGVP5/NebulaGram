@@ -46,6 +46,7 @@ System.out.println("AI services: legacy migration, same-provider keys, Nano, del
 for name,content in sources.items():
     path=work/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_text(content,encoding='utf-8')
 overlay=root/'platform/android/overlay/TMessagesProj/src/main/java/app/nebulagram/ui'
-files=[str(work/name) for name in sources]+[str(overlay/(name+'.java')) for name in ['NebulaAiServices','NebulaAiRoles','NebulaAiClient']]
+files=[str(work/name) for name in sources]+[str(overlay/(name+'.java')) for name in ['NebulaAiServices','NebulaAiRoles','NebulaAiClient','NebulaGeminiRoute','NebulaAudioClient','NebulaAudioProtocol']] + [str(root/'tests/android/GeminiRouteCheck.java')]
 subprocess.run(['javac','-encoding','UTF-8','-cp',str(jar),'-d',str(work),*files],check=True)
 subprocess.run(['java','-cp',os.pathsep.join([str(work),str(jar)]),'CheckServices'],check=True)
+subprocess.run(['java','-cp',os.pathsep.join([str(work),str(jar)]),'app.nebulagram.ui.GeminiRouteCheck'],check=True)

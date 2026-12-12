@@ -17,6 +17,8 @@ public final class NebulaAiServiceEditorFragment extends BaseFragment {
     private int provider = NebulaAiClient.OPENAI;
     private EditText name, endpoint, model, key;
     private NebulaAiServices.Service original;
+    private NebulaGeminiEditor gemini;
+    private LinearLayout geminiSection;
     private NebulaAiClient loading;
     private boolean destroyed, deck;
     private String session;
@@ -76,6 +78,7 @@ public final class NebulaAiServiceEditorFragment extends BaseFragment {
             NebulaRow row = new NebulaRow(c).title(NebulaAiServices.providerName(choice)).radio(choice == provider).withClick(v -> {
                 int previous = provider; provider = choice; for (int i = 0; i < rows.size(); i++) rows.get(i).radio(choices[i] == choice);
                 if (choice != previous) key.setText("");
+                geminiSection.setVisibility(choice == NebulaAiClient.GEMINI ? View.VISIBLE : View.GONE);
                 if (audioEditor && choice != previous) { name.setText(NebulaAiServices.providerName(choice) + text(" · аудио", " · audio")); model.setText(initialAudioModel()); key.setText(""); }
                 endpoint.setVisibility(choice == NebulaAiClient.CUSTOM ? View.VISIBLE : View.GONE);
                 if (original == null && name.getText().toString().trim().isEmpty()) name.setText(NebulaAiServices.providerName(choice));
@@ -87,6 +90,16 @@ public final class NebulaAiServiceEditorFragment extends BaseFragment {
         name = field(c, fields, text("Название сервиса", "Service name"), original == null ? audioEditor ? NebulaAiServices.providerName(provider) + text(" · аудио", " · audio") : "" : original.name, 64);
         endpoint = field(c, fields, text("Адрес API · https://…/v1", "API address · https://…/v1"), original == null ? "https://example.com/v1" : original.endpoint, 1000);
         endpoint.setVisibility(provider == NebulaAiClient.CUSTOM ? View.VISIBLE : View.GONE);
+        geminiSection = new LinearLayout(c);
+        geminiSection.setOrientation(LinearLayout.VERTICAL);
+        NebulaCard route = new NebulaCard(c);
+        gemini = new NebulaGeminiEditor(c, route,
+                () -> original != null && original.provider == NebulaAiClient.GEMINI ? NebulaAiServices.key(original.id) : "",
+                () -> { if (key != null) key.setText(""); },
+                () -> { if (loading != null) { loading.cancel(); loading = null; } });
+        NebulaFormUi.group(geminiSection, text("Подключение Gemini", "Gemini connection"), route);
+        geminiSection.setVisibility(provider == NebulaAiClient.GEMINI ? View.VISIBLE : View.GONE);
+        content.addView(geminiSection);
         model = field(c, fields, text("ID модели", "Model ID"), original == null ? audioEditor ? initialAudioModel() : "" : original.model, 256);
         key = field(c, fields, original == null ? text("API-ключ", "API key") : text("Новый API-ключ · пусто = оставить прежний", "New API key · blank keeps the saved key"), "", 10000);
         if (deck) {
@@ -106,6 +119,7 @@ public final class NebulaAiServiceEditorFragment extends BaseFragment {
             login.add(NebulaFormUi.primary(c, text("Войти", "Sign in"), v -> login(c, email, password, v)));
             NebulaFormUi.group(content, "neurodeck.dev", login);
         }
+        key.setSaveEnabled(false);
         key.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD); key.setTypeface(android.graphics.Typeface.DEFAULT);
         if (android.os.Build.VERSION.SDK_INT >= 26) key.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         NebulaFormUi.group(content, text("Данные сервиса", "Connection"), fields);
@@ -119,10 +133,10 @@ public final class NebulaAiServiceEditorFragment extends BaseFragment {
                 }
                 String secret = secret();
                 if (name.getText().toString().trim().isEmpty() || model.getText().toString().trim().isEmpty() || secret.isEmpty()) { toast(c, text("Укажите название, модель и API-ключ.", "Enter a name, model and API key.")); return; }
-                NebulaAiServices.Service service = NebulaAiServices.save(id, name.getText().toString(), provider, endpoint.getText().toString(), model.getText().toString(), secret);
+                NebulaAiServices.Service service = NebulaAiServices.save(id, name.getText().toString(), provider, provider == NebulaAiClient.GEMINI ? "" : endpoint.getText().toString(), model.getText().toString(), secret);
                 if (deck) NebulaAiServices.select(service.id);
                 if (saved != null) saved.accept(service); finishFragment();
-            } catch (Exception e) { toast(c, text("Проверьте адрес HTTPS и ключ сервиса.", "Check the HTTPS address and service key.")); }
+            } catch (Exception e) { toast(c, text("Проверьте HTTPS-адрес. При его смене нужен отдельный ключ.", "Check the HTTPS address. A changed address needs a separate key.")); }
         }));
         content.addView(NebulaFormUi.note(c, deck ? text("При сохранении NeuroDeck станет активным сервисом. Модель auto выбирает ответ автоматически.", "Saving activates NeuroDeck. The auto model selects a model for each request.") : audioEditor ? text("После сохранения сервис будет выбран для этой операции с аудио.", "Saving selects this service for this audio operation.") : text("После сохранения выберите сервис в списке. Запросы отправляются выбранному провайдеру с вашим ключом.", "After saving, select the service from the list. Requests use your key and the selected provider.")));
         return fragmentView = NebulaSettingsLayout.wrap(c, actionBar, NebulaFormUi.scroll(c, content), -12);
@@ -133,13 +147,17 @@ public final class NebulaAiServiceEditorFragment extends BaseFragment {
     private String secret() throws Exception {
         if (deck && session != null) return session;
         String value = key.getText().toString().trim();
+        if (provider == NebulaAiClient.GEMINI) {
+            String prior = original != null && original.provider == provider ? NebulaAiServices.key(original.id) : "";
+            return gemini.credential(prior, value);
+        }
         return value.isEmpty() && original != null && original.provider == provider && (provider != NebulaAiClient.CUSTOM || original.endpoint.equals(endpoint.getText().toString().trim())) ? NebulaAiServices.key(original.id) : value;
     }
     private void models(Context c) {
         if (loading != null) return;
         final String secret, address = endpoint.getText().toString(); final int capturedProvider = provider;
         try { secret = secret(); if (secret.isEmpty()) { toast(c, text("Сначала введите API-ключ.", "Enter an API key first.")); return; } NebulaAiClient.base(provider, address); }
-        catch (Exception e) { toast(c, text("Проверьте подключение.", "Check the connection.")); return; }
+        catch (Exception e) { toast(c, text("Проверьте адрес. Для нового зеркала нужен отдельный ключ.", "Check the address. A new mirror needs a separate key.")); return; }
         final NebulaAiClient task = loading = new NebulaAiClient();
         new Thread(() -> {
             try {

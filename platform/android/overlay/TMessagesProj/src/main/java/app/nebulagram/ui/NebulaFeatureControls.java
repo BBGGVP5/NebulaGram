@@ -116,9 +116,9 @@ public final class NebulaFeatureControls {
         edges.withClick(v -> NebulaEdgeCompression.setEnabled(edges.toggleChecked()));
         list.add(edges);
         add(parent, list);
-        NebulaCard card = new NebulaCard(context);
-        card.add(toggle(parent, "snowflakes", "Снежинки", "Snowflakes", "В списке чатов и переписках; отключаются при экономии энергии", "In the chat list and conversations; pauses in power-saving mode"));
-        add(parent, card);
+        LinearLayout.LayoutParams winter = new LinearLayout.LayoutParams(-1, -2);
+        winter.topMargin = NebulaShape.gap(12);
+        parent.addView(NebulaWinter.panel(context), winter);
     }
     public static void chats(BaseFragment host, LinearLayout parent) {
         NebulaCard additions = new NebulaCard(parent.getContext());

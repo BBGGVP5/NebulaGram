@@ -193,3 +193,79 @@ public struct NebulaKeychainStorage: NebulaSecretStorage {
         }
     }
 }
+
+/// A Gemini destination and its credential are a single Keychain value, not
+/// independent preferences. Legacy Google keys stay valid only on Google's API.
+/// Newlines ensure a record can never accidentally serve as an HTTP header.
+public struct NebulaGeminiRoute {
+    public enum Failure: Error { case invalid, separateKeyRequired }
+    public static let google = "https://generativelanguage.googleapis.com/v1beta"
+    private static let tag = "NG-GEMINI-1"
+    public let base: URL
+    public let key: String
+    public let requireProxy: Bool
+
+    public static func normalize(_ value: String) throws -> String {
+        let text = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.isEmpty { return google }
+        guard text.utf8.count <= 1000, text.hasPrefix("https://") else { throw Failure.invalid }
+        var pieces = text.dropFirst(8).split(separator: "/", omittingEmptySubsequences: false)
+        guard !pieces.isEmpty else { throw Failure.invalid }
+        let authority = pieces.removeFirst().split(separator: ":", omittingEmptySubsequences: false)
+        guard authority.count == 1 || authority.count == 2, authority[0].utf8.allSatisfy({ $0 < 128 }) else { throw Failure.invalid }
+        let name = authority[0].lowercased()
+        let labels = name.split(separator: ".", omittingEmptySubsequences: false)
+        guard labels.count > 1, name.count <= 253, labels.last?.first?.isLetter == true,
+              !name.hasSuffix(".localhost"), !name.hasSuffix(".local"),
+              labels.allSatisfy({ part in
+                  (1...63).contains(part.count) && part.first != "-" && part.last != "-"
+                      && part.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" }
+              }) else { throw Failure.invalid }
+        var port = ""
+        if authority.count == 2 {
+            guard let n = UInt16(authority[1]), n > 0, String(n) == String(authority[1]) else { throw Failure.invalid }
+            if n != 443 { port = ":\(n)" }
+        }
+        if pieces.last == "" { pieces.removeLast() }
+        guard pieces.allSatisfy({ part in
+            !part.isEmpty && part != "." && part != ".."
+                && part.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "._~-".contains($0)) }
+        }) else { throw Failure.invalid }
+        let path = pieces.isEmpty ? "v1beta" : pieces.joined(separator: "/")
+        return "https://\(name)\(port)/\(path)"
+    }
+    private static func check(_ credential: String, _ address: String) throws {
+        guard !credential.isEmpty, credential.utf8.count <= 10000,
+              credential.utf8.allSatisfy({ $0 >= 33 && $0 <= 126 }),
+              credential.utf8.count < 8 || !address.contains(credential) else { throw Failure.invalid }
+    }
+    public init(record: String) throws {
+        let address: String
+        if record.hasPrefix(Self.tag + "\n") {
+            let fields = record.components(separatedBy: "\n")
+            guard fields.count == 4, ["0","1"].contains(fields[1]),
+                  try Self.normalize(fields[2]) == fields[2] else { throw Failure.invalid }
+            address = fields[2]; key = fields[3]; requireProxy = fields[1] == "1"
+        } else {
+            address = Self.google; key = record; requireProxy = false
+        }
+        try Self.check(key, address)
+        guard let url = URL(string: address) else { throw Failure.invalid }
+        base = url
+    }
+    public static func updated(saved: String?, entered: String, address: String, requireProxy: Bool) throws -> String {
+        let target = try normalize(address)
+        let previous: Self? = try saved.flatMap { $0.isEmpty ? nil : try Self(record: $0) }
+        var value = entered.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let previous, previous.base.absoluteString != target,
+           value.isEmpty || value == previous.key || (previous.key.utf8.count >= 8 && target.contains(previous.key)) {
+            throw Failure.separateKeyRequired
+        }
+        if value.isEmpty, let previous { value = previous.key }
+        try check(value, target)
+        if target == google && !requireProxy { return value }
+        let record = [tag, requireProxy ? "1" : "0", target, value].joined(separator: "\n")
+        guard record.utf8.count <= 10000 else { throw Failure.invalid }
+        return record
+    }
+}

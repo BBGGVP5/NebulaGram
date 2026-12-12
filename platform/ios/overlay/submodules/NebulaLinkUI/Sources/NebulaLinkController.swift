@@ -9,7 +9,11 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
     private let introductionVisibility: ((Bool) -> Void)?
     private let header = UIStackView()
     private let input = UITextField()
+    private var inputLens: NebulaEntryLens?
     private let explanation = UILabel()
+    // Only the pre-login sheet receives these views; Settings owns its existing hero.
+    private var orbit: NebulaLinkEntryArt?
+    private weak var entryHint: UILabel?
     private var servers: [[String: Any]] = []
     private var selected = ""
     private var serverSort = "default"
@@ -82,7 +86,36 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
         header.axis = .vertical; header.spacing = 0
         if let introduction { header.addArrangedSubview(introduction) }
         if continueAction != nil {
+            let hero = NebulaLinkEntryArt()
+            orbit = hero
+            header.addArrangedSubview(hero)
+            let heading = UILabel()
+            heading.font = UIFontMetrics(forTextStyle: .title1).scaledFont(for: .systemFont(ofSize: 26, weight: .bold))
+            heading.numberOfLines = 0
+            heading.textAlignment = .center
+            heading.adjustsFontForContentSizeCategory = true
+            heading.textColor = theme?.text ?? .label
+            heading.text = text("Подключите NebulaLink", "Connect NebulaLink")
+            heading.accessibilityTraits = .header
             let optional = UILabel()
+            entryHint = optional
+            optional.textAlignment = .center
+            input.font = .preferredFont(forTextStyle: .body)
+            input.adjustsFontForContentSizeCategory = true
+            input.accessibilityLabel = input.placeholder
+            input.smartQuotesType = .no
+            input.smartDashesType = .no
+            input.smartInsertDeleteType = .no
+            input.keyboardAppearance = .default
+            input.returnKeyType = .done
+            input.backgroundColor = .clear
+            inputLens = NebulaEntryLens(surface: theme?.background ?? .secondarySystemGroupedBackground,
+                                         accent: theme?.accent ?? view.tintColor ?? .systemBlue, first: input)
+            input.leftView = UIView(frame: CGRect(x: 0, y: 0, width: 12, height: 1))
+            input.leftViewMode = .always
+            input.addTarget(self, action: #selector(entryFocused), for: .editingDidBegin)
+            input.addTarget(self, action: #selector(entryEdited), for: .editingChanged)
+            input.addTarget(self, action: #selector(entryDone), for: .editingDidEndOnExit)
             optional.text = text("Необязательный шаг · подключение можно настроить позже", "Optional step · set up a connection later")
             optional.font = .preferredFont(forTextStyle: .footnote)
             optional.adjustsFontForContentSizeCategory = true
@@ -90,11 +123,16 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
             optional.textColor = .secondaryLabel
             optional.translatesAutoresizingMaskIntoConstraints = false
             let container = UIView()
+            heading.translatesAutoresizingMaskIntoConstraints = false
+            container.addSubview(heading)
             container.addSubview(optional)
             NSLayoutConstraint.activate([
+                heading.topAnchor.constraint(equalTo: container.topAnchor),
+                heading.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 20),
+                heading.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -20),
                 optional.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 20),
                 optional.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -20),
-                optional.topAnchor.constraint(equalTo: container.topAnchor, constant: 8),
+                optional.topAnchor.constraint(equalTo: heading.bottomAnchor, constant: 6),
                 optional.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -4)
             ])
             header.addArrangedSubview(container)
@@ -121,7 +159,31 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
         reloadSort()
         reloadVersions()
     }
+    @objc private func entryFocused() {
+        tableView.scrollToRow(at: IndexPath(row: 0, section: 0), at: .middle, animated: !UIAccessibility.isReduceMotionEnabled)
+    }
+    @objc private func entryDone() { input.resignFirstResponder() }
+    @objc private func entryEdited() {
+        guard !busy, entryHint != nil else { return }
+        entryHint?.textColor = .secondaryLabel
+        entryHint?.text = entryCaption
+        view.setNeedsLayout()
+    }
+    private var entryCaption: String {
+        if servers.isEmpty {
+            return text("Добавьте свою подписку или ключ. Настроить подключение можно и после входа.",
+                        "Add your subscription or server key. You can also set this up after signing in.")
+        }
+        return text("Выберите сервер и нажмите «Подключить».", "Choose a server and tap Connect.")
+    }
     private func reloadPresentation() {
+        // Surface only the existing redacted local error, not the URL or core details.
+        if let hint = entryHint {
+            let failed = !busy && !message.isEmpty
+            hint.text = failed ? message : entryCaption
+            hint.textColor = failed ? .systemRed : .secondaryLabel
+            orbit?.isHidden = !servers.isEmpty
+        }
         overview.update(state: service.state, busy: busy, hasSelection: !selected.isEmpty, russian: ru)
         tableView.reloadData()
         view.setNeedsLayout()
@@ -138,13 +200,13 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
         }
     }
     deinit { NotificationCenter.default.removeObserver(self) }
-    public override func viewWillAppear(_ animated: Bool) { super.viewWillAppear(animated); introductionVisibility?(true) }
-    public override func viewWillDisappear(_ animated: Bool) { super.viewWillDisappear(animated); introductionVisibility?(false) }
+    public override func viewWillAppear(_ animated: Bool) { super.viewWillAppear(animated); introductionVisibility?(true); orbit?.setPresented(true) }
+    public override func viewWillDisappear(_ animated: Bool) { super.viewWillDisappear(animated); introductionVisibility?(false); orbit?.setPresented(false) }
     @objc private func statusUpdated() {
         // A proxy-state notification must not rebuild the subscription field while typing.
         overview.update(state: service.state, busy: busy, hasSelection: !selected.isEmpty, russian: ru)
         view.setNeedsLayout()
-        let continuation = IndexPath(row: 0, section: 3)
+        let continuation = IndexPath(row: 0, section: 4)
         if continueAction != nil, tableView.indexPathsForVisibleRows?.contains(continuation) == true {
             tableView.reloadRows(at: [continuation], with: .none)
         }
@@ -182,9 +244,11 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
             self.navigationItem.leftBarButtonItem?.isEnabled = true
             switch result {
             case let .success(data):
+                if method == "onboarding.import" { self.inputLens?.setInvalid(false) }
                 self.message = ""
                 after?(data)
             case .failure:
+                if method == "onboarding.import" { self.inputLens?.setInvalid(true) }
                 // Core errors may contain subscription credentials; never display or log them verbatim.
                 self.message = self.text("Не удалось выполнить действие. Проверьте ключ, доступность сервера и поддерживаемый протокол.", "Could not complete the action. Check the key, server availability and supported protocol.")
             }
@@ -578,12 +642,23 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
         if indexPath.section == 0 && indexPath.row == 0 {
             input.removeFromSuperview(); input.translatesAutoresizingMaskIntoConstraints = false
             cell.contentView.addSubview(input)
+            if let lens = inputLens {
+                // A sibling directly behind the field, not a row-sized blur or a snapshot of text.
+                lens.removeFromSuperview()
+                cell.contentView.insertSubview(lens, belowSubview: input)
+                NSLayoutConstraint.activate([
+                    lens.leadingAnchor.constraint(equalTo: input.leadingAnchor),
+                    lens.trailingAnchor.constraint(equalTo: input.trailingAnchor),
+                    lens.topAnchor.constraint(equalTo: input.topAnchor),
+                    lens.bottomAnchor.constraint(equalTo: input.bottomAnchor)
+                ])
+            }
             NSLayoutConstraint.activate([
                 input.leadingAnchor.constraint(equalTo: cell.contentView.layoutMarginsGuide.leadingAnchor),
                 input.trailingAnchor.constraint(equalTo: cell.contentView.layoutMarginsGuide.trailingAnchor),
                 input.topAnchor.constraint(equalTo: cell.contentView.topAnchor, constant: 12),
                 input.bottomAnchor.constraint(equalTo: cell.contentView.bottomAnchor, constant: -12),
-                input.heightAnchor.constraint(greaterThanOrEqualToConstant: 28)
+                input.heightAnchor.constraint(greaterThanOrEqualToConstant: continueAction == nil ? 28 : 48)
             ])
             cell.selectionStyle = .none
         } else if indexPath.section == 0 {
@@ -667,16 +742,36 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
         } else {
             cell.textLabel?.text = service.state == "connected" ? text("Продолжить с NebulaLink", "Continue with NebulaLink") : text("Продолжить без NebulaLink", "Continue without NebulaLink")
         }
+        if indexPath.section == 4 || (indexPath.section == 0 && indexPath.row > 0) {
+            let rim = NebulaWinterEdge(color: theme?.accent ?? view.tintColor ?? .systemBlue)
+            rim.frame = cell.contentView.bounds
+            rim.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            cell.contentView.addSubview(rim)
+        }
         return cell
     }
     public override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        if !busy, let view = tableView.cellForRow(at: indexPath)?.contentView {
+            (view.subviews.first(where: { $0 is NebulaWinterEdge }) as? NebulaWinterEdge)?.pulse()
+        }
         tableView.deselectRow(at: indexPath, animated: true)
         guard !busy else { return }
         view.endEditing(true)
         switch (indexPath.section, indexPath.row) {
         case (0, 1):
             let value = (input.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !value.isEmpty else { input.becomeFirstResponder(); return }
+            guard !value.isEmpty else {
+                input.becomeFirstResponder()
+                if continueAction != nil {
+                    inputLens?.setInvalid(true)
+                    let notice = text("Добавьте ссылку или ключ сервера.", "Add a subscription URL or server key.")
+                    entryHint?.text = notice
+                    entryHint?.textColor = .systemRed
+                    UIAccessibility.post(notification: .announcement, argument: notice)
+                    view.setNeedsLayout()
+                }
+                return
+            }
             request("onboarding.import", ["input": value]) { [weak self] _ in
                 self?.input.text = ""; self?.page = 1; self?.reloadServers()
             }
@@ -694,6 +789,8 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
                 tableView.reloadData(); return
             }
             input.text = value
+            entryEdited()
+            inputLens?.setInvalid(false)
             input.becomeFirstResponder()
         case (1, 0):
             if probeRequestId == nil { probeVisibleServers() } else { cancelProbe() }
@@ -719,5 +816,281 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
             else { request("tunnel.stop") { [weak self] _ in self?.finish() } }
         default: break
         }
+    }
+}
+
+/// The Orbit pre-login plate is a local vector drawing. Only the small signal and
+/// a one-time settling movement animate, not a second display clock or the table.
+private final class NebulaLinkEntryArt: UIView {
+    private let signal = CALayer()
+    private var presented = false
+    private var previousSize = CGSize.zero
+    private var hasSettled = false
+    private let sky = UIColor(red: 71/255, green: 212/255, blue: 231/255, alpha: 1)
+    private let blue = UIColor(red: 50/255, green: 126/255, blue: 220/255, alpha: 1)
+    private let deep = UIColor(red: 18/255, green: 65/255, blue: 143/255, alpha: 1)
+    private let paper = UIColor(red: 238/255, green: 244/255, blue: 1, alpha: 1)
+
+    init() {
+        super.init(frame: .zero)
+        isUserInteractionEnabled = false
+        accessibilityElementsHidden = true
+        isOpaque = false
+        contentMode = .redraw
+        signal.backgroundColor = paper.cgColor
+        signal.borderColor = blue.cgColor
+        signal.borderWidth = 1
+        layer.addSublayer(signal)
+        let center = NotificationCenter.default
+        for event in [UIAccessibility.reduceMotionStatusDidChangeNotification,
+                      Notification.Name.NSProcessInfoPowerStateDidChange,
+                      UIApplication.willResignActiveNotification, UIApplication.didBecomeActiveNotification] {
+            center.addObserver(self, selector: #selector(refresh(_:)), name: event, object: nil)
+        }
+    }
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+    deinit { NotificationCenter.default.removeObserver(self) }
+    override var intrinsicContentSize: CGSize {
+        CGSize(width: UIView.noIntrinsicMetric, height: traitCollection.verticalSizeClass == .compact ? 78 : 134)
+    }
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        invalidateIntrinsicContentSize()
+        setNeedsDisplay()
+    }
+    override func tintColorDidChange() { super.tintColorDidChange(); setNeedsDisplay() }
+    override func didMoveToWindow() { super.didMoveToWindow(); sync() }
+    override var isHidden: Bool { didSet { sync() } }
+    func setPresented(_ value: Bool) { presented = value; sync() }
+    private var active = true
+    @objc private func refresh(_ note: Notification) {
+        if note.name == UIApplication.willResignActiveNotification { active = false }
+        if note.name == UIApplication.didBecomeActiveNotification { active = true }
+        sync()
+    }
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard previousSize != bounds.size else { return }
+        previousSize = bounds.size
+        signal.removeAnimation(forKey: "orbit.route")
+        sync()
+    }
+    private func sync() {
+        let scale = min(bounds.width/288, bounds.height/148)
+        guard scale > 0 else { signal.removeAllAnimations(); return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        signal.bounds = CGRect(x: 0, y: 0, width: 9*scale, height: 9*scale)
+        signal.cornerRadius = 4.5*scale
+        signal.position = CGPoint(x: bounds.midX, y: bounds.midY)
+        CATransaction.commit()
+        guard active && presented && window != nil && !isHidden &&
+                !UIAccessibility.isReduceMotionEnabled && !ProcessInfo.processInfo.isLowPowerModeEnabled else {
+            signal.removeAllAnimations()
+            layer.removeAnimation(forKey: "orbit.settle")
+            return
+        }
+        if !hasSettled {
+            hasSettled = true
+            let settle = CABasicAnimation(keyPath: "transform.scale")
+            settle.fromValue = 0.79
+            settle.toValue = 1
+            settle.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            settle.duration = 0.62
+            layer.add(settle, forKey: "orbit.settle")
+        }
+        guard signal.animation(forKey: "orbit.route") == nil else { return }
+        let flight = UIBezierPath()
+        let center = CGPoint(x: bounds.midX, y: bounds.midY)
+        flight.move(to: center)
+        for side in [CGFloat(1), CGFloat(-1)] {
+            flight.addCurve(to: center,
+                            controlPoint1: CGPoint(x: center.x + 98*scale*side, y: center.y - 65*scale*side),
+                            controlPoint2: CGPoint(x: center.x + 115*scale*side, y: center.y + 24*scale*side))
+        }
+        let route = CAKeyframeAnimation(keyPath: "position")
+        route.path = flight.cgPath
+        route.calculationMode = .paced
+        route.duration = 5.4
+        route.repeatCount = .infinity
+        signal.add(route, forKey: "orbit.route")
+    }
+    override func draw(_ rect: CGRect) {
+        guard let c = UIGraphicsGetCurrentContext() else { return }
+        let scale = min(bounds.width/288, bounds.height/148)
+        guard scale > 0 else { return }
+        c.saveGState()
+        defer { c.restoreGState() }
+        c.translateBy(x: bounds.midX, y: bounds.midY)
+        c.scaleBy(x: scale, y: scale)
+        c.rotate(by: -0.22)
+        let orbit = UIBezierPath(ovalIn: CGRect(x: -125, y: -40, width: 250, height: 80))
+        tintColor.withAlphaComponent(0.35).setStroke()
+        orbit.lineWidth = 1.25
+        orbit.stroke()
+        func band(_ x: CGFloat, _ color: UIColor) {
+            let frame = CGRect(x: x-48, y: -24, width: 96, height: 48)
+            let outer = UIBezierPath(roundedRect: frame.offsetBy(dx: 0, dy: 3), cornerRadius: 24)
+            outer.lineWidth = 19
+            deep.setStroke()
+            outer.stroke()
+            let face = UIBezierPath(roundedRect: frame, cornerRadius: 24)
+            face.lineWidth = 16
+            color.setStroke()
+            face.stroke()
+            let edge = UIBezierPath(roundedRect: frame.insetBy(dx: -6, dy: -6), cornerRadius: 30)
+            edge.lineWidth = 1
+            paper.withAlphaComponent(0.72).setStroke()
+            edge.stroke()
+        }
+        band(-36, blue)
+        band(36, sky)
+        c.saveGState()
+        c.clip(to: CGRect(x: -10, y: -41, width: 35, height: 39))
+        band(-36, blue)
+        c.restoreGState()
+        deep.setFill()
+        UIBezierPath(roundedRect: CGRect(x: 21, y: 25, width: 43, height: 42), cornerRadius: 14).fill()
+        let arc = UIBezierPath(arcCenter: CGPoint(x: 42.5, y: 42), radius: 7, startAngle: .pi, endAngle: 0, clockwise: true)
+        arc.lineWidth = 3
+        paper.setStroke()
+        arc.stroke()
+        paper.setFill()
+        UIBezierPath(roundedRect: CGRect(x: 32, y: 41, width: 21, height: 15), cornerRadius: 4).fill()
+        deep.setFill()
+        UIBezierPath(ovalIn: CGRect(x: 40, y: 46, width: 5, height: 5)).fill()
+    }
+}
+
+/// Decorative underlay shared by the two pre-login editors. Does not read text, change
+/// input accessories, assign delegates, capture the screen or take part in hit testing.
+public final class NebulaEntryLens: UIView {
+    private let material = UIVisualEffectView(effect: nil)
+    private let glint = CAGradientLayer()
+    private let surface: UIColor
+    private let accent: UIColor
+    private weak var first: UITextField?
+    private weak var second: UITextField?
+    private var invalid = false
+
+    public let frost: NebulaWinterEdge
+    private let countryChevron = CAShapeLayer()
+
+    public init(surface: UIColor, accent: UIColor, first: UITextField? = nil, second: UITextField? = nil) {
+        self.frost = NebulaWinterEdge(color: accent)
+
+        self.surface = surface
+        self.accent = accent
+        self.first = first
+        self.second = second
+        super.init(frame: .zero)
+        isUserInteractionEnabled = false
+        accessibilityElementsHidden = true
+        translatesAutoresizingMaskIntoConstraints = false
+        material.isUserInteractionEnabled = false
+        material.clipsToBounds = true
+        material.layer.cornerCurve = .continuous
+        addSubview(material)
+        addSubview(frost)
+        if first == nil {
+            countryChevron.fillColor = nil
+            countryChevron.strokeColor = accent.cgColor
+            countryChevron.lineWidth = 1.65
+            countryChevron.lineCap = .round
+            countryChevron.lineJoin = .round
+            layer.addSublayer(countryChevron)
+        }
+        glint.startPoint = CGPoint(x: 0.06, y: 0)
+        glint.endPoint = CGPoint(x: 0.94, y: 1)
+        glint.locations = [0, 0.32, 0.70, 1]
+        glint.cornerCurve = .continuous
+        material.contentView.layer.addSublayer(glint)
+        for field in [self.first, self.second].compactMap({ $0 }) {
+            field.addTarget(self, action: #selector(updateEdge), for: [.editingDidBegin, .editingDidEnd])
+            field.addTarget(frost, action: #selector(NebulaWinterEdge.pulse), for: .touchDown)
+            field.addTarget(frost, action: #selector(NebulaWinterEdge.focusPulse), for: .editingDidBegin)
+            field.addTarget(self, action: #selector(edited), for: .editingChanged)
+        }
+        for notification in [UIAccessibility.reduceTransparencyStatusDidChangeNotification,
+                             UIAccessibility.reduceMotionStatusDidChangeNotification,
+                             Notification.Name.NSProcessInfoPowerStateDidChange,
+                             UIAccessibility.darkerSystemColorsStatusDidChangeNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(refresh), name: notification, object: nil)
+        }
+        refresh()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+    deinit { NotificationCenter.default.removeObserver(self) }
+
+    public override func layoutSubviews() {
+        super.layoutSubviews()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        material.frame = bounds
+        frost.frame = bounds
+        if countryChevron.superlayer != nil {
+            let rtl = effectiveUserInterfaceLayoutDirection == .rightToLeft
+            let x = rtl ? bounds.minX + 21 : bounds.maxX - 21
+            let y = bounds.midY
+            let path = UIBezierPath()
+            path.move(to: CGPoint(x: x - 5, y: y - 2.5))
+            path.addLine(to: CGPoint(x: x, y: y + 2.5))
+            path.addLine(to: CGPoint(x: x + 5, y: y - 2.5))
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            countryChevron.frame = bounds
+            countryChevron.path = path.cgPath
+            CATransaction.commit()
+        }
+        material.layer.cornerRadius = min(21, bounds.height * 0.5)
+        glint.frame = bounds
+        glint.cornerRadius = material.layer.cornerRadius
+        CATransaction.commit()
+    }
+
+    public override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
+            refresh()
+        }
+    }
+
+    public func setInvalid(_ value: Bool) {
+        guard invalid != value else { return }
+        invalid = value
+        updateEdge()
+    }
+    @objc private func edited() { setInvalid(false) }
+    @objc private func updateEdge() {
+        let focused = first?.isFirstResponder == true || second?.isFirstResponder == true
+        let emphasized = invalid || focused || UIAccessibility.isDarkerSystemColorsEnabled
+        let edge: UIColor = invalid ? .systemRed : accent
+        material.layer.borderWidth = emphasized ? 1.5 : 0.8
+        material.layer.borderColor = edge.resolvedColor(with: traitCollection)
+            .withAlphaComponent(emphasized ? 1.0 : 0.24).cgColor
+    }
+    @objc private func refresh() {
+        let solid = UIAccessibility.isReduceTransparencyEnabled || UIAccessibility.isDarkerSystemColorsEnabled
+        let reduced = UIAccessibility.isReduceMotionEnabled || ProcessInfo.processInfo.isLowPowerModeEnabled
+        if solid {
+            material.effect = nil
+        } else {
+            if #available(iOS 26.0, *), !reduced {
+                let lens = UIGlassEffect(style: .regular)
+                lens.isInteractive = false
+                material.effect = lens
+            } else {
+                material.effect = UIBlurEffect(style: reduced ? .systemMaterial : .systemThinMaterial)
+            }
+        }
+        material.contentView.backgroundColor = solid ? surface : surface.withAlphaComponent(0.32)
+        if countryChevron.superlayer != nil {
+            countryChevron.strokeColor = accent.resolvedColor(with: traitCollection).cgColor
+        }
+        glint.isHidden = solid
+        glint.colors = [UIColor.white.withAlphaComponent(0.08).cgColor, UIColor.clear.cgColor,
+                        UIColor.clear.cgColor, accent.withAlphaComponent(0.07).cgColor]
+        updateEdge()
     }
 }

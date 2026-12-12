@@ -28,12 +28,16 @@ enum NebulaAiModelCatalog {
     }
 
     @available(iOS 15.0, *)
-    static func load(connection: NebulaAiConnection, key: String) async throws -> [String] {
-        guard connection.provider != .appleIntelligence, let base = connection.url else { throw NebulaAiServiceError.invalidConfiguration }
+    static func load(connection: NebulaAiConnection, key stored: String) async throws -> [String] {
+        let route = connection.provider == .gemini ? try NebulaGeminiRoute(record: stored) : nil
+        let key = route?.key ?? stored
+        guard !key.contains("\n"), !key.contains("\r"), connection.provider != .appleIntelligence, let base = route?.base ?? connection.url else { throw NebulaAiServiceError.invalidConfiguration }
         guard !key.isEmpty else { throw NebulaAiServiceError.missingKey }
         let config = URLSessionConfiguration.ephemeral
         config.httpCookieStorage = nil; config.urlCache = nil; config.httpShouldSetCookies = false
         config.timeoutIntervalForRequest = 20; config.timeoutIntervalForResource = 60
+        config.urlCredentialStorage = nil
+        try NebulaGeminiRoute.prepare(config, route: route)
         let session = URLSession(configuration: config, delegate: NebulaCatalogRedirects(), delegateQueue: nil)
         defer { session.invalidateAndCancel() }
         var result: Set<String> = connection.endpoint == neuroDeck ? ["auto"] : [], cursors: Set<String> = [], cursor: String?, total = 0

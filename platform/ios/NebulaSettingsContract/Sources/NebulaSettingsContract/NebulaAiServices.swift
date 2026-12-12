@@ -59,7 +59,13 @@ public final class NebulaAiServices {
         }
         else { guard values.count < 32 else { throw Failure.limitReached }; values.append(connection) }
         let data = try JSONEncoder().encode(values)
-        if let apiKey { try secrets.setServiceKey(apiKey, id: connection.id) }
+        if let apiKey {
+            let changed: Bool
+            if connection.provider == .gemini { changed = try secrets.serviceKey(id: connection.id) != apiKey }
+            else { changed = false }
+            try secrets.setServiceKey(apiKey, id: connection.id)
+            if changed { defaults.set(UUID().uuidString, forKey: "nebula.ai.geminiRevision") }
+        }
         defaults.set(data, forKey: key)
     }
     public func remove(_ id: String, secrets: NebulaAiSecrets) throws {

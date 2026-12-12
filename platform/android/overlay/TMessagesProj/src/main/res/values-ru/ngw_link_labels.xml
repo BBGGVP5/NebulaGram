@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ngw_link_open">Открыть NebulaLink</string>
+    <string name="ngw_link_description">Быстрый переход к настройкам NebulaLink в NebulaGram.</string>
+    <string name="ngw_link_settings">Открыть настройки</string>
+</resources>

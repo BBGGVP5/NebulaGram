@@ -1,0 +1,201 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+index 2eee0d4..51e91c8 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -3607,6 +3607,26 @@ public class ChatActivity extends BaseFragment implements
+             );
+         }
+ 
++        // Start on the displayed caption/body, not on a link preview,
++        // fact-check or a stale selection from a previously recycled cell.
++        private void nebulaSelectShownMessage(ChatMessageCell cell) {
++            MessageObject message = cell.getMessageObject();
++            boolean rich = message.type == MessageObject.TYPE_ARTICLE && message.richLayout != null;
++            boolean caption = !rich && cell.hasCaptionLayout();
++            setIsDescription(false);
++            setIsFactCheck(false);
++            setIsRich(rich);
++            CharSequence shown = getText(cell, true);
++            if (TextUtils.isEmpty(shown)) {
++                return;
++            }
++            updateTextPosition(caption ? (int) cell.getCaptionX() : cell.getTextX(),
++                    caption ? (int) cell.getCaptionY() : cell.getTextY());
++            select(cell, 0, shown.length());
++            onTextSelected(cell, null);
++            finishOneTouchSelection();
++        }
++
+         @Override
+         protected boolean canCopy() {
+             if (chatActivity != null && chatActivity.getDialogId() == UserObject.VERIFY) {
+@@ -34053,6 +34073,21 @@ public class ChatActivity extends BaseFragment implements
+                     }
+                 }
+                 app.nebulagram.ui.NebulaMessageMenuSettings.filter(items, icons, options);
++            // Only extend actions Telegram already offered after user filtering.
++            if (options.contains(OPTION_REPLY) && options.contains(OPTION_FORWARD)
++                    && nebulaPrivateReplyPeer(selectedObject) != 0) {
++                int index = options.indexOf(OPTION_REPLY) + 1;
++                items.add(index, app.nebulagram.ui.NebulaText.text("Ответить лично", "Reply privately"));
++                icons.add(index, R.drawable.msg_message);
++                options.add(index, NEBULA_REPLY_PRIVATE);
++            }
++            if (options.contains(OPTION_COPY) && v instanceof ChatMessageCell
++                    && nebulaCanSelect((ChatMessageCell) v, selectedObject)) {
++                int index = options.indexOf(OPTION_COPY);
++                items.add(index, app.nebulagram.ui.NebulaText.text("Выделить текст", "Select text"));
++                icons.add(index, R.drawable.msg_select);
++                options.add(index, NEBULA_SELECT_TEXT);
++            }
+                 final int[] nebulaActionRow = app.nebulagram.ui.NebulaMessageMenuSplit.row(options,
+                         app.nebulagram.ui.NebulaMessageMenuSplit.enabled());
+                 scrimPopupWindowItems = new ActionBarMenuSubItem[items.size()];
+@@ -35696,12 +35731,147 @@ public class ChatActivity extends BaseFragment implements
+         MediaController.saveFile(path, getParentActivity(), messageObject.isVideo() ? 1 : 0, null, null);
+     }
+ 
++    private static final int NEBULA_REPLY_PRIVATE = 0x4e5052;
++    private static final int NEBULA_SELECT_TEXT = 0x4e5354;
++
++    private boolean nebulaCanUseMessage(MessageObject message) {
++        return message != null && message.messageOwner != null && currentEncryptedChat == null
++                && chatMode == 0 && !isReport() && message.currentAccount == currentAccount
++                && message.getDialogId() == dialog_id && message.getId() > 0
++                && message.getGroupIdForUse() == 0 && message.messageOwner.action == null
++                && !message.deleted && !message.isSponsored() && !message.isEphemeral()
++                && !message.isRestrictedMessage && !message.isSecretMedia() && !message.isVoiceOnce()
++                && !message.isRoundOnce() && !message.isHiddenSensitive() && !message.needDrawBluredPreview()
++                && !message.hasExtendedMediaPreview() && !message.hasRevealedExtendedMedia()
++                && message.type != MessageObject.TYPE_PAID_MEDIA && !message.isInvoice()
++                && !message.isExpiredStory() && !message.isPaidSuggestedPostProtected()
++                && !message.messageOwner.noforwards && !isPeerNoForwards()
++                && !getMessagesController().isPeerNoForwards(dialog_id) && dialog_id != UserObject.VERIFY
++                && !app.nebulagram.ui.NebulaDeletedArchive.isDeleted(currentAccount, dialog_id, message.getId());
++    }
++
++    private boolean nebulaCanSelect(ChatMessageCell cell, MessageObject message) {
++        if (!app.nebulagram.ui.NebulaMenuStyle.enabled()
++                || !app.nebulagram.ui.NebulaMessageMenuSettings.visible(OPTION_COPY)
++                || !nebulaCanUseMessage(message) || !cell.isAttachedToWindow()
++                || cell.getMessageObject() != message) {
++            return false;
++        }
++        if (message.type == MessageObject.TYPE_ARTICLE) {
++            return message.richLayout != null && !message.richLayout.textBlocks.isEmpty()
++                    && !TextUtils.isEmpty(message.richLayout.joinedText);
++        }
++        if (cell.hasCaptionLayout()) {
++            return !TextUtils.isEmpty(cell.getCaptionLayout().text)
++                    && !cell.getCaptionLayout().textLayoutBlocks.isEmpty();
++        }
++        return message.type == MessageObject.TYPE_TEXT && !TextUtils.isEmpty(message.messageText)
++                && message.textLayoutBlocks != null && !message.textLayoutBlocks.isEmpty();
++    }
++
++    private void nebulaSelectAfterDismiss(final MessageObject message) {
++        final View popup = scrimPopupWindow == null ? null : scrimPopupWindow.getContentView();
++        if (popup == null || !popup.isAttachedToWindow()) {
++            return;
++        }
++        // Do not race the popup animation or select a recycled/edited cell.
++        popup.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
++            @Override public void onViewAttachedToWindow(View view) { }
++            @Override public void onViewDetachedFromWindow(View view) {
++                view.removeOnAttachStateChangeListener(this);
++                if (chatListView == null) {
++                    return;
++                }
++                chatListView.postOnAnimation(() -> {
++                    if (scrimPopupWindow != null || chatListView == null || !chatListView.isAttachedToWindow()
++                            || textSelectionHelper == null || textSelectionHelper.isInSelectionMode()) {
++                        return;
++                    }
++                    BaseCell cell = findMessageCell(message.getId(), true);
++                    if (cell instanceof ChatMessageCell && nebulaCanSelect((ChatMessageCell) cell, message)) {
++                        textSelectionHelper.nebulaSelectShownMessage((ChatMessageCell) cell);
++                    }
++                });
++            }
++        });
++    }
++
++    // Only the immediate, non-anonymous author of an incoming group message.
++    // No resolution requests, new unsolicited conversations or paid recipients.
++    private long nebulaPrivateReplyPeer(MessageObject message) {
++        if (!nebulaCanUseMessage(message) || currentChat == null || dialog_id != -currentChat.id
++                || ChatObject.isNotInChat(currentChat) || ChatObject.isChannelAndNotMegaGroup(currentChat)
++                || ChatObject.isMonoForum(currentChat) || message.isOut() || message.isForwarded()
++                || !(message.messageOwner.from_id instanceof TLRPC.TL_peerUser)
++                || !app.nebulagram.ui.NebulaMessageMenuSettings.visible(OPTION_REPLY)
++                || !app.nebulagram.ui.NebulaMessageMenuSettings.visible(OPTION_FORWARD)) {
++            return 0;
++        }
++        long author = message.messageOwner.from_id.user_id;
++        MessagesController controller = getMessagesController();
++        if (author <= 0 || author == getUserConfig().getClientUserId() || author == UserObject.VERIFY
++                || UserObject.isService(author) || controller.isFrozen()) {
++            return 0;
++        }
++        TLRPC.User user = controller.getUser(author);
++        TLRPC.UserFull info = controller.getUserFull(author);
++        TLRPC.Dialog dialog = controller.dialogs_dict.get(author);
++        if (dialog == null || dialog.top_message <= 0 || user == null || info == null
++                || UserObject.isDeleted(user) || UserObject.isAnonymous(user) || UserObject.isReplyUser(user)
++                || user.min || user.support || user.bot || user.restricted || user.access_hash == 0
++                || info.blocked || controller.blockePeers.indexOfKey(author) >= 0
++                || controller.isUserContactBlocked(author, true) != null
++                || (info.contact_require_premium && !getUserConfig().isPremium())
++                || info.send_paid_messages_stars != 0 || user.send_paid_messages_stars != 0
++                || controller.getSendPaidMessagesStars(author) != 0) {
++            return 0;
++        }
++        return author;
++    }
++
++    private void nebulaReplyToAuthor(MessageObject message) {
++        final long author = nebulaPrivateReplyPeer(message);
++        if (author == 0 || UserConfig.selectedAccount != currentAccount) {
++            return;
++        }
++        BaseCell source = findMessageCell(message.getId(), true);
++        if (!(source instanceof ChatMessageCell) || ((ChatMessageCell) source).getMessageObject() != message) {
++            return;
++        }
++        TLRPC.DraftMessage draft = getMediaDataController().getDraft(author, 0);
++        if ((draft != null && !(draft instanceof TLRPC.TL_draftMessageEmpty))
++                || getMediaDataController().getDraftVoice(author, 0) != null) {
++            BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_message,
++                    app.nebulagram.ui.NebulaText.text("Сначала завершите черновик в личном чате.",
++                            "Finish your private chat draft first.")).show();
++            return;
++        }
++        Bundle args = new Bundle();
++        args.putLong("user_id", author);
++        if (!getMessagesController().checkCanOpenChat(args, this)) {
++            return;
++        }
++        ChatActivity destination = new ChatActivity(args);
++        destination.setCurrentAccount(currentAccount);
++        if (presentFragment(destination)) {
++            // Use Telegram's native cross-chat reply subject. Never transfer
++            // the source draft, synthesize quote text, forward or send.
++            destination.showFieldPanelForReplyQuote(message, null);
++        }
++    }
++
+     private void processSelectedOption(int option) {
+         if (selectedObject == null || getParentActivity() == null) {
+             return;
+         }
+         boolean preserveDim = false;
+         switch (option) {
++            case NEBULA_REPLY_PRIVATE:
++                nebulaReplyToAuthor(selectedObject);
++                break;
++            case NEBULA_SELECT_TEXT:
++                nebulaSelectAfterDismiss(selectedObject);
++                break;
+             case 7919:
+                 app.nebulagram.ui.NebulaTranscription.openTools(this, selectedObject);
+                 break;

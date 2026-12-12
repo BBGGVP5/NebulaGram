@@ -122,7 +122,8 @@ public final class NebulaAiSettings {
             && ((try? apiKey(secrets: secrets)) ?? nil) != nil
     }
     public func conversationIdentity(action: String, language: String, instructions: String) -> String {
-        let parts = [services.active?.id ?? "legacy", String(provider.rawValue), model(for: provider), endpoint(for: provider)?.absoluteString ?? "", roles.selectedId, instructions, action, language]
+        var parts = [services.active?.id ?? "legacy", String(provider.rawValue), model(for: provider), endpoint(for: provider)?.absoluteString ?? "", roles.selectedId, instructions, action, language]
+        if provider == .gemini, let version = defaults.string(forKey: "nebula.ai.geminiRevision") { parts.append(version) }
         let data = (try? JSONEncoder().encode(parts)) ?? Data()
         return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }

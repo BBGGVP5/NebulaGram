@@ -1,0 +1,72 @@
+diff --git a/submodules/TelegramUI/Sources/Chat/ChatControllerOpenMessageContextMenu.swift b/submodules/TelegramUI/Sources/Chat/ChatControllerOpenMessageContextMenu.swift
+index fe873b2..a6141ec 100644
+--- a/submodules/TelegramUI/Sources/Chat/ChatControllerOpenMessageContextMenu.swift
++++ b/submodules/TelegramUI/Sources/Chat/ChatControllerOpenMessageContextMenu.swift
+@@ -47,11 +47,15 @@ extension ChatControllerImpl {
+                 return
+             }
+ 
++            // Selection requires a live, extracted bubble, not a cursor-position menu.
++            let nebulaMenu: NebulaMessageMenuSource? = location == nil && updatedMessages.count == 1
++                ? NebulaMessageMenuSource(controller: self, node: node as? ChatMessageItemView, messageId: topMessage.id)
++                : nil
+             let canBypassReactionRestrictions = canBypassRestrictions(chatPresentationInterfaceState: self.presentationInterfaceState)
+ 
+             let _ = combineLatest(queue: .mainQueue(),
+                 self.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: self.context.account.peerId)),
+-                contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState: self.presentationInterfaceState, context: self.context, messages: updatedMessages, controllerInteraction: self.controllerInteraction, selectAll: selectAll, interfaceInteraction: self.interfaceInteraction, messageNode: node as? ChatMessageItemView),
++                contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState: self.presentationInterfaceState, context: self.context, messages: updatedMessages, controllerInteraction: self.controllerInteraction, selectAll: selectAll, interfaceInteraction: self.interfaceInteraction, messageNode: node as? ChatMessageItemView, nebulaMenu: nebulaMenu),
+                 peerMessageAllowedReactions(context: self.context, message: topMessage, ignoreDefault: canBypassReactionRestrictions),
+                 peerMessageSelectedReactions(context: self.context, message: EngineMessage(topMessage)),
+                 topMessageReactions(context: self.context, message: topMessage, subPeerId: self.chatLocation.threadId.flatMap(EnginePeer.Id.init), ignoreDefault: canBypassReactionRestrictions),
+diff --git a/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift b/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
+index 165cef0..ff53b78 100644
+--- a/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
++++ b/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
+@@ -493,7 +493,7 @@ private func ephemeralReplacementContextMenuItems(chatPresentationInterfaceState
+     }
+ }
+ 
+-func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState: ChatPresentationInterfaceState, context: AccountContext, messages: [EngineRawMessage], controllerInteraction: ChatControllerInteraction?, selectAll: Bool, interfaceInteraction: ChatPanelInterfaceInteraction?, readStats: MessageReadStats? = nil, messageNode: ChatMessageItemView? = nil) -> Signal<ContextController.Items, NoError> {
++func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState: ChatPresentationInterfaceState, context: AccountContext, messages: [EngineRawMessage], controllerInteraction: ChatControllerInteraction?, selectAll: Bool, interfaceInteraction: ChatPanelInterfaceInteraction?, readStats: MessageReadStats? = nil, messageNode: ChatMessageItemView? = nil, nebulaMenu: NebulaMessageMenuSource? = nil) -> Signal<ContextController.Items, NoError> {
+     guard let interfaceInteraction = interfaceInteraction, let controllerInteraction = controllerInteraction else {
+         return .single(ContextController.Items(content: .list([])))
+     }
+@@ -962,9 +962,11 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
+         return (data, updatingMessageMedia, infoSummaryData, appConfig, isMessageRead, messageViewsPrivacyTips, availableReactions, translationSettings, loggingSettings, notificationSoundList, accountPeer)
+     }
+     
+-    return dataSignal
++    let nebulaPeer: Signal<EnginePeer?, NoError> = nebulaMenu?.replyPeer() ?? .single(nil)
++    return combineLatest(dataSignal, nebulaPeer)
+     |> deliverOnMainQueue
+-    |> map { [context] data, updatingMessageMedia, infoSummaryData, appConfig, isMessageRead, messageViewsPrivacyTips, availableReactions, translationSettings, loggingSettings, notificationSoundList, accountPeer -> ContextController.Items in
++    |> map { [context] payload, author -> ContextController.Items in
++        let (data, updatingMessageMedia, infoSummaryData, appConfig, isMessageRead, messageViewsPrivacyTips, availableReactions, translationSettings, loggingSettings, notificationSoundList, accountPeer) = payload
+         let isPremium = accountPeer?.isPremium ?? false
+ 
+         var actions: [ContextMenuItem] = []
+@@ -1204,6 +1206,11 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
+                     })
+                 })
+             })))
++            if messages.count == 1, !isEmbeddedMode, !data.messageActions.isCopyProtected,
++               data.messageActions.options.contains(.forward), let author,
++               let action = nebulaMenu?.privateAction(author: author) {
++                actions.append(action)
++            }
+         }
+ 
+         if messages.count == 1, canStopOwnLiveLocation(message: message, timestamp: Int32(CFAbsoluteTimeGetCurrent() + kCFAbsoluteTimeIntervalSince1970)) {
+@@ -1399,6 +1406,11 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
+             if !isExpired {
+                 if !isPoll {
+                     if !isCopyProtected {
++                        if messages.count == 1, !isEmbeddedMode, !data.messageActions.isCopyProtected,
++                           !messageText.isEmpty || richMessageMarkdown != nil,
++                           let action = nebulaMenu?.selectAction() {
++                            actions.append(action)
++                        }
+                         actions.append(.action(ContextMenuActionItem(id: NebulaMessageMenuAction.copy.identifier, text: chatPresentationInterfaceState.strings.Conversation_ContextMenuCopy, icon: { theme in
+                             return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Copy"), color: theme.actionSheet.primaryTextColor)
+                         }, action: { _, f in

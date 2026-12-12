@@ -21,6 +21,53 @@ final class NebulaAiServicesTests: XCTestCase {
         let storage = ServiceSecretMemory()
         try body(defaults, NebulaAiServices(defaults: defaults), NebulaAiSecrets(storage: storage), storage)
     }
+    func testGeminiRouteValidationAndBinding() throws {
+        typealias Route = NebulaGeminiRoute
+        let mirror = "https://mirror.invalid:8443/tenant/v1beta"
+        let old = "fixture-native"
+        XCTAssertEqual(try Route.normalize(""), Route.google)
+        XCTAssertEqual(try Route.normalize("https://MIRROR.invalid:443/"), "https://mirror.invalid/v1beta")
+        for value in ["http://host.invalid", "https://user:password@host.invalid", "https://host.invalid?key=x",
+                      "https://host.invalid#", "https://host.invalid//dup", "https://host.invalid/../x", "https://host.invalid/%2f",
+                      "https://host.invalid:99999", "https://127.0.0.1", "https://localhost", "https://host.local"] {
+            XCTAssertThrowsError(try Route.normalize(value))
+        }
+        XCTAssertThrowsError(try Route.updated(saved: old, entered: "", address: mirror, requireProxy: false))
+        XCTAssertThrowsError(try Route.updated(saved: old, entered: old, address: mirror, requireProxy: false))
+        XCTAssertThrowsError(try Route.updated(saved: old, entered: "fixture-remote", address: mirror + "/" + old, requireProxy: false))
+        XCTAssertThrowsError(try Route.updated(saved: nil, entered: "a\nb", address: mirror, requireProxy: false))
+        XCTAssertThrowsError(try Route(record: "NG-GEMINI-1\n9\nhttps://host.invalid\nfixture"))
+        let saved = try Route.updated(saved: old, entered: "fixture-remote", address: mirror + "/", requireProxy: true)
+        let route = try Route(record: saved)
+        XCTAssertEqual(route.base.absoluteString, mirror)
+        XCTAssertTrue(route.requireProxy)
+        XCTAssertEqual(route.key, "fixture-remote")
+        let same = try Route.updated(saved: saved, entered: "", address: mirror, requireProxy: false)
+        XCTAssertFalse(try Route(record: same).requireProxy)
+        for changed in ["", mirror + "/other", "https://mirror.invalid:8444/tenant/v1beta"] {
+            XCTAssertThrowsError(try Route.updated(saved: saved, entered: "", address: changed, requireProxy: false))
+        }
+        XCTAssertEqual(try Route.updated(saved: saved, entered: old, address: "", requireProxy: false), old)
+    }
+    func testGeminiRecordStaysInKeychainAndChangesConversationBoundary() throws {
+        try withStore { defaults, store, secrets, _ in
+            let settings = NebulaAiSettings(defaults: defaults)
+            let profile = NebulaAiConnection(name: "Same service", provider: .gemini, model: "fixture")
+            try store.save(profile, apiKey: "fixture-native", secrets: secrets)
+            try store.select(profile.id)
+            let before = settings.conversationIdentity(action: "test", language: "en", instructions: "")
+            let saved = try NebulaGeminiRoute.updated(saved: "fixture-native", entered: "fixture-remote", address: "https://mirror.invalid", requireProxy: true)
+            try store.save(profile, apiKey: saved, secrets: secrets)
+            XCTAssertNotEqual(settings.conversationIdentity(action: "test", language: "en", instructions: ""), before)
+            let data = try XCTUnwrap(defaults.data(forKey: "nebula.ai.services.v1"))
+            let visible = String(decoding: data, as: UTF8.self)
+            XCTAssertFalse(visible.contains("fixture-remote"))
+            XCTAssertFalse(visible.contains("mirror.invalid"))
+            XCTAssertEqual(try secrets.serviceKey(id: profile.id), saved)
+            try store.remove(profile.id, secrets: secrets)
+            XCTAssertNil(try secrets.serviceKey(id: profile.id))
+        }
+    }
     func testMigrationIsRepeatableAndPreservesCredentials() throws {
         try withStore { defaults, store, secrets, _ in
             let settings = NebulaAiSettings(defaults: defaults)

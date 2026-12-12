@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/NgLinkSurface">
+
+    <ImageView
+        android:layout_width="192dp"
+        android:layout_height="160dp"
+        android:layout_gravity="end|bottom"
+        android:src="@drawable/ngw_link_orbits"
+        android:importantForAccessibility="no" />
+
+    <LinearLayout
+        android:id="@+id/ngw_link_target"
+        style="@style/NgLinkTouch"
+        android:paddingStart="11dp"
+        android:paddingEnd="9dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:baselineAligned="false">
+        <ImageView style="@style/NgLinkShield"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:layout_marginEnd="6dp" />
+        <TextView style="@style/NgLinkName"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:autoSizeMinTextSize="9dp"
+            android:autoSizeMaxTextSize="18sp" />
+    </LinearLayout>
+</FrameLayout>

@@ -98,9 +98,14 @@ public final class NebulaLoginStyle {
         title.setText(LocaleController.getString(R.string.NebulaAuthPhoneTitle));
         // Phone masks are hints, not completion signals: keep editing under user control.
         if (keyboard != null) field.setOnClickListener(v -> keyboard.setVisible(true));
-        fieldMargins(country, Math.round(26 * vertical()), 6);
+        if (country instanceof Field) ((Field) country).orbital();
+        if (phone instanceof Field) ((Field) phone).orbital();
+        fieldMargins(country, Math.round(18 * vertical()), 4);
         fieldMargins(phone, 8, Math.round(12 * vertical()));
         centerFieldContent(country);
+        countryChevron(country);
+        View plate = slide.getChildAt(0);
+        if (plate instanceof NebulaOrbitAuthView) plate.setTag(new PhoneSpacing(title, subtitle, country, phone));
 
         for (int i = 0; i < slide.getChildCount(); i++) {
             View child = slide.getChildAt(i);
@@ -112,6 +117,29 @@ public final class NebulaLoginStyle {
                 params.setMarginStart(0);
                 params.setMarginEnd(0);
             }
+        }
+    }
+
+    /** Keep native fields readable alongside the pinned CTA in short windows. */
+    private static final class PhoneSpacing {
+        final TextView title, subtitle;
+        final View country, phone;
+        boolean tight;
+        PhoneSpacing(TextView title, TextView subtitle, View country, View phone) {
+            this.title=title; this.subtitle=subtitle; this.country=country; this.phone=phone;
+        }
+        void compactIfNeeded(boolean compact) {
+            if (compact==tight) return;
+            tight=compact;
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, compact ? 22 : 26);
+            subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, compact ? 13 : 14 + vertical());
+            subtitle.setLineSpacing(compact ? 0 : AndroidUtilities.dp(3), 1f);
+            margins(subtitle, 0, compact ? 4 : Math.round(10 * vertical()), 0, 0);
+            margins(country, 0, compact ? 6 : Math.round(18 * vertical()), 0, compact ? 0 : 4);
+            margins(phone, 0, compact ? 6 : 8, 0, compact ? 4 : Math.round(12 * vertical()));
+            int minimum = AndroidUtilities.dp(compact ? 56 : 64);
+            country.setMinimumHeight(minimum);
+            phone.setMinimumHeight(minimum);
         }
     }
 
@@ -170,63 +198,76 @@ public final class NebulaLoginStyle {
         slide.setClickable(true);
         slide.setOnClickListener(v -> AndroidUtilities.hideKeyboard(v));
 
-        // Картинка объясняет шаг: на экране номера цифры набираются сами, на
-        // экране кода заполняются ячейки. Знак приложения там был не к месту —
-        // он одинаков везде и о шаге ничего не говорит.
-        final int artAccent = Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4);
-        final int artMuted = ColorUtils.blendARGB(
-                Theme.getColor(Theme.key_windowBackgroundWhiteGrayText), artAccent, .25f);
-        final android.graphics.drawable.Drawable art;
-        final Runnable release;
-        final boolean animated = step == 2 || step == 3 || step == 4;
-        if (animated) {
-            final NebulaAuthArt animation = new NebulaAuthArt(
-                    step == 2 ? NebulaAuthArt.KIND_PHONE : step == 3 ? NebulaAuthArt.KIND_CODE : NebulaAuthArt.KIND_PASSWORD,
-                    artAccent, artMuted);
-            art = animation;
-            release = animation::detach;
+        if (step == 2) {
+            NebulaOrbitAuthView art = new NebulaOrbitAuthView(slide.getContext(), true, Theme.isCurrentThemeDark());
+            LinearLayout.LayoutParams badge = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, compact(164));
+            badge.gravity = Gravity.CENTER_HORIZONTAL;
+            badge.bottomMargin = compact(8);
+            slide.addView(art, 0, badge);
+            slide.setPadding(0, compact(8), 0, compact(16));
+            if (android.os.Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
+            title.setLetterSpacing(-0.035f);
+            subtitle.setTextColor(NebulaOrbitAuthView.copy(Theme.isCurrentThemeDark()));
+            subtitle.setSingleLine(false);
+            subtitle.setEllipsize(null);
         } else {
-            final NebulaMark mark = new NebulaMark(artAccent,
-                    Theme.getColor(Theme.key_windowBackgroundWhiteValueText));
-            art = mark;
-            release = mark::detach;
-        }
-        ImageView badge = new ImageView(slide.getContext()) {
-            @Override
-            protected void onAttachedToWindow() {
-                super.onAttachedToWindow();
-                art.setVisible(isShown(), false);
+            // Code and password use their existing step-specific illustrations.
+            final int artAccent = Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4);
+            final int artMuted = ColorUtils.blendARGB(
+                    Theme.getColor(Theme.key_windowBackgroundWhiteGrayText), artAccent, .25f);
+            final android.graphics.drawable.Drawable art;
+            final Runnable release;
+            final boolean animated = step == 2 || step == 3 || step == 4;
+            if (animated) {
+                final NebulaAuthArt animation = new NebulaAuthArt(
+                        step == 2 ? NebulaAuthArt.KIND_PHONE : step == 3 ? NebulaAuthArt.KIND_CODE : NebulaAuthArt.KIND_PASSWORD,
+                        artAccent, artMuted);
+                art = animation;
+                release = animation::detach;
+            } else {
+                final NebulaMark mark = new NebulaMark(artAccent,
+                        Theme.getColor(Theme.key_windowBackgroundWhiteValueText));
+                art = mark;
+                release = mark::detach;
             }
+            ImageView badge = new ImageView(slide.getContext()) {
+                @Override
+                protected void onAttachedToWindow() {
+                    super.onAttachedToWindow();
+                    art.setVisible(isShown(), false);
+                }
 
-            @Override
-            protected void onDetachedFromWindow() {
-                art.setVisible(false, false);
-                release.run();
-                super.onDetachedFromWindow();
+                @Override
+                protected void onDetachedFromWindow() {
+                    art.setVisible(false, false);
+                    release.run();
+                    super.onDetachedFromWindow();
+                }
+            };
+            badge.setImageDrawable(art);
+            // Под рисунком шага плитки нет: в макетах её не было, а здесь она ещё
+            // и срезала бы движение по краям квадрата. Знак приложения на прочих
+            // шагах остаётся на своей подложке.
+            if (!animated) {
+                badge.setBackground(surface(28));
             }
-        };
-        badge.setImageDrawable(art);
-        // Под рисунком шага плитки нет: в макетах её не было, а здесь она ещё
-        // и срезала бы движение по краям квадрата. Знак приложения на прочих
-        // шагах остаётся на своей подложке.
-        if (!animated) {
-            badge.setBackground(surface(28));
+            badge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            // Все шаги входа и NebulaLink рисуют квадрат одного размера, чтобы
+            // заголовок не прыгал между экранами.
+            final int side = compact(animated ? 120 : 84);
+            LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(side, side);
+            badgeParams.gravity = Gravity.CENTER_HORIZONTAL;
+            badgeParams.bottomMargin = compact(18);
+            slide.addView(badge, 0, badgeParams);
         }
-        badge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        // Все шаги входа и NebulaLink рисуют квадрат одного размера, чтобы
-        // заголовок не прыгал между экранами.
-        final int side = compact(animated ? 120 : 84);
-        LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(side, side);
-        badgeParams.gravity = Gravity.CENTER_HORIZONTAL;
-        badgeParams.bottomMargin = compact(18);
-        slide.addView(badge, 0, badgeParams);
         // Как в Telegram: рисунок по центру, заголовок и подпись под ним тоже
         // по центру, без надписи-шага над заголовком — так же, как на
         // страницах приветствия.
 
         // Кегль ужимается вдвое медленнее отступов: читаемость важнее места.
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
-        title.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        title.setTextColor(step == 2 ? NebulaTheme.of(slide.getContext()).onSurface() : Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
         title.setTypeface(AndroidUtilities.bold());
         title.setGravity(Gravity.CENTER_HORIZONTAL);
         // Длинный заголовок обрезался: тридцать пунктов в одну строку не
@@ -281,6 +322,78 @@ public final class NebulaLoginStyle {
      *
      * <p>Поэтому центрируем не только сам блок, но и каждый его элемент.
      */
+    /** Only the existing terminal glyph is decorated. The click area, flag spans,
+     * country picker delegate and TextSwitcher animations stay owned by LoginActivity. */
+    private static void countryChevron(View country) {
+        if (!(country instanceof Field)) return;
+        Field parent=(Field)country;
+        if (parent.getChildCount()==0 || !(parent.getChildAt(0) instanceof LinearLayout)) return;
+        LinearLayout row=(LinearLayout)parent.getChildAt(0);
+        if (row.getChildCount()!=2) return;
+        int idx=row.getChildAt(1) instanceof android.widget.ImageView ? 1 :
+                row.getChildAt(0) instanceof android.widget.ImageView ? 0 : -1;
+        if (idx<0) return;
+        android.widget.ImageView arrow=(android.widget.ImageView)row.getChildAt(idx);
+        View title=row.getChildAt(1-idx);
+        boolean rtl=LocaleController.isRTL;
+        // Telegram opts out of Android RTL mirroring. Respect its own locale,
+        // moving only the noninteractive image; keep the TextSwitcher attached.
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(AndroidUtilities.dp(18),AndroidUtilities.dp(18));
+        lp.gravity=Gravity.CENTER_VERTICAL;
+        lp.leftMargin=AndroidUtilities.dp(rtl ? 17 : 6);
+        lp.rightMargin=AndroidUtilities.dp(rtl ? 6 : 17);
+        int target=rtl ? 0 : 1;
+        if (idx!=target) {
+            row.removeView(arrow);
+            row.addView(arrow,target,lp);
+        } else {
+            arrow.setLayoutParams(lp);
+        }
+        arrow.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        arrow.setImageDrawable(new CountryChevron());
+        arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        arrow.setClickable(false);
+        arrow.setFocusable(false);
+        countryTitle(title);
+    }
+    private static void countryTitle(View view) {
+        if (view instanceof TextView) {
+            TextView label=(TextView)view;
+            label.setMaxLines(1);
+            label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            boolean rtl=LocaleController.isRTL;
+            int edge=AndroidUtilities.dp(18);
+            label.setGravity((rtl ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
+            label.setPadding(rtl ? 0 : edge,0,rtl ? edge : 0,0);
+        } else if (view instanceof ViewGroup) {
+            ViewGroup group=(ViewGroup)view;
+            for(int i=0;i<group.getChildCount();i++) countryTitle(group.getChildAt(i));
+        }
+    }
+    private static final class CountryChevron extends android.graphics.drawable.Drawable {
+        private final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Path path=new android.graphics.Path();
+        CountryChevron() {
+            paint.setStyle(android.graphics.Paint.Style.STROKE);
+            paint.setStrokeWidth(AndroidUtilities.dpf2(1.75f));
+            paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+            paint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+            paint.setColor(NebulaTheme.of(null).onSurfaceVariant());
+        }
+        @Override public int getIntrinsicWidth() { return AndroidUtilities.dp(18); }
+        @Override public int getIntrinsicHeight() { return AndroidUtilities.dp(18); }
+        @Override protected void onBoundsChange(android.graphics.Rect r) {
+            float x=r.exactCenterX(), y=r.exactCenterY(), d=Math.min(r.width(),r.height())*.30f;
+            path.rewind();path.moveTo(x-d,y-.5f*d);path.lineTo(x,y+.5f*d);path.lineTo(x+d,y-.5f*d);
+        }
+        @Override public void draw(Canvas c) { c.drawPath(path,paint); }
+        @Override public void setAlpha(int a) { paint.setAlpha(a); invalidateSelf(); }
+        @Override public void setColorFilter(android.graphics.ColorFilter f) { paint.setColorFilter(f); invalidateSelf(); }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+    }
+
     private static void centerFieldContent(View field) {
         if (!(field instanceof ViewGroup)) {
             return;
@@ -336,6 +449,36 @@ public final class NebulaLoginStyle {
     /** Filled authorization field with a stationary label, preserving native focus/error callbacks. */
     public static class Field extends OutlineTextContainerView {
         private boolean rounded;
+        private boolean orbit;
+        private NebulaWinter.Trim winter;
+        @Override public boolean dispatchTouchEvent(android.view.MotionEvent event) {
+            if (winter!=null) winter.touch(event);
+            return super.dispatchTouchEvent(event);
+        }
+        @Override protected void onFocusChanged(boolean gain, int direction, android.graphics.Rect previous) {
+            super.onFocusChanged(gain,direction,previous);
+            syncFocus();
+            if (gain && winter!=null) winter.focus();
+        }
+        private NebulaOrbitAuthView.EntryGlass lens;
+        void orbital() {
+            if (winter == null) winter = new NebulaWinter.Trim(this);
+            orbit = true;
+            applySurface();
+        }
+        private void syncFocus() {
+            if (lens != null) lens.state(error > 0f, hasFocus());
+        }
+        @Override public void requestChildFocus(View child, View focused) {
+            boolean entered = !hasFocus();
+            super.requestChildFocus(child, focused);
+            if (entered && winter!=null) winter.focus();
+            syncFocus();
+        }
+        @Override public void clearChildFocus(View child) {
+            super.clearChildFocus(child);
+            syncFocus();
+        }
         private String caption = "";
         private final android.text.TextPaint captionPaint = new android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         private float error;
@@ -345,6 +488,16 @@ public final class NebulaLoginStyle {
             if (rounded) applySurface();
         }
         private void applySurface() {
+            if (orbit) {
+                boolean dark = Theme.isCurrentThemeDark();
+                if (lens == null || !lens.matches(dark)) {
+                    lens = new NebulaOrbitAuthView.EntryGlass(dark);
+                    setBackground(lens);
+                }
+                syncFocus();
+                setPadding(0, AndroidUtilities.dp(20), 0, AndroidUtilities.dp(2));
+                return;
+            }
             GradientDrawable fill = surface(20);
             if (error > 0f) fill.setColor(ColorUtils.blendARGB(
                     Theme.getColor(Theme.key_windowBackgroundWhite), Theme.getColor(Theme.key_text_RedBold), .10f));
@@ -369,7 +522,8 @@ public final class NebulaLoginStyle {
         @Override protected void onDraw(Canvas canvas) {
             if (!rounded) { super.onDraw(canvas); return; }
             captionPaint.setTextSize(AndroidUtilities.dp(11));
-            captionPaint.setColor(Theme.getColor(error > 0f ? Theme.key_text_RedBold : Theme.key_windowBackgroundWhiteGrayText));
+            captionPaint.setColor(orbit && error <= 0f ? NebulaOrbitAuthView.accent(Theme.isCurrentThemeDark())
+                    : Theme.getColor(error > 0f ? Theme.key_text_RedBold : Theme.key_windowBackgroundWhiteGrayText));
             float inset = AndroidUtilities.dp(18);
             CharSequence label = android.text.TextUtils.ellipsize(caption, captionPaint,
                     Math.max(0, getWidth() - inset * 2), android.text.TextUtils.TruncateAt.END);
@@ -456,6 +610,8 @@ public final class NebulaLoginStyle {
         private final NebulaAuthStatus status;
         private View progress;
         private int step = -1;
+        private NebulaOrbitAuthView orbit;
+        private final FrameLayout sky;
         private boolean active;
         /**
          * Сколько места занимала клавиатура на прошлом измерении, и видима ли
@@ -479,6 +635,10 @@ public final class NebulaLoginStyle {
             this.button = button;
             this.icon = icon;
             originalOutline = button.getOutlineProvider();
+            sky = new FrameLayout(root.getContext());
+            sky.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            root.addView(sky, 0, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT));
 
             // Keep the native keyboard anchored while the form above it can scroll.
             originalKeyboardParent.removeView(keyboard);
@@ -524,6 +684,26 @@ public final class NebulaLoginStyle {
             scrollParams.height = Math.max(1, height - keyboardHeight);
             scrollParams.gravity = Gravity.TOP;
             boolean nextActive = styled(current);
+            // The status bar, keyboard, touch bounds and submission remain the host's.
+            boolean phone = nextActive && (Integer) current.getTag(R.id.nebula_auth_step) == 2;
+            if (phone && current.getChildCount() != 0 && current.getChildAt(0) instanceof NebulaOrbitAuthView) {
+                NebulaOrbitAuthView hero = (NebulaOrbitAuthView) current.getChildAt(0);
+                if (orbit != hero) {
+                    if (orbit != null) orbit.setVisible(false, false);
+                    orbit = hero;
+                    sky.removeAllViews();
+                    sky.addView(hero.backdrop(), new FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                }
+                // Reserve title, two labelled controls, navigation, connection status and CTA
+                // before assigning any height to the purely decorative phone.
+                int remaining = scrollParams.height - AndroidUtilities.dp(438);
+                int badge = Math.max(0, Math.min(AndroidUtilities.dp(174), remaining));
+                if (badge < AndroidUtilities.dp(68)) badge = 0;
+                hero.getLayoutParams().height = badge;
+                hero.setVisibility(badge == 0 ? View.GONE : View.VISIBLE);
+            }
+            sky.setVisibility(phone ? View.VISIBLE : View.GONE);
             boolean changed = nextActive != active;
             active = nextActive;
             FrameLayout.LayoutParams buttonParams = (FrameLayout.LayoutParams) button.getLayoutParams();
@@ -532,6 +712,7 @@ public final class NebulaLoginStyle {
                 int nextStep = (Integer) current.getTag(R.id.nebula_auth_step);
                 if (step != nextStep) {
                     step = nextStep;
+                    changed = true;
                     if (progress != null) footer.removeView(progress);
                     progress = NebulaProgress.build(root.getContext(), 4, Math.min(3, step));
                     footer.addView(progress);
@@ -556,6 +737,30 @@ public final class NebulaLoginStyle {
                 iconParams.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
                 iconParams.setMarginEnd(AndroidUtilities.dp(8));
                 int reserved = footer.getMeasuredHeight() + buttonParams.height + compact(38);
+                if (phone) {
+                    // The native bottom margin already contains the keypad and any bulletin.
+                    // Constrain the scroll viewport itself, not just its bottom padding:
+                    // a short window must never draw an editable field behind Continue.
+                    int aboveAction = height - buttonParams.bottomMargin - buttonParams.height - AndroidUtilities.dp(8);
+                    scrollParams.height = Math.max(1, Math.min(scrollParams.height, aboveAction));
+                    reserved = AndroidUtilities.dp(24); // upstream slide extends 16dp below its parent
+                    if (orbit != null && orbit.getTag() instanceof PhoneSpacing)
+                        ((PhoneSpacing) orbit.getTag()).compactIfNeeded(scrollParams.height < AndroidUtilities.dp(306));
+                    if (scrollParams.height < AndroidUtilities.dp(306)
+                            && (changed || lastScrollHeight != scrollParams.height)) {
+                        scroll.post(() -> {
+                            if (!current.isShown() || step != 2 || !active) return;
+                            for (int i = current.getChildCount() - 1; i >= 0; --i) {
+                                View row = current.getChildAt(i);
+                                if (row instanceof Field && row.getVisibility() == View.VISIBLE) {
+                                    row.requestRectangleOnScreen(new android.graphics.Rect(0, 0,
+                                            row.getWidth(), row.getHeight() + AndroidUtilities.dp(4)), true);
+                                    break;
+                                }
+                            }
+                        });
+                    }
+                }
                 if (current.getPaddingBottom() != reserved) {
                     current.setPadding(0, current.getPaddingTop(), 0, reserved);
                 }
@@ -596,6 +801,11 @@ public final class NebulaLoginStyle {
          * целиком; иначе оно прижато к верху и никуда не двигается.
          */
         private void settle(int delta, float contentShift) {
+            if (!NebulaOrbitAuthView.moving()) {
+                if (settle != null) settle.cancel();
+                button.setTranslationY(0);footer.setTranslationY(0);scroll.setTranslationY(0);
+                return;
+            }
             if (delta == 0 && contentShift == 0f) {
                 return;
             }
@@ -630,14 +840,17 @@ public final class NebulaLoginStyle {
                         outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), view.getHeight() / 2f);
                     }
                 });
-                button.setBackground(Theme.createSimpleSelectorRoundRectDrawable(AndroidUtilities.dp(32),
+                if (step == 2) {
+                    if (orbit != null) orbit.palette(Theme.isCurrentThemeDark());
+                    button.setBackground(NebulaOrbitAuthView.primary(Theme.isCurrentThemeDark(), true));
+                } else button.setBackground(Theme.createSimpleSelectorRoundRectDrawable(AndroidUtilities.dp(32),
                         Theme.getColor(Theme.key_featuredStickers_addButton),
                         Theme.getColor(Theme.key_featuredStickers_addButtonPressed)));
             } else {
                 button.setOutlineProvider(originalOutline);
                 button.updateColors();
             }
-            label.setTextColor(Theme.getColor(Theme.key_chats_actionIcon));
+            label.setTextColor(active && step == 2 ? NebulaIntroArt.ICE : Theme.getColor(Theme.key_chats_actionIcon));
             status.refreshColors();
         }
     }
