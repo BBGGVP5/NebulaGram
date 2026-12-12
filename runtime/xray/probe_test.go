@@ -464,3 +464,35 @@ func TestNimboRejectsCredentialURLsAndDirectRoutes(t *testing.T) {
 		t.Fatal("direct target was fetched")
 	}
 }
+
+func TestProbeMembers(t *testing.T) {
+	server := model.Server{Config: `{"outbounds":[{"tag":"other","protocol":"http"},{"tag":"a-direct","protocol":"freedom"},{"tag":"a-1","protocol":"vless"},{"tag":"a-2","protocol":"trojan"}],"routing":{"balancers":[{"tag":"auto","selector":["a-","a-1"]}],"rules":[{"balancerTag":"auto"}]}}`}
+	tags, ok := probeMembers(server)
+	if !ok || len(tags) != 2 || tags[0] != "a-1" || tags[1] != "a-2" {
+		t.Fatalf("members: %v", tags)
+	}
+	server.ConfigTag = "other"
+	if _, ok := probeMembers(server); ok {
+		t.Fatal("explicit tag ignored")
+	}
+}
+
+func TestNimboRoutedBalancer(t *testing.T) {
+	failed, _, _ := proxyFixture(t, 503, nil)
+	working, gets, _ := proxyFixture(t, 204, nil)
+	unrelated, other, _ := proxyFixture(t, 204, nil)
+	member := func(server model.Server, tag string) string {
+		var document struct{ Outbounds []json.RawMessage }
+		if err := json.Unmarshal([]byte(server.Config), &document); err != nil {
+			t.Fatal(err)
+		}
+		return strings.Replace(string(document.Outbounds[0]), `"node"`, strconv.Quote(tag), 1)
+	}
+	server := model.Server{Protocol: model.Custom, Config: fmt.Sprintf(
+		`{"outbounds":[%s,%s,%s],"routing":{"balancers":[{"tag":"auto","selector":["pool-"]}],"rules":[{"balancerTag":"auto"}]}}`,
+		member(unrelated, "unrelated"), member(failed, "pool-1"), member(working, "pool-2"))}
+	ms, err := Nimbo(context.Background(), server, "http://target.invalid/check", 2*time.Second)
+	if err != nil || ms < 0 || gets.Load() != 1 || other.Load() != 0 {
+		t.Fatalf("unexpected balancer probe: ms=%d err=%v working=%d unrelated=%d", ms, err, gets.Load(), other.Load())
+	}
+}

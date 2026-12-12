@@ -164,6 +164,26 @@ public class NebulaSwitch extends View {
         float density = AndroidUtilities.dpf2(1);
         canvas.save();
         canvas.scale(density, density);
+        if (style == 4) {
+            float x = getLayoutDirection() == LAYOUT_DIRECTION_RTL ? 1f - progress : progress;
+            float center = 17 + 18 * x;
+            float stretch = (float) Math.sin(progress * Math.PI) * 1.6f;
+            track.set(6, 5, 46, 27);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(blend(NebulaTheme.stateLayer(theme.onSurface(), .06f), theme.primary(), progress));
+            canvas.drawRoundRect(track, 11, 11, paint);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(1.3f);
+            paint.setColor(blend(theme.onSurfaceVariant(), theme.primary(), progress));
+            canvas.drawRoundRect(track, 11, 11, paint);
+            paint.setStyle(Paint.Style.FILL);
+            float r = 5.5f + 3f * progress;
+            track.set(center - r - stretch, 16 - r, center + r + stretch, 16 + r);
+            paint.setColor(blend(theme.onSurfaceVariant(), theme.onPrimary(), progress));
+            canvas.drawRoundRect(track, r, r, paint);
+            canvas.restore();
+            return;
+        }
         if (style == 1) {
             // iOS: дорожка во всю высоту, системный серый выключенный и
             // системный зелёный включённый цвет, крупный белый бегунок с мягкой

@@ -21,6 +21,18 @@ import org.telegram.messenger.AndroidUtilities;
 public class NebulaCard extends LinearLayout {
 
     private final NebulaTheme theme;
+    private NebulaSectionGlass glass;
+    private final android.graphics.RectF bounds = new android.graphics.RectF();
+
+    @Override protected void onDraw(android.graphics.Canvas canvas) {
+        super.onDraw(canvas);
+        if (glass == null || getBackground() != null) return;
+        bounds.set(0, 0, getWidth(), getHeight());
+        int radius = NebulaShape.radius(20);
+        glass.draw(canvas, bounds, radius, radius, 1f, NebulaSettingsStyle.basePageColor(getContext()),
+                NebulaSettingsStyle.cardFillColor(getContext()), theme.isDark());
+    }
+
     private boolean hasRows;
     private boolean suppressDividers;
 
@@ -34,7 +46,18 @@ public class NebulaCard extends LinearLayout {
             // проступал бы в промежутках между ними.
             setClipToOutline(false);
         } else {
-            setBackground(NebulaSettingsStyle.cardBackgroundPx(context, NebulaShape.radius(20)));
+            int radius = NebulaShape.radius(20);
+            if (NebulaSectionGlass.enabled()) {
+                setWillNotDraw(false);
+                setOutlineProvider(new android.view.ViewOutlineProvider() {
+                    @Override public void getOutline(View view, android.graphics.Outline outline) {
+                        outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
+                    }
+                });
+                glass = new NebulaSectionGlass(this);
+            } else {
+                setBackground(NebulaSettingsStyle.cardBackgroundPx(context, radius));
+            }
             // Rows draw ripples that must be clipped to the rounded shape.
             setClipToOutline(true);
         }

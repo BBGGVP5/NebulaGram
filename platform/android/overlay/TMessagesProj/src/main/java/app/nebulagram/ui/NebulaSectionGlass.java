@@ -32,6 +32,7 @@ public final class NebulaSectionGlass {
     private final float[] radii = new float[8];
     private Hardware hardware;
     private long startedAt = -1;
+    private int accent;
 
     public NebulaSectionGlass(View owner) {
         this.owner = owner;
@@ -60,9 +61,13 @@ public final class NebulaSectionGlass {
         }
 
         int tint = sectionTint(page, surface, dark);
-        float opacity = NebulaGlass.custom() ? Math.max(.58f, NebulaGlass.opacity()) : dark ? .68f : .91f;
+        float opacity = NebulaGlass.custom() ? Math.max(.32f, NebulaGlass.opacity()) : dark ? .54f : .76f;
         if (live) {
-            if (hardware == null) hardware = new Hardware();
+            int nextAccent = owner instanceof NebulaCard ? NebulaSettingsStyle.accent(owner.getContext()) : 0;
+            if (hardware == null || nextAccent != accent) {
+                hardware = new Hardware(owner instanceof NebulaCard ? 1 : 12);
+                accent = nextAccent;
+            }
             if (hardware.draw(canvas, owner, bounds, top, bottom, page, tint, dark, opacity, alpha, progress)) return;
         }
 
@@ -88,12 +93,18 @@ public final class NebulaSectionGlass {
     @TargetApi(31)
     private static final class Hardware {
         // A RenderNode per visible card keeps each recorded draw's geometry independent.
-        private final BlurredBackgroundDrawable[] cards = new BlurredBackgroundDrawable[12];
+        private final BlurredBackgroundDrawable[] cards;
+        private final int[] colors;
+        private final int[] rims;
+
+        Hardware(int capacity) {
+            cards = new BlurredBackgroundDrawable[capacity];
+            colors = new int[capacity];
+            rims = new int[capacity];
+        }
         private final GlassSourceColor fallback = new GlassSourceColor();
         private final GlassSourceRenderNode source = new GlassSourceRenderNode(fallback);
         private final BlurredBackgroundDrawableViewFactory factory = new BlurredBackgroundDrawableViewFactory(source);
-        private final int[] colors = new int[cards.length];
-        private final int[] rims = new int[cards.length];
         private long frameTime = -1;
         private int index;
         private Drawable background;
@@ -126,7 +137,11 @@ public final class NebulaSectionGlass {
                 try {
                     backdrop.drawColor(page);
                     // Capture only the layer behind the cards. Drawing the list here would feed its own glass back in.
-                    if (background instanceof ColorDrawable || background instanceof GradientDrawable
+                    if (owner instanceof NebulaCard) {
+                        GradientDrawable gradient = NebulaSettingsStyle.pageGradient(owner.getContext());
+                        gradient.setBounds(0, 0, width, height);
+                        gradient.draw(backdrop);
+                    } else if (background instanceof ColorDrawable || background instanceof GradientDrawable
                             || background instanceof NebulaProfileStyle.PageBackground
                             || background instanceof NebulaProfileStyle.SectionsPage) {
                         background.draw(backdrop);

@@ -125,7 +125,7 @@ public final class NebulaControlsPreview extends View {
 
     /** Высота живого профиля: шапка, канал и карточка сведений. В dp. */
     private int profileHeight() {
-        return 206 + (NebulaAppearance.profileChannel() ? 82 : 0) + 46 + 50 * infoRows() + 12;
+        return 278 + (NebulaAppearance.profileChannel() ? 82 : 0) + 46 + 50 * infoRows() + 12;
     }
 
     private MessagesController.PeerColor peerColor(TLRPC.User user) {
@@ -144,7 +144,7 @@ public final class NebulaControlsPreview extends View {
      */
     private void drawProfile(Canvas c, NebulaTheme t, float w) {
         final boolean dark = Theme.isCurrentThemeDark();
-        final float h = getHeight(), header = dp(196);
+        final float h = getHeight(), header = dp(268);
         TLRPC.User user = UserConfig.getInstance(account).getCurrentUser();
         MessagesController.PeerColor peer = peerColor(user);
         final boolean styled = NebulaAppearance.profileStyle();
@@ -204,13 +204,35 @@ public final class NebulaControlsPreview extends View {
         centered(c, name, w, dp(146), 20, title, true);
         centered(c, LocaleController.getString(R.string.Online), w, dp(170), 14, light ? 0xd9ffffff : Theme.getColor(Theme.key_actionBarDefaultSubtitle), false);
 
+        int[] actions = {R.drawable.msg_msgbubble, R.drawable.msg_calls, R.drawable.msg_notifications};
+        String[] labels = {NebulaText.text("Чат", "Chat"), NebulaText.text("Звонок", "Call"), NebulaText.text("Звук", "Sound")};
+        for (int i = 0; i < actions.length; i++) {
+            float x = w * (i + .5f) / actions.length;
+            paint.setColor(light ? 0x55202933 : 0x15000000);
+            c.drawCircle(x, dp(208), dp(24), paint);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(.8f));
+            paint.setColor(light ? 0x44ffffff : 0x25000000);
+            c.drawCircle(x, dp(208), dp(24), paint);
+            paint.setStyle(Paint.Style.FILL);
+            icon(c, actions[i], x, dp(208), title);
+            c.save();
+            c.translate(x - w / 2, 0);
+            centered(c, labels[i], w, dp(251), 12, title, false);
+            c.restore();
+        }
+
         // Карточки.
-        final int card = styled && peer != null ? (dark ? 0x42000000 : 0xebffffff) : Theme.getColor(Theme.key_windowBackgroundWhite);
+        final int surface = Theme.getColor(Theme.key_windowBackgroundWhite);
+        final int card = NebulaSectionGlass.enabled()
+                ? Theme.multAlpha(NebulaSectionGlass.sectionTint(page, surface, dark),
+                        NebulaGlass.custom() ? Math.max(.32f, NebulaGlass.opacity()) : dark ? .54f : .76f)
+                : styled && peer != null ? (dark ? 0x42000000 : 0xebffffff) : surface;
         final int ink = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText);
         final int muted = Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2);
         final int accent = styled && peer != null && dark ? androidx.core.graphics.ColorUtils.blendARGB(peer.getBgColor2(true), 0xffffffff, .55f) : t.primary();
         final float left = dp(12), right = w - dp(12), radius = styled ? 20 : 14;
-        float y = dp(206);
+        float y = dp(278);
         if (NebulaAppearance.profileChannel()) {
             box(c, left, y, right, y + dp(72), card, radius);
             text(c, NebulaText.text("Канал", "Channel"), left + dp(16), y + dp(24), dp(120), 13, accent, true);

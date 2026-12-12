@@ -1,4 +1,6 @@
 import Display
+import ComponentFlow
+import GlassBackgroundComponent
 import UIKit
 import NebulaSettingsContract
 import TelegramPresentationData
@@ -132,7 +134,17 @@ public enum NebulaSettingsStyle {
         let glass = NebulaSettingsStore.shared.liquidAnimations &&
             NebulaSettingsStore.shared.glassQuality != 2 && !UIAccessibility.isReduceTransparencyEnabled
         let fill = theme?.list.itemBlocksBackgroundColor ?? .secondarySystemGroupedBackground
-        cell.backgroundColor = glass ? fill.withAlphaComponent(theme?.overallDarkAppearance == true ? 0.78 : 0.92) : fill
+        if glass {
+            let surface = (cell.backgroundView as? NebulaSettingsGlass) ?? NebulaSettingsGlass(frame: .zero)
+            surface.tint = fill
+            surface.dark = theme?.overallDarkAppearance ?? (cell.traitCollection.userInterfaceStyle == .dark)
+            surface.setNeedsLayout()
+            cell.backgroundView = surface
+            cell.backgroundColor = .clear
+        } else {
+            if cell.backgroundView is NebulaSettingsGlass { cell.backgroundView = nil }
+            cell.backgroundColor = fill
+        }
         if let theme {
             cell.textLabel?.textColor = theme.list.itemPrimaryTextColor
             cell.detailTextLabel?.textColor = theme.list.itemSecondaryTextColor
@@ -154,5 +166,29 @@ public enum NebulaSettingsStyle {
         cell.detailTextLabel?.numberOfLines = 0
         if cell.accessoryView is NebulaSwitchControl { cell.imageView?.image = nil }
         cell.separatorInset = UIEdgeInsets(top: 0, left: cell.imageView?.image == nil ? 16 : 64, bottom: 0, right: 16)
+    }
+}
+
+private final class NebulaSettingsGlass: UIView {
+    var tint: UIColor = .secondarySystemGroupedBackground
+    var dark = false
+    private let glass = GlassBackgroundView(frame: .zero)
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        addSubview(glass)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard !bounds.isEmpty else { return }
+        glass.frame = bounds
+        glass.drawsMaterialBorder = NebulaSettingsStore.shared.glassHighlights
+        glass.update(size: bounds.size, cornerRadius: 0, isDark: dark,
+            tintColor: .init(kind: .custom(style: .default, color: tint.withAlphaComponent(dark ? 0.48 : 0.72))),
+            isInteractive: false, isVisible: true, transition: .immediate)
     }
 }

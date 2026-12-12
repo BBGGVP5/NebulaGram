@@ -31,7 +31,7 @@ index 3fa7042..fb5efa9 100644
          updateTitle(false);
          updateRepeatButton();
          updateEmptyView();
-+        nebulaPlayer = app.nebulagram.ui.NebulaMusicPlayer.install(this, containerView, optionsButton, repeatButton, currentAccount);
++        nebulaPlayer = app.nebulagram.ui.NebulaMusicPlayer.install(this, containerView, this::showMenuOptions, repeatButton, currentAccount);
      }
  
      @Override

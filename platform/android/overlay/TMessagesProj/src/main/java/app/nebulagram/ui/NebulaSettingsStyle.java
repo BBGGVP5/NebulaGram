@@ -113,7 +113,7 @@ public final class NebulaSettingsStyle {
             int tint = NebulaSectionGlass.sectionTint(basePageColor(context), fill, theme.isDark());
             int edge = ColorUtils.blendARGB(tint, theme.onSurface(), theme.isDark() ? .07f : .035f);
             background.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);
-            background.setColors(new int[] {edge, tint});
+            background.setColors(new int[] {ColorUtils.setAlphaComponent(edge, 192), ColorUtils.setAlphaComponent(tint, 150)});
         } else {
             background.setColor(fill);
         }
@@ -160,10 +160,24 @@ public final class NebulaSettingsStyle {
         return header;
     }
 
+    static GradientDrawable pageGradient(Context context) {
+        int page = basePageColor(context);
+        int accent = accent(context);
+        boolean dark = NebulaTheme.of(context).isDark();
+        return new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{
+                ColorUtils.blendARGB(page, accent, dark ? .24f : .14f), page,
+                ColorUtils.blendARGB(page, accent, dark ? .12f : .07f)});
+    }
+
     /** Applies the live theme-matched page background to a settings page container. */
     public static void applyPageBackground(View view) {
         if (view == null) return;
-        view.setBackgroundColor(basePageColor(view.getContext()));
+        int page = basePageColor(view.getContext());
+        if (!NebulaSectionGlass.enabled()) {
+            view.setBackgroundColor(page);
+            return;
+        }
+        view.setBackground(pageGradient(view.getContext()));
     }
 
     /** Styles any settings row icon as a clean Cherrygram-like gradient squircle with a crisp white glyph. */
@@ -301,6 +315,8 @@ public final class NebulaSettingsStyle {
         h = h * 31 + NebulaShape.sectionGap();
         h = h * 31 + (NebulaAppearance.hideDividers() ? 1 : 0);
         h = h * 31 + NebulaGlass.revision();
+        h = h * 31 + NebulaAppearance.switchStyle();
+        h = h * 31 + (NebulaSectionGlass.enabled() ? 1 : 0);
         h = h * 31 + NebulaBrandPalette.current().ordinal();
         return h;
     }

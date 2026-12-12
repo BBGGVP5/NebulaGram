@@ -91,7 +91,9 @@ follow = method(picker, 'private void follow(')
 assert 'NebulaBrandPalette.blend(a.top, b.top, t)' in follow and 'Math.round(position)' in follow
 assert 'centerStrip(selected)' in follow and 'refreshApplyColor()' in follow
 update = method(picker, 'private void updateSelection(')
-assert 'apply.setEnabled(!inUse)' in update and 'уже используется' in update and 'Применить' in update
+assert 'apply.setEnabled(!inUse)' in update and 'NebulaLauncherIconLabels.description(icons[selected])' in update
+assert 'Листайте или нажмите' not in picker
+assert 'case NEWYEAR:' in read('NebulaLauncherIconLabels.java')
 swipe = method(picker, 'public boolean isSwipeBackEnabled(')
 assert 'inside(carousel, event)' in swipe and 'inside(strip, event)' in swipe
 size = method(picker, 'protected void onSizeChanged(')

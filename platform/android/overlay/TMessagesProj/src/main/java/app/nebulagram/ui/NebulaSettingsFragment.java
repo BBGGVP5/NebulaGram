@@ -294,6 +294,8 @@ public class NebulaSettingsFragment extends BaseFragment {
                 "Тема, стекло, иконки и анимации", "Theme, glass, icons and motion", NebulaSettingsHubFragment.APPEARANCE));
         main.add(hub(context, R.drawable.nebula_set_chats, "Чаты", "Chats",
                 "Шапка, пузыри, поле ввода и меню сообщений", "Header, bubbles, composer and message menu", NebulaSettingsHubFragment.CHATS));
+        main.add(hub(context, R.drawable.msg_filled_data_music, "Медиа", "Media",
+                "Плеер, загрузка, камера и документы", "Player, downloads, camera and documents", NebulaSettingsHubFragment.MEDIA));
         main.add(hub(context, R.drawable.nebula_set_navigation, "Навигация", "Navigation",
                 "Нижняя панель и папки", "Bottom bar and folders", NebulaSettingsHubFragment.NAVIGATION));
         main.add(hub(context, R.drawable.nebula_set_ai, "ИИ и перевод", "AI and translation",

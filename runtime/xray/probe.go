@@ -165,6 +165,36 @@ func Nimbo(ctx context.Context, server model.Server, target string, timeout time
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
+	if tags, balanced := probeMembers(server); balanced {
+		if len(tags) == 0 {
+			return -1, errors.New("NIMBO_AMBIGUOUS_ROUTE")
+		}
+		// Race a bounded sample under one deadline. Each probe owns a separate
+		// handler. Wait for cancellation cleanup before releasing the caller.
+		results := make(chan int, len(tags))
+		for _, member := range tags {
+			node := server
+			node.ConfigTag = member
+			go func() {
+				ms, err := Nimbo(ctx, node, target, timeout)
+				if err != nil {
+					ms = -1
+				}
+				results <- ms
+			}()
+		}
+		best := -1
+		for range tags {
+			if ms := <-results; ms >= 0 && best < 0 {
+				best = ms
+				cancel()
+			}
+		}
+		if best < 0 {
+			return -1, errors.New("NIMBO_NO_RESPONSIVE_MEMBER")
+		}
+		return best, nil
+	}
 	u, err := url.ParseRequestURI(target)
 	if err != nil || u.Hostname() == "" || u.User != nil || u.Fragment != "" || (u.Scheme != "http" && u.Scheme != "https") || len(target) > 4096 {
 		return -1, errors.New("NIMBO_URL")

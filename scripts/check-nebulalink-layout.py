@@ -12,7 +12,7 @@ assert 'labelParams.setMarginStart' in card
 assert 'action.setEnabled(!busy)' in card and 'action.setEnabled(false)' in card
 assert 'render(lastStatus)' in card and 'detail.setText(result.error)' not in card
 assert 'NebulaLink.removeStatusListener(statusListener)' in card
-assert 'NebulaLatency.format' in card or 'detail.setText(latency > 0 ?' in card
+assert 'latency_ms' not in card and 'detail.setSingleLine(true)' in card
 controller = (ios / 'NebulaLinkUI/Sources/NebulaLinkController.swift').read_text(encoding='utf-8')
 status = controller.split('@objc private func statusUpdated()', 1)[1].split('@objc private func close()', 1)[0]
 assert 'reloadPresentation()' not in status and 'tableView.reloadData()' not in status

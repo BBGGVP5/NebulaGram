@@ -50,6 +50,21 @@ public final class NebulaShapeProgress {
     private static Paint pillFill;
     private static Paint pillText;
     private static Style cached;
+    private static boolean tuned;
+    private static int width, speed, depth, waves, gap;
+
+    static void resetTuning() { tuned = false; }
+
+    private static void tune() {
+        if (tuned) return;
+        SharedPreferences prefs = ApplicationLoader.applicationContext.getSharedPreferences(PREFS, 0);
+        width = Math.min(6, Math.max(1, prefs.getInt("progress_width", 3)));
+        speed = Math.min(200, Math.max(25, prefs.getInt("progress_speed", 100)));
+        depth = Math.min(20, Math.max(0, prefs.getInt("progress_depth", 7)));
+        waves = Math.min(12, Math.max(3, prefs.getInt("progress_waves", 9)));
+        gap = Math.min(22, Math.max(2, prefs.getInt("progress_gap", 13)));
+        tuned = true;
+    }
 
     private NebulaShapeProgress() { }
 
@@ -112,7 +127,21 @@ public final class NebulaShapeProgress {
 
     private static void drawCustom(Canvas canvas, RectF rect, float progress, float rotation, Paint paint,
                                    boolean mini, float exit, boolean check, Style style, long now, boolean calm) {
-        if (calm) rotation = -90f;
+        tune();
+        float original = paint.getStrokeWidth();
+        paint.setStrokeWidth(original * width / 3f);
+        try {
+            long clock = now * speed / 100;
+            float offset = (now * (speed - 100L) % 250000L) * 360f / 250000f;
+            drawIndicator(canvas, rect, progress, calm ? -90f : rotation + offset, paint,
+                    mini, exit, check, style, clock, calm);
+        } finally {
+            paint.setStrokeWidth(original);
+        }
+    }
+
+    private static void drawIndicator(Canvas canvas, RectF rect, float progress, float rotation, Paint paint,
+                                      boolean mini, float exit, boolean check, Style style, long now, boolean calm) {
         NebulaMotionShapes.sweep(progress, exit, now, calm, SWEEP);
         float angle = rotation + 360f * SWEEP[0];
         float done = SWEEP[1];
@@ -121,11 +150,11 @@ public final class NebulaShapeProgress {
             for (int i = 0; i < 12; i++) {
                 float segment = angle + i * 30f;
                 paint.setAlpha(Math.round(alpha * .28f));
-                canvas.drawArc(rect, segment, 17f, false, paint);
+                canvas.drawArc(rect, segment, 30f - gap, false, paint);
                 float filled = NebulaMotionShapes.clamp(done * 12f - i);
                 if (filled > 0f) {
                     paint.setAlpha(alpha);
-                    canvas.drawArc(rect, segment, 17f * filled, false, paint);
+                    canvas.drawArc(rect, segment, (30f - gap) * filled, false, paint);
                 }
             }
             paint.setAlpha(alpha);
@@ -144,7 +173,7 @@ public final class NebulaShapeProgress {
         }
 
         boolean wave = style == Style.WAVE;
-        int shape = calm || wave ? NebulaMotionShapes.CALM : NebulaMotionShapes.shapeAt(now);
+        int shape = wave ? -1 : calm ? NebulaMotionShapes.CALM : NebulaMotionShapes.shapeAt(now);
         float morph = calm || wave ? 0f : NebulaMotionShapes.morphAt(now);
         float settle = calm ? 0f : NebulaMotionShapes.clamp(exit * 1.6f);
         float scale = calm ? 1f : NebulaMotionShapes.pulse(exit);
@@ -189,7 +218,9 @@ public final class NebulaShapeProgress {
         double sweep = Math.PI * 2 * share;
         for (int i = 0; i <= count; i++) {
             double angle = start + sweep * i / count;
-            float r = outer * NebulaMotionShapes.radius(shape, morph, angle, phase, settle);
+            float r = shape < 0
+                    ? outer * (float) ((100 + depth * Math.cos(waves * (angle - phase))) / (100 + depth))
+                    : outer * NebulaMotionShapes.radius(shape, morph, angle, phase, settle);
             float x = cx + (float) Math.cos(angle) * r;
             float y = cy + (float) Math.sin(angle) * r;
             if (i == 0) PATH.moveTo(x, y); else PATH.lineTo(x, y);

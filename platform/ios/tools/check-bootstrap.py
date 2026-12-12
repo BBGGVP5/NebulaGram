@@ -123,7 +123,7 @@ def main():
         assert 'tintColor: .init(kind: .custom(style: .default, color: backgroundColor))' in profile_actions
         assert 'self.key == .message' not in profile_actions
         assert 'UIBezierPath(roundedRect: backgroundFrame, cornerRadius: radius)' in profile_actions
-        assert 'min(50.0, min(size.width - 6.0, titleY - 3.0))' in profile_actions
+        assert 'min(44.0, min(size.width - 6.0, titleY - 3.0))' in profile_actions
         profile_header = (temp / 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift').read_text(encoding='utf-8')
         profile_screen = (temp / 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift').read_text(encoding='utf-8')
         profile_menu = (temp / 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenPerformButtonAction.swift').read_text(encoding='utf-8')

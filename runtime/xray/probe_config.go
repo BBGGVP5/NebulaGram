@@ -105,3 +105,56 @@ func unsafeProbeFields(value any) bool {
 	}
 	return false
 }
+
+// Resolve only real members of a routed balancer, including profiles saved
+// before balancer probes existed. Explicitly pinned outbounds take priority.
+func probeMembers(server model.Server) ([]string, bool) {
+	if server.ConfigTag != "" || len(server.Config) > 2<<20 || !strings.Contains(server.Config, "\"balancers\"") {
+		return nil, false
+	}
+	var doc struct {
+		Outbounds []struct{ Tag, Protocol string }
+		Routing   struct {
+			Balancers []struct {
+				Tag      string
+				Selector []string
+			}
+			Rules []struct{ BalancerTag string }
+		}
+	}
+	if json.Unmarshal([]byte(server.Config), &doc) != nil || len(doc.Routing.Balancers) == 0 {
+		return nil, false
+	}
+	if len(doc.Outbounds) > 128 {
+		return nil, true
+	}
+	for _, rule := range doc.Routing.Rules {
+		if rule.BalancerTag == "" {
+			continue
+		}
+		for _, group := range doc.Routing.Balancers {
+			if group.Tag != rule.BalancerTag {
+				continue
+			}
+			var tags []string
+			for _, out := range doc.Outbounds {
+				switch out.Protocol {
+				case "vless", "vmess", "shadowsocks", "trojan", "socks", "http":
+				default:
+					continue
+				}
+				for _, prefix := range group.Selector {
+					if prefix != "" && strings.HasPrefix(out.Tag, prefix) {
+						tags = append(tags, out.Tag)
+						break
+					}
+				}
+				if len(tags) == 3 {
+					break
+				}
+			}
+			return tags, true
+		}
+	}
+	return nil, true
+}

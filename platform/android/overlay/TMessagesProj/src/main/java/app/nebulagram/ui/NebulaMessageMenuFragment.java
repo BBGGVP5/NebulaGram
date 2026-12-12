@@ -27,10 +27,13 @@ public final class NebulaMessageMenuFragment extends BaseFragment {
         }));
         NebulaFormUi.group(content,text("Оформление","Appearance"),layout);
         NebulaCard items=new NebulaCard(c);
-        int[] ids={8,2,3,4,7,10,6,22,23,29,30,110};
+        int[] ids = NebulaMessageMenuSettings.ACTIONS;
         String[] ru={"Ответить","Переслать","Копировать","Сохранить в галерею","Сохранить медиа","Сохранить в загрузки","Поделиться","Копировать ссылку","Пожаловаться","Перевести","Расшифровать","Добавить в список дел"};
         String[] en={"Reply","Forward","Copy","Save to gallery","Save media","Save to downloads","Share","Copy link","Report","Translate","Transcribe","Add to checklist"};
-        for(int i=0;i<ids.length;i++)items.add(toggle(c,"action_"+ids[i],true,ru[i],en[i]));
+        LinearLayout ordered = new LinearLayout(c);
+        ordered.setOrientation(LinearLayout.VERTICAL);
+        bindActions(ordered, ids, ru, en);
+        items.add(ordered);
         items.add(toggle(c,"sound",true,"Сохранить звук","Save sound"));
         items.add(toggle(c,"tools",true,"Инструменты NebulaGram","NebulaGram tools"));
         NebulaFormUi.group(content,text("Действия","Actions"),items);
@@ -43,6 +46,58 @@ public final class NebulaMessageMenuFragment extends BaseFragment {
         NebulaFormUi.group(content,text("Пересылка","Forwarding"),forwarding);
         return fragmentView=NebulaSettingsLayout.wrap(c,actionBar,NebulaFormUi.scroll(c,content),-28);
     }
+    private void bindActions(LinearLayout rows, int[] ids, String[] ru, String[] en) {
+        Context c = rows.getContext();
+        rows.removeAllViews();
+        java.util.ArrayList<Integer> order = NebulaMessageMenuSettings.order();
+        for (int id : order) {
+            int index = 0;
+            while (ids[index] != id) index++;
+            LinearLayout line = new LinearLayout(c);
+            line.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            line.addView(toggle(c, "action_" + id, true, ru[index], en[index]), new LinearLayout.LayoutParams(0, -2, 1));
+            android.widget.TextView handle = new android.widget.TextView(c);
+            handle.setText("≡");
+            handle.setTextSize(24);
+            handle.setTextColor(NebulaTheme.of(c).onSurfaceVariant());
+            handle.setGravity(android.view.Gravity.CENTER);
+            handle.setContentDescription(text("Переместить ", "Move ") + text(ru[index], en[index]));
+            handle.setOnClickListener(v -> {
+                String[] positions = new String[order.size()];
+                for (int n = 0; n < positions.length; n++) {
+                    int item = 0;
+                    while (ids[item] != order.get(n)) item++;
+                    positions[n] = (n + 1) + " · " + text(ru[item], en[item]);
+                }
+                new NebulaDialog.Builder(c).setTitle(text("Переместить на место", "Move to position"))
+                        .setSelectedIndex(order.indexOf(id)).setItems(positions, (dialog, position) -> {
+                            NebulaMessageMenuSettings.move(id, position);
+                            bindActions(rows, ids, ru, en);
+                        }).show();
+            });
+            handle.setOnLongClickListener(v -> v.startDrag(android.content.ClipData.newPlainText("", ""),
+                    new View.DragShadowBuilder(line), line, 0));
+            line.setTag(id);
+            line.setOnDragListener((v, event) -> {
+                if (!(event.getLocalState() instanceof View)) return false;
+                View source = (View) event.getLocalState();
+                if (source.getParent() != rows) return false;
+                switch (event.getAction()) {
+                    case android.view.DragEvent.ACTION_DRAG_ENTERED: v.setAlpha(.55f); break;
+                    case android.view.DragEvent.ACTION_DRAG_EXITED:
+                    case android.view.DragEvent.ACTION_DRAG_ENDED: v.setAlpha(1f); break;
+                    case android.view.DragEvent.ACTION_DROP:
+                        NebulaMessageMenuSettings.move((Integer) source.getTag(), order.indexOf(id));
+                        rows.post(() -> bindActions(rows, ids, ru, en));
+                        break;
+                }
+                return true;
+            });
+            line.addView(handle, new LinearLayout.LayoutParams(NebulaFormUi.dp(48), NebulaFormUi.dp(48)));
+            rows.addView(line);
+        }
+    }
+
     private void previewMenu(View anchor){
         java.util.ArrayList<CharSequence> labels=new java.util.ArrayList<>(java.util.Arrays.asList(
             text("Ответить","Reply"),text("Переслать","Forward"),text("Копировать","Copy"),text("Перевести","Translate"),text("Редактировать","Edit"),text("Удалить","Delete")));

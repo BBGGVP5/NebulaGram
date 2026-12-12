@@ -66,6 +66,7 @@ final class NebulaProgressPicker extends LinearLayout {
 
     private void select(NebulaShapeProgress.Style style) {
         selected = style;
+        preview.override = style;
         preview.restart();
         for (int i = 0; i < styles.length; i++) {
             rows[i].radio(styles[i] == style);
@@ -80,9 +81,72 @@ final class NebulaProgressPicker extends LinearLayout {
         return view;
     }
 
-    private final class Preview extends View {
+    static void addControls(LinearLayout content) {
+        Context context = content.getContext();
+        NebulaCard card = new NebulaCard(context);
+        Preview preview = new Preview(context, NebulaTheme.of(context).primary());
+        preview.setMinimumHeight(dp(88));
+        card.add(preview);
+        NebulaRow row = new NebulaRow(context).title(NebulaText.text("Индикатор", "Indicator"))
+                .value(NebulaShapeProgress.selected().label()).trailing(NebulaRow.TRAIL_CHEVRON);
+        LinearLayout tuning = new LinearLayout(context);
+        tuning.setOrientation(VERTICAL);
+        Runnable refresh = () -> {
+            NebulaShapeProgress.Style current = NebulaShapeProgress.selected();
+            row.value(current.label());
+            preview.restart();
+            tuning.removeAllViews();
+            if (current == NebulaShapeProgress.Style.TELEGRAM) return;
+            slider(tuning, preview, NebulaText.text("Толщина", "Thickness"), "width", 1, 6, 3);
+            slider(tuning, preview, NebulaText.text("Скорость, %", "Speed, %"), "speed", 25, 200, 100);
+            if (current == NebulaShapeProgress.Style.WAVE) {
+                slider(tuning, preview, NebulaText.text("Высота волны", "Wave height"), "depth", 0, 20, 7);
+                slider(tuning, preview, NebulaText.text("Число волн", "Wave count"), "waves", 3, 12, 9);
+            }
+            if (current == NebulaShapeProgress.Style.SEGMENTS) {
+                slider(tuning, preview, NebulaText.text("Зазор", "Gap"), "gap", 2, 22, 13);
+            }
+        };
+        row.withClick(v -> show(context, applied -> refresh.run()));
+        card.add(row);
+        card.add(tuning);
+        refresh.run();
+        NebulaFormUi.group(content, NebulaText.text("Загрузка", "Downloads"), card);
+    }
+
+    private static void slider(LinearLayout column, View preview, String title, String key, int min, int max, int fallback) {
+        Context c = column.getContext();
+        android.content.SharedPreferences prefs = c.getSharedPreferences("nebulagram", 0);
+        String setting = "progress_" + key;
+        int value = Math.max(min, Math.min(max, prefs.getInt(setting, fallback)));
+        TextView caption = label(c, title + " · " + value, 14, NebulaTheme.of(c).onSurface());
+        caption.setPadding(dp(16), dp(10), dp(16), 0);
+        column.addView(caption);
+        android.widget.SeekBar bar = new android.widget.SeekBar(c);
+        bar.setContentDescription(title);
+        bar.setMinHeight(dp(44));
+        bar.setMax(max - min);
+        bar.setProgress(value - min);
+        bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
+                if (!fromUser) return;
+                int next = min + progress;
+                prefs.edit().putInt(setting, next).apply();
+                caption.setText(title + " · " + next);
+                NebulaShapeProgress.resetTuning();
+                preview.invalidate();
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar bar) {}
+            @Override public void onStopTrackingTouch(android.widget.SeekBar bar) {}
+        });
+        column.addView(bar);
+    }
+
+    static final class Preview extends View {
+        NebulaShapeProgress.Style override;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF bounds = new RectF();
+        private final android.graphics.Rect visible = new android.graphics.Rect();
         private long started = SystemClock.uptimeMillis();
 
         Preview(Context context, int color) {
@@ -105,9 +169,10 @@ final class NebulaProgressPicker extends LinearLayout {
             if (radius <= 0f) return;
             bounds.set(cx - radius, cy - radius, cx + radius, cy + radius);
             boolean calm = NebulaShapeProgress.reducedMotion();
+            NebulaShapeProgress.Style selected = override == null ? NebulaShapeProgress.selected() : override;
             NebulaShapeProgress.drawPreview(canvas, bounds, paint, selected,
                     SystemClock.uptimeMillis() - started, calm);
-            if (!calm && isShown() && getWindowVisibility() == VISIBLE) {
+            if (!calm && isShown() && getWindowVisibility() == VISIBLE && getLocalVisibleRect(visible)) {
                 postInvalidateOnAnimation();
             }
         }

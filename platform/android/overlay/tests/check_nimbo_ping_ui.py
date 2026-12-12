@@ -20,7 +20,7 @@ def read(path):
 servers = read(UI / 'NebulaServersFragment.java')
 session = read(UI / 'NebulaProbeSession.java')
 controller = read(IOS / 'NebulaLinkController.swift')
-for name in ('NebulaServersFragment.java', 'NebulaConnectFragment.java', 'NebulaConnectionCard.java'):
+for name in ('NebulaServersFragment.java', 'NebulaConnectFragment.java'):
     source = read(UI / name)
     assert 'NebulaLatency.format(' in source
     assert 'optString("latency_method")' in source and 'optLong("checked_at")' in source

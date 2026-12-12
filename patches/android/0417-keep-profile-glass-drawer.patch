@@ -1,0 +1,15 @@
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -4721,8 +4721,10 @@
+         listView.setSectionsOverscanTop(AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight());
+         // no background of its own: the screen's is drawn under it, see drawScreenBackground
+         // the cards: white, or the background through a colour matrix
+-        listView.setSectionsBackgroundDrawer((canvas, rect, topRadius, bottomRadius, alpha) ->
+-            drawBackdropCard(canvas, listView, rect, topRadius, bottomRadius, alpha));
++        if (!app.nebulagram.ui.NebulaAppearance.profileStyle() || !app.nebulagram.ui.NebulaSectionGlass.enabled()) {
++            listView.setSectionsBackgroundDrawer((canvas, rect, topRadius, bottomRadius, alpha) ->
++                drawBackdropCard(canvas, listView, rect, topRadius, bottomRadius, alpha));
++        }
+         app.nebulagram.ui.NebulaProfileStyle.page(listView, peerColor, resourcesProvider); // NebulaGram
+         listView.setVerticalScrollBarEnabled(false);
+         final IBlur3Capture listViewCapture = new ViewGroupPartRenderer(listView, (ViewGroup) fragmentView, (canvas, child, drawingTime) -> {

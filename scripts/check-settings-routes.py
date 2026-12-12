@@ -12,14 +12,15 @@ with tempfile.TemporaryDirectory(prefix='nebula-settings-routes-') as work:
  package=work/'app/nebulagram/ui';package.mkdir(parents=True)
  (package/'NebulaSettingsSearch.java').write_text('package app.nebulagram.ui;import org.telegram.ui.ActionBar.BaseFragment;public class NebulaSettingsSearch{'+method+'}',encoding='utf-8')
  definitions='''package app.nebulagram.ui;class Target {Object[]args;String focus;int row=-1;Target(Object...args){this.args=args;}Target focus(String s){focus=s;return this;}Target focusRowIndex(int r){row=r;return this;}}\n'''
- for name in names:definitions+='class '+name+' extends Target {static final int SECTION_GLASS=12,TOOLS=5,CHATS=2;static final String SCREEN_ADVANCED="advanced";'+name+'(Object...args){super(args);}}\n'
+ for name in names:definitions+='class '+name+' extends Target {static final int SECTION_GLASS=12,TOOLS=4,CHATS=2,MEDIA=5;static final String SCREEN_ADVANCED="advanced";'+name+'(Object...args){super(args);}}\n'
+ definitions+='class NebulaAiServiceEditorFragment {static Target neuroDeck(){return new Target();}}'
  definitions+='class NebulaUpdateSettingsSheet {static void show(org.telegram.ui.ActionBar.BaseFragment host){host.last="updates";}}'
  (package/'Targets.java').write_text(definitions,encoding='utf-8')
  harness='''package app.nebulagram.ui;import org.telegram.ui.ActionBar.BaseFragment;public class RouteCheck {
  static void check(boolean b){if(!b)throw new AssertionError();}
  public static void main(String[]args){BaseFragment host=new BaseFragment();int checked=0;
  for(int id=0;id<=12;id++){check(NebulaSettingsSearch.openSection(host,id,"focus",3));Target target=(Target)host.last;check(target instanceof NebulaSectionFragment&&target.row==3&&(int)target.args[0]==id);checked++;}
- int[]ids={-1,-10,-11,-12,-13,-14,-15,-16,-17,-18,-19,-20,-21,-22,-23,-24,-25,-26,-27,-28,-29,-30,-31,-32,-33,-34,-35,-36,-62,-63,-64,-65,-66};
+ int[]ids={-1,-10,-11,-12,-13,-14,-15,-16,-17,-18,-19,-20,-21,-22,-23,-24,-25,-26,-27,-28,-29,-30,-31,-32,-33,-34,-35,-36,-62,-63,-64,-65,-66,-67,-68,-69,-70};
  for(int id:ids){check(NebulaSettingsSearch.openSection(host,id,"focus",-1));check(host.last!=null);checked++;}
  check(NebulaSettingsSearch.openSection(host,-15,"privacy",-1));check(((Target)host.last).focus.equals("privacy"));
  check(NebulaSettingsSearch.openSection(host,-66,null,-1)&&host.last instanceof NebulaSettingsHubFragment&&((Target)host.last).args[0].equals(NebulaSettingsHubFragment.CHATS));

@@ -305,8 +305,13 @@ public class NebulaSectionFragment extends BaseFragment {
                 .title(NebulaText.text("Анимация загрузки", "Loading animation"))
                 .subtitle(NebulaShapeProgress.selected().label(), false)
                 .trailing(NebulaRow.TRAIL_CHEVRON);
-        progress.withClick(v -> NebulaProgressPicker.show(context,
-                style -> progress.subtitle(style.label(), false)));
+        NebulaProgressPicker.Preview sample = new NebulaProgressPicker.Preview(context, NebulaTheme.of(context).primary());
+        sample.setMinimumHeight(AndroidUtilities.dp(80));
+        progress.withClick(v -> NebulaProgressPicker.show(context, style -> {
+            progress.subtitle(style.label(), false);
+            sample.restart();
+        }));
+        motion.add(sample);
         motion.add(progress);
 
         String title = NebulaText.text("Переход между папками", "Folder switch");
@@ -616,8 +621,8 @@ public class NebulaSectionFragment extends BaseFragment {
     }
 
     private void buildSwitches(Context context) {
-        String[] styles = {"Material", "iOS", "One UI", "Android"};
-        int[] platformIcons = {R.drawable.nebula_platform_material, R.drawable.nebula_platform_apple, R.drawable.nebula_platform_oneui, R.drawable.nebula_platform_android};
+        String[] styles = {"Material", "iOS", "One UI", "Android", NebulaText.text("Компактный", "Compact")};
+        int[] platformIcons = {R.drawable.nebula_platform_material, R.drawable.nebula_platform_apple, R.drawable.nebula_platform_oneui, R.drawable.nebula_platform_android, R.drawable.msg_customize};
         for (int i = 0; i < styles.length; i++) {
             final int style = i;
             NebulaCard card = new NebulaCard(context);

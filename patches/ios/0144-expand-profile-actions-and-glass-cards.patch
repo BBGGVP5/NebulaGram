@@ -6,7 +6,7 @@ diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/Pe
          let contentScale = fraction + 0.001 * (1.0 - fraction)
          let titleY = size.height - titleSize.height - (usesGlass ? 7.0 : 9.0)
 -        let diameter = max(0.0, min(42.0, min(size.width - 6.0, titleY - 3.0)))
-+        let diameter = max(0.0, min(50.0, min(size.width - 6.0, titleY - 3.0)))
++        let diameter = max(0.0, min(44.0, min(size.width - 6.0, titleY - 3.0)))
          let iconY = usesGlass ? (diameter - iconSize.height) / 2.0 : 1.0
          transition.updateFrame(node: self.containerNode, frame: CGRect(origin: .zero, size: size))
          transition.updateFrame(node: self.contentNode, frame: CGRect(origin: CGPoint(x: 0.0, y: contentY), size: size))
@@ -17,7 +17,7 @@ diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/Pe
          if NebulaSettingsStore.shared.profileStyle, case .user? = peer {
              buttonKeys.removeAll(where: { $0 == .more })
          }
-+        let actionRowHeight: CGFloat = NebulaSettingsStore.shared.profileStyle ? 70.0 : 58.0
++        let actionRowHeight: CGFloat = NebulaSettingsStore.shared.profileStyle ? 68.0 : 58.0
 +        let extraActionHeight = buttonKeys.isEmpty ? 0.0 : actionRowHeight - 58.0
          
          let backgroundCoverSubject: PeerInfoCoverComponent.Subject?
@@ -110,7 +110,7 @@ diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/Pe
 +            glass.drawsMaterialBorder = glassSettings.glassHighlights
 +            glassTransition.updateFrame(view: glass, frame: backgroundFrame)
 +            let theme = presentationData.theme
-+            let opacity: CGFloat = theme.overallDarkAppearance ? 0.70 : 0.90
++            let opacity: CGFloat = theme.overallDarkAppearance ? 0.48 : 0.72
 +            glass.update(size: backgroundFrame.size, cornerRadius: min(22.0, backgroundFrame.height * 0.5),
 +                isDark: theme.overallDarkAppearance,
 +                tintColor: .init(kind: .custom(style: .default, color: theme.list.itemBlocksBackgroundColor.withAlphaComponent(opacity))),

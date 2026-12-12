@@ -24,6 +24,42 @@ public final class NebulaMediaFeaturesFragment extends BaseFragment {
                 NebulaMediaPreferences.setPlayerStyle(which); style.value(styles[which]);
             }).show());
         player.add(style);
+        NebulaWaveSeekBar sample = new NebulaWaveSeekBar(c);
+        sample.setColors(NebulaTheme.of(c).primary(), NebulaTheme.stateLayer(NebulaTheme.of(c).onSurface(), .2f));
+        sample.setProgress(.62f);
+        sample.setPlaying(true);
+        player.add(sample);
+        android.content.SharedPreferences prefs = NebulaMediaPreferences.prefs();
+        String[] tracks = {t("Прямая", "Straight"), t("Волна", "Wave"), t("Тонкая", "Thin"), t("Тонкая волна", "Thin wave")};
+        int selected = Math.max(0, Math.min(3, prefs.getInt("seek_style", 1)));
+        NebulaRow track = new NebulaRow(c).title(t("Полоса перемотки", "Seek bar"))
+                .value(tracks[selected]).trailing(NebulaRow.TRAIL_CHEVRON);
+        track.withClick(v -> new NebulaDialog.Builder(c).setTitle(t("Полоса перемотки", "Seek bar"))
+                .setSelectedIndex(prefs.getInt("seek_style", 1)).setItems(tracks, (dialog, index) -> {
+                    prefs.edit().putInt("seek_style", index).apply();
+                    track.value(tracks[index]);
+                    sample.configure(index, prefs.getInt("seek_speed", 22));
+                }).show());
+        player.add(track);
+        android.widget.SeekBar speed = new android.widget.SeekBar(c);
+        speed.setMax(55);
+        speed.setProgress(prefs.getInt("seek_speed", 22) - 5);
+        speed.setMinHeight(org.telegram.messenger.AndroidUtilities.dp(44));
+        String waveTitle = t("Скорость волны", "Wave speed");
+        speed.setContentDescription(waveTitle);
+        NebulaRow wave = new NebulaRow(c).title(waveTitle).value((speed.getProgress() + 5) + " dp/s");
+        player.add(wave);
+        speed.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar bar, int value, boolean fromUser) {
+                if (!fromUser) return;
+                prefs.edit().putInt("seek_speed", value + 5).apply();
+                wave.value((value + 5) + " dp/s");
+                sample.configure(prefs.getInt("seek_style", 1), value + 5);
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar bar) {}
+            @Override public void onStopTrackingTouch(android.widget.SeekBar bar) {}
+        });
+        player.add(speed);
         player.add(toggle(c, t("Текст песен", "Lyrics"),
             t("Синхронный текст с lrclib.net", "Synced lyrics from lrclib.net"),
             "player_lyrics", NebulaMediaPreferences.lyrics()));

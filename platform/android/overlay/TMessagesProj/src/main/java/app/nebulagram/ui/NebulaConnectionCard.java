@@ -29,7 +29,7 @@ import org.telegram.ui.ActionBar.BaseFragment;
 import app.nebulagram.nebulalink.NebulaLink;
 
 /**
- * The connection hero card: tunnel status, active server + live latency,
+ * The connection hero card: tunnel status, active server,
  * status pill, and the primary connect/disconnect button.
  *
  * <p>Reads {@code tunnel.status} directly so a tunnel toggled from anywhere —
@@ -88,7 +88,7 @@ public class NebulaConnectionCard extends LinearLayout {
         labels.setOrientation(VERTICAL);
 
         state = new TextView(context);
-        state.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        state.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         state.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         state.setTypeface(AndroidUtilities.bold());
         state.setSingleLine(true);
@@ -99,7 +99,7 @@ public class NebulaConnectionCard extends LinearLayout {
         detail = new TextView(context);
         detail.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         detail.setTextColor(theme.onSurfaceVariant());
-        detail.setMaxLines(2);
+        detail.setSingleLine(true);
         detail.setEllipsize(TextUtils.TruncateAt.END);
         LayoutParams detailParams = new LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -220,12 +220,8 @@ public class NebulaConnectionCard extends LinearLayout {
         JSONObject server = status == null ? null : status.optJSONObject("server");
         if (connected && server != null) {
             detail.setVisibility(VISIBLE);
-            int latency = server.optInt("latency_ms");
-            String name = NebulaLinkRow.serverLabel(server);
             detail.setTextColor(theme.success());
-            detail.setText(NebulaLatency.isMeasured(latency, server.optLong("checked_at"))
-                    ? name + " · " + NebulaLatency.format(latency, server.optString("latency_method"),
-                            server.optLong("checked_at"), LocaleController.getString(R.string.NebulaMs), "", "") : name);
+            detail.setText(NebulaLinkRow.serverLabel(server));
         } else if (connecting) {
             detail.setVisibility(VISIBLE);
             detail.setTextColor(theme.onSurfaceVariant());

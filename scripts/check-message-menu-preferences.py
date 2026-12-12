@@ -36,6 +36,9 @@ public class MenuCheck {
   for(int id:input)if((id==1||id==12)&&!actions.contains(id))throw new AssertionError("edit/delete hidden");
  }
  public static void main(String[] args){
+  NebulaMessageMenuSettings.move(29,0);
+  if(NebulaMessageMenuSettings.order().get(0)!=29)throw new AssertionError("order not saved");
+  verify(8,3,29,12,1);
   for(int id:new int[]{1,2,3,4,6,7,8,10,12,22,23,29,30,110})NebulaMessageMenuSettings.set("action_"+id,false);
   verify();verify(3);verify(2,3,8,29);verify(1,12);verify(2,1,3,12,8);verify(30,29,110,10);
   NebulaMessageMenuSettings.heightPercent(-100);if(NebulaMessageMenuSettings.heightPercent()!=35)throw new AssertionError("negative height");

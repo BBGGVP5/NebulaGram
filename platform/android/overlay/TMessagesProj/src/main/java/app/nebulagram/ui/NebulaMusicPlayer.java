@@ -44,7 +44,7 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
 
     private final BottomSheet sheet;
     private final int account;
-    private final ActionBarMenuItem options, repeat;
+    private final ActionBarMenuItem repeat;
     private final GradientDrawable background = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{BASE_TOP, BASE_BOTTOM});
     private final LinearLayout content;
     private final FrameLayout stage;
@@ -72,7 +72,7 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
     private float dragStartY, dragStartX;
     private boolean draggingDown;
 
-    public static NebulaMusicPlayer install(BottomSheet sheet, ViewGroup container, ActionBarMenuItem options, ActionBarMenuItem repeat, int account) {
+    public static NebulaMusicPlayer install(BottomSheet sheet, ViewGroup container, View.OnClickListener options, ActionBarMenuItem repeat, int account) {
         if (!NebulaMediaPreferences.expressivePlayer()) return null;
         NebulaMusicPlayer player = new NebulaMusicPlayer(container.getContext(), sheet, options, repeat, account);
         container.addView(player, new FrameLayout.LayoutParams(-1, -1));
@@ -80,9 +80,9 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
         return player;
     }
 
-    private NebulaMusicPlayer(Context context, BottomSheet sheet, ActionBarMenuItem options, ActionBarMenuItem repeat, int account) {
+    private NebulaMusicPlayer(Context context, BottomSheet sheet, View.OnClickListener options, ActionBarMenuItem repeat, int account) {
         super(context);
-        this.sheet = sheet; this.options = options; this.repeat = repeat; this.account = account;
+        this.sheet = sheet; this.repeat = repeat; this.account = account;
         setBackground(live ? backdrop : background);
         backdrop.setCallback(this);
         backdrop.setMoving(!NebulaGlass.reduced() && (android.os.Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled()));
@@ -102,7 +102,7 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
         heading.setGravity(Gravity.CENTER);
         header.addView(heading, LayoutHelper.createFrame(-1, -2, Gravity.CENTER, 56, 0, 56, 0));
         ImageView more = icon(context, R.drawable.ic_ab_other, NebulaText.text("Ещё", "More"));
-        more.setOnClickListener(v -> { if (options != null && options.getVisibility() == VISIBLE) options.toggleSubMenu(); });
+        more.setOnClickListener(options);
         header.addView(more, LayoutHelper.createFrame(48, 48, Gravity.RIGHT | Gravity.CENTER_VERTICAL, 0, 0, -12, 0));
         if (apple) {
             // Вместо заголовка — «ручка» листа; закрывается и смахиванием вниз.
@@ -161,7 +161,7 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
             info.addView(names, LayoutHelper.createFrame(-1, -2, Gravity.CENTER_VERTICAL, 0, 0, 48, 0));
             ImageView dots = icon(context, R.drawable.ic_ab_other, NebulaText.text("Ещё", "More"));
             dots.setBackground(round(0x26ffffff, 16));
-            dots.setOnClickListener(v -> { if (options != null && options.getVisibility() == VISIBLE) options.toggleSubMenu(); });
+            dots.setOnClickListener(options);
             info.addView(dots, LayoutHelper.createFrame(32, 32, Gravity.RIGHT | Gravity.CENTER_VERTICAL));
             content.addView(info, LayoutHelper.createLinear(-1, -2, 0, 16, 0, 14));
         } else {

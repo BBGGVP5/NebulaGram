@@ -40,6 +40,7 @@ public final class NebulaAiChatView extends LinearLayout {
     private TextView cancellationNotice;
     private String chatId;
     private boolean restoring;
+    String origin = "AI assistant";
 
     public NebulaAiChatView(Context context, String initial, Runnable settings) {
         super(context);
@@ -149,7 +150,8 @@ public final class NebulaAiChatView extends LinearLayout {
             status.setText("Gemini Nano · " + (p.getBoolean("nano_preview", false) ? "Preview" : "Stable")
                     + " · " + (p.getBoolean("nano_fast", false) ? text("Быстрая", "Fast") : text("Полная", "Full")));
         } else {
-            String name = NebulaAiServices.providerName(provider);
+            String name = provider == NebulaAiClient.CUSTOM && NebulaAiClient.NEURODECK.equals(p.getString("endpoint", ""))
+                    ? "NeuroDeck" : NebulaAiServices.providerName(provider);
             status.setText(name + " · " + (model.isEmpty() ? text("выберите модель", "choose a model") : model));
         }
         status.setContentDescription(status.getText() + ". " + text("Изменить подключение", "Change connection"));
@@ -213,6 +215,16 @@ public final class NebulaAiChatView extends LinearLayout {
         ImageButton copy = icon(R.drawable.msg_copy, text("Копировать ответ", "Copy answer"));
         copy.setOnClickListener(v -> { AndroidUtilities.addToClipboard(raw); NebulaHaptics.tick(v); copy.setColorFilter(theme.primary()); copy.announceForAccessibility(text("Скопировано", "Copied")); Toast.makeText(getContext(), text("Скопировано", "Copied"), Toast.LENGTH_SHORT).show(); copy.postDelayed(() -> { copy.setColorFilter(theme.onSurfaceVariant()); }, 1500); });
         actions.addView(copy, new LayoutParams(dp(44), dp(44)));
+        if (raw.contains("\"name\"") && raw.length() <= 4120) {
+            try {
+                org.json.JSONObject proposed = NebulaAddons.parse(raw);
+                TextView review = control(text("Посмотреть дополнение", "Review add-on"));
+                review.setOnClickListener(v -> NebulaAddons.review(getContext(), proposed, () -> {}));
+                actions.addView(review);
+            } catch (Exception ignored) {
+                // Ordinary JSON responses are displayed as text.
+            }
+        }
         LayoutParams params = new LayoutParams(-1, -2); params.topMargin = dp(2); params.bottomMargin = dp(20); messages.addView(actions, params);
         if (!restoring && animations()) { view.setAlpha(0); view.setTranslationY(dp(8)); view.animate().alpha(1).translationY(0).setDuration(220).start(); }
         view.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -278,7 +290,11 @@ public final class NebulaAiChatView extends LinearLayout {
         }
         final String model = p.getString("model_" + provider, ""), endpoint = p.getString("endpoint", "https://api.openai.com/v1");
         String selectedRole = NebulaAiRoles.prompt();
-        final String instruction = selectedRole.isEmpty() ? p.getString("prompt", "") : selectedRole;
+        String userInstruction = selectedRole.isEmpty() ? p.getString("prompt", "") : selectedRole;
+        String context = "You are inside NebulaGram for Android, opened from " + origin
+                + ". You can see only the supplied text. Never claim access to other messages or to have made changes.";
+        final String instruction = context + "\n" + userInstruction
+                + (provider == NebulaAiClient.NANO && userInstruction.length() > 3200 ? "" : "\n" + NebulaAddons.SCHEMA);
         final NebulaAiClient.Options options = NebulaAiOptions.capture();
         if (provider == NebulaAiClient.NANO && instruction.length() > 4000) {
             Toast.makeText(getContext(), text("Сократите инструкции до 4000 символов для Gemini Nano", "Shorten instructions to 4000 characters for Gemini Nano"), Toast.LENGTH_LONG).show(); settings.run(); return;

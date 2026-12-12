@@ -52,6 +52,10 @@ public final class NebulaSettingsSearch {
         else if (section == -13) NebulaUpdateSettingsSheet.show(f);
         else if (section == -14) f.presentFragment(new NebulaMenuFragment(NebulaMenuFragment.SCREEN_ADVANCED));
         else if (section == -66) f.presentFragment(new NebulaSettingsHubFragment(NebulaSettingsHubFragment.CHATS));
+        else if (section == -67) f.presentFragment(new NebulaSettingsHubFragment(NebulaSettingsHubFragment.MEDIA));
+        else if (section == -68) f.presentFragment(new NebulaAddonsFragment());
+        else if (section == -69) f.presentFragment(NebulaAiServiceEditorFragment.neuroDeck());
+        else if (section == -70) f.presentFragment(new NebulaShapeFragment());
         else if (section == -15) f.presentFragment(new NebulaPrivacyFragment().focus(focus));
         else return false;
         return true;
@@ -191,6 +195,11 @@ public final class NebulaSettingsSearch {
         result.add(new Entry(-65, "NebulaLink", NebulaText.text("Туннель, серверы, подписки и подключение", "Tunnel, servers, subscriptions and connection"), R.drawable.nebula_link_shield));
         result.add(new Entry(-15, NebulaText.text("Удалённые сообщения", "Deleted messages"), NebulaText.text("Сохранение удалённых сообщений и значок", "Keep deleted messages and marker"), R.drawable.msg_delete));
         result.add(new Entry(-30, NebulaText.text("Живой голосовой ввод", "Live voice input"), NebulaText.text("Отключить автотранскрибацию при записи голосовых", "Disable live transcription while recording voice"), R.drawable.msg_voice_unmuted));
+        result.add(new Entry(-67, NebulaText.text("Медиа и загрузка", "Media and downloads"), NebulaText.text("Индикатор, анимация загрузки, плеер, камера", "Indicator, loading animation, player, camera"), R.drawable.msg_download));
+        result.add(new Entry(-68, NebulaText.text("Дополнения и MCP", "Add-ons and MCP"), "Claude · Codex · Antigravity", R.drawable.msg_customize));
+        result.add(new Entry(-69, "NeuroDeck", NebulaText.text("Вход в сервис ИИ", "Sign in to AI service"), R.drawable.nebula_ai_spark));
+        result.add(new Entry(-66, NebulaText.text("Анимация текста", "Text animation"), NebulaText.text("Набор, курсор и частицы", "Typing, cursor and particles"), R.drawable.msg_edit));
+        result.add(new Entry(-70, NebulaText.text("Форма", "Shape"), NebulaText.text("Скругления и форма аватаров", "Corners and avatar shape"), R.drawable.msg_palette));
         return result;
     }
     private static String normalize(String s) { return s.toLowerCase(Locale.ROOT).replace('ё', 'е').trim(); }

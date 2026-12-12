@@ -239,8 +239,8 @@ public final class NebulaAppearance {
     public static void setMenuSearch(boolean value) { preferences().edit().putBoolean("menu_search", value).apply(); }
     public static boolean menuMute() { return preferences().getBoolean("menu_mute", true); }
     public static void setMenuMute(boolean value) { preferences().edit().putBoolean("menu_mute", value).apply(); }
-    public static int switchStyle() { return Math.max(0, Math.min(3, preferences().getInt("switch_style", 0))); }
-    public static void setSwitchStyle(int value) { preferences().edit().putInt("switch_style", Math.max(0, Math.min(3, value))).apply(); }
+    public static int switchStyle() { return Math.max(0, Math.min(4, preferences().getInt("switch_style", 4))); }
+    public static void setSwitchStyle(int value) { preferences().edit().putInt("switch_style", Math.max(0, Math.min(4, value))).apply(); }
     public static int folderStyle() { return Math.max(0, Math.min(2, preferences().getInt("folder_style", 0))); }
     public static void setFolderStyle(int value) { preferences().edit().putInt("folder_style", Math.max(0, Math.min(2, value))).apply(); }
     public static boolean centerHome() { return preferences().getBoolean("center_home", false); }

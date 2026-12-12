@@ -176,10 +176,7 @@ public final class NebulaIconPickerFragment extends BaseFragment {
     private void updateSelection() {
         name.setText(NebulaLauncherIconLabels.title(name.getContext(), icons[selected]));
         boolean inUse = selected == applied;
-        hint.setText(inUse
-                ? text("Эта иконка уже используется.", "This icon is already in use.")
-                : text("Листайте или нажмите на миниатюру, чтобы посмотреть. Значок сменится только после «Применить».",
-                        "Swipe or tap a thumbnail to preview. The icon changes only after you tap Apply."));
+        hint.setText(NebulaLauncherIconLabels.description(icons[selected]));
         apply.setEnabled(!inUse);
         apply.setTextColor(inUse ? 0x80FFFFFF : NebulaBrandUi.TEXT);
         if (strip.getAdapter() != null) strip.getAdapter().notifyItemRangeChanged(0, icons.length);

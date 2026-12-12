@@ -101,7 +101,7 @@ public final class NebulaSettingsStore {
         // Android's imported pack is preserved for transfer; its files are local to Android.
         return (0...2).contains(value) ? value : 0
     }
-    public var switchStyle: Int { max(0, min(3, integer("switch_style", fallback: 0))) }
+    public var switchStyle: Int { max(0, min(4, integer("switch_style", fallback: 4))) }
     public var loginStyle: Bool { boolean("login_style", fallback: true) }
     public var adaptiveChatHeader: Bool { boolean("adaptive_chat_header", fallback: true) }
     public var floatingChatHeader: Bool { boolean("floating_chat_header_v2", fallback: true) }

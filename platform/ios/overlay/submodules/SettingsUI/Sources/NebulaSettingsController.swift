@@ -500,7 +500,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
             .category(37, ru ? "Шрифт" : "Font", ru ? "Как в Telegram или свой TTF/OTF" : "Telegram default or your own TTF/OTF", "textformat"),
             .category(13, ru ? "Форма" : "Shape", ru ? "Аватары, хвосты, чаты карточками, вкладки профиля" : "Avatars, tails, chat cards, profile tabs", "rectangle.on.rectangle.angled"),
             .category(14, ru ? "Значки интерфейса" : "Interface icons", (NebulaImportedIcons.activeName ?? ["Telegram", "Cupertino", "Solar"][store.iconPack]), "square.grid.2x2"),
-            .category(15, ru ? "Переключатели" : "Switches", (ru ? ["Системные", "Округлые", "Компактные", "Минималистичные"] : ["System", "Rounded", "Compact", "Minimal"])[store.switchStyle], "switch.2"),
+            .category(15, ru ? "Переключатели" : "Switches", (ru ? ["Системные", "Округлые", "Компактные", "Минималистичные", "Контурные"] : ["System", "Rounded", "Compact", "Minimal", "Outline"])[store.switchStyle], "switch.2"),
             .navigationToggle("formatting_toolbar", ru ? "Панель форматирования" : "Formatting toolbar", store.formattingToolbar, !store.hasLoadError),
             .navigationToggle("login_style", ru ? "Экран входа NebulaGram" : "NebulaGram welcome screen", store.loginStyle, !store.hasLoadError),
             .category(23, ru ? "Предпросмотр меню" : "Menu preview", ru ? "Сообщение, анимация и кнопки" : "Message, animation and buttons", "rectangle.stack"),
@@ -714,7 +714,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
             let icons = index == 14
             NebulaChoiceController.show(from: controller,
                 title: icons ? (ru ? "Значки интерфейса" : "Interface icons") : (ru ? "Переключатели" : "Switches"),
-                choices: icons ? ["Telegram", "Cupertino", "Solar"] : (ru ? ["Системные", "Округлые", "Компактные", "Минималистичные"] : ["System", "Rounded", "Compact", "Minimal"]),
+                choices: icons ? ["Telegram", "Cupertino", "Solar"] : (ru ? ["Системные", "Округлые", "Компактные", "Минималистичные", "Контурные"] : ["System", "Rounded", "Compact", "Minimal", "Outline"]),
                 selected: icons ? store.iconPack : store.switchStyle,
                 detail: icons ? (ru ? "Перезапустите приложение, чтобы обновить значки на всех экранах." : "Restart the app to update icons on every screen.") : nil,
                 russian: ru, theme: data.theme) { value in

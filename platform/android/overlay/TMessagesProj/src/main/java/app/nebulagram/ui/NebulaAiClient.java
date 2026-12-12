@@ -10,6 +10,15 @@ import java.util.*;
 public final class NebulaAiClient {
     public static final int OPENAI = 0, CLAUDE = 1, GEMINI = 2, CUSTOM = 3, NANO = 4;
     public static final int OPENROUTER = 5, PERPLEXITY = 6, MAX_PROVIDER = PERPLEXITY;
+    static final String NEURODECK = "https://neurodeck.dev/v1";
+
+    String neuroDeckLogin(String email, String password) throws Exception {
+        JSONObject credentials = new JSONObject().put("email", email).put("password", password);
+        String token = request(CUSTOM, NEURODECK + "/auth/login", "", credentials).getString("token");
+        if (token.trim().isEmpty()) throw new IOException("Missing session");
+        return token;
+    }
+
     private volatile HttpURLConnection connection;
     private volatile boolean cancelled;
     public void cancel() { cancelled = true; HttpURLConnection c = connection; if (c != null) c.disconnect(); }
@@ -114,6 +123,11 @@ public final class NebulaAiClient {
                 ? "/models/" + URLEncoder.encode(modelName, "UTF-8") + (streaming ? ":streamGenerateContent?alt=sse" : ":generateContent") : "/chat/completions";
         Options captured = options == null ? null : new Options(streaming, options.reasoning, options.temperature);
         JSONObject body = generationOptions(provider, model, payload(provider, model, prompt, input), captured);
+        if (provider == CUSTOM && NEURODECK.equals(base(provider, custom))) {
+            // The gateway always responds with SSE, also for one-shot text tools.
+            body.put("stream", true);
+            return streamRequest(provider, NEURODECK + endpoint, key, body, streaming ? progress : null);
+        }
         if (!streaming) return output(provider, request(provider, base(provider, custom) + endpoint, key, body));
         return streamRequest(provider, base(provider, custom) + endpoint, key, body, progress);
     }
@@ -151,6 +165,10 @@ public final class NebulaAiClient {
         for (int page = 0; page < 20; page++) {
             JSONObject json = request(provider, base(provider, custom) + "/models" + next, key, null);
             JSONArray data = json.optJSONArray(provider == GEMINI ? "models" : "data");
+            if (provider == CUSTOM && NEURODECK.equals(base(provider, custom))) {
+                result.add("auto");
+                if (data == null) data = json.optJSONArray("models");
+            }
             for (int i = 0; data != null && i < data.length(); i++) {
                 JSONObject item = data.getJSONObject(i);
                 if (provider == GEMINI) {
@@ -175,7 +193,7 @@ public final class NebulaAiClient {
             c.setRequestProperty("Accept", "application/json");
             if (provider == CLAUDE) { c.setRequestProperty("x-api-key", key); c.setRequestProperty("anthropic-version", "2023-06-01"); }
             else if (provider == GEMINI) c.setRequestProperty("x-goog-api-key", key);
-            else c.setRequestProperty("Authorization", "Bearer " + key);
+            else if (!key.isEmpty()) c.setRequestProperty("Authorization", "Bearer " + key);
             if (body != null) {
                 c.setRequestMethod("POST"); c.setDoOutput(true); c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
                 byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8); c.setFixedLengthStreamingMode(bytes.length);
@@ -202,7 +220,7 @@ public final class NebulaAiClient {
             c.setRequestProperty("Accept", "text/event-stream");
             if (provider == CLAUDE) { c.setRequestProperty("x-api-key", key); c.setRequestProperty("anthropic-version", "2023-06-01"); }
             else if (provider == GEMINI) c.setRequestProperty("x-goog-api-key", key);
-            else c.setRequestProperty("Authorization", "Bearer " + key);
+            else if (!key.isEmpty()) c.setRequestProperty("Authorization", "Bearer " + key);
             c.setRequestMethod("POST"); c.setDoOutput(true); c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
             byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8); c.setFixedLengthStreamingMode(bytes.length);
             if (cancelled) throw new InterruptedIOException();

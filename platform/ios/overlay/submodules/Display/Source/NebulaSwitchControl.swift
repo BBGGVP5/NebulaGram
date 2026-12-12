@@ -122,11 +122,11 @@ public final class NebulaSwitchControl: UIControl, NebulaSwitchCompatible {
         let displayedValue = dragValue ?? value
         let accent = onTintColor ?? tintColor ?? .systemBlue
         let off = tintColor ?? UIColor.secondaryLabel.withAlphaComponent(0.3)
-        let height: CGFloat = style == 1 ? 32 : style == 2 ? 28 : 18
-        let width: CGFloat = style == 3 ? 44 : 52
-        let radius: CGFloat = style == 2 ? 11 : 13
+        let height: CGFloat = style == 4 ? 22 : style == 1 ? 32 : style == 2 ? 28 : 18
+        let width: CGFloat = style == 4 ? 40 : style == 3 ? 44 : 52
+        let radius: CGFloat = style == 4 ? (displayedValue ? 8.5 : 5.5) : style == 2 ? 11 : 13
         let onRight = effectiveUserInterfaceLayoutDirection == .rightToLeft ? !displayedValue : displayedValue
-        let cx: CGFloat = onRight ? 52 - radius - 3 : radius + 3
+        let cx: CGFloat = style == 4 ? (onRight ? 35 : 17) : onRight ? 52 - radius - 3 : radius + 3
         let offsetX = max(0, (bounds.width - 52) / 2)
         let offsetY = (bounds.height - 32) / 2
         CATransaction.begin()
@@ -135,10 +135,12 @@ public final class NebulaSwitchControl: UIControl, NebulaSwitchCompatible {
         CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: style == 2 ? .easeInEaseOut : .easeOut))
         track.frame = CGRect(x: offsetX + (52 - width) / 2, y: offsetY + (32 - height) / 2, width: width, height: height)
         track.cornerRadius = height / 2
-        track.backgroundColor = (displayedValue ? accent.withAlphaComponent(style == 3 ? 0.5 : 1) : off).cgColor
+        track.borderWidth = style == 4 ? 1.3 : 0
+        track.borderColor = (displayedValue ? accent : UIColor.secondaryLabel).cgColor
+        track.backgroundColor = (displayedValue ? accent.withAlphaComponent(style == 3 ? 0.5 : 1) : style == 4 ? off.withAlphaComponent(0.1) : off).cgColor
         thumb.frame = CGRect(x: offsetX + cx - radius, y: offsetY + 16 - radius, width: radius * 2, height: radius * 2)
         thumb.cornerRadius = radius
-        thumb.backgroundColor = (style == 3 ? (displayedValue ? accent : .secondaryLabel) : (thumbTintColor ?? .white)).cgColor
+        thumb.backgroundColor = (style == 4 && !displayedValue ? UIColor.secondaryLabel : style == 3 ? (displayedValue ? accent : .secondaryLabel) : (thumbTintColor ?? .white)).cgColor
         thumb.shadowColor = UIColor.black.cgColor
         thumb.shadowOpacity = 0.12
         thumb.shadowRadius = 0.8

@@ -1,0 +1,10 @@
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+@@ -8793,6 +8793,7 @@
+             }
+         });
+         // [AI-REWRITE-HINT] Auto-Rewrite on and the user starts a new message (empty → typed): the ON tooltip
++        app.nebulagram.ui.NebulaTypingEffect.attach(messageEditText);
+         messageEditText.addTextChangedListener(new TextWatcher() {
+             private boolean wasEmpty = true;
+             @Override public void beforeTextChanged(CharSequence cs, int a, int b, int c) {

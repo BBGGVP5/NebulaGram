@@ -36,6 +36,10 @@ public final class NebulaAiServicesFragment extends BaseFragment {
                 }).create()); return true;
             }); card.add(row);
         }
+        card.add(new NebulaRow(c).icon(R.drawable.nebula_ai_spark).title("NeuroDeck")
+                .subtitle(text("Войти в аккаунт и выбрать модель", "Sign in and choose a model"), false)
+                .trailing(NebulaRow.TRAIL_CHEVRON)
+                .withClick(v -> presentFragment(NebulaAiServiceEditorFragment.neuroDeck())));
         card.add(new NebulaRow(c).icon(R.drawable.msg_add).title(text("Новый сервис", "New service")).withClick(v -> presentFragment(new NebulaAiServiceEditorFragment(null))));
         NebulaFormUi.group(content, text("Сервисы", "Services"), card);
         content.addView(NebulaFormUi.note(c, text("Удерживайте сервис, чтобы изменить или удалить его. Ключи хранятся отдельно в защищённом хранилище Android.", "Hold a service to edit or delete it. Keys are stored separately in Android's protected storage.")));

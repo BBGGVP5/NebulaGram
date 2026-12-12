@@ -820,9 +820,9 @@ enum NebulaEmbeddedCatalog {
       "transfer_v1": true,
       "ios_status": "planned",
       "ios_mapping": "adapt",
-      "default": 0,
+      "default": 4,
       "min": 0,
-      "max": 3,
+      "max": 4,
       "literal_default_binding": true
     },
     {

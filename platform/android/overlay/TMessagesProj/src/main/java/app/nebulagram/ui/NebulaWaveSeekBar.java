@@ -17,12 +17,21 @@ public final class NebulaWaveSeekBar extends View {
         default void onDrag(float progress) { }
     }
     private final Paint active = new Paint(Paint.ANTI_ALIAS_FLAG), inactive = new Paint(Paint.ANTI_ALIAS_FLAG), thumb = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final android.graphics.Rect visible = new android.graphics.Rect();
     private final Path wave = new Path();
     private final RectF rect = new RectF();
     private float progress, buffered = 1f, amplitude, phase;
     private boolean playing, dragging;
     private long lastFrame;
     private Listener listener;
+    private int style = NebulaMediaPreferences.prefs().getInt("seek_style", 1);
+    private int speed = NebulaMediaPreferences.prefs().getInt("seek_speed", 22);
+
+    void configure(int style, int speed) {
+        this.style = style;
+        this.speed = speed;
+        invalidate();
+    }
 
     public NebulaWaveSeekBar(Context context) {
         super(context);
@@ -74,9 +83,12 @@ public final class NebulaWaveSeekBar extends View {
         long now = System.currentTimeMillis();
         float dt = lastFrame == 0 ? 0 : Math.min(64, now - lastFrame) / 1000f;
         lastFrame = now;
-        float target = playing && !dragging && !NebulaGlass.reduced() ? AndroidUtilities.dp(3) : 0;
+        float thickness = AndroidUtilities.dp(style >= 2 ? 2 : 4);
+        active.setStrokeWidth(thickness);
+        inactive.setStrokeWidth(thickness);
+        float target = (style & 1) != 0 && playing && !dragging && !NebulaShapeProgress.reducedMotion() ? AndroidUtilities.dp(3) : 0;
         amplitude += (target - amplitude) * Math.min(1, dt * 8);
-        phase = (phase + dt * (float)(Math.PI * 2) * 0.8f) % (float)(Math.PI * 2);
+        phase = (phase + dt * (float)(Math.PI * 2) * speed / 28f) % (float)(Math.PI * 2);
 
         float inset = AndroidUtilities.dp(12), cy = getHeight() / 2f;
         float width = getWidth() - inset * 2, x = inset + width * progress;
@@ -95,6 +107,6 @@ public final class NebulaWaveSeekBar extends View {
         float thumbHeight = AndroidUtilities.dp(dragging ? 22 : 18), thumbWidth = AndroidUtilities.dp(dragging ? 3 : 4);
         rect.set(x - thumbWidth / 2, cy - thumbHeight / 2, x + thumbWidth / 2, cy + thumbHeight / 2);
         canvas.drawRoundRect(rect, thumbWidth / 2, thumbWidth / 2, thumb);
-        if (amplitude > 0.05f || target > 0) postInvalidateOnAnimation();
+        if ((Math.abs(target - amplitude) > .05f || target > 0) && isShown() && getLocalVisibleRect(visible)) postInvalidateOnAnimation();
     }
 }

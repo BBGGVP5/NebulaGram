@@ -138,7 +138,8 @@ final class NebulaAiService {
         let encodedModel = model.addingPercentEncoding(withAllowedCharacters: CharacterSet.urlPathAllowed.subtracting(CharacterSet(charactersIn: "?#"))) ?? ""
         guard !encodedModel.isEmpty else { throw NebulaAiServiceError.invalidConfiguration }
         let streaming: Bool
-        if #available(iOS 15.0, *) { streaming = settings.streaming && onUpdate != nil } else { streaming = false }
+        let isNeuroDeck = provider == .custom && base.absoluteString == NebulaAiModelCatalog.neuroDeck
+        if #available(iOS 15.0, *) { streaming = isNeuroDeck || (settings.streaming && onUpdate != nil) } else { streaming = false }
         let temperature = settings.temperature
         let reasoning = settings.reasoning && NebulaAiGenerationPolicy.supportsReasoning(provider: provider, model: model)
         var request: URLRequest
@@ -190,7 +191,7 @@ final class NebulaAiService {
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
         if streaming, #available(iOS 15.0, *) {
             request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
-            return try await stream(request, provider: provider, onUpdate: onUpdate)
+            return try await stream(request, provider: provider, onUpdate: settings.streaming ? onUpdate : nil)
         }
         let (data, response) = try await data(for: request)
         try Task.checkCancellation()

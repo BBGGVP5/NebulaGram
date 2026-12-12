@@ -6,6 +6,27 @@ private final class NebulaCatalogRedirects: NSObject, URLSessionTaskDelegate {
 }
 
 enum NebulaAiModelCatalog {
+    static let neuroDeck = "https://neurodeck.dev/v1"
+
+    @available(iOS 15.0, *)
+    static func signIn(email: String, password: String) async throws -> String {
+        guard let url = URL(string: neuroDeck + "/auth/login") else { throw NebulaAiServiceError.invalidConfiguration }
+        let config = URLSessionConfiguration.ephemeral
+        config.httpCookieStorage = nil
+        config.urlCache = nil
+        let session = URLSession(configuration: config, delegate: NebulaCatalogRedirects(), delegateQueue: nil)
+        defer { session.invalidateAndCancel() }
+        var request = URLRequest(url: url, timeoutInterval: 20)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: ["email": email, "password": password])
+        let (data, response) = try await session.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200,
+              let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let token = object["token"] as? String, !token.isEmpty else { throw NebulaAiServiceError.invalidResponse }
+        return token
+    }
+
     @available(iOS 15.0, *)
     static func load(connection: NebulaAiConnection, key: String) async throws -> [String] {
         guard connection.provider != .appleIntelligence, let base = connection.url else { throw NebulaAiServiceError.invalidConfiguration }
@@ -15,7 +36,7 @@ enum NebulaAiModelCatalog {
         config.timeoutIntervalForRequest = 20; config.timeoutIntervalForResource = 60
         let session = URLSession(configuration: config, delegate: NebulaCatalogRedirects(), delegateQueue: nil)
         defer { session.invalidateAndCancel() }
-        var result: Set<String> = [], cursors: Set<String> = [], cursor: String?, total = 0
+        var result: Set<String> = connection.endpoint == neuroDeck ? ["auto"] : [], cursors: Set<String> = [], cursor: String?, total = 0
         for _ in 0..<20 {
             try Task.checkCancellation()
             guard var url = URLComponents(url: base.appendingPathComponent("models"), resolvingAgainstBaseURL: false) else { throw NebulaAiServiceError.invalidConfiguration }

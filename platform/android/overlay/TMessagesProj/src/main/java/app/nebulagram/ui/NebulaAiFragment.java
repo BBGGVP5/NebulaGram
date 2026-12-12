@@ -209,6 +209,7 @@ public final class NebulaAiFragment extends BaseFragment {
 
 
         chat = new NebulaAiChatView(c, initial, () -> presentFragment(new NebulaAiSettingsFragment()));
+        if (translationDialog != 0) chat.origin = translationDialog < 0 ? "a group or channel" : "a private chat";
         bodies[0].addView(chat, new LinearLayout.LayoutParams(-1, -1));
         selectPage(selectedPage < 0 ? (!initial.isEmpty() || NebulaAiAvailability.available() ? 0 : 1) : selectedPage);
     }

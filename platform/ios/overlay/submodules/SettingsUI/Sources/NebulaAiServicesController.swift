@@ -31,7 +31,53 @@ final class NebulaAiServicesController: UITableViewController {
         tableView.reloadData()
     }
     override func viewWillDisappear(_ animated: Bool) { super.viewWillDisappear(animated); hero.setPageVisible(false) }
-    @objc private func add() { open(nil) }
+    @objc private func add() {
+        guard #available(iOS 15.0, *) else { open(nil); return }
+        let choice = UIAlertController(title: ru ? "Подключить сервис" : "Connect service", message: nil, preferredStyle: .actionSheet)
+        choice.popoverPresentationController?.barButtonItem = navigationItem.rightBarButtonItem
+        choice.addAction(UIAlertAction(title: "NeuroDeck", style: .default) { [weak self] _ in self?.signIn() })
+        choice.addAction(UIAlertAction(title: self.ru ? "Другой сервис" : "Other service", style: .default) { [weak self] _ in self?.open(nil) })
+        choice.addAction(UIAlertAction(title: ru ? "Отмена" : "Cancel", style: .cancel))
+        present(choice, animated: true)
+    }
+
+    @available(iOS 15.0, *)
+    private func signIn() {
+        let login = UIAlertController(title: "NeuroDeck", message: ru ? "Вход на neurodeck.dev" : "Sign in to neurodeck.dev", preferredStyle: .alert)
+        login.addTextField { field in
+            field.placeholder = "Email"
+            field.keyboardType = .emailAddress
+            field.autocapitalizationType = .none
+        }
+        login.addTextField { field in
+            field.placeholder = self.ru ? "Пароль" : "Password"
+            field.isSecureTextEntry = true
+        }
+        login.addAction(UIAlertAction(title: ru ? "Отмена" : "Cancel", style: .cancel))
+        login.addAction(UIAlertAction(title: ru ? "Войти" : "Sign in", style: .default) { [weak self, weak login] _ in
+            guard let self, let fields = login?.textFields, fields.count == 2,
+                  let email = fields[0].text, let password = fields[1].text else { return }
+            fields[1].text = nil
+            self.navigationItem.rightBarButtonItem?.isEnabled = false
+            Task { @MainActor [weak self] in
+                defer { self?.navigationItem.rightBarButtonItem?.isEnabled = true }
+                do {
+                    let token = try await NebulaAiModelCatalog.signIn(email: email, password: password)
+                    guard let self, self.view.window != nil else { return }
+                    let service = NebulaAiConnection(name: "NeuroDeck", provider: .custom, model: "auto", endpoint: NebulaAiModelCatalog.neuroDeck)
+                    try self.store.save(service, apiKey: token, secrets: .shared)
+                    try self.store.select(service.id)
+                    self.tableView.reloadData()
+                } catch {
+                    guard let self, self.view.window != nil else { return }
+                    let failure = UIAlertController(title: self.ru ? "Не удалось подключить NeuroDeck" : "Could not connect NeuroDeck", message: nil, preferredStyle: .alert)
+                    failure.addAction(UIAlertAction(title: "OK", style: .default))
+                    self.present(failure, animated: true)
+                }
+            }
+        })
+        present(login, animated: true)
+    }
     private func open(_ value: NebulaAiConnection?, recovering: Bool = false) { navigationController?.pushViewController(NebulaAiConnectionController(connection: value, russian: ru, theme: theme, recovering: recovering), animated: true) }
     override func numberOfSections(in tableView: UITableView) -> Int { recovery.isEmpty && !recoveryFailed ? 1 : 2 }
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { section == 0 ? store.connections.count : recovery.count }

@@ -41,6 +41,7 @@ public final class NebulaAiSheet {
         header.getChildAt(1).setOnClickListener(v -> setup.run());
         header.getChildAt(1).setContentDescription(NebulaText.text("Настройки ИИ", "AI settings"));
         NebulaAiChatView chat = new NebulaAiChatView(c, "", setup);
+        chat.origin = "the chat list";
         chat.setBackgroundColor(surface);
         LinearLayout.LayoutParams chatLp = new LinearLayout.LayoutParams(-1, 0, 1);
         chatLp.topMargin = dp(8);

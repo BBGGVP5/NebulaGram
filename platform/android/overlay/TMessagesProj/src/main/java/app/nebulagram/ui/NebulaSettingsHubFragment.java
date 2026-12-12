@@ -18,6 +18,7 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
     public static final int CHATS = 2;
     public static final int NAVIGATION = 3;
     public static final int TOOLS = 4;
+    public static final int MEDIA = 5;
 
     private final int category;
 
@@ -47,15 +48,6 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
                 AndroidUtilities.dp(16), AndroidUtilities.dp(28));
         scroll.addView(content, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        String[] emoji = {"🧰", "🎨", "💬", "🧭", "🤖"};
-        String[] details = {
-                NebulaText.text("Подключение и поведение приложения.", "Connection and app behavior."),
-                NebulaText.text("Цвета, стекло и значки мессенджера.", "Colors, glass and messenger icons."),
-                NebulaText.text("Шапка, пузыри, меню, медиа и инструменты.", "Header, bubbles, menu, media and tools."),
-                NebulaText.text("Нижняя панель и папки чатов.", "The bottom bar and chat folders."),
-                NebulaText.text("Ассистент, перевод, расшифровка и голоса.", "Assistant, translation, transcription and voices.")};
-        int intro = Math.max(0, Math.min(emoji.length - 1, category));
-        content.addView(new NebulaSettingsHero(context, emoji[intro], title().toString(), details[intro]));
         NebulaCard card = new NebulaCard(context);
         switch (category) {
             case GENERAL:
@@ -100,15 +92,22 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
             NebulaCard ai = new NebulaCard(context);
             ai.add(row(context, R.drawable.nebula_ai_spark, "Nebula AI", "Nebula AI", "Чат, модель и инструкции", "Chat, model and instructions", () -> presentFragment(new NebulaAiSettingsFragment())));
             ai.add(row(context, R.drawable.msg_settings, "Сервисы ИИ", "AI services", "Подключения и ключи", "Connections and keys", () -> presentFragment(new NebulaAiServicesFragment())));
+            ai.add(row(context, R.drawable.msg_customize, "Дополнения и MCP", "Add-ons and MCP",
+                    "Свои команды, оформление и подключение агентов", "Custom commands, appearance and agents",
+                    () -> presentFragment(new NebulaAddonsFragment())));
             ai.add(row(context, R.drawable.msg_translate, "Переводчик", "Translator", "На устройстве или через выбранный сервис", "On device or through your selected service", () -> presentFragment(new NebulaTranslationFragment(currentAccount, 0))));
             ai.add(row(context, R.drawable.msg_voicechat, "Аудио и голоса", "Audio and voices", "Расшифровка, перевод голосовых и озвучивание", "Transcription, voice translation and speech", () -> presentFragment(new NebulaAudioSettingsFragment())));
             NebulaFormUi.group(content, NebulaText.text("ИИ и аудио", "AI and audio"), ai);
         }
-        if (category == CHATS) {
+        if (category == MEDIA) {
             NebulaCard media = new NebulaCard(context);
             media.add(row(context, R.drawable.msg_videocall, "Камера", "Camera", "Съёмка и кружки", "Capture and round videos", () -> presentFragment(new NebulaCameraFragment())));
             media.add(row(context, R.drawable.msg_filled_data_music, "Музыка и документы", "Music and documents", "Плеер, тексты песен и просмотр PDF", "Player, lyrics and PDF viewer", () -> presentFragment(new NebulaMediaFeaturesFragment())));
             NebulaFormUi.group(content, NebulaText.text("Медиа", "Media"), media);
+            NebulaProgressPicker.addControls(content);
+        }
+        if (category == CHATS) {
+            NebulaTypingEffect.controls(content);
             NebulaCard tools = new NebulaCard(context);
             tools.add(row(context, R.drawable.nebula_settings_text_tools, "Инструменты текста", "Text tools", "Перевод, сокращение, озвучивание и задачи", "Translation, summaries, speech and tasks", () -> presentFragment(new NebulaMessageToolsFragment(null))));
             tools.add(row(context, R.drawable.msg_instant, "Быстрые ответы", "Quick replies", "Личные шаблоны для текущего аккаунта", "Personal templates for this account", () -> presentFragment(new NebulaQuickRepliesFragment(currentAccount, null, null))));
@@ -137,6 +136,7 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
             case GENERAL: return NebulaText.text("Основные", "General");
             case APPEARANCE: return NebulaText.text("Внешний вид", "Appearance");
             case CHATS: return NebulaText.text("Чаты", "Chats");
+            case MEDIA: return NebulaText.text("Медиа", "Media");
             case NAVIGATION: return NebulaText.text("Навигация", "Navigation");
             default: return NebulaText.text("ИИ и перевод", "AI and translation");
         }
