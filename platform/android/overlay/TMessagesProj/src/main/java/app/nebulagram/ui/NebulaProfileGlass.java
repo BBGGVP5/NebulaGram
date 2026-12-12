@@ -55,7 +55,7 @@ final class NebulaProfileGlass {
             button.setThickness(AndroidUtilities.dp(3));
             buttons.put(key, button);
         }
-        button.setIntensity(NebulaGlass.custom() ? NebulaGlass.refraction() : .08f);
+        button.setIntensity(NebulaGlass.refraction());
         button.setRadius(radius);
         button.setSourceOffset(x, y);
         button.setBounds(Math.round(rect.left), Math.round(rect.top), Math.round(rect.right), Math.round(rect.bottom));

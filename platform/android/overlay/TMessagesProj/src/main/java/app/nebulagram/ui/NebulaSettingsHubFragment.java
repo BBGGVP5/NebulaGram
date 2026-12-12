@@ -73,6 +73,10 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
                         () -> presentFragment(new NebulaMessageMenuFragment())));
                 card.add(row(context, R.drawable.msg_emoji_smiles, "Быстрые реакции", "Quick reactions", "Выбор и порядок эмодзи", "Choose and arrange emoji",
                         () -> presentFragment(new NebulaQuickReactions())));
+                card.add(row(context, R.drawable.nebula_settings_text_tools, "Анимация текста", "Text animation", "Появление и удаление букв", "Typing and deletion",
+                        () -> presentFragment(new NebulaChatDetails(false))));
+                card.add(row(context, R.drawable.msg_photos, "Цитаты", "Quotes", "Фон и данные на картинке", "Wallpaper and details to include",
+                        () -> presentFragment(new NebulaChatDetails(true))));
                 card.add(section(context, R.drawable.msg_openprofile, "Профиль", "Profile",
                         NebulaSectionFragment.SECTION_PROFILE));
                 break;
@@ -110,7 +114,6 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
             NebulaProgressPicker.addControls(content);
         }
         if (category == CHATS) {
-            NebulaTypingEffect.controls(content);
             NebulaCard tools = new NebulaCard(context);
             tools.add(row(context, R.drawable.nebula_settings_text_tools, "Инструменты текста", "Text tools", "Перевод, сокращение, озвучивание и задачи", "Translation, summaries, speech and tasks", () -> presentFragment(new NebulaMessageToolsFragment(null))));
             tools.add(row(context, R.drawable.msg_instant, "Быстрые ответы", "Quick replies", "Личные шаблоны для текущего аккаунта", "Personal templates for this account", () -> presentFragment(new NebulaQuickRepliesFragment(currentAccount, null, null))));

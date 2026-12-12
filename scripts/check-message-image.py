@@ -70,6 +70,13 @@ for part in ['TLRPC.Message.TLdeserialize(in, in.readInt32(false), false)', 'new
              'new DarkThemeResourceProvider()', 'SendMessagesHelper.prepareSendingPhoto(', 'MediaController.saveFile(', 'FileProvider.getUriForFile(', 'bitmap.recycle()',
              'NebulaText.text("Поделиться красиво", "Share it beautifully")', 'NebulaText.text("Отправить в этот чат", "Send to this chat")']:
     assert part in source, part
+# A failed detached copy must never export unredacted content.
+details = (ui / 'NebulaChatDetails.java').read_text(encoding='utf-8')
+for key in ('quote_wallpaper','quote_time','quote_views','quote_author','quote_reactions','quote_media','quote_text'):
+    assert key in details and key in source, key
+rebuild = block('private void rebuild()')
+assert rebuild.index('TLRPC.Message detached = detached(owner)') < rebuild.index('renderBlocked = true;') < rebuild.index('owner = detached;') < rebuild.index('owner.reactions = null;')
+assert 'if (renderBlocked) return null;' in block('private File render(boolean sticker)')
 section = (ui / 'NebulaSectionFragment.java').read_text(encoding='utf-8')
 assert 'preference(context, R.drawable.msg_photos, NebulaMessageImage.KEY, false,' in section and '"Поделиться картинкой", "Share as image"' in section
 assert '0382-share-image-hide-time.patch' in (root / 'patches/android/HOOKS.md').read_text(encoding='utf-8')

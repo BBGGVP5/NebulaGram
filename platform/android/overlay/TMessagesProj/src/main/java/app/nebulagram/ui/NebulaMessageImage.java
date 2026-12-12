@@ -139,7 +139,15 @@ public final class NebulaMessageImage {
         private final GradientDrawable background = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0, 0});
         private final ArrayList<View> swatches = new ArrayList<>();
         private int selected;
-        private boolean dark, hideText, hideTime;
+        private boolean dark;
+        private boolean hideTime = NebulaMessagePreferences.enabled("quote_time", false);
+        private boolean hideText = NebulaMessagePreferences.enabled("quote_text", false);
+        private final boolean hideViews = NebulaMessagePreferences.enabled("quote_views", false);
+        private final boolean hideReactions = NebulaMessagePreferences.enabled("quote_reactions", false);
+        private final boolean hideMedia = NebulaMessagePreferences.enabled("quote_media", false);
+        private final boolean hideAuthor = NebulaMessagePreferences.enabled("quote_author", false);
+        private boolean wallpaper = NebulaMessagePreferences.enabled("quote_wallpaper", false);
+        private boolean renderBlocked;
         private final java.util.HashSet<Integer> excluded = new java.util.HashSet<>();
         private TextView textChip, timeChip;
 
@@ -180,7 +188,16 @@ public final class NebulaMessageImage {
             head.addView(night, new FrameLayout.LayoutParams(AndroidUtilities.dp(38), AndroidUtilities.dp(38), Gravity.END | Gravity.CENTER_VERTICAL));
             root.addView(head, new LinearLayout.LayoutParams(-1, AndroidUtilities.dp(44)));
 
-            frame = new FrameLayout(context);
+            frame = new FrameLayout(context) {
+                @Override protected void onDraw(Canvas canvas) {
+                    super.onDraw(canvas);
+                    if (wallpaper && getBackground() != null) {
+                        NebulaWallpaperPreview.drawWallpaper(canvas, getWidth(), getHeight());
+                    }
+                }
+            };
+            frame.setWillNotDraw(false);
+            frame.setClipToOutline(true);
             background.setCornerRadius(AndroidUtilities.dp(22));
             frame.setBackground(background);
             frame.setPadding(0, AndroidUtilities.dp(18), 0, AndroidUtilities.dp(14));
@@ -195,10 +212,15 @@ public final class NebulaMessageImage {
             scroller.setHorizontalScrollBarEnabled(false);
             LinearLayout row = new LinearLayout(context);
             row.setOrientation(LinearLayout.HORIZONTAL);
+            TextView chatBackground = action(context, rp, NebulaText.text("Как в чате", "Chat wallpaper"), false,
+                    () -> { wallpaper = true; rebuild(); });
+            LinearLayout.LayoutParams wallpaperParams = new LinearLayout.LayoutParams(AndroidUtilities.dp(110), AndroidUtilities.dp(44));
+            wallpaperParams.setMarginEnd(AndroidUtilities.dp(10));
+            row.addView(chatBackground, wallpaperParams);
             for (int i = 0; i < DAY.length; i++) {
                 final int index = i;
                 View swatch = new View(context);
-                swatch.setOnClickListener(v -> { selected = index; rebuild(); });
+                swatch.setOnClickListener(v -> { wallpaper = false; selected = index; rebuild(); });
                 swatch.setContentDescription(NebulaText.text("Фон ", "Background ") + (i + 1));
                 LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(AndroidUtilities.dp(44), AndroidUtilities.dp(44));
                 params.rightMargin = AndroidUtilities.dp(10);
@@ -252,7 +274,9 @@ public final class NebulaMessageImage {
             sendParams.topMargin = AndroidUtilities.dp(8);
             root.addView(action(context, rp, NebulaText.text("Отправить в этот чат", "Send to this chat"), true, this::send), sendParams);
 
-            setCustomView(root);
+            android.widget.ScrollView scroll = new android.widget.ScrollView(context);
+            scroll.addView(root);
+            setCustomView(scroll);
             rebuild();
         }
 
@@ -276,10 +300,12 @@ public final class NebulaMessageImage {
         private void rebuild() {
             int[] pair = colors(selected, dark);
             background.setColors(pair);
+            frame.invalidate();
+            renderBlocked = false;
             for (int i = 0; i < swatches.size(); i++) {
                 GradientDrawable swatch = new GradientDrawable(GradientDrawable.Orientation.TL_BR, colors(i, dark));
                 swatch.setShape(GradientDrawable.OVAL);
-                if (i == selected) swatch.setStroke(AndroidUtilities.dp(3), NebulaAiPanelUi.accent(getContext(), chat.getResourceProvider()));
+                if (!wallpaper && i == selected) swatch.setStroke(AndroidUtilities.dp(3), NebulaAiPanelUi.accent(getContext(), chat.getResourceProvider()));
                 swatches.get(i).setBackground(swatch);
             }
             if (textChip != null) textChip.setText((hideText ? "✓ " : "") + NebulaText.text("Скрыть текст", "Hide text"));
@@ -292,9 +318,40 @@ public final class NebulaMessageImage {
                 final int index = i;
                 // A fresh copy: the chat's own object keeps its layout and animation state.
                 TLRPC.Message owner = original.messageOwner;
-                if (hideText) {
+                if (hideText || hideViews || hideReactions || hideMedia || hideAuthor) {
                     TLRPC.Message detached = detached(owner);
-                    if (detached != null) { hideText(detached); owner = detached; }
+                    if (detached == null) {
+                        // Never fall back to exporting the original when redaction fails.
+                        renderBlocked = true;
+                        bubbles.removeAllViews();
+                        bubbles.addView(NebulaFormUi.note(getContext(), NebulaText.text(
+                                "Не удалось скрыть данные. Экспорт недоступен.", "Could not hide details. Export is disabled.")));
+                        return;
+                    }
+                    owner = detached;
+                    if (hideViews) {
+                        owner.flags &= ~TLRPC.MESSAGE_FLAG_HAS_VIEWS;
+                        owner.views = owner.forwards = 0;
+                        owner.replies = null;
+                    }
+                    if (hideReactions) owner.reactions = null;
+                    if (hideAuthor) {
+                        owner.fwd_from = null;
+                        owner.post_author = null;
+                        owner.via_bot_id = 0;
+                        owner.via_bot_name = null;
+                        owner.reply_to = null;
+                    }
+                    if (hideMedia && owner.media != null) {
+                        owner.media = null;
+                        owner.attachPath = "";
+                        owner.grouped_id = 0;
+                        if (TextUtils.isEmpty(owner.message)) {
+                            owner.message = NebulaText.text("Медиа скрыто", "Media hidden");
+                            owner.entities = new ArrayList<>();
+                        }
+                    }
+                    if (hideText) { hideText(owner); }
                 }
                 MessageObject copy = new MessageObject(account, owner, true, true);
                 ChatMessageCell cell = new ChatMessageCell(getContext(), account, false, null, provider);
@@ -334,6 +391,7 @@ public final class NebulaMessageImage {
          * transparent background as a 512 px webp. Excluded messages are hidden while drawing.
          */
         private File render(boolean sticker) {
+            if (renderBlocked) return null;
             int width = frame.getWidth(), height = frame.getHeight();
             if (width <= 0 || height <= 0) return null;
             ArrayList<View> hidden = new ArrayList<>();

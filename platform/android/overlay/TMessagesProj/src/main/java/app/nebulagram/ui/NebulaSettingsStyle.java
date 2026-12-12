@@ -86,9 +86,8 @@ public final class NebulaSettingsStyle {
     public static android.graphics.drawable.Drawable headerCircleBackground(Context context) {
         int fill = cardFillColor(context);
         int rippleColor = NebulaTheme.stateLayer(NebulaTheme.of(context).onSurface(), .12f);
-        GradientDrawable circle = new GradientDrawable();
+        GradientDrawable circle = NebulaLens.control(fill, 20);
         circle.setShape(GradientDrawable.OVAL);
-        circle.setColor(fill);
         int diameter = AndroidUtilities.dp(40);
         int margin = AndroidUtilities.dp(4);
         return new android.graphics.drawable.RippleDrawable(

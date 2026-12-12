@@ -63,7 +63,7 @@ public final class NebulaGlassPreview extends View {
 
     @Override protected void onDraw(Canvas canvas) {
         if (getWidth() <= dp(40) || getHeight() <= dp(80)) return;
-        long revision = NebulaGlass.revision();
+        long revision = 31 * NebulaGlass.revision() + org.telegram.utils.glass.GlassEngine.getGlassSettingsGenerationId();
         Object currentWallpaper = Theme.getCachedWallpaperNonBlocking();
         int color = NebulaTheme.of(getContext()).surfaceContainer();
         if (renderedRevision != revision || wallpaper != currentWallpaper || sceneColor != color) {

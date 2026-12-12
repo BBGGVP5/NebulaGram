@@ -116,6 +116,7 @@ public class NebulaSwitch extends View {
         if (animator != null) {
             animator.cancel();
             animator = null;
+            progress = checked ? 1f : 0f;
         }
         super.onDetachedFromWindow();
     }
@@ -124,7 +125,11 @@ public class NebulaSwitch extends View {
     protected void onDraw(Canvas canvas) {
         theme = NebulaTheme.of(getContext());
         int style = previewStyle < 0 ? NebulaAppearance.switchStyle() : previewStyle;
-        if (style != 0) { drawAlternative(canvas, style); return; }
+        if (style != 0) {
+            drawAlternative(canvas, style);
+            reflect(canvas, style);
+            return;
+        }
         float height = AndroidUtilities.dp(TRACK_HEIGHT);
         float width = AndroidUtilities.dp(TRACK_WIDTH);
         float radius = height / 2f;
@@ -158,6 +163,26 @@ public class NebulaSwitch extends View {
 
         paint.setColor(blend(theme.onSurfaceVariant(), theme.onPrimary(), progress));
         canvas.drawCircle(centerX, height / 2f, thumb / 2f, paint);
+        reflect(canvas, style);
+    }
+
+    private NebulaLens lens;
+    private android.graphics.Path contour;
+    private void reflect(Canvas canvas, int style) {
+        if (!NebulaGlass.animations() || !NebulaGlass.highlights() || NebulaGlass.reduced()) return;
+        if (lens == null) {
+            lens = new NebulaLens();
+            contour = new android.graphics.Path();
+        }
+        float w = style == 4 ? 40 : style == 3 ? 44 : 52;
+        float h = style == 4 ? 22 : style == 3 ? 18 : style == 2 ? 28 : 32;
+        float dx = AndroidUtilities.dpf2((TRACK_WIDTH - w + 1) * .5f);
+        float dy = AndroidUtilities.dpf2((TRACK_HEIGHT - h + 1) * .5f);
+        track.set(dx, dy, AndroidUtilities.dpf2(TRACK_WIDTH) - dx, AndroidUtilities.dpf2(TRACK_HEIGHT) - dy);
+        contour.rewind();
+        contour.addRoundRect(track, track.height() / 2, track.height() / 2, android.graphics.Path.Direction.CW);
+        float position = getLayoutDirection() == LAYOUT_DIRECTION_RTL ? 1 - progress : progress;
+        lens.draw(canvas, contour, track, theme.isDark(), .8f, (position - .5f) * .6f, false);
     }
 
     private void drawAlternative(Canvas canvas, int style) {
