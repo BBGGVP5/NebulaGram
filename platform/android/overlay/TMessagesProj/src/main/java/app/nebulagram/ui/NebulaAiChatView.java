@@ -100,8 +100,83 @@ public final class NebulaAiChatView extends LinearLayout {
         note.setGravity(Gravity.CENTER); note.setPadding(0, dp(8), 0, 0); addView(note);
         restoreChat(NebulaAiChats.current()); refreshStatus();
     }
+    private ImageButton attach;
+    private String imageData, imageTarget;
+    private int imageGeneration;
+    private boolean decoding;
+
+    void enableImages(Runnable pick) {
+        attach = icon(R.drawable.msg_gallery, text("Вопрос по изображению", "Ask about an image"));
+        attach.setOnClickListener(v -> {
+            if (imageData != null || decoding) { clearImage(); return; }
+            if (active == null) pick.run();
+        });
+        ((LinearLayout) composer.getParent()).addView(attach, 0, new LayoutParams(dp(46), dp(46)));
+    }
+
+    private void clearImage() {
+        imageGeneration++;
+        imageData = imageTarget = null;
+        decoding = false;
+        if (attach == null) return;
+        attach.setImageResource(R.drawable.msg_gallery);
+        attach.setColorFilter(theme.primary());
+        attach.setContentDescription(text("Вопрос по изображению", "Ask about an image"));
+        attach.setPadding(dp(9), dp(9), dp(9), dp(9));
+        composer.setHint(text("Напишите запрос…", "Write a prompt…"));
+        updateSendState();
+    }
+
+    @android.annotation.TargetApi(28)
+    void loadImage(android.net.Uri uri) {
+        if (disposed || attach == null || active != null) return;
+        clearImage();
+        final int generation = imageGeneration;
+        final String target = NebulaTranslationSettings.connectionIdentity();
+        decoding = true;
+        updateSendState();
+        composer.setHint(text("Подготовка фото…", "Preparing image…"));
+        android.content.ContentResolver resolver = getContext().getContentResolver();
+        new Thread(() -> {
+            try {
+                Bitmap bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri), (decoder, info, source) -> {
+                    int w = info.getSize().getWidth(), h = info.getSize().getHeight();
+                    if ((long) w * h > 80000000L) throw new IllegalArgumentException();
+                    float factor = Math.min(1f, 1280f / Math.max(w, h));
+                    decoder.setTargetSize(Math.max(1, Math.round(w * factor)), Math.max(1, Math.round(h * factor)));
+                    decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+                });
+                java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+                if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 85, bytes) || bytes.size() > 2000000) throw new java.io.IOException();
+                String jpeg = android.util.Base64.encodeToString(bytes.toByteArray(), android.util.Base64.NO_WRAP);
+                float factor = Math.min(1f, 144f / Math.max(bitmap.getWidth(), bitmap.getHeight()));
+                Bitmap miniature = Bitmap.createScaledBitmap(bitmap, Math.max(1, Math.round(bitmap.getWidth() * factor)),
+                        Math.max(1, Math.round(bitmap.getHeight() * factor)), true);
+                if (miniature != bitmap) bitmap.recycle();
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (disposed || generation != imageGeneration) return;
+                    decoding = false;
+                    imageData = jpeg;
+                    imageTarget = target;
+                    attach.clearColorFilter();
+                    attach.setImageBitmap(miniature);
+                    attach.setPadding(dp(2), dp(2), dp(2), dp(2));
+                    attach.setContentDescription(text("Убрать фото", "Remove image"));
+                    composer.setHint(text("Что спросить о фото?", "Ask about this image"));
+                    updateSendState();
+                });
+            } catch (Exception e) {
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (disposed || generation != imageGeneration) return;
+                    clearImage();
+                    Toast.makeText(getContext(), text("Не удалось открыть фото", "Cannot open image"), Toast.LENGTH_SHORT).show();
+                });
+            }
+        }, "NebulaAiImage").start();
+    }
+
     private void resetConversation() {
-        stop(); restoreChat(NebulaAiChats.fresh()); composer.setText("");
+        clearImage(); stop(); restoreChat(NebulaAiChats.fresh()); composer.setText("");
     }
     private void showChats() {
         java.util.ArrayList<NebulaAiChats.Chat> chats = NebulaAiChats.list();
@@ -115,7 +190,7 @@ public final class NebulaAiChatView extends LinearLayout {
         new NebulaDialog.Builder(getContext()).setTitle(text("Чаты Nebula AI", "Nebula AI chats"))
                 .setSelectedIndex(selected)
                 .setItems(names, (dialog, which) -> {
-                    stop(); restoreChat(NebulaAiChats.select(chats.get(which).id)); composer.setText("");
+                    clearImage(); stop(); restoreChat(NebulaAiChats.select(chats.get(which).id)); composer.setText("");
                 }).show();
     }
     private void restoreChat(NebulaAiChats.Chat chat) {
@@ -140,6 +215,7 @@ public final class NebulaAiChatView extends LinearLayout {
         NebulaAiChats.Chat selected = NebulaAiChats.current();
         if (selected != null && !selected.id.equals(chatId)) {
             if (active != null) stop();
+            clearImage();
             restoreChat(selected);
         } else updateChatsLabel();
         SharedPreferences p = getContext().getSharedPreferences("nebula_ai_settings", 0);
@@ -191,7 +267,7 @@ public final class NebulaAiChatView extends LinearLayout {
         if (Build.VERSION.SDK_INT >= 26) button.setTooltipText(title);
         return button;
     }
-    private void updateSendState() { boolean enabled = active != null || !composer.getText().toString().trim().isEmpty(); send.setEnabled(enabled); send.setAlpha(enabled ? 1 : 0.4f); }
+    private void updateSendState() { boolean enabled = active != null || !decoding && !composer.getText().toString().trim().isEmpty(); send.setEnabled(enabled); send.setAlpha(enabled ? 1 : 0.4f); }
     private static int dp(float value) { return AndroidUtilities.dp(value); }
     private void bottom() { scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN)); }
     private void user(String value) {
@@ -279,7 +355,7 @@ public final class NebulaAiChatView extends LinearLayout {
         send.setImageResource(R.drawable.nebula_ai_chat_send); send.setContentDescription(text("Отправить", "Send")); updateSendState();
     }
     private void send() {
-        if (disposed || active != null) return;
+        if (disposed || active != null || decoding) return;
         final String message = composer.getText().toString().trim(); if (message.isEmpty()) return;
         if (!NebulaAiAvailability.available()) { settings.run(); return; }
         SharedPreferences p = getContext().getSharedPreferences("nebula_ai_settings", 0);
@@ -289,10 +365,20 @@ public final class NebulaAiChatView extends LinearLayout {
             return;
         }
         final String model = p.getString("model_" + provider, ""), endpoint = p.getString("endpoint", "https://api.openai.com/v1");
+        final String jpeg = imageData;
+        if (jpeg != null && !NebulaTranslationSettings.connectionIdentity().equals(imageTarget)) {
+            clearImage();
+            Toast.makeText(getContext(), text("Сервис изменился. Прикрепите фото заново.", "Service changed. Attach the image again."), Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (jpeg != null && (provider == NebulaAiClient.NANO || provider == NebulaAiClient.PERPLEXITY)) {
+            Toast.makeText(getContext(), text("Для фото выберите модель с поддержкой изображений", "Choose a vision model for images"), Toast.LENGTH_LONG).show();
+            return;
+        }
         String selectedRole = NebulaAiRoles.prompt();
         String userInstruction = selectedRole.isEmpty() ? p.getString("prompt", "") : selectedRole;
         String context = "You are inside NebulaGram for Android, opened from " + origin
-                + ". You can see only the supplied text. Never claim access to other messages or to have made changes.";
+                + ". You can see only the supplied text and any explicitly attached image. Never claim access to other messages or to have made changes.";
         final String instruction = context + "\n" + userInstruction
                 + (provider == NebulaAiClient.NANO && userInstruction.length() > 3200 ? "" : "\n" + NebulaAddons.SCHEMA);
         final NebulaAiClient.Options options = NebulaAiOptions.capture();
@@ -313,7 +399,8 @@ public final class NebulaAiChatView extends LinearLayout {
         if (completed == 0) messages.removeAllViews();
         cancellationNotice = null;
         while (messages.getChildCount() > 36) messages.removeViewAt(0);
-        user(message); composer.setText(""); waiting();
+        if (jpeg != null) clearImage();
+        user(jpeg == null ? message : "📷 " + message); composer.setText(""); waiting();
         send.setImageResource(R.drawable.nebula_ai_chat_stop); send.setContentDescription(text("Остановить ответ", "Stop response"));
         final NebulaAiClient task = active = new NebulaAiClient();
         updateSendState();
@@ -322,7 +409,7 @@ public final class NebulaAiChatView extends LinearLayout {
         final boolean[] streamVisible = {false};
         worker = new Thread(() -> {
             try {
-                final String result = NebulaAiChatReply.clean(task.generate(provider, endpoint, key, model, instruction, request, options, partial -> AndroidUtilities.runOnUIThread(() -> {
+                final String result = NebulaAiChatReply.clean(task.generate(provider, endpoint, key, model, instruction, request, options, jpeg, partial -> AndroidUtilities.runOnUIThread(() -> {
                     if (disposed || active != task) return;
                     if (!streamVisible[0]) { messages.addView(streaming, new LayoutParams(-1, -2)); streamVisible[0] = true; }
                     streaming.setText(NebulaAiChatReply.clean(partial, true));
@@ -384,7 +471,7 @@ public final class NebulaAiChatView extends LinearLayout {
         LayoutParams params = new LayoutParams(-1, -2); params.bottomMargin = dp(14); messages.addView(stopped, params);
         cancellationNotice = draining ? stopped : null;
     }
-    public void dispose() { disposed = true; if (active != null) active.cancel(); if (worker != null && activeProvider != NebulaAiClient.NANO) worker.interrupt(); finish(); }
+    public void dispose() { disposed = true; clearImage(); if (active != null) active.cancel(); if (worker != null && activeProvider != NebulaAiClient.NANO) worker.interrupt(); finish(); }
     private boolean animations() { return Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled(); }
     private final class Pulse extends View {
         final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);

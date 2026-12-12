@@ -1,0 +1,14 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/MediaActionDrawable.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/MediaActionDrawable.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/MediaActionDrawable.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/MediaActionDrawable.java
+@@ -537,7 +537,9 @@
+             }
+             if (alpha != 0) {
+                 paint.setAlpha((int) (alpha * overrideAlpha));
+-                if (currentIcon == ICON_CANCEL_FILL || nextIcon == ICON_CANCEL_FILL) {
++                if (app.nebulagram.ui.NebulaShapeProgress.centerDot(isMini) && !animatingTransition) {
++                    // The progress drawable paints the selected center marker in place of the cancel glyph.
++                } else if (currentIcon == ICON_CANCEL_FILL || nextIcon == ICON_CANCEL_FILL) {
+                     paint3.setAlpha((int) (alpha * overrideAlpha));
+                     rect.set(cx - AndroidUtilities.dp(3.5f), cy - AndroidUtilities.dp(3.5f), cx + AndroidUtilities.dp(3.5f), cy + AndroidUtilities.dp(3.5f));
+                     canvas.drawRoundRect(rect, AndroidUtilities.dp(2), AndroidUtilities.dp(2), paint3);

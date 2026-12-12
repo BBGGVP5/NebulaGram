@@ -46,8 +46,8 @@ java = '''class StyleLayoutCheck {
 ''' + center + '''
  }
  static class AndroidUtilities {static float dpf2(float n){return n*density;}}
- static class NebulaTheme {int onSurfaceVariant(){return 0;}int primary(){return 0;}static int stateLayer(int c,float a){return 0;}}
- static class Paint {static class Style{static final int FILL=0;}void setStyle(int i){}void setColor(int c){}}
+ static class NebulaTheme {int onSurface(){return 0;}int onPrimary(){return 0;}int onSurfaceVariant(){return 0;}int primary(){return 0;}static int stateLayer(int c,float a){return 0;}}
+ static class Paint {static class Style{static final int FILL=0, STROKE=1;}void setStrokeWidth(float w){check(w>0,"Stroke width");}void setStyle(int i){}void setColor(int c){}}
  static class RectF {float l,t,r,b;void set(float l,float t,float r,float b){this.l=l;this.t=t;this.r=r;this.b=b;}}
  static class Canvas {
   int shapes;
@@ -65,7 +65,7 @@ java = '''class StyleLayoutCheck {
  }
  public static void main(String[] args){
   java.util.Set<Integer> durations=new java.util.HashSet<>();
-  for(int style=0;style<4;style++){
+  for(int style=0;style<5;style++){
    durations.add(Toggle.animationDuration(style));
    android.animation.TimeInterpolator motion=Toggle.animationInterpolator(style);
    check(motion.getInterpolation(0)==0&&motion.getInterpolation(1)==1,"Switch animation does not settle exactly");
@@ -75,7 +75,7 @@ java = '''class StyleLayoutCheck {
     check(p>=last&&p>=0&&p<=1,"Switch animation leaves bounds or reverses");last=p;
    }
   }
-  check(durations.size()==4,"Switch styles share one timing");
+  check(durations.size()==5,"Switch styles share one timing");
   int cases=0;
   for(float d:new float[]{1,2,2.75f,3.5f})for(boolean stories:new boolean[]{false,true})
   for(float p:new float[]{0,.5f,1})for(float slide:new float[]{0,.5f,1}){
@@ -114,7 +114,7 @@ java = '''class StyleLayoutCheck {
   bar.mode=1;check(bar.nebulaCenterTitle(),"Home title shifts left while Edit is open");
   bar.mode=0;dialogs.expanded=false;check(bar.nebulaCenterTitle(),"Persistent glass home title must stay centered after stories collapse");
   int shapes=0;
-  for(int style=1;style<=3;style++)for(int direction=0;direction<=1;direction++)for(int step=0;step<=100;step++){
+  for(int style=1;style<=4;style++)for(int direction=0;direction<=1;direction++)for(int step=0;step<=100;step++){
    Toggle t=new Toggle();t.direction=direction;t.progress=step/100f;Canvas c=new Canvas();t.drawAlternative(c,style);shapes+=c.shapes;
   }
   System.out.println(cases+" search/header cases, 15 title states and "+shapes+" switch drawing bounds passed (including RTL and intermediate frames)");

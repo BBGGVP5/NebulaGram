@@ -99,6 +99,14 @@ final class NebulaProgressPicker extends LinearLayout {
             if (current == NebulaShapeProgress.Style.TELEGRAM) return;
             slider(tuning, preview, NebulaText.text("Толщина", "Thickness"), "width", 1, 6, 3);
             slider(tuning, preview, NebulaText.text("Скорость, %", "Speed, %"), "speed", 25, 200, 100);
+            android.content.SharedPreferences prefs = context.getSharedPreferences("nebulagram", 0);
+            tuning.addView(new NebulaRow(context).title(NebulaText.text("Точка в центре", "Center dot"))
+                    .trailing(NebulaRow.TRAIL_SWITCH).checked(prefs.getBoolean("progress_dot", false))
+                    .withClick(v -> {
+                        prefs.edit().putBoolean("progress_dot", ((NebulaRow) v).toggleChecked()).apply();
+                        NebulaShapeProgress.resetTuning();
+                        preview.invalidate();
+                    }));
             if (current == NebulaShapeProgress.Style.WAVE) {
                 slider(tuning, preview, NebulaText.text("Высота волны", "Wave height"), "depth", 0, 20, 7);
                 slider(tuning, preview, NebulaText.text("Число волн", "Wave count"), "waves", 3, 12, 9);

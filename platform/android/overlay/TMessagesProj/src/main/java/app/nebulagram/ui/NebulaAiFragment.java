@@ -209,10 +209,27 @@ public final class NebulaAiFragment extends BaseFragment {
 
 
         chat = new NebulaAiChatView(c, initial, () -> presentFragment(new NebulaAiSettingsFragment()));
+        if (android.os.Build.VERSION.SDK_INT >= 28) chat.enableImages(() -> {
+            try {
+                startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType("image/*").putExtra(Intent.EXTRA_LOCAL_ONLY, true), PICK_AI_IMAGE);
+            } catch (Exception e) {
+                Toast.makeText(c, text("Не удалось открыть галерею", "Could not open gallery"), Toast.LENGTH_SHORT).show();
+            }
+        });
         if (translationDialog != 0) chat.origin = translationDialog < 0 ? "a group or channel" : "a private chat";
         bodies[0].addView(chat, new LinearLayout.LayoutParams(-1, -1));
         selectPage(selectedPage < 0 ? (!initial.isEmpty() || NebulaAiAvailability.available() ? 0 : 1) : selectedPage);
     }
+    private static final int PICK_AI_IMAGE = 4154;
+    @Override public void onActivityResultFragment(int request, int result, Intent data) {
+        if (request != PICK_AI_IMAGE) { super.onActivityResultFragment(request, result, data); return; }
+        if (result == android.app.Activity.RESULT_OK && data != null && data.getData() != null
+                && "content".equals(data.getData().getScheme()) && chat != null && android.os.Build.VERSION.SDK_INT >= 28) {
+            chat.loadImage(data.getData());
+        }
+    }
+
     private void selectPage(int page) {
         selectedPage = page;
         hero.setVisibility(page == 0 ? View.GONE : View.VISIBLE);

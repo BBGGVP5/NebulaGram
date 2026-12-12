@@ -47,7 +47,8 @@ public final class NebulaSectionGlass {
         if (bounds.isEmpty() || alpha <= 0f) return;
         final boolean reduced = NebulaGlass.reduced() || (Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled());
         final boolean live = Build.VERSION.SDK_INT >= 31 && !reduced && canvas.isHardwareAccelerated()
-                && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR) && owner.getWidth() > 0 && owner.getHeight() > 0;
+                && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR) && owner.getWidth() > 0 && owner.getHeight() > 0
+                && owner.getHeight() <= 2 * owner.getResources().getDisplayMetrics().heightPixels;
         float progress = 1f;
         if (live) {
             long now = SystemClock.uptimeMillis();
@@ -65,7 +66,7 @@ public final class NebulaSectionGlass {
         if (live) {
             int nextAccent = owner instanceof NebulaCard ? NebulaSettingsStyle.accent(owner.getContext()) : 0;
             if (hardware == null || nextAccent != accent) {
-                hardware = new Hardware(owner instanceof NebulaCard ? 1 : 12);
+                hardware = new Hardware(owner instanceof NebulaCard && !NebulaShape.separateRows() ? 1 : 12);
                 accent = nextAccent;
             }
             if (hardware.draw(canvas, owner, bounds, top, bottom, page, tint, dark, opacity, alpha, progress)) return;

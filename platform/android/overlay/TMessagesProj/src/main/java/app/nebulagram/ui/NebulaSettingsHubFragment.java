@@ -71,6 +71,8 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
                         NebulaSectionFragment.SECTION_MESSAGES));
                 card.add(row(context, R.drawable.msg_list, "Меню сообщения", "Message menu", "Быстрые действия, анимация и пункты", "Quick actions, animation and items",
                         () -> presentFragment(new NebulaMessageMenuFragment())));
+                card.add(row(context, R.drawable.msg_emoji_smiles, "Быстрые реакции", "Quick reactions", "Выбор и порядок эмодзи", "Choose and arrange emoji",
+                        () -> presentFragment(new NebulaQuickReactions())));
                 card.add(section(context, R.drawable.msg_openprofile, "Профиль", "Profile",
                         NebulaSectionFragment.SECTION_PROFILE));
                 break;

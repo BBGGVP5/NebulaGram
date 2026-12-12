@@ -1,0 +1,13 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ReactionsContainerLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ReactionsContainerLayout.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ReactionsContainerLayout.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ReactionsContainerLayout.java
+@@ -1212,6 +1212,9 @@
+             fillRecentReactionsList(visibleReactions);
+         }
+         filterReactions(visibleReactions);
++        if (type == TYPE_DEFAULT && !hitLimit) {
++            app.nebulagram.ui.NebulaQuickReactions.prioritize(currentAccount, visibleReactions);
++        }
+         showExpandableReactions = !hitLimit && (!allReactionsAvailable && visibleReactions.size() > 16 || allReactionsAvailable && !UserConfig.getInstance(currentAccount).isPremium() && MessagesController.getInstance(currentAccount).premiumFeaturesBlocked());
+         if (type == TYPE_TAGS && !UserConfig.getInstance(currentAccount).isPremium()) {
+             showExpandableReactions = false;

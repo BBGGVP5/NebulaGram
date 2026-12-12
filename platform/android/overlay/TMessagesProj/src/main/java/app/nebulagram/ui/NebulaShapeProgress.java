@@ -50,7 +50,7 @@ public final class NebulaShapeProgress {
     private static Paint pillFill;
     private static Paint pillText;
     private static Style cached;
-    private static boolean tuned;
+    private static boolean tuned, centerDot;
     private static int width, speed, depth, waves, gap;
 
     static void resetTuning() { tuned = false; }
@@ -58,6 +58,7 @@ public final class NebulaShapeProgress {
     private static void tune() {
         if (tuned) return;
         SharedPreferences prefs = ApplicationLoader.applicationContext.getSharedPreferences(PREFS, 0);
+        centerDot = prefs.getBoolean("progress_dot", false);
         width = Math.min(6, Math.max(1, prefs.getInt("progress_width", 3)));
         speed = Math.min(200, Math.max(25, prefs.getInt("progress_speed", 100)));
         depth = Math.min(20, Math.max(0, prefs.getInt("progress_depth", 7)));
@@ -88,6 +89,12 @@ public final class NebulaShapeProgress {
 
     static boolean reducedMotion() {
         return NebulaGlass.reduced() || (Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled());
+    }
+
+    public static boolean centerDot(boolean mini) {
+        if (mini || selected() == Style.TELEGRAM) return false;
+        tune();
+        return centerDot;
     }
 
     /** Дольше обычного держит переход «отмена → готово», чтобы успела нарисоваться галочка. */
@@ -135,6 +142,12 @@ public final class NebulaShapeProgress {
             float offset = (now * (speed - 100L) % 250000L) * 360f / 250000f;
             drawIndicator(canvas, rect, progress, calm ? -90f : rotation + offset, paint,
                     mini, exit, check, style, clock, calm);
+            if (centerDot && !mini && exit <= 0f) {
+                Paint.Style shape = paint.getStyle();
+                paint.setStyle(Paint.Style.FILL);
+                canvas.drawCircle(rect.centerX(), rect.centerY(), Math.min(rect.width() * .08f, paint.getStrokeWidth()), paint);
+                paint.setStyle(shape);
+            }
         } finally {
             paint.setStrokeWidth(original);
         }

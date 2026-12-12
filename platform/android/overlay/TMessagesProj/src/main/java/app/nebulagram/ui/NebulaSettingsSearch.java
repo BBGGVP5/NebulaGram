@@ -55,6 +55,7 @@ public final class NebulaSettingsSearch {
         else if (section == -67) f.presentFragment(new NebulaSettingsHubFragment(NebulaSettingsHubFragment.MEDIA));
         else if (section == -68) f.presentFragment(new NebulaAddonsFragment());
         else if (section == -69) f.presentFragment(NebulaAiServiceEditorFragment.neuroDeck());
+        else if (section == -71) f.presentFragment(new NebulaQuickReactions());
         else if (section == -70) f.presentFragment(new NebulaShapeFragment());
         else if (section == -15) f.presentFragment(new NebulaPrivacyFragment().focus(focus));
         else return false;
@@ -199,6 +200,7 @@ public final class NebulaSettingsSearch {
         result.add(new Entry(-68, NebulaText.text("Дополнения и MCP", "Add-ons and MCP"), "Claude · Codex · Antigravity", R.drawable.msg_customize));
         result.add(new Entry(-69, "NeuroDeck", NebulaText.text("Вход в сервис ИИ", "Sign in to AI service"), R.drawable.nebula_ai_spark));
         result.add(new Entry(-66, NebulaText.text("Анимация текста", "Text animation"), NebulaText.text("Набор, курсор и частицы", "Typing, cursor and particles"), R.drawable.msg_edit));
+        result.add(new Entry(-71, NebulaText.text("Быстрые реакции", "Quick reactions"), NebulaText.text("Порядок эмодзи", "Emoji order"), R.drawable.msg_emoji_smiles));
         result.add(new Entry(-70, NebulaText.text("Форма", "Shape"), NebulaText.text("Скругления и форма аватаров", "Corners and avatar shape"), R.drawable.msg_palette));
         return result;
     }

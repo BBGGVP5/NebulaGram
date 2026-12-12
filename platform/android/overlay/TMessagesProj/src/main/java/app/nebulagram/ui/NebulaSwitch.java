@@ -96,7 +96,7 @@ public class NebulaSwitch extends View {
     }
 
     public static int animationDuration(int style) {
-        return style == 1 ? 350 : style == 2 ? 240 : style == 3 ? 180 : 230;
+        return style == 1 ? 350 : style == 2 ? 240 : style == 3 ? 180 : style == 4 ? 205 : 230;
     }
 
     public static android.animation.TimeInterpolator animationInterpolator(int style) {

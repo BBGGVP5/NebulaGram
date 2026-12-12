@@ -23,6 +23,21 @@ public class AiProtocolCheck {
         JSONObject json() { return new JSONObject(body.toString(StandardCharsets.UTF_8)); }
     }
     public static void main(String[] args) throws Exception {
+        for (int id : new int[]{NebulaAiClient.OPENAI, NebulaAiClient.CLAUDE, NebulaAiClient.GEMINI, NebulaAiClient.CUSTOM, NebulaAiClient.OPENROUTER}) {
+            JSONObject body = NebulaAiClient.payload(id, "vision", "policy", "ask");
+            NebulaAiClient.attachImage(id, body, "ask", "YWJj");
+            check(body.toString().contains("policy") && body.toString().contains("ask"), "preserve instructions and question");
+            if (id == NebulaAiClient.OPENAI) {
+                check(body.getJSONArray("input").getJSONObject(0).getJSONArray("content").getJSONObject(1).getString("image_url").endsWith(",YWJj"), "response image");
+            } else if (id == NebulaAiClient.GEMINI) {
+                check(body.getJSONArray("contents").getJSONObject(0).getJSONArray("parts").getJSONObject(1).getJSONObject("inlineData").getString("data").equals("YWJj"), "Gemini image");
+            } else {
+                JSONArray turns = body.getJSONArray("messages");
+                JSONObject part = turns.getJSONObject(turns.length() - 1).getJSONArray("content").getJSONObject(0);
+                if (id == NebulaAiClient.CLAUDE) check(part.getJSONObject("source").getString("data").equals("YWJj"), "Claude image");
+                else check(part.getJSONObject("image_url").getString("url").endsWith(",YWJj"), "chat image");
+            }
+        }
         URL.setURLStreamHandlerFactory(protocol -> !protocol.equals("https") ? null : new URLStreamHandler() {
             protected URLConnection openConnection(URL url) { return new Fake(url); }
         });

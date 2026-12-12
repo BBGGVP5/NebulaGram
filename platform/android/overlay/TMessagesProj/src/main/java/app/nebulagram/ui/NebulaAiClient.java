@@ -46,6 +46,27 @@ public final class NebulaAiClient {
         if (provider == CLAUDE) { body.put("max_tokens", 4096); if (!prompt.isEmpty()) body.put("system", prompt); }
         return body;
     }
+    /** Attach a transient JPEG only to the current user turn. Never put it in the conversation log. */
+    public static void attachImage(int provider, JSONObject body, String input, String jpeg) throws JSONException {
+        if (provider == GEMINI) {
+            body.getJSONArray("contents").getJSONObject(0).getJSONArray("parts")
+                    .put(new JSONObject().put("inlineData", new JSONObject().put("mimeType", "image/jpeg").put("data", jpeg)));
+        } else if (provider == OPENAI) {
+            JSONArray content = new JSONArray()
+                    .put(new JSONObject().put("type", "input_text").put("text", input))
+                    .put(new JSONObject().put("type", "input_image").put("image_url", "data:image/jpeg;base64," + jpeg));
+            body.put("input", new JSONArray().put(new JSONObject().put("role", "user").put("content", content)));
+        } else if (provider == CLAUDE || provider == CUSTOM || provider == OPENROUTER) {
+            JSONObject image = provider == CLAUDE
+                    ? new JSONObject().put("type", "image").put("source", new JSONObject().put("type", "base64")
+                            .put("media_type", "image/jpeg").put("data", jpeg))
+                    : new JSONObject().put("type", "image_url").put("image_url", new JSONObject().put("url", "data:image/jpeg;base64," + jpeg));
+            JSONArray messages = body.getJSONArray("messages");
+            messages.getJSONObject(messages.length() - 1).put("content", new JSONArray().put(image)
+                    .put(new JSONObject().put("type", "text").put("text", input)));
+        } else throw new JSONException("Unsupported image provider");
+    }
+
     public static String output(int provider, JSONObject json) throws JSONException {
         StringBuilder text = new StringBuilder();
         if (provider == CUSTOM || provider == OPENROUTER) {
@@ -108,6 +129,10 @@ public final class NebulaAiClient {
         return body;
     }
     public String generate(int provider, String custom, String key, String model, String prompt, String input, Options options, Progress progress) throws Exception {
+        return generate(provider, custom, key, model, prompt, input, options, null, progress);
+    }
+
+    String generate(int provider, String custom, String key, String model, String prompt, String input, Options options, String jpeg, Progress progress) throws Exception {
         if (cancelled) throw new InterruptedIOException();
         if (provider == NANO) {
             // The chat streams on-device answers too; other callers stay silent.
@@ -123,6 +148,7 @@ public final class NebulaAiClient {
                 ? "/models/" + URLEncoder.encode(modelName, "UTF-8") + (streaming ? ":streamGenerateContent?alt=sse" : ":generateContent") : "/chat/completions";
         Options captured = options == null ? null : new Options(streaming, options.reasoning, options.temperature);
         JSONObject body = generationOptions(provider, model, payload(provider, model, prompt, input), captured);
+        if (jpeg != null) attachImage(provider, body, input, jpeg);
         if (provider == CUSTOM && NEURODECK.equals(base(provider, custom))) {
             // The gateway always responds with SSE, also for one-shot text tools.
             body.put("stream", true);
