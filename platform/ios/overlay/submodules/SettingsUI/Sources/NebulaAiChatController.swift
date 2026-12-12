@@ -128,7 +128,7 @@ public final class NebulaAiChatController: UIViewController, UITextViewDelegate 
             NotificationCenter.default.addObserver(self, selector: #selector(keyboardChanged(_:)), name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
         }
         providerLabel.font = .preferredFont(forTextStyle: .subheadline); providerLabel.textColor = theme?.list.itemPrimaryTextColor ?? .label
-        providerLabel.numberOfLines = 2; providerLabel.textAlignment = .left
+        providerLabel.numberOfLines = 2; providerLabel.textAlignment = .center
         providerLabel.adjustsFontForContentSizeCategory = true
         let chatActions = UIStackView(); chatActions.axis = .horizontal; chatActions.spacing = 8; chatActions.alignment = .center
         chatsButton.setImage(UIImage(systemName: "clock.arrow.circlepath"), for: .normal)
@@ -143,6 +143,7 @@ public final class NebulaAiChatController: UIViewController, UITextViewDelegate 
         let chevron = UIImageView(image: UIImage(systemName: "chevron.down")); chevron.tintColor = theme?.list.itemSecondaryTextColor ?? .secondaryLabel; chevron.contentMode = .scaleAspectFit; chevron.translatesAutoresizingMaskIntoConstraints = false; modelButton.addSubview(chevron)
         NSLayoutConstraint.activate([providerLabel.leadingAnchor.constraint(equalTo: modelButton.leadingAnchor, constant: 4), providerLabel.trailingAnchor.constraint(equalTo: chevron.leadingAnchor, constant: -8), providerLabel.topAnchor.constraint(equalTo: modelButton.topAnchor, constant: 4), providerLabel.bottomAnchor.constraint(equalTo: modelButton.bottomAnchor, constant: -4),
             chevron.trailingAnchor.constraint(equalTo: modelButton.trailingAnchor, constant: -4), chevron.centerYAnchor.constraint(equalTo: modelButton.centerYAnchor), chevron.widthAnchor.constraint(equalToConstant: 12), chevron.heightAnchor.constraint(equalToConstant: 12), modelButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)])
+        NebulaSettingsStyle.glassControl(modelButton, theme: theme, radius: 22)
         chatActions.addArrangedSubview(modelButton)
         let freshButton = UIButton(type: .system)
         freshButton.setImage(UIImage(systemName: "plus.bubble"), for: .normal); freshButton.accessibilityLabel = text("Новый чат", "New chat")
@@ -175,7 +176,7 @@ public final class NebulaAiChatController: UIViewController, UITextViewDelegate 
         ])
         let input = UIStackView(); input.axis = .horizontal; input.alignment = .bottom; input.spacing = 8
         input.isLayoutMarginsRelativeArrangement = true; input.layoutMargins = UIEdgeInsets(top: 6, left: 12, bottom: 6, right: 6)
-        input.backgroundColor = theme?.list.itemBlocksBackgroundColor ?? .secondarySystemBackground; input.layer.cornerRadius = 26
+        NebulaSettingsStyle.glassControl(input, theme: theme, radius: 26)
         input.layer.borderWidth = 0
         setupText(composer); composer.isEditable = true; composer.isScrollEnabled = true
         composer.delegate = self; composer.text = initial; composer.accessibilityLabel = text("Сообщение для ИИ", "Message to AI")
@@ -237,18 +238,44 @@ public final class NebulaAiChatController: UIViewController, UITextViewDelegate 
     private func removeMessages() { for v in messages.arrangedSubviews { messages.removeArrangedSubview(v); v.removeFromSuperview() } }
     private func showWelcome() {
         removeMessages(); isWelcome = true
-        let icon = UIImageView(image: UIImage(systemName: "sparkles")); icon.contentMode = .left; icon.tintColor = .systemPurple
-        icon.heightAnchor.constraint(equalToConstant: 48).isActive = true; messages.addArrangedSubview(icon)
-        messages.addArrangedSubview(label(text("С чего начнём?", "Where shall we start?"), style: .largeTitle))
-        let hint = label(text("Задайте вопрос, разберите текст или придумайте что-нибудь вместе.", "Ask a question, work through a text, or create something together."))
-        hint.textColor = .secondaryLabel; messages.addArrangedSubview(hint)
-        for suggestion in [text("Объясни простыми словами", "Explain in simple terms"), text("Помоги написать текст", "Help me write"), text("Предложи идеи", "Suggest ideas")] {
-            let button = NebulaAiChatButton(title: suggestion + "  ↗") { [weak self] in
-                self?.composer.text = suggestion + " "; self?.composer.becomeFirstResponder()
-                if let self = self { self.textViewDidChange(self.composer) }
+        let icon = UIImageView(image: UIImage(systemName: "sparkles"))
+        icon.contentMode = .scaleAspectFit
+        icon.tintColor = theme?.list.itemAccentColor ?? .systemBlue
+        icon.heightAnchor.constraint(equalToConstant: 54).isActive = true
+        messages.addArrangedSubview(icon)
+        let heading = label(text("Чем помочь?", "How can I help?"), style: .title1)
+        heading.textAlignment = .center
+        messages.addArrangedSubview(heading)
+        let hint = label(text("Выберите задачу или задайте вопрос", "Pick a task or ask a question"), style: .subheadline)
+        hint.textAlignment = .center
+        hint.textColor = theme?.list.itemSecondaryTextColor ?? .secondaryLabel
+        messages.addArrangedSubview(hint)
+        let shortcuts = [
+            (text("Сократить", "Summarize"), text("Кратко выдели главное и выводы", "Summarize the key points"), "list.bullet"),
+            (text("Объяснить", "Explain"), text("Объясни простыми словами", "Explain in simple terms"), "magnifyingglass"),
+            (text("Улучшить текст", "Rewrite"), text("Сохрани смысл и сделай текст яснее", "Make this clearer without changing the meaning"), "pencil"),
+            (text("Проверить факты", "Check facts"), text("Выдели проверяемые утверждения и предложи способы проверки. Не выдумывай источники.", "Identify claims and how to verify them. Never invent sources."), "checkmark.circle")
+        ]
+        for start in [0, 2] {
+            let pair = UIStackView()
+            pair.axis = traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? .vertical : .horizontal
+            pair.distribution = .fillEqually
+            pair.spacing = 10
+            for (name, prompt, symbol) in shortcuts[start..<(start + 2)] {
+                let button = NebulaAiChatButton(title: name) { [weak self] in
+                    guard let self else { return }
+                    self.composer.text = prompt + " " + (self.composer.text ?? "")
+                    self.textViewDidChange(self.composer)
+                    self.composer.becomeFirstResponder()
+                }
+                button.setImage(UIImage(systemName: symbol), for: .normal)
+                button.titleLabel?.textAlignment = .center
+                button.contentEdgeInsets = UIEdgeInsets(top: 14, left: 8, bottom: 14, right: 8)
+                button.heightAnchor.constraint(greaterThanOrEqualToConstant: 64).isActive = true
+                NebulaSettingsStyle.glassControl(button, theme: theme, radius: 20)
+                pair.addArrangedSubview(button)
             }
-            button.backgroundColor = theme?.list.itemBlocksBackgroundColor ?? .secondarySystemBackground; button.layer.cornerRadius = 18
-            messages.addArrangedSubview(button)
+            messages.addArrangedSubview(pair)
         }
     }
     private func restoreChat(_ chat: NebulaAiChatSession) {
@@ -271,7 +298,9 @@ public final class NebulaAiChatController: UIViewController, UITextViewDelegate 
         updateChatsCount(count)
     }
     private func appendUser(_ text: String) {
-        messages.addArrangedSubview(NebulaAiChatBubble(value: text, foreground: theme?.list.itemPrimaryTextColor ?? .label, surface: theme?.list.itemBlocksBackgroundColor ?? .secondarySystemBackground))
+        let tint = theme?.list.itemAccentColor ?? .systemBlue
+        let fill = UIAccessibility.isReduceTransparencyEnabled ? (theme?.list.itemBlocksBackgroundColor ?? .secondarySystemBackground) : tint.withAlphaComponent(0.17)
+        messages.addArrangedSubview(NebulaAiChatBubble(value: text, foreground: theme?.list.itemPrimaryTextColor ?? .label, surface: fill))
     }
     private func appendAnswer(_ raw: String, actions: Bool = true) {
         let result = UITextView(); setupText(result)

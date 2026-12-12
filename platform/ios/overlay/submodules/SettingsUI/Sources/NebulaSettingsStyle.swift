@@ -130,6 +130,28 @@ public enum NebulaSettingsStyle {
         }
     }
 
+    static func glassControl(_ view: UIView, theme: PresentationTheme?, radius: CGFloat) {
+        let fill = theme?.list.itemBlocksBackgroundColor ?? .secondarySystemGroupedBackground
+        view.layer.cornerRadius = radius
+        view.layer.cornerCurve = .continuous
+        guard NebulaSettingsStore.shared.liquidAnimations, NebulaSettingsStore.shared.glassQuality != 2,
+              !UIAccessibility.isReduceTransparencyEnabled else {
+            view.backgroundColor = fill
+            return
+        }
+        let material = NebulaSettingsGlass(frame: .zero)
+        material.dark = theme?.overallDarkAppearance ?? (view.traitCollection.userInterfaceStyle == .dark)
+        material.tint = fill
+        material.radius = radius
+        material.translatesAutoresizingMaskIntoConstraints = false
+        view.backgroundColor = .clear
+        view.insertSubview(material, at: 0)
+        NSLayoutConstraint.activate([
+            material.leadingAnchor.constraint(equalTo: view.leadingAnchor), material.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            material.topAnchor.constraint(equalTo: view.topAnchor), material.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+    }
+
     static func finish(_ cell: UITableViewCell, theme: PresentationTheme? = nil) {
         let glass = NebulaSettingsStore.shared.liquidAnimations &&
             NebulaSettingsStore.shared.glassQuality != 2 && !UIAccessibility.isReduceTransparencyEnabled
@@ -172,6 +194,7 @@ public enum NebulaSettingsStyle {
 private final class NebulaSettingsGlass: UIView {
     var tint: UIColor = .secondarySystemGroupedBackground
     var dark = false
+    var radius: CGFloat = 0
     private let glass = GlassBackgroundView(frame: .zero)
 
     override init(frame: CGRect) {
@@ -187,7 +210,7 @@ private final class NebulaSettingsGlass: UIView {
         guard !bounds.isEmpty else { return }
         glass.frame = bounds
         glass.drawsMaterialBorder = NebulaSettingsStore.shared.glassHighlights
-        glass.update(size: bounds.size, cornerRadius: 0, isDark: dark,
+        glass.update(size: bounds.size, cornerRadius: min(radius, bounds.height * 0.5), isDark: dark,
             tintColor: .init(kind: .custom(style: .default, color: tint.withAlphaComponent(dark ? 0.48 : 0.72))),
             isInteractive: false, isVisible: true, transition: .immediate)
     }
