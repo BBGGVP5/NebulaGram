@@ -14,6 +14,7 @@ public final class NebulaSwitchControl: UIControl, NebulaSwitchCompatible {
     private let native = UISwitch()
     private let track = CALayer()
     private let thumb = CALayer()
+    private let reflection = CAGradientLayer()
     private var observation: SettingsObservation?
     private var style = NebulaSettingsStore.shared.switchStyle
     private var value = false
@@ -31,6 +32,9 @@ public final class NebulaSwitchControl: UIControl, NebulaSwitchCompatible {
         super.init(frame: frame)
         addSubview(native)
         layer.addSublayer(track)
+        track.addSublayer(reflection)
+        reflection.colors = [UIColor.white.withAlphaComponent(0.35).cgColor, UIColor.clear.cgColor, UIColor.white.withAlphaComponent(0.10).cgColor]
+        reflection.locations = [0, 0.62, 1]
         layer.addSublayer(thumb)
         native.addTarget(self, action: #selector(nativeChanged), for: .valueChanged)
         native.isAccessibilityElement = false
@@ -38,7 +42,7 @@ public final class NebulaSwitchControl: UIControl, NebulaSwitchCompatible {
         observation = NebulaSettingsStore.shared.observe { [weak self] in
             guard let self else { return }
             let next = NebulaSettingsStore.shared.switchStyle
-            guard next != self.style else { return }
+            guard next != self.style else { self.updateAppearance(animated: false); return }
             self.style = next
             self.invalidateIntrinsicContentSize()
             self.setNeedsLayout()
@@ -135,6 +139,13 @@ public final class NebulaSwitchControl: UIControl, NebulaSwitchCompatible {
         CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: style == 2 ? .easeInEaseOut : .easeOut))
         track.frame = CGRect(x: offsetX + (52 - width) / 2, y: offsetY + (32 - height) / 2, width: width, height: height)
         track.cornerRadius = height / 2
+        let settings = NebulaSettingsStore.shared
+        reflection.isHidden = !settings.glassHighlights || !settings.liquidAnimations || UIAccessibility.isReduceTransparencyEnabled
+        reflection.frame = track.bounds
+        reflection.cornerRadius = track.cornerRadius
+        reflection.masksToBounds = true
+        reflection.startPoint = CGPoint(x: onRight ? 0.7 : 0.1, y: 0)
+        reflection.endPoint = CGPoint(x: onRight ? 0.9 : 0.3, y: 1)
         track.borderWidth = style == 4 ? 1.3 : 0
         track.borderColor = (displayedValue ? accent : UIColor.secondaryLabel).cgColor
         track.backgroundColor = (displayedValue ? accent.withAlphaComponent(style == 3 ? 0.5 : 1) : style == 4 ? off.withAlphaComponent(0.1) : off).cgColor

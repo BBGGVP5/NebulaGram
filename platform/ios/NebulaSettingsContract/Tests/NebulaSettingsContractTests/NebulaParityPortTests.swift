@@ -35,7 +35,10 @@ final class NebulaParityPortTests: XCTestCase {
     func testMessageBlurDensities() {
         let (store, suite) = defaults(); defer { store.removePersistentDomain(forName: suite) }
         let prefs = NebulaMessagePreferences(defaults: store)
-        XCTAssertFalse(prefs.messageBlur); XCTAssertEqual(prefs.messageBlurTint, 55)
+        XCTAssertTrue(prefs.messageBlur)
+        XCTAssertEqual(prefs.messageBlurTint, 55)
+        prefs.setMessageBlur(false)
+        XCTAssertFalse(NebulaMessagePreferences(defaults: store).messageBlur)
         prefs.setMessageBlur(true); prefs.setMessageBlurTint(75)
         XCTAssertTrue(store.bool(forKey: "nebula.messages.message_blur"))
         XCTAssertEqual(store.integer(forKey: "nebula.messages.message_blur_tint"), 75)

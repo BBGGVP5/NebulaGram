@@ -48,7 +48,7 @@ public final class NebulaMessagePreferences {
     /// Tint densities offered in settings, in percent of the bubble colour.
     public static let messageBlurTints = [35, 55, 75]
     public static let defaultMessageBlurTint = 55
-    public var messageBlur: Bool { defaults.bool(forKey: Self.messageBlurKey) }
+    public var messageBlur: Bool { defaults.object(forKey: Self.messageBlurKey) as? Bool ?? true }
     public func setMessageBlur(_ value: Bool) {
         defaults.set(value, forKey: Self.messageBlurKey)
         NotificationCenter.default.post(name: Self.changed, object: nil)

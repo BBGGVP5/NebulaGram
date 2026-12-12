@@ -179,7 +179,7 @@ index 32043f2..88c7456 100644
 +// tint of their own colour. Keys are written by NebulaMessagePreferences; plain colour
 +// wallpapers have nothing to blur, so their bubbles stay solid.
 +private func nebulaBlurredBubbles() -> Bool {
-+    return UserDefaults.standard.bool(forKey: "nebula.messages.message_blur")
++    return !UIAccessibility.isReduceTransparencyEnabled && (UserDefaults.standard.object(forKey: "nebula.messages.message_blur") as? Bool ?? true)
 +}
 +
 +private func nebulaBlurTint(_ color: UIColor) -> UIColor {
