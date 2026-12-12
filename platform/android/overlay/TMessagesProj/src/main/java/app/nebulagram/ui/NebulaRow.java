@@ -121,6 +121,23 @@ public class NebulaRow extends FrameLayout {
         text.setLayoutParams(params);
     }
 
+    private View leadingArtwork() {
+        if (icon != null && icon.getVisibility() == VISIBLE) return icon;
+        if (emojiIcon != null && emojiIcon.getVisibility() == VISIBLE) return emojiIcon;
+        return animatedEmoji;
+    }
+
+    @Override public void setPressed(boolean pressed) {
+        boolean changed = pressed != isPressed();
+        super.setPressed(pressed);
+        if (changed) NebulaIconMotion.pressed(leadingArtwork(), pressed);
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        NebulaIconMotion.reset(leadingArtwork());
+    }
+
     /** Dividers align with the text, including rows without a leading tile. */
     public boolean hasLeadingIcon() {
         return icon.getVisibility() == VISIBLE || (emojiIcon != null && emojiIcon.getVisibility() == VISIBLE)

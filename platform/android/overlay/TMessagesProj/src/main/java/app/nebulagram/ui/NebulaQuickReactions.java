@@ -41,6 +41,10 @@ public final class NebulaQuickReactions extends BaseFragment {
         return list;
     }
 
+    public static boolean large(int account) {
+        return prefs(account).getBoolean("large", false);
+    }
+
     public static void prioritize(int account, List<VisibleReaction> allowed) {
         SharedPreferences settings = prefs(account);
         if (settings.getBoolean("enabled", false)) reorder(allowed, read(settings));
@@ -85,6 +89,13 @@ public final class NebulaQuickReactions extends BaseFragment {
         card.add(new NebulaRow(c).title(text("Свои быстрые реакции", "Custom quick reactions"))
                 .trailing(NebulaRow.TRAIL_SWITCH).checked(enabled).withClick(v -> {
                     settings.edit().putBoolean("enabled", !enabled).apply();
+                    render();
+                }));
+        boolean large = settings.getBoolean("large", false);
+        card.add(new NebulaRow(c).title(text("Крупные реакции", "Larger reactions"))
+                .subtitle(text("Увеличить эмодзи в меню сообщения", "Enlarge emoji in the message menu"), false)
+                .trailing(NebulaRow.TRAIL_SWITCH).checked(large).withClick(v -> {
+                    settings.edit().putBoolean("large", !large).apply();
                     render();
                 }));
         if (!chosen.isEmpty()) {
@@ -136,10 +147,10 @@ public final class NebulaQuickReactions extends BaseFragment {
         NebulaFormUi.group(content, text("Доступные реакции", "Available reactions") + " · " + chosen.size() + "/" + LIMIT, grid);
     }
 
-    private static TextView emoji(Context c, String emoji, boolean selected) {
+    private TextView emoji(Context c, String emoji, boolean selected) {
         TextView button = new TextView(c);
         button.setGravity(Gravity.CENTER);
-        button.setTextSize(25);
+        button.setTextSize(settings.getBoolean("large", false) ? 29 : 25);
         button.setText(org.telegram.messenger.Emoji.replaceEmoji(emoji, button.getPaint().getFontMetricsInt(), false));
         button.setSelected(selected);
         button.setContentDescription(emoji);

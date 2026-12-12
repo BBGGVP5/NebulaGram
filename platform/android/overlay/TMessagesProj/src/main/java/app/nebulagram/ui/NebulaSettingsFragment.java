@@ -36,7 +36,6 @@ public class NebulaSettingsFragment extends BaseFragment {
     private ImageView searchClear;
     private FrameLayout root;
     private long styleSignature;
-    private NebulaRow linkRow;
     private Runnable pendingSearch;
     private String displayedQuery;
 
@@ -173,7 +172,6 @@ public class NebulaSettingsFragment extends BaseFragment {
             @Override public void afterTextChanged(android.text.Editable s) { }
         });
         buildSections(context);
-        refreshLinkStatus();
     }
 
     private View buildSearchChips(Context context) {
@@ -275,34 +273,6 @@ public class NebulaSettingsFragment extends BaseFragment {
     }
 
     private void buildSections(Context context) {
-        NebulaTheme theme = NebulaTheme.of(context);
-        LinearLayout identity = new LinearLayout(context);
-        identity.setOrientation(LinearLayout.VERTICAL);
-        identity.setGravity(Gravity.CENTER_HORIZONTAL);
-        identity.setPadding(0, AndroidUtilities.dp(18), 0, AndroidUtilities.dp(6));
-        NebulaIconArt art = new NebulaIconArt(context);
-        art.setIcon(NebulaBrandPalette.current());
-        art.setContentDescription(NebulaText.text("Иконка приложения", "App icon"));
-        art.setOnClickListener(v -> presentFragment(new NebulaIconPickerFragment()));
-        identity.addView(art, new LinearLayout.LayoutParams(AndroidUtilities.dp(64), AndroidUtilities.dp(64)));
-        android.widget.TextView brand = NebulaBrandUi.text(context, 21, theme.onSurface(), true);
-        brand.setText("NebulaGram");
-        brand.setPadding(0, AndroidUtilities.dp(9), 0, AndroidUtilities.dp(2));
-        identity.addView(brand);
-        android.widget.TextView build = NebulaBrandUi.text(context, 12, theme.onSurfaceVariant(), false);
-        build.setText(NebulaAboutFragment.versionName(context) + "  ·  Telegram " + org.telegram.messenger.BuildVars.BUILD_VERSION_STRING);
-        identity.addView(build);
-        identity.setOnClickListener(v -> presentFragment(new NebulaAboutFragment()));
-        sections.addView(identity);
-        NebulaCard connection = new NebulaCard(context).noDividers();
-        linkRow = new NebulaRow(context).artwork(R.drawable.nebula_set_link)
-                .title("NebulaLink")
-                .subtitle(NebulaText.text("Серверы, подписка и подключение", "Servers, subscription and connection"), false)
-                .trailing(NebulaRow.TRAIL_CHEVRON)
-                .withClick(v -> presentFragment(new NebulaMenuFragment()));
-        connection.add(linkRow);
-        sections.addView(connection, cardParams());
-
         NebulaCard main = new NebulaCard(context);
         main.sectionTitle(NebulaText.text("Категории", "Categories"));
         main.add(hub(context, R.drawable.nebula_set_general, "Основные", "General",
@@ -335,27 +305,6 @@ public class NebulaSettingsFragment extends BaseFragment {
         sections.addView(about, cardParams());
     }
 
-    private void refreshLinkStatus() {
-        final NebulaRow target = linkRow;
-        if (target == null) return;
-        app.nebulagram.nebulalink.NebulaLink.call("tunnel.status", null, result -> {
-            if (linkRow != target || !result.ok || result.data == null) return;
-            String state = result.data.optString("state", "disconnected");
-            if ("connected".equals(state)) {
-                org.json.JSONObject server = result.data.optJSONObject("server");
-                String name = server == null ? "" : NebulaLinkRow.serverLabel(server);
-                String detail = name == null || name.isEmpty()
-                        ? NebulaText.text("Туннель подключён", "Tunnel connected")
-                        : NebulaText.text("Подключено · ", "Connected · ") + name;
-                target.subtitle(detail, true);
-            } else if ("connecting".equals(state)) {
-                target.subtitle(NebulaText.text("Подключение…", "Connecting…"), true);
-            } else {
-                target.subtitle(NebulaText.text("Серверы, подписка и подключение", "Servers, subscription and connection"), false);
-            }
-        });
-    }
-
     private NebulaRow hub(Context context, int artwork, String titleRu, String titleEn,
                           String detailRu, String detailEn, int category) {
         NebulaRow row = new NebulaRow(context);
@@ -382,7 +331,6 @@ public class NebulaSettingsFragment extends BaseFragment {
     public void onResume() {
         super.onResume();
         if (root == null) return;
-        refreshLinkStatus();
         Context context = root.getContext();
         long nextSignature = NebulaSettingsStyle.signature(context);
         if (styleSignature == nextSignature) return;

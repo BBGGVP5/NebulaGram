@@ -1,0 +1,60 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
+@@ -324,6 +324,9 @@
+         listView.adapter.setApplyBackground(false);
+         listView.setSections();
+         listView.setSectionsDrawBackground(true);
++        // The default bitmap decoration paints an opaque rectangle and bypasses drawBackgroundRect.
++        // Own the corners so the same glass renderer can draw the real section path.
++        updateNebulaSectionMaterial();
+         BaseFragmentSimpleGlass.setListViewParams(listView, 0, 0, dp(12), additionNavigationBarHeight);
+         listView.setClipToPadding(false);
+         listView.addOnScrollListener(new RecyclerView.OnScrollListener() {
+@@ -597,9 +600,20 @@
+         }
+     }
+ 
++    private boolean nebulaSectionsEnabled;
++    private void updateNebulaSectionMaterial() {
++        boolean enabled = app.nebulagram.ui.NebulaSectionGlass.enabled();
++        if (listView == null || nebulaSectionsEnabled == enabled) return;
++        nebulaSectionsEnabled = enabled;
++        listView.setSectionsDrawingMode(enabled ? RecyclerListView.SectionsDrawingMode.FULL_BACKGROUND
++                : RecyclerListView.SectionsDrawingMode.OPTIMIZED_BACKGROUND);
++        listView.setSectionsBackgroundDrawer(enabled ? listView::drawBackgroundRect : null);
++    }
++
+     @Override
+     public void onResume() {
+         super.onResume();
++        updateNebulaSectionMaterial();
+         // 13.1.1 завёл здесь свой onResume. Подпись обновляется в том же
+         // месте, где и список: второй переопределённый метод не компилируется.
+         if (subtitleView != null) {
+@@ -1338,6 +1352,17 @@
+             colors.add(Theme.key_windowBackgroundWhiteBlueText);
+         }
+ 
++        @Override public void setPressed(boolean pressed) {
++            boolean changed = pressed != isPressed();
++            super.setPressed(pressed);
++            if (changed) app.nebulagram.ui.NebulaIconMotion.pressed(iconLayout, pressed);
++        }
++
++        @Override protected void onDetachedFromWindow() {
++            super.onDetachedFromWindow();
++            app.nebulagram.ui.NebulaIconMotion.reset(iconLayout);
++        }
++
+         private boolean twoLines;
+ 
+         public void set(
+@@ -1346,6 +1371,7 @@
+             CharSequence subtitle,
+             CharSequence value
+         ) {
++            app.nebulagram.ui.NebulaIconMotion.reset(iconLayout);
+             hasBackground = iconColorTop != 0 || iconColorBottom != 0;
+             iconLayout.setVisibility(icon != 0 ? View.VISIBLE : View.GONE);
+             titleView.setTranslationX(icon == 0 ? dp(2) : 0);

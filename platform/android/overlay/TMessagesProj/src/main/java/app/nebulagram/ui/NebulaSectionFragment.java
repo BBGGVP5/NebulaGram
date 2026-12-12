@@ -940,6 +940,11 @@ public class NebulaSectionFragment extends BaseFragment {
                         + NebulaText.text(" · поиск и переключение", " · search and switch"), false)
                 .trailing(NebulaRow.TRAIL_CHEVRON)
                 .withClick(v -> presentFragment(new NebulaAccountsFragment())));
+        accountTools.add(new NebulaRow(context).artwork(R.drawable.nebula_set_link)
+                .title("NebulaLink")
+                .subtitle(NebulaText.text("Серверы, подписка и подключение", "Servers, subscription and connection"), false)
+                .trailing(NebulaRow.TRAIL_CHEVRON)
+                .withClick(v -> presentFragment(new NebulaMenuFragment())));
         accountTools.add(new NebulaRow(context).artwork(R.drawable.nebula_set_bots)
                 .title(NebulaText.text("Мои боты", "My bots"))
                 .subtitle(NebulaText.text("Профиль, переводы и управление", "Profiles, translations and management"), false)

@@ -51,6 +51,78 @@ public class Check {
 }
 '''}
 
+# Exercise the exact same privacy predicates for single-message and bulk exports.
+stubs['android/util/SparseArray.java'] = """
+package android.util;
+public class SparseArray<T> extends java.util.ArrayList<T> {
+    public T valueAt(int i) { return get(i); }
+}
+"""
+stubs['org/telegram/messenger/UserObject.java'] = """
+package org.telegram.messenger;
+public class UserObject { public static long VERIFY = 777000; }
+"""
+stubs['QuotePrivacy.java'] = """
+import java.util.*;
+import android.util.SparseArray;
+class QuotePrivacy {
+    static boolean active = true;
+    static final int LIMIT = 10;
+    static boolean enabled() { return active; }
+    static class NebulaMessagePreferences {
+        static boolean header = true;
+        static boolean enabled(String key, boolean fallback) { return key.equals("quote_header") && header; }
+    }
+    static class ChatActivity {
+        boolean encrypted, protectedPeer;
+        long dialog = 42;
+        Object getCurrentEncryptedChat() { return encrypted ? this : null; }
+        boolean isPeerNoForwards() { return protectedPeer; }
+        long getDialogId() { return dialog; }
+    }
+    static class MessageObject {
+        static final int TYPE_PAID_MEDIA = 30;
+        long dialog = 42;
+        int id = 1, type;
+        boolean ephemeral, secret, sponsored, noforwards, canForward = true;
+        MessageObject messageOwner = this;
+        boolean isEphemeral() { return ephemeral; }
+        boolean isSecretMedia() { return secret; }
+        boolean isSponsored() { return sponsored; }
+        boolean canForwardMessage() { return canForward; }
+        long getDialogId() { return dialog; }
+        int getId() { return id; }
+    }
+""" + block('public static boolean allowed(') + block('private static boolean canRender(') + block('public static boolean headerAvailable(') + """
+    static void expect(boolean b) { if (!b) throw new AssertionError("privacy gate"); }
+    @SuppressWarnings("unchecked")
+    public static void main(String[] args) {
+        ChatActivity c = new ChatActivity();
+        SparseArray<MessageObject>[] s = new SparseArray[]{new SparseArray<>(),new SparseArray<>()};
+        expect(!headerAvailable(c, s));
+        for (int i=0; i<10; i++) s[0].add(new MessageObject());
+        expect(headerAvailable(c,s) && canRender(c,s[0]));
+        s[0].add(new MessageObject()); expect(!headerAvailable(c,s) && !canRender(c,s[0])); s[0].remove(10);
+        s[1].add(new MessageObject()); expect(!headerAvailable(c,s)); s[1].clear();
+        active=false; expect(!headerAvailable(c,s) && !canRender(c,s[0])); active=true;
+        NebulaMessagePreferences.header=false; expect(!headerAvailable(c,s)); NebulaMessagePreferences.header=true;
+        c.encrypted=true; expect(!headerAvailable(c,s)); c.encrypted=false;
+        c.protectedPeer=true; expect(!canRender(c,s[0])); c.protectedPeer=false;
+        MessageObject m=s[0].get(7);
+        m.ephemeral=true; expect(!headerAvailable(c,s)); m.ephemeral=false;
+        m.secret=true; expect(!canRender(c,s[0])); m.secret=false;
+        m.noforwards=true; expect(!canRender(c,s[0])); m.noforwards=false;
+        m.sponsored=true; expect(!headerAvailable(c,s)); m.sponsored=false;
+        m.type=30; expect(!canRender(c,s[0])); m.type=0;
+        m.canForward=false; expect(!headerAvailable(c,s)); m.canForward=true;
+        m.dialog=43; expect(!canRender(c,s[0])); m.dialog=42;
+        m.id=0; expect(!canRender(c,s[0])); m.id=1;
+        m.messageOwner=null; expect(!headerAvailable(c,s));
+        System.out.println("Quote privacy: 17 checks passed");
+    }
+}
+"""
+
 with tempfile.TemporaryDirectory(prefix='nebula-message-image-') as work:
     work = Path(work)
     for name, text in stubs.items():
@@ -59,6 +131,7 @@ with tempfile.TemporaryDirectory(prefix='nebula-message-image-') as work:
         path.write_bytes(text.encode('utf-8'))
     subprocess.run([javac, '-encoding', 'UTF-8', '-d', str(work), *map(str, work.rglob('*.java'))], check=True)
     subprocess.run([java, '-cp', str(work), 'Check'], check=True)
+    subprocess.run([java, '-cp', str(work), 'QuotePrivacy'], check=True)
 
 assert 'KEY = "share_beautifully"' in source and 'NebulaMessagePreferences.enabled(KEY, false)' in source
 assert 'OPTION = 7931' in source
@@ -72,7 +145,7 @@ for part in ['TLRPC.Message.TLdeserialize(in, in.readInt32(false), false)', 'new
     assert part in source, part
 # A failed detached copy must never export unredacted content.
 details = (ui / 'NebulaChatDetails.java').read_text(encoding='utf-8')
-for key in ('quote_wallpaper','quote_time','quote_views','quote_author','quote_reactions','quote_media','quote_text'):
+for key in ('quote_wallpaper','quote_time','quote_views','quote_author','quote_reactions','quote_media','quote_text','quote_header','quote_names','quote_avatars','quote_sender','quote_soft_mask'):
     assert key in details and key in source, key
 rebuild = block('private void rebuild()')
 assert rebuild.index('TLRPC.Message detached = detached(owner)') < rebuild.index('renderBlocked = true;') < rebuild.index('owner = detached;') < rebuild.index('owner.reactions = null;')
@@ -83,7 +156,14 @@ assert '0382-share-image-hide-time.patch' in (root / 'patches/android/HOOKS.md')
 assert '0378-share-message-as-image.patch' in (root / 'patches/android/HOOKS.md').read_text(encoding='utf-8')
 if len(sys.argv) > 1:
     chat = (Path(sys.argv[1]) / 'TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java').read_text(encoding='utf-8')
-    assert 'if (!noforwards && !isEphemeral && message.type != MessageObject.TYPE_PAID_MEDIA && app.nebulagram.ui.NebulaMessageImage.enabled()) {' in chat
+    assert 'if (!noforwards && !isEphemeral && message.type != MessageObject.TYPE_PAID_MEDIA && app.nebulagram.ui.NebulaMessageImage.enabled()' in chat
+    assert '&& app.nebulagram.ui.NebulaMessageImage.allowed(this, message)) {' in chat
+    assert 'NebulaMessageImage.showSelection(ChatActivity.this, selectedMessagesIds);' in chat
+    assert 'chatMode != MODE_SCHEDULED && currentEncryptedChat == null' in chat
+    assert 'if (!canRender(chat, source)) return null;' in block('private File render(boolean sticker)')
+    assert 'if (hideAvatars || peer == null)' in block('private View senderHeader(')
+    assert 'if (!hideNames && peer instanceof TLRPC.User)' in block('private View senderHeader(')
+    assert 'owner.fwd_from = null;' in rebuild and 'if (hideAuthor || hideNames)' in rebuild
     assert 'options.add(app.nebulagram.ui.NebulaMessageImage.OPTION);' in chat
     assert 'case app.nebulagram.ui.NebulaMessageImage.OPTION:\n                app.nebulagram.ui.NebulaMessageImage.show(this, selectedObject, selectedObjectGroup);' in chat
     assert not re.search(r'case 7931\b|options\.add\(7931\)', chat), 'the option id is used once'

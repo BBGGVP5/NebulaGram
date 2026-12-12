@@ -29,6 +29,7 @@ public final class NebulaSectionGlass {
     private final View owner;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
+    private final RectF cardBounds = new RectF();
     private final float[] radii = new float[8];
     private Hardware hardware;
     private long startedAt = -1;
@@ -40,14 +41,22 @@ public final class NebulaSectionGlass {
     }
 
     public static boolean enabled() {
-        return NebulaAppearance.liquidAnimations();
+        return NebulaGlass.animations();
     }
 
     public void draw(Canvas canvas, RectF bounds, float top, float bottom, float alpha,
                      int page, int surface, boolean dark) {
         if (bounds.isEmpty() || alpha <= 0f) return;
+        // RecyclerListView may lend AndroidUtilities.rectTmp; the blur stack uses it too.
+        cardBounds.set(bounds);
+        bounds = cardBounds;
         final boolean reduced = NebulaGlass.reduced() || (Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled());
-        final boolean live = Build.VERSION.SDK_INT >= 31 && !reduced && canvas.isHardwareAccelerated()
+        // A flat page has no backdrop detail to refract. Composite it directly rather than
+        // allocating an offscreen texture per scrolling card.
+        Drawable backdrop = owner.getBackground();
+        final boolean textured = backdrop instanceof GradientDrawable || backdrop instanceof NebulaProfileStyle.PageBackground
+                || backdrop instanceof NebulaProfileStyle.SectionsPage;
+        final boolean live = textured && Build.VERSION.SDK_INT >= 31 && !reduced && canvas.isHardwareAccelerated()
                 && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR) && owner.getWidth() > 0 && owner.getHeight() > 0
                 && owner.getHeight() <= 2 * owner.getResources().getDisplayMetrics().heightPixels;
         float progress = 1f;
@@ -63,7 +72,8 @@ public final class NebulaSectionGlass {
         }
 
         int tint = sectionTint(page, surface, dark);
-        float opacity = NebulaGlass.custom() ? Math.max(.32f, NebulaGlass.opacity()) : dark ? .54f : .76f;
+        float opacity = NebulaGlass.custom() ? Math.max(.32f, NebulaGlass.opacity()) : dark ? .73f : .86f;
+        if (reduced) opacity = Math.max(opacity, .88f);
         boolean painted = false;
         if (live) {
             int nextAccent = owner instanceof NebulaCard ? NebulaSettingsStyle.accent(owner.getContext()) : 0;
@@ -90,7 +100,9 @@ public final class NebulaSectionGlass {
     }
 
     public static int sectionTint(int page, int surface, boolean dark) {
-        return ColorUtils.blendARGB(surface | 0xff000000, page | 0xff000000, dark ? .20f : .11f);
+        int base = ColorUtils.blendARGB(surface | 0xff000000, page | 0xff000000, dark ? .12f : .055f);
+        // Keep a faint cool tint on black, but let custom themes and light backgrounds dominate.
+        return ColorUtils.blendARGB(base, dark ? 0xff8ebbd9 : 0xffd5ecff, dark ? .028f : .035f);
     }
 
     @TargetApi(31)
@@ -98,12 +110,10 @@ public final class NebulaSectionGlass {
         // A RenderNode per visible card keeps each recorded draw's geometry independent.
         private final BlurredBackgroundDrawable[] cards;
         private final int[] colors;
-        private final int[] rims;
 
         Hardware(int capacity) {
             cards = new BlurredBackgroundDrawable[capacity];
             colors = new int[capacity];
-            rims = new int[capacity];
         }
         private final GlassSourceColor fallback = new GlassSourceColor();
         private final GlassSourceRenderNode source = new GlassSourceRenderNode(fallback);
@@ -155,19 +165,16 @@ public final class NebulaSectionGlass {
             if (newCard) {
                 factory.setLiquidGlassEffectAllowed(true);
                 cards[slot] = card = factory.create();
-                card.setThickness(AndroidUtilities.dp(3));
+                card.setThickness(AndroidUtilities.dp(2));
             }
             int fill = Theme.multAlpha(tint, 1f - (1f - opacity) * progress);
-            int rim = NebulaGlass.highlights() ? (dark ? 0x38ffffff : 0x2affffff) : Color.TRANSPARENT;
-            if (newCard || colors[slot] != fill || rims[slot] != rim) {
+            if (newCard || colors[slot] != fill) {
                 colors[slot] = fill;
-                rims[slot] = rim;
                 card.setColorProvider(new NebulaMenuStyle.Material(null)
                         .setBackgroundColor((provider, isDark) -> fill)
-                        .setStrokeColorTop(rim, rim)
-                        .setStrokeColorBottom(rim == Color.TRANSPARENT ? 0 : 0x14000000,
-                                rim == Color.TRANSPARENT ? 0 : 0x14000000)
-                        .setStrokeWidth(AndroidUtilities.dpf2(.6f), AndroidUtilities.dpf2(.4f))
+                        .setStrokeColorTop(Color.TRANSPARENT, Color.TRANSPARENT)
+                        .setStrokeColorBottom(Color.TRANSPARENT, Color.TRANSPARENT)
+                        .setStrokeWidth(0f, 0f)
                         .setShadowColor(Color.TRANSPARENT, Color.TRANSPARENT).build());
             }
             card.setBounds(Math.round(bounds.left), Math.round(bounds.top), Math.round(bounds.right), Math.round(bounds.bottom));

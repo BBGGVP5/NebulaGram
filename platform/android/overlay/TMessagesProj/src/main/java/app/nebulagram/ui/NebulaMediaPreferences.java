@@ -26,6 +26,13 @@ public final class NebulaMediaPreferences {
     public static boolean liveBackground() { return prefs().getBoolean("player_live_background", false); }
     public static int lyricsSource() { return prefs().getInt("player_lyrics_source", NebulaLyricsSources.LRCLIB); }
     public static void setLyricsSource(int value) { prefs().edit().putInt("player_lyrics_source", value).apply(); }
+    public static int lyricMotion() { return Math.max(0, Math.min(3, prefs().getInt("lyric_motion", 1))); }
+    public static boolean queueMotion() { return prefs().getBoolean("queue_motion", true); }
+    // Preserve the older live-background preference until a specific backdrop is chosen.
+    public static int playerBackground() {
+        int fallback = playerStyle() == STYLE_APPLE || liveBackground() ? 1 : 0;
+        return Math.max(0, Math.min(2, prefs().getInt("player_background", fallback)));
+    }
     public static boolean pdfViewer() { return prefs().getBoolean("pdf_viewer", true); }
     public static boolean svgViewer() { return prefs().getBoolean("svg_viewer", false); }
     public static void set(String key, boolean value) { prefs().edit().putBoolean(key, value).apply(); }

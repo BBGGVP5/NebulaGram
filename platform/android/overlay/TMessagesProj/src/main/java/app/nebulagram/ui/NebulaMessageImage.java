@@ -65,7 +65,7 @@ public final class NebulaMessageImage {
         return dark ? new int[]{night(pair[0]), night(pair[1])} : pair.clone();
     }
 
-    /** At most this many messages: an album or one message. */
+    /** Bound both selection and album size to keep the export bitmap and layouts small. */
     static final int LIMIT = 10;
 
     static List<MessageObject> pick(MessageObject selected, MessageObject.GroupedMessages group) {
@@ -124,11 +124,68 @@ public final class NebulaMessageImage {
         return new int[]{Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale))};
     }
 
+    public static final int HEADER = 0x4e5149;
+
+    public static boolean allowed(ChatActivity chat, MessageObject message) {
+        return chat != null && message != null && message.messageOwner != null
+                && chat.getCurrentEncryptedChat() == null && !chat.isPeerNoForwards()
+                && chat.getDialogId() != org.telegram.messenger.UserObject.VERIFY
+                && message.getDialogId() == chat.getDialogId()
+                && message.getId() > 0 && !message.isEphemeral() && !message.isSecretMedia()
+                && message.type != MessageObject.TYPE_PAID_MEDIA && !message.messageOwner.noforwards
+                && message.canForwardMessage() && !message.isSponsored();
+    }
+
+    private static boolean canRender(ChatActivity chat, List<MessageObject> messages) {
+        if (!enabled() || messages.isEmpty() || messages.size() > LIMIT) return false;
+        for (MessageObject message : messages) if (!allowed(chat, message)) return false;
+        return true;
+    }
+
+    public static boolean headerAvailable(ChatActivity chat, android.util.SparseArray<MessageObject>[] selected) {
+        if (!enabled() || !NebulaMessagePreferences.enabled("quote_header", false)
+                || selected == null || selected.length < 2 || selected[1].size() != 0) return false;
+        int n = selected[0].size();
+        if (n < 1 || n > LIMIT) return false;
+        for (int i = 0; i < n; i++) if (!allowed(chat, selected[0].valueAt(i))) return false;
+        return true;
+    }
+
+    public static void showSelection(ChatActivity chat, android.util.SparseArray<MessageObject>[] selected) {
+        if (!headerAvailable(chat, selected) || chat.getParentActivity() == null) return;
+        // SparseArray keys are message IDs, sorted oldest first within the current dialog.
+        ArrayList<MessageObject> messages = new ArrayList<>();
+        for (int i = 0; i < selected[0].size(); i++) messages.add(selected[0].valueAt(i));
+        new Sheet(chat, chat.getParentActivity(), messages).show();
+    }
+
     public static void show(ChatActivity chat, MessageObject selected, MessageObject.GroupedMessages group) {
         Activity activity = chat == null ? null : chat.getParentActivity();
         List<MessageObject> messages = pick(selected, group);
-        if (activity == null || messages.isEmpty()) return;
+        if (activity == null || !canRender(chat, messages)) return;
         new Sheet(chat, activity, messages).show();
+    }
+
+    /** Synthetic masks never draw or sample the hidden characters or original avatar. */
+    private static final class Mask extends View {
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final boolean round;
+        Mask(Context context, boolean round, boolean soft) {
+            super(context);
+            this.round = round;
+            paint.setColor(0xa6e1e9f4);
+            if (soft) {
+                setLayerType(LAYER_TYPE_SOFTWARE, null);
+                paint.setMaskFilter(new android.graphics.BlurMaskFilter(AndroidUtilities.dpf2(2.5f),
+                        android.graphics.BlurMaskFilter.Blur.NORMAL));
+            }
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+        @Override protected void onDraw(Canvas canvas) {
+            float inset = AndroidUtilities.dpf2(3f);
+            float radius = round ? getHeight() / 2f - inset : AndroidUtilities.dpf2(5f);
+            canvas.drawRoundRect(inset, inset, getWidth() - inset, getHeight() - inset, radius, radius, paint);
+        }
     }
 
     private static final class Sheet extends BottomSheet {
@@ -146,6 +203,10 @@ public final class NebulaMessageImage {
         private final boolean hideReactions = NebulaMessagePreferences.enabled("quote_reactions", false);
         private final boolean hideMedia = NebulaMessagePreferences.enabled("quote_media", false);
         private final boolean hideAuthor = NebulaMessagePreferences.enabled("quote_author", false);
+        private final boolean sender = NebulaMessagePreferences.enabled("quote_sender", false);
+        private final boolean hideNames = NebulaMessagePreferences.enabled("quote_names", false);
+        private final boolean hideAvatars = NebulaMessagePreferences.enabled("quote_avatars", false);
+        private final boolean softMask = NebulaMessagePreferences.enabled("quote_soft_mask", false);
         private boolean wallpaper = NebulaMessagePreferences.enabled("quote_wallpaper", false);
         private boolean renderBlocked;
         private final java.util.HashSet<Integer> excluded = new java.util.HashSet<>();
@@ -297,6 +358,53 @@ public final class NebulaMessageImage {
             return button;
         }
 
+        private View senderHeader(MessageObject message, int account) {
+            Context c = getContext();
+            LinearLayout row = new LinearLayout(c);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            int pad = AndroidUtilities.dp(8);
+            row.setPadding(pad, pad, pad, pad / 2);
+            org.telegram.tgnet.TLObject peer = hideAvatars && hideNames ? null : message.getFromPeerObject();
+            View photo;
+            if (hideAvatars || peer == null) {
+                photo = new Mask(c, true, softMask);
+            } else {
+                org.telegram.ui.Components.BackupImageView image = new org.telegram.ui.Components.BackupImageView(c);
+                image.setRoundRadius(AndroidUtilities.dp(13));
+                org.telegram.ui.Components.AvatarDrawable placeholder = new org.telegram.ui.Components.AvatarDrawable();
+                if (!hideNames) placeholder.setInfo(account, peer);
+                else placeholder.setInfo(0);
+                image.setForUserOrChat(peer, placeholder);
+                photo = image;
+            }
+            int size = AndroidUtilities.dp(26);
+            row.addView(photo, new LinearLayout.LayoutParams(size, size));
+            CharSequence name = null;
+            if (!hideNames && peer instanceof TLRPC.User) {
+                TLRPC.User user = (TLRPC.User) peer;
+                name = org.telegram.messenger.ContactsController.formatName(user.first_name, user.last_name);
+            } else if (!hideNames && peer instanceof TLRPC.Chat) {
+                name = ((TLRPC.Chat) peer).title;
+            }
+            if (TextUtils.isEmpty(name)) {
+                row.addView(new Mask(c, false, softMask), new LinearLayout.LayoutParams(AndroidUtilities.dp(86), AndroidUtilities.dp(17)));
+            } else {
+                TextView label = new TextView(c);
+                label.setSingleLine(true);
+                label.setEllipsize(TextUtils.TruncateAt.END);
+                label.setText(name);
+                label.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+                label.setTypeface(AndroidUtilities.bold());
+                label.setTextColor(Color.WHITE);
+                label.setPadding(pad, pad / 2, pad, pad / 2);
+                label.setBackground(NebulaAiPanelUi.shape(0x9e131c29, 13));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+                lp.setMarginStart(pad);
+                row.addView(label, lp);
+            }
+            return row;
+        }
+
         private void rebuild() {
             int[] pair = colors(selected, dark);
             background.setColors(pair);
@@ -318,7 +426,7 @@ public final class NebulaMessageImage {
                 final int index = i;
                 // A fresh copy: the chat's own object keeps its layout and animation state.
                 TLRPC.Message owner = original.messageOwner;
-                if (hideText || hideViews || hideReactions || hideMedia || hideAuthor) {
+                if (hideText || hideViews || hideReactions || hideMedia || hideAuthor || hideNames || hideAvatars) {
                     TLRPC.Message detached = detached(owner);
                     if (detached == null) {
                         // Never fall back to exporting the original when redaction fails.
@@ -335,12 +443,17 @@ public final class NebulaMessageImage {
                         owner.replies = null;
                     }
                     if (hideReactions) owner.reactions = null;
-                    if (hideAuthor) {
+                    if (hideAuthor || hideNames) {
                         owner.fwd_from = null;
                         owner.post_author = null;
                         owner.via_bot_id = 0;
                         owner.via_bot_name = null;
                         owner.reply_to = null;
+                    }
+                    if (hideAvatars) {
+                        // Replies and recent reaction peers can carry a second, identifying image.
+                        owner.reply_to = null;
+                        if (owner.reactions != null) owner.reactions.recent_reactions = new ArrayList<>();
                     }
                     if (hideMedia && owner.media != null) {
                         owner.media = null;
@@ -366,6 +479,13 @@ public final class NebulaMessageImage {
                     if (!excluded.remove(index)) { excluded.add(index); if (excluded.size() >= source.size()) excluded.remove(index); }
                     rebuild();
                 });
+                if (sender) {
+                    View header = senderHeader(original, account);
+                    header.setAlpha(out ? .3f : 1f);
+                    header.setTag(out ? "excluded" : null);
+                    if (source.size() > 1) header.setOnClickListener(v -> cell.performClick());
+                    bubbles.addView(header, new LinearLayout.LayoutParams(-1, -2));
+                }
                 bubbles.addView(cell, new LinearLayout.LayoutParams(-1, -2));
             }
             TextView mark = new TextView(getContext());
@@ -392,6 +512,7 @@ public final class NebulaMessageImage {
          */
         private File render(boolean sticker) {
             if (renderBlocked) return null;
+            if (!canRender(chat, source)) return null;
             int width = frame.getWidth(), height = frame.getHeight();
             if (width <= 0 || height <= 0) return null;
             ArrayList<View> hidden = new ArrayList<>();

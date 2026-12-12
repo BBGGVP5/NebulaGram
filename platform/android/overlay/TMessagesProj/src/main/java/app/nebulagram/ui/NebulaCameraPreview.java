@@ -40,10 +40,10 @@ public final class NebulaCameraPreview extends LinearLayout {
         addView(heading, new LayoutParams(-1, -2));
         LinearLayout sample = new LinearLayout(context);
         sample.setGravity(Gravity.CENTER_VERTICAL);
-        LayoutParams sampleParams = new LayoutParams(-1, dp(280)); sampleParams.topMargin = dp(10);
+        LayoutParams sampleParams = new LayoutParams(-1, dp(190)); sampleParams.topMargin = dp(10);
         addView(sample, sampleParams);
         phone = new Phone(context);
-        sample.addView(phone, new LayoutParams(0, -1, .62f));
+        sample.addView(phone, new LayoutParams(0, -1, .50f));
         picker = new NumberPicker(context, 14) {
             private final Paint highlight = new Paint(Paint.ANTI_ALIAS_FLAG);
             @Override protected void onDraw(Canvas canvas) {
@@ -56,12 +56,13 @@ public final class NebulaCameraPreview extends LinearLayout {
         picker.setDisplayedValues(new String[]{NebulaText.text("Авто · Telegram", "Auto · Telegram"),
                 NebulaText.text("Совместимый", "Compatibility"), "Camera2", "CameraX", NebulaText.text("Системная", "System")});
         picker.setWrapSelectorWheel(false); picker.setDrawDividers(false);
+        picker.setContentDescription(NebulaText.text("Тип камеры", "Camera type"));
         picker.setTextColor(theme.onSurface()); picker.setValue(NebulaCameraSettings.backend());
         picker.setOnValueChangedListener((view, previous, next) -> {
             if (next != NebulaCameraSettings.backend()) this.onSelected.accept(next);
             phone.select(next);
         });
-        sample.addView(picker, new LayoutParams(0, dp(174), .38f));
+        sample.addView(picker, new LayoutParams(0, dp(156), .50f));
     }
 
     public void refresh() {
@@ -76,6 +77,7 @@ public final class NebulaCameraPreview extends LinearLayout {
         private final android.graphics.drawable.Drawable logo;
         private final OvershootInterpolator spring = new OvershootInterpolator(.65f);
         // Module bounds followed by three lens centres/visibility. Coordinates use a 112 × 174 phone.
+        private static final String[] BADGES = {"A", "1", "2", "X", "S"};
         private static final float[][] MODELS = {
             {10,12,48,101, 29,29,1, 29,57,1, 29,85,1},
             {10,12,48,75, 29,29,1, 29,57,1, 29,57,0},
@@ -164,10 +166,13 @@ public final class NebulaCameraPreview extends LinearLayout {
             }
             // The same NebulaGram mark used by our settings entry, engraved into the back.
             int engraving = ColorUtils.blendARGB(body,theme.primary(),.65f);
-            logo.setTint(engraving); logo.setBounds(36,104,76,144); logo.draw(canvas);
+            logo.setTint(engraving); logo.setBounds(78,133,98,153); logo.draw(canvas);
             paint.setColor(engraving);
-            paint.setStyle(Paint.Style.FILL);paint.setTextSize(9);paint.setTypeface(AndroidUtilities.bold());paint.setTextAlign(Paint.Align.CENTER);
-            canvas.drawText(new String[]{"AUTO","TG","2","X","SYS"}[selected],56,152,paint);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setTextSize(45);
+            paint.setTypeface(AndroidUtilities.bold());
+            paint.setTextAlign(Paint.Align.CENTER);
+            canvas.drawText(BADGES[selected], 46 + slide * .4f, 145 - Math.abs(turn), paint);
             paint.setTextAlign(Paint.Align.LEFT);canvas.restoreToCount(saved);
         }
     }

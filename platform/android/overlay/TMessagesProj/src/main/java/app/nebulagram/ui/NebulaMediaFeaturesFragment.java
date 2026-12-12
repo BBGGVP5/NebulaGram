@@ -24,6 +24,14 @@ public final class NebulaMediaFeaturesFragment extends BaseFragment {
                 NebulaMediaPreferences.setPlayerStyle(which); style.value(styles[which]);
             }).show());
         player.add(style);
+        player.add(choice(c, t("Фон плеера", "Player background"), "player_background",
+                NebulaMediaPreferences.playerBackground(), t("Цвет обложки", "Cover colors"),
+                t("Размытая обложка", "Blurred cover"), t("Без обложки", "Plain")));
+        player.add(toggle(c, t("Переход к очереди", "Queue transition"),
+                t("Плавное переключение списка и плеера", "Animate switching between the player and queue"),
+                "queue_motion", NebulaMediaPreferences.queueMotion()));
+        NebulaFormUi.group(column, t("Музыкальный плеер", "Music player"), player);
+        player = new NebulaCard(c);
         NebulaWaveSeekBar sample = new NebulaWaveSeekBar(c);
         sample.setColors(NebulaTheme.of(c).primary(), NebulaTheme.stateLayer(NebulaTheme.of(c).onSurface(), .2f));
         sample.setProgress(.62f);
@@ -101,6 +109,11 @@ public final class NebulaMediaFeaturesFragment extends BaseFragment {
             @Override public void onStopTrackingTouch(android.widget.SeekBar bar) {}
         });
         player.add(speed);
+        NebulaFormUi.group(column, t("Полоса перемотки", "Seek bar"), player);
+        player = new NebulaCard(c);
+        player.add(choice(c, t("Анимация строки", "Lyric line animation"), "lyric_motion",
+                NebulaMediaPreferences.lyricMotion(), t("Без анимации", "Off"), t("Плавно", "Smooth"),
+                t("Каскад", "Cascade"), t("Только цвет", "Fade")));
         player.add(toggle(c, t("Текст песен", "Lyrics"),
             t("Синхронный текст с lrclib.net", "Synced lyrics from lrclib.net"),
             "player_lyrics", NebulaMediaPreferences.lyrics()));
@@ -113,9 +126,7 @@ public final class NebulaMediaFeaturesFragment extends BaseFragment {
         if (android.os.Build.VERSION.SDK_INT >= 29) player.add(toggle(c, t("Транслитерация", "Transliteration"),
             t("Латиница под строками на других алфавитах", "A Latin reading under lines in other scripts"),
             "player_transliteration", NebulaMediaPreferences.transliteration()));
-        player.add(toggle(c, t("Живой фон", "Live background"),
-            t("Размытая обложка медленно движется за плеером во время воспроизведения", "The blurred cover drifts behind the player while music plays"),
-            "player_live_background", NebulaMediaPreferences.liveBackground()));
+
         player.add(toggle(c, t("Перевод текстов", "Lyrics translation"),
             t("Перевод под строками через переводчик, выбранный для чатов (по умолчанию Google)", "A translation under each line through the translator chosen for chats (Google by default)"),
             "player_translation", NebulaMediaPreferences.lyricsTranslation()));
@@ -134,10 +145,10 @@ public final class NebulaMediaFeaturesFragment extends BaseFragment {
                 NebulaMusicService.clearCache();
                 android.widget.Toast.makeText(c, t("Кэш очищен", "Cache cleared"), android.widget.Toast.LENGTH_SHORT).show();
             }));
-        NebulaFormUi.group(column, t("Музыкальный плеер", "Music player"), player);
+        NebulaFormUi.group(column, t("Текст песен", "Lyrics"), player);
         column.addView(NebulaFormUi.note(c, t(
-            "Текст песен и обложки выключены по умолчанию. Если включить их, исполнитель, название и длительность трека отправляются на lrclib.net (тексты) и itunes.apple.com (обложки). Ответы хранятся в кэше на устройстве. Живые (анимированные) обложки Apple Music требуют ключа разработчика Apple, поэтому показывается статичная обложка в высоком качестве.",
-            "Lyrics and covers are off by default. When enabled, the track's artist, title and length are sent to lrclib.net (lyrics) and itunes.apple.com (covers). Replies are cached on the device. Animated Apple Music artwork needs an Apple developer key, so the high-resolution static cover is shown instead.")));
+            "При включении текстов и обложек исполнитель, название и длительность трека отправляются на lrclib.net (тексты) и itunes.apple.com (обложки). Ответы хранятся в кэше на устройстве. Живые (анимированные) обложки Apple Music требуют ключа разработчика Apple, поэтому показывается статичная обложка в высоком качестве.",
+            "When lyrics and cover lookups are enabled, the track's artist, title and length are sent to lrclib.net (lyrics) and itunes.apple.com (covers). Replies are cached on the device. Animated Apple Music artwork needs an Apple developer key, so the high-resolution static cover is shown instead.")));
 
         NebulaCard documents = new NebulaCard(c);
         documents.add(toggle(c, t("Встроенный просмотр PDF", "Built-in PDF viewer"),
@@ -151,6 +162,17 @@ public final class NebulaMediaFeaturesFragment extends BaseFragment {
             "PDF и SVG открываются без интернета: скрипты и внешние ссылки внутри SVG не выполняются. Кнопки в шапке просмотра позволяют поделиться файлом или открыть его в другом приложении. В чатах с запретом пересылки эти кнопки скрыты.",
             "PDFs and SVGs open offline: scripts and external links inside an SVG never run. Buttons in the viewer's header share the file or open it in another app. In chats that restrict forwarding these buttons are hidden.")));
         return fragmentView = NebulaSettingsLayout.wrap(c, actionBar, NebulaFormUi.scroll(c, column));
+    }
+
+    private NebulaRow choice(Context c, String title, String key, int initial, String... options) {
+        NebulaRow row = new NebulaRow(c).title(title).value(options[initial]).trailing(NebulaRow.TRAIL_CHEVRON);
+        row.withClick(v -> showDialog(new NebulaDialog.Builder(c).setTitle(title)
+                .setSelectedIndex(Math.max(0, Math.min(options.length - 1, NebulaMediaPreferences.prefs().getInt(key, initial))))
+                .setItems(options, (dialog, index) -> {
+                    NebulaMediaPreferences.prefs().edit().putInt(key, index).apply();
+                    row.value(options[index]);
+                }).create()));
+        return row;
     }
 
     private NebulaRow toggle(Context c, String title, String subtitle, String key, boolean value) {

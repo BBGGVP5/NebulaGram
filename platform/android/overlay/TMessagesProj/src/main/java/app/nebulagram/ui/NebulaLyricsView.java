@@ -33,6 +33,7 @@ public final class NebulaLyricsView extends View {
         translations = values; layoutWidth = -1; invalidate();
     }
     private long position, positionAt;
+    private final int motion = NebulaMediaPreferences.lyricMotion();
     private final OverScroller scroller;
     private final GestureDetector gestures;
     private NebulaLrc lyrics;
@@ -210,11 +211,12 @@ public final class NebulaLyricsView extends View {
         long now = System.currentTimeMillis();
         float dt = lastFrame == 0 ? 1 : Math.min(64, now - lastFrame) / 1000f;
         lastFrame = now;
+        int mode = NebulaShapeProgress.reducedMotion() ? 0 : motion;
         boolean animating = false;
         if (scroller.computeScrollOffset()) { scroll = scroller.getCurrY(); animating = true; }
         else if (current >= 0 && now > userScrollUntil && current < tops.size()) {
             float target = clamp(tops.get(current) - getHeight() / 3f);
-            float next = scroll + (target - scroll) * Math.min(1, dt * 7);
+            float next = mode == 0 ? target : scroll + (target - scroll) * Math.min(1, dt * (mode == 2 ? 10 : 7));
             if (Math.abs(next - target) > 0.5f) animating = true; else next = target;
             scroll = next;
         }
@@ -222,11 +224,17 @@ public final class NebulaLyricsView extends View {
         canvas.translate(getPaddingLeft(), -scroll);
         for (int i = 0; i < layouts.size(); i++) {
             float goal = !lyrics.synced || i == current ? 1 : 0;
-            emphasis[i] += (goal - emphasis[i]) * Math.min(1, dt * 9);
+            emphasis[i] += (goal - emphasis[i]) * (mode == 0 ? 1f : Math.min(1, dt * (mode == 2 ? 12 : 9)));
             if (Math.abs(goal - emphasis[i]) > 0.01f) animating = true;
             int top = tops.get(i);
             if (top - scroll > getHeight() || top + layouts.get(i).getHeight() - scroll < 0) continue;
-            float scale = apple ? 1f : 0.92f + 0.08f * emphasis[i];
+            float scale = apple || mode == 0 || mode == 3 ? 1f : 0.92f + 0.08f * emphasis[i];
+            if (mode == 2 && current >= 0 && current < tops.size() && now > userScrollUntil) {
+                // Add a small stagger to the native follow-scroll. Do not shift lines during manual seeking.
+                float remaining = clamp(tops.get(current) - getHeight() / 3f) - scroll;
+                top += Math.round(Math.max(-AndroidUtilities.dp(12), Math.min(AndroidUtilities.dp(12),
+                        remaining * Math.max(0, Math.min(3, i - current)) * .095f)));
+            }
             StaticLayout layout = layouts.get(i);
             NebulaLrc.Line line = lyrics.lines.get(i);
             float dim = apple ? 0.3f : 0.38f;

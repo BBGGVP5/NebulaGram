@@ -4,11 +4,11 @@ root=Path(__file__).resolve().parents[1]
 ui=root/'platform/android/overlay/TMessagesProj/src/main/java/app/nebulagram/ui'
 home=(ui/'NebulaSettingsFragment.java').read_text(encoding='utf-8')
 body=home[home.index('private void buildSections('):home.index('private NebulaRow hub(')]
-# Identity, connection status, compact categories and real project links.
-groups=['"NebulaGram"','"NebulaLink"','"Категории"','"Ссылки"']
-positions=[body.index(g) for g in groups]
-assert positions==sorted(positions),positions
-assert body.index('artwork(R.drawable.nebula_set_about)') > positions[1] and 'sections.addView(about,' in body
+# No second brand block or network status poll on the settings root.
+assert '"NebulaGram"' not in body and '"NebulaLink"' not in body and 'new NebulaIconArt(' not in body
+assert 'tunnel.status' not in home and 'refreshLinkStatus' not in home
+assert body.index('"Категории"') < body.index('artwork(R.drawable.nebula_set_about)') < body.index('"Ссылки"')
+assert 'sections.addView(about,' in body
 assert 'NebulaFeedFragment' not in body and 'Лента каналов' not in body
 assert 'NebulaSupportFragment' not in body and 'NebulaMessageToolsFragment' not in body
 assert '"Чаты", "Chats"' in body and 'Браузер и блокировка рекламы' not in body
@@ -18,6 +18,8 @@ for target in ['NebulaAiSettingsFragment','NebulaTranslationFragment','NebulaMes
 section=(ui/'NebulaSectionFragment.java').read_text(encoding='utf-8')
 about=section[section.index('private void buildAbout('):section.index('private String versions(')]
 general=section[section.index('private void buildGeneral('):section.index('private void buildAbout(')]
+assert '.title("NebulaLink")' in general and 'new NebulaMenuFragment()' in general
+assert 'new Entry(-65, "NebulaLink"' in (ui/'NebulaSettingsSearch.java').read_text(encoding='utf-8')
 assert 'NebulaSupportFragment' in about and 'NebulaCommunityCard' in about and 'NebulaUpdateSettingsSheet.show(this)' in about
 assert 'NebulaBrowserSettingsFragment' in general and 'NebulaAccountsFragment' in general and 'NebulaBotsFragment' in general and 'NebulaScheduledStoriesFragment' in general
 for file in ['NebulaTasksFragment.java','NebulaTaskEditorFragment.java','NebulaMessageToolsFragment.java']:

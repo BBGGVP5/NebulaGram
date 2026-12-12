@@ -22,7 +22,6 @@ public final class NebulaCameraFragment extends BaseFragment {
     @Override public View createView(Context c) {
         NebulaFormUi.bar(this, actionBar, c, text("Камера", "Camera"));
         content = NebulaFormUi.column(c);
-        content.addView(new NebulaSettingsHero(c,"🎬",text("Камера", "Camera"),text("Фото, видео и кружки в вашем стиле", "Photos, videos and round messages your way")));
         preview = new NebulaCameraPreview(c, backend -> {
             NebulaCameraSettings.set("backend", backend);
             rebuild();

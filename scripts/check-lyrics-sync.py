@@ -105,8 +105,13 @@ for row in ['t("Пословная синхронизация", "Word-by-word sy
 print('Lyrics sync: settings, player wiring and drawing verified')
 # Live background: the Apple backdrop behind the Expressive player, drifting only while music plays.
 assert 'getBoolean("player_live_background", false)' in prefs
-assert 'private final boolean live = apple || NebulaMediaPreferences.liveBackground();' in player
+assert 'playerStyle() == STYLE_APPLE || liveBackground() ? 1 : 0' in prefs
+assert 'private final int backgroundMode = NebulaMediaPreferences.playerBackground();' in player
+assert 'private final boolean live = backgroundMode == 1;' in player and 'backgroundMode == 2 || bitmap == null' in player
 assert 'setBackground(live ? backdrop : background);' in player and 'if (live) backdrop.setCover(receiver.getBitmap());' in player
 assert '(apple || !MediaController.getInstance().isMessagePaused())) postInvalidateOnAnimation();' in player and 'if (live) invalidate();' in player
-assert 't("Живой фон", "Live background")' in screen
+assert 't("Размытая обложка", "Blurred cover")' in screen and 't("Цвет обложки", "Cover colors")' in screen
+assert '"lyric_motion"' in screen and 'NebulaMediaPreferences.lyricMotion()' in view
+assert 'NebulaShapeProgress.reducedMotion() ? 0 : motion' in view
+assert '"queue_motion"' in screen and 'NebulaMediaPreferences.queueMotion()' in player
 print('Live background verified')

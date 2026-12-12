@@ -19,11 +19,21 @@ final class NebulaChatDetails extends BaseFragment {
         if (quotes) {
             NebulaCard format = new NebulaCard(context);
             option(format, NebulaMessageImage.KEY, text("Поделиться картинкой", "Share as image"));
+            option(format, "quote_header", text("Кнопка при выделении", "Selection toolbar button"));
             option(format, "quote_wallpaper", text("Обои чата", "Chat wallpaper"));
             NebulaFormUi.group(content, text("Оформление", "Appearance"), format);
             content.addView(NebulaFormUi.note(context, text(
-                    "В меню сообщения выберите «Поделиться картинкой». Перед отправкой проверьте, что видно на изображении, включая обои и текст.",
-                    "Choose Share as image from the message menu. Check the preview, including its wallpaper and text, before sharing.")));
+                    "Выберите «Поделиться картинкой» в меню или выделите до десяти сообщений и нажмите на значок фото. Проверьте текст, вложения и обои перед отправкой.",
+                    "Choose Share as image from the menu, or select up to ten messages and tap the photo icon. Check the text, media and wallpaper before sending.")));
+            NebulaCard privacy = new NebulaCard(context);
+            option(privacy, "quote_sender", text("Подписи отправителей", "Sender headers"));
+            option(privacy, "quote_names", text("Скрывать имена", "Hide names"));
+            option(privacy, "quote_avatars", text("Скрывать аватары", "Hide avatars"));
+            option(privacy, "quote_soft_mask", text("Мягкая маска вместо плашки", "Soft mask instead of a solid bar"));
+            NebulaFormUi.group(content, text("Анонимизация", "Anonymization"), privacy);
+            content.addView(NebulaFormUi.note(context, text(
+                    "Вместо скрытых данных рисуется маска. Имена в самом тексте и на фото не меняются.",
+                    "Hidden sender details are replaced by a mask. Names inside text and photos are not edited.")));
             NebulaCard hide = new NebulaCard(context);
             option(hide, "quote_time", text("Время", "Time"));
             option(hide, "quote_views", text("Просмотры и пересылки", "Views and forwards"));

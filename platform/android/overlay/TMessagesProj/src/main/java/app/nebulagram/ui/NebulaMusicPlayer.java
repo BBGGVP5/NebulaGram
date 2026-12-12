@@ -65,8 +65,8 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
     private int lastSecond = -1;
     /** Вид Apple Music: размытая обложка фоном, тонкие шкалы, кнопки без подложек. */
     private final boolean apple = NebulaMediaPreferences.playerStyle() == NebulaMediaPreferences.STYLE_APPLE;
-    /** The moving cover backdrop: always in the Apple style, by choice ("Live background") in the Expressive one. */
-    private final boolean live = apple || NebulaMediaPreferences.liveBackground();
+    private final int backgroundMode = NebulaMediaPreferences.playerBackground();
+    private final boolean live = backgroundMode == 1;
     private final NebulaAppleBackdrop backdrop = new NebulaAppleBackdrop();
     private NebulaAppleSlider slider, volume;
     private float dragStartY, dragStartX;
@@ -338,6 +338,8 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
     public void release() {
         if (released) return;
         released = true;
+        content.animate().cancel();
+        returnButton.animate().cancel();
         NotificationCenter center = NotificationCenter.getInstance(account);
         center.removeObserver(this, NotificationCenter.messagePlayingDidStart);
         center.removeObserver(this, NotificationCenter.messagePlayingPlayStateChanged);
@@ -389,6 +391,17 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
         setBackground(value ? null : live ? backdrop : background);
         returnButton.setVisibility(value ? VISIBLE : GONE);
         setClickable(!value);
+        content.animate().cancel();
+        returnButton.animate().cancel();
+        View visible = value ? returnButton : content;
+        visible.setAlpha(1f);
+        visible.setTranslationY(0);
+        if (!NebulaShapeProgress.reducedMotion() && NebulaMediaPreferences.queueMotion()) {
+            visible.setAlpha(.25f);
+            visible.setTranslationY(AndroidUtilities.dp(value ? 8 : 16));
+            visible.animate().alpha(1f).translationY(0).setDuration(210)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f)).start();
+        }
     }
 
     private void update() {
@@ -507,11 +520,12 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
     }
 
     private void tint(Bitmap bitmap) {
-        if (bitmap == null || bitmap.isRecycled()) { animateTo(BASE_TOP, BASE_BOTTOM, 0xffe8def8); return; }
+        if (backgroundMode == 2 || bitmap == null || bitmap.isRecycled()) { animateTo(BASE_TOP, BASE_BOTTOM, 0xffe8def8); return; }
+        String requestKey = trackKey;
         Bitmap source = bitmap;
         try {
             Palette.from(source).maximumColorCount(16).generate(palette -> {
-                if (released || palette == null) return;
+                if (released || palette == null || !android.text.TextUtils.equals(requestKey, trackKey)) return;
                 int base = palette.getDarkVibrantColor(palette.getDarkMutedColor(palette.getDominantColor(BASE_TOP)));
                 int light = palette.getLightVibrantColor(palette.getVibrantColor(palette.getLightMutedColor(0xffe8def8)));
                 if (live) backdrop.setPalette(palette.getVibrantColor(base), palette.getMutedColor(base), palette.getDominantColor(base));

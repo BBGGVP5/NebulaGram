@@ -1,0 +1,59 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -3847,6 +3847,12 @@
+                 if (id != chat_menu_options && id != chat_menu_topics_panel && id != -1 && topicsPanel != null && topicsPanel.isOpen()) {
+                     topicsPanel.close();
+                 }
++                if (id == app.nebulagram.ui.NebulaMessageImage.HEADER) {
++                    if (actionBar.isActionModeShowed() && !isReport() && chatMode != MODE_SCHEDULED) {
++                        app.nebulagram.ui.NebulaMessageImage.showSelection(ChatActivity.this, selectedMessagesIds);
++                    }
++                    return;
++                }
+                 if (id == 0x4e5341) {
+                     nebulaSelectAllLoadedMessages();
+                     return;
+@@ -11200,6 +11206,11 @@
+                 app.nebulagram.ui.NebulaText.text("Выбрать загруженные сообщения", "Select loaded messages"));
+         selectLoaded.setVisibility(!isReport() && selectedMessagesIds[0].size() + selectedMessagesIds[1].size() > 1 ? View.VISIBLE : View.GONE);
+         actionModeViews.add(selectLoaded);
++        ActionBarMenuItem quoteImage = actionMode.addItemWithWidth(app.nebulagram.ui.NebulaMessageImage.HEADER,
++                R.drawable.msg_photos, dp(44), app.nebulagram.ui.NebulaText.text("Сделать цитату", "Create quote"));
++        quoteImage.setVisibility(nebulaCanQuoteSelection() ? View.VISIBLE : View.GONE);
++        actionModeViews.add(quoteImage);
++
+ 
+         if (currentEncryptedChat == null) {
+             final boolean isSavedMessages = getDialogId() == getUserConfig().getClientUserId() && (chatMode == 0 || chatMode == MODE_SAVED);
+@@ -20896,6 +20907,8 @@
+             } else {
+                 createActionMode();
+                 actionBar.createActionMode().setItemVisibility(0x4e5341, selectedCount > 1 ? View.VISIBLE : View.GONE);
++                actionBar.createActionMode().setItemVisibility(app.nebulagram.ui.NebulaMessageImage.HEADER,
++                        nebulaCanQuoteSelection() ? View.VISIBLE : View.GONE);
+                 ActionBarMenuItem saveItem = actionBar.createActionMode().getItem(save_to);
+                 ActionBarMenuItem copyItem = actionBar.createActionMode().getItem(copy);
+                 ActionBarMenuItem starItem = actionBar.createActionMode().getItem(star);
+@@ -21146,6 +21159,11 @@
+         addToSelectedMessages(message, outside);
+         updateActionModeTitle();
+         updateVisibleRows();
++    }
++
++    private boolean nebulaCanQuoteSelection() {
++        return !isReport() && chatMode != MODE_SCHEDULED && currentEncryptedChat == null
++                && app.nebulagram.ui.NebulaMessageImage.headerAvailable(this, selectedMessagesIds);
+     }
+ 
+     private void updateActionModeTitle() {
+@@ -48003,7 +48021,8 @@
+             items.add(app.nebulagram.ui.NebulaText.text("Сохранить в выбранный чат", "Save to chosen chat"));
+             icons.add(R.drawable.msg_saved); options.add(7913);
+         }
+-        if (!noforwards && !isEphemeral && message.type != MessageObject.TYPE_PAID_MEDIA && app.nebulagram.ui.NebulaMessageImage.enabled()) {
++        if (!noforwards && !isEphemeral && message.type != MessageObject.TYPE_PAID_MEDIA && app.nebulagram.ui.NebulaMessageImage.enabled()
++                && app.nebulagram.ui.NebulaMessageImage.allowed(this, message)) {
+             items.add(app.nebulagram.ui.NebulaText.text("Поделиться картинкой", "Share as image"));
+             icons.add(R.drawable.msg_photos); options.add(app.nebulagram.ui.NebulaMessageImage.OPTION);
+         }

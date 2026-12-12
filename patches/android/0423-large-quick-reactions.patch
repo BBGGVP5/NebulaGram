@@ -1,0 +1,32 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ReactionsContainerLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ReactionsContainerLayout.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ReactionsContainerLayout.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ReactionsContainerLayout.java
+@@ -163,6 +163,7 @@
+     public MessageObject messageObject;
+     public boolean hitLimit;
+     private int currentAccount;
++    private boolean nebulaLargeQuickReactions;
+     private long waitingLoadingChatId;
+     private boolean isTop;
+ 
+@@ -1212,6 +1213,7 @@
+             fillRecentReactionsList(visibleReactions);
+         }
+         filterReactions(visibleReactions);
++        nebulaLargeQuickReactions = type == TYPE_DEFAULT && app.nebulagram.ui.NebulaQuickReactions.large(currentAccount);
+         if (type == TYPE_DEFAULT && !hitLimit) {
+             app.nebulagram.ui.NebulaQuickReactions.prioritize(currentAccount, visibleReactions);
+         }
+@@ -2341,7 +2343,12 @@
+                 particles.draw(canvas, 0xFFF5B90E);
+                 invalidate();
+             }
++            // Scale only the glyph, not the hit target, native selection ring or paid star.
++            boolean enlarge = nebulaLargeQuickReactions && currentReaction != null && !currentReaction.isStar;
++            int saved = enlarge ? canvas.save() : 0;
++            if (enlarge) canvas.scale(1.14f, 1.14f, getWidth() / 2f, getHeight() / 2f);
+             super.dispatchDraw(canvas);
++            if (enlarge) canvas.restoreToCount(saved);
+         }
+ 
+         public void checkPlayLoopImage() {
