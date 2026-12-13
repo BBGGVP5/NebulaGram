@@ -277,30 +277,22 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
         let arguments = arguments as! NebulaSettingsArguments
         let ru = arguments.russian
+        var controlSize = presentationData.fontSize
+        switch controlSize {
+        case .extraSmall: controlSize = .small
+        case .small: controlSize = .medium
+        case .medium: controlSize = .regular
+        case .regular: controlSize = .large
+        default: break // Respect already large and accessibility sizes.
+        }
+        let controlData = ItemListPresentationData(theme: presentationData.theme, fontSize: controlSize,
+            strings: presentationData.strings, nameDisplayOrder: presentationData.nameDisplayOrder,
+            dateTimeFormat: presentationData.dateTimeFormat)
+
         func disclosure(_ title: String, _ detail: String, _ symbol: String, _ action: (() -> Void)?) -> ListViewItem {
-            // Keep the same groups and action targets. Only the settings index and its
-            // existing NebulaLink shortcut get one extra type step at typical sizes.
-            let prominent: Bool
-            switch self {
-            case .group, .link: prominent = true
-            default: prominent = false
-            }
-            var data = presentationData
-            if prominent {
-                var size = data.fontSize
-                switch size {
-                case .extraSmall: size = .small
-                case .small: size = .medium
-                case .medium: size = .regular
-                case .regular: size = .large
-                default: break // Respect already large and accessibility sizes.
-                }
-                data = ItemListPresentationData(theme: data.theme, fontSize: size, strings: data.strings,
-                    nameDisplayOrder: data.nameDisplayOrder, dateTimeFormat: data.dateTimeFormat)
-            }
-            return ItemListDisclosureItem(presentationData: data, systemStyle: .glass,
-                icon: NebulaSettingsStyle.icon(symbol: symbol, prominent: prominent), title: title,
-                titleFont: prominent ? .bold : .regular,
+            return ItemListDisclosureItem(presentationData: controlData, systemStyle: .glass,
+                icon: NebulaSettingsStyle.icon(symbol: symbol, prominent: true), title: title,
+                titleFont: .bold,
                 label: detail, labelStyle: .multilineDetailText, sectionId: section,
                 style: .blocks, action: action)
         }
@@ -339,17 +331,17 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
         case let .chatHeader(_, text), let .header(text), let .transferHeader(text), let .toolsHeader(text), let .appearanceHeader(text):
             return ItemListSectionHeaderItem(presentationData: presentationData, text: text, sectionId: section)
         case let .hideCounters(title, value, enabled):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: arguments.update)
+            return ItemListSwitchItem(presentationData: controlData, systemStyle: .glass, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: arguments.update)
         case let .folderStyle(title, detail):
             return disclosure(title, detail, "folder", { arguments.openFolderStyle?() })
         case let .footer(text), let .transferFooter(text):
             return ItemListTextItem(presentationData: presentationData, text: .markdown(text), sectionId: section)
         case let .widePosts(title, value, enabled):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: { arguments.updateKey?("wide_posts", $0) })
+            return ItemListSwitchItem(presentationData: controlData, systemStyle: .glass, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: { arguments.updateKey?("wide_posts", $0) })
         case let .stories(title, value, enabled):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: { arguments.updateKey?("show_stories", $0) })
+            return ItemListSwitchItem(presentationData: controlData, systemStyle: .glass, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: { arguments.updateKey?("show_stories", $0) })
         case let .history(title, value, enabled):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: { arguments.updateKey?("settings_search_history", $0) })
+            return ItemListSwitchItem(presentationData: controlData, systemStyle: .glass, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: { arguments.updateKey?("settings_search_history", $0) })
         case let .clearHistory(title):
             return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: title, kind: .generic, alignment: .natural, sectionId: section, style: .blocks, action: { arguments.clearHistory?() })
         case let .deletedMessages(title):
@@ -365,9 +357,9 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
         case let .transitions(title, detail):
             return disclosure(title, detail, "square.on.square", { arguments.openTransitions?() })
         case let .contacts(title, value, enabled):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: { arguments.updateKey?("bottom_bar_contacts", $0) })
+            return ItemListSwitchItem(presentationData: controlData, systemStyle: .glass, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: { arguments.updateKey?("bottom_bar_contacts", $0) })
         case let .navigationToggle(key, title, value, enabled):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: { arguments.updateKey?(key, $0) })
+            return ItemListSwitchItem(presentationData: controlData, systemStyle: .glass, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: { arguments.updateKey?(key, $0) })
         case let .navigation(title, detail):
             return disclosure(title, detail, "rectangle.bottomthird.inset.filled", { arguments.openNavigation?() })
         case let .glass(title, detail):

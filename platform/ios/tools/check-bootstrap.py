@@ -486,6 +486,17 @@ def main():
         input_panel = (temp / 'submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift').read_text(encoding='utf-8')
         check_formatting_placement(input_panel, args.swift)
         check_formatting_selection(args.swift)
+        search_header = (temp / 'submodules/ListSectionHeaderNode/Sources/ListSectionHeaderNode.swift').read_text(encoding='utf-8')
+        search_list = (temp / 'submodules/ChatListSearchItemHeader/Sources/ChatListSearchItemHeader.swift').read_text(encoding='utf-8')
+        preferences = (temp / 'submodules/SettingsUI/Sources/NebulaSettingsController.swift').read_text(encoding='utf-8')
+        assert 'self.height = history ? 50.0 : 28.0' in search_list
+        assert 'if self.isRecentHistory, let button' in search_header
+        assert 'self.actionPill?.cornerRadius = pillHeight * 0.5' in search_header
+        assert 'let titleWidth = max(0.0, available - hitWidth - gap)' in search_header
+        assert 'button.frame = CGRect(x: hitX, y: 0.0, width: hitWidth, height: size.height)' in search_header
+        assert 'ItemListDisclosureItem(presentationData: controlData' in preferences
+        assert preferences.count('ItemListSwitchItem(presentationData: controlData') >= 5
+        print('OK: distinct recent-search action, full hit area and larger settings controls')
         assert 'let isExpandInputEnabled = self.enableRichTextInput' in input_panel
         assert 'let isTallPanel = actualTextFieldFrame.height >= 70.0' in input_panel
         assert input_panel.count('if !NebulaSettingsStore.shared.hideSendAs, let sendAsPeers = interfaceState.sendAsPeers') == 3

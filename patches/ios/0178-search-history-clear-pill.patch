@@ -1,0 +1,88 @@
+diff --git a/submodules/ChatListSearchItemHeader/Sources/ChatListSearchItemHeader.swift b/submodules/ChatListSearchItemHeader/Sources/ChatListSearchItemHeader.swift
+--- a/submodules/ChatListSearchItemHeader/Sources/ChatListSearchItemHeader.swift
++++ b/submodules/ChatListSearchItemHeader/Sources/ChatListSearchItemHeader.swift
+@@ -226,7 +226,7 @@
+         // Passive recent-peer results share .recentPeers but must not reuse this larger header.
+         let history = isRecentHistory && type.id == .recentPeers && actionTitle != nil && action != nil
+         self.isRecentHistory = history
+-        self.height = history ? 44.0 : 28.0
++        self.height = history ? 50.0 : 28.0
+         let headerId: ChatListSearchItemHeaderId = history ? .recentHistory : type.id
+         self.id = ListViewItemNode.HeaderId(space: 0, id: Int64(headerId.hashValue))
+         self.theme = theme
+diff --git a/submodules/ListSectionHeaderNode/Sources/ListSectionHeaderNode.swift b/submodules/ListSectionHeaderNode/Sources/ListSectionHeaderNode.swift
+--- a/submodules/ListSectionHeaderNode/Sources/ListSectionHeaderNode.swift
++++ b/submodules/ListSectionHeaderNode/Sources/ListSectionHeaderNode.swift
+@@ -17,6 +17,7 @@
+     private let backgroundLayer: SimpleLayer
+     private let label: ImmediateTextNode
+     private let labelBackgroundView: UIImageView
++    private var actionPill: ASDisplayNode?
+     private var actionButtonLabel: ImmediateTextNode?
+     private var actionButton: HighlightableButtonNode?
+     private var theme: PresentationTheme
+@@ -26,7 +27,7 @@
+     public let isRecentHistory: Bool
+ 
+     private var styledTitle: NSAttributedString {
+-        let font = self.isRecentHistory ? Font.semibold(15.0) : titleFont
++        let font = self.isRecentHistory ? Font.semibold(16.0) : titleFont
+         let color = self.isRecentHistory ? self.theme.list.itemPrimaryTextColor : self.theme.chatList.sectionHeaderTextColor
+         return NSAttributedString(string: self.title ?? "", font: font, textColor: color)
+     }
+@@ -57,6 +58,13 @@
+     private func updateAction() {
+         if (self.action != nil) != (self.actionButton != nil) {
+             if let _ = self.action {
++                if self.isRecentHistory {
++                    let pill = ASDisplayNode()
++                    pill.isUserInteractionEnabled = false
++                    pill.isAccessibilityElement = false
++                    self.addSubnode(pill)
++                    self.actionPill = pill
++                }
+                 let actionButtonLabel = ImmediateTextNode()
+                 actionButtonLabel.displaysAsynchronously = false
+                 self.addSubnode(actionButtonLabel)
+@@ -74,6 +82,8 @@
+                 }
+                 actionButton.addTarget(self, action: #selector(self.actionButtonPressed), forControlEvents: .touchUpInside)
+             } else {
++                self.actionPill?.removeFromSupernode()
++                self.actionPill = nil
+                 if let actionButtonLabel = self.actionButtonLabel {
+                     self.actionButtonLabel = nil
+                     actionButtonLabel.removeFromSupernode()
+@@ -183,21 +193,27 @@
+             self.backgroundLayer.isHidden = true
+             self.backgroundColor = self.theme.chatList.backgroundColor
+             let available = max(0.0, size.width - leftInset - rightInset - 32.0)
+-            let maxActionWidth = max(0.0, floor(available * 0.6) - 8.0)
++            let gap = min(16.0, available * 0.1)
++            let maxActionWidth = max(0.0, floor((available - gap) * 0.55) - 24.0)
+             let actionSize = actionLabel.updateLayout(CGSize(width: maxActionWidth, height: size.height))
+-            let hitWidth = min(available, max(44.0, ceil(actionSize.width) + 8.0))
+-            let titleWidth = max(0.0, available - hitWidth - 8.0)
++            let hitWidth = min(available, max(44.0, ceil(actionSize.width) + 24.0))
++            let titleWidth = max(0.0, available - hitWidth - gap)
+             let titleSize = self.label.updateLayout(CGSize(width: titleWidth, height: size.height))
+             let left = leftInset + 16.0
+             let right = left + available
+             let rtl = self.view.effectiveUserInterfaceLayoutDirection == .rightToLeft
+             let titleX = rtl ? right - titleSize.width : left
+-            let actionX = rtl ? left : right - actionSize.width
++            let hitX = rtl ? left : right - hitWidth
++            let actionX = hitX + floor((hitWidth - actionSize.width) * 0.5)
+             let titleY = floor((size.height - titleSize.height) * 0.5)
+             let actionY = floor((size.height - actionSize.height) * 0.5)
+             self.label.frame = CGRect(origin: CGPoint(x: titleX, y: titleY), size: titleSize)
+             actionLabel.frame = CGRect(origin: CGPoint(x: actionX, y: actionY), size: actionSize)
+-            button.frame = CGRect(x: rtl ? left : right - hitWidth, y: 0.0, width: hitWidth, height: size.height)
++            button.frame = CGRect(x: hitX, y: 0.0, width: hitWidth, height: size.height)
++            let pillHeight = min(34.0, size.height)
++            self.actionPill?.frame = CGRect(x: hitX, y: floor((size.height - pillHeight) * 0.5), width: hitWidth, height: pillHeight)
++            self.actionPill?.cornerRadius = pillHeight * 0.5
++            self.actionPill?.backgroundColor = self.theme.list.itemAccentColor.withAlphaComponent(0.14)
+             return
+         }
+ 
