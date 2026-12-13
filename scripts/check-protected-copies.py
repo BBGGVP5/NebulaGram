@@ -12,3 +12,7 @@ for obsolete in ('NebulaContentProtection', 'NebulaProtectedCopies.create', 'all
 assert 'NebulaProtectedCopies.containsProtected(currentAccount, messages)' in adds
 assert 'NebulaProtectedCopies.isProtected(account, message)' in (ui / 'NebulaPeerSelections.java').read_text(encoding='utf-8')
 runpy.run_path(str(root / 'scripts/check-forward-editing.py'), run_name='__main__')
+
+assert '&& !nebulaExportBlocked(message)' in adds
+assert 'if (isPeerNoForwards() || hasSelectedNoforwardsMessage()) return;' in adds
+assert adds.count('nebulaExportBlocked(selectedObject)') >= 5
