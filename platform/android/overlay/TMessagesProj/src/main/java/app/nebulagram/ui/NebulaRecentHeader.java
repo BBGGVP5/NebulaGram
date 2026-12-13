@@ -3,8 +3,7 @@ package app.nebulagram.ui;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.content.Context;
-import android.graphics.Canvas;
-import android.graphics.Paint;
+import android.graphics.drawable.InsetDrawable;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -24,7 +23,6 @@ import org.telegram.ui.ActionBar.Theme;
 public final class NebulaRecentHeader extends LinearLayout implements Theme.Colorable {
     private final TextView title;
     private final TextView clear;
-    private final Paint divider = new Paint();
 
     public NebulaRecentHeader(Context context) {
         super(context);
@@ -32,13 +30,12 @@ public final class NebulaRecentHeader extends LinearLayout implements Theme.Colo
         setBaselineAligned(false);
         setGravity(Gravity.CENTER_VERTICAL);
         setLayoutDirection(LAYOUT_DIRECTION_LTR);
-        setMinimumHeight(dp(48));
-        setWillNotDraw(false);
+        setMinimumHeight(dp(54));
 
         title = new TextView(context);
         title.setTypeface(AndroidUtilities.bold());
         ViewCompat.setAccessibilityHeading(title, true);
-        addView(title, new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f));
+        addView(title, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
 
         clear = new TextView(context) {
             @Override
@@ -46,27 +43,32 @@ public final class NebulaRecentHeader extends LinearLayout implements Theme.Colo
                 return Button.class.getName();
             }
         };
-        clear.setPadding(dp(8), 0, dp(8), 0);
         clear.setMinWidth(dp(48));
         clear.setMinHeight(dp(48));
         clear.setFocusable(true);
-        addView(clear, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT));
+        addView(clear, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
 
         for (TextView label : new TextView[] { title, clear }) {
-            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             label.setIncludeFontPadding(false);
             label.setSingleLine(true);
             label.setEllipsize(TextUtils.TruncateAt.END);
         }
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        clear.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        clear.setTypeface(AndroidUtilities.bold());
         updateColors();
     }
 
     public void bind(boolean filtered, OnClickListener onClear) {
         // Telegram disables platform RTL in its manifest. Mirror the controls explicitly.
         boolean rtl = LocaleController.isRTL;
-        setPadding(dp(rtl ? 8 : 16), 0, dp(rtl ? 16 : 8), 0);
+        setPadding(dp(16), 0, dp(16), 0);
+        LayoutParams buttonParams = (LayoutParams) clear.getLayoutParams();
+        buttonParams.leftMargin = rtl ? 0 : dp(16);
+        buttonParams.rightMargin = rtl ? dp(16) : 0;
+        clear.setLayoutParams(buttonParams);
         title.setGravity((rtl ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
-        clear.setGravity((rtl ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL);
+        clear.setGravity(Gravity.CENTER);
         int actionIndex = rtl ? 0 : 1;
         if (indexOfChild(clear) != actionIndex) {
             removeView(clear);
@@ -93,22 +95,20 @@ public final class NebulaRecentHeader extends LinearLayout implements Theme.Colo
         setBackgroundColor(surface);
         title.setTextColor(foreground);
         clear.setTextColor(accent);
-        clear.setBackground(Theme.createSimpleSelectorRoundRectDrawable(dp(12), 0, Theme.multAlpha(accent, .12f)));
-        divider.setColor(Theme.multAlpha(foreground, .10f));
+        // The tint marks a distinct action; the actual hit target stays 48dp.
+        clear.setBackground(new InsetDrawable(Theme.createSimpleSelectorRoundRectDrawable(
+                dp(18), ColorUtils.blendARGB(opaque, accent, .12f),
+                ColorUtils.blendARGB(opaque, accent, .22f)), 0, dp(7), 0, dp(7)));
+        clear.setPadding(dp(12), dp(7), dp(12), dp(7));
         invalidate();
     }
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         // The title takes the remaining space. Never let a long action cover it.
-        int cap = Math.max(dp(48), MeasureSpec.getSize(widthMeasureSpec) / 2);
+        int cap = Math.max(dp(48), MeasureSpec.getSize(widthMeasureSpec) / 2 - dp(16));
         if (clear.getMaxWidth() != cap) clear.setMaxWidth(cap);
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
     }
 
-    @Override
-    protected void onDraw(Canvas canvas) {
-        super.onDraw(canvas);
-        canvas.drawRect(dp(16), 0, getWidth() - dp(16), 1, divider);
-    }
 }

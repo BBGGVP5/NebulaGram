@@ -17,9 +17,13 @@ assert 'NebulaFeedFragment' not in body and 'Лента каналов' not in b
 assert 'NebulaSupportFragment' not in body and 'NebulaMessageToolsFragment' not in body
 assert '"Чаты", "Chats"' in body and 'Браузер и блокировка рекламы' not in body
 hub=(ui/'NebulaSettingsHubFragment.java').read_text(encoding='utf-8')
+assert hub.count('.settingsLandingSize()') == 2 and '.compact()' not in hub
 for target in ['NebulaAiSettingsFragment','NebulaTranslationFragment','NebulaMessageToolsFragment','NebulaTasksFragment']:
     assert target in hub,target
 section=(ui/'NebulaSectionFragment.java').read_text(encoding='utf-8')
+for method in ('link', 'preference', 'toggle', 'feature', 'tabToggle'):
+    body = section.split('private NebulaRow ' + method + '(', 1)[1].split('\n    }', 1)[0]
+    assert '.settingsLandingSize().trailing(' in body, method
 about=section[section.index('private void buildAbout('):section.index('private String versions(')]
 general=section[section.index('private void buildGeneral('):section.index('private void buildAbout(')]
 assert '.title("NebulaLink")' in general and 'new NebulaMenuFragment()' in general

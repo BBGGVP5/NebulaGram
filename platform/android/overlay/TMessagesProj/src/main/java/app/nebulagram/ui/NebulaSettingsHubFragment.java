@@ -152,11 +152,11 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
                           String detailRu, String detailEn, Runnable open) {
         NebulaRow row = new NebulaRow(context).icon(icon).title(NebulaText.text(titleRu, titleEn));
         row.setContentDescription(NebulaText.text(titleRu, titleEn) + ". " + NebulaText.text(detailRu, detailEn));
-        return row.compact().trailing(NebulaRow.TRAIL_CHEVRON).withClick(v -> open.run());
+        return row.settingsLandingSize().trailing(NebulaRow.TRAIL_CHEVRON).withClick(v -> open.run());
     }
 
     private NebulaRow section(Context context, int icon, String titleRu, String titleEn, int id) {
-        return new NebulaRow(context).icon(icon).title(NebulaText.text(titleRu, titleEn)).compact()
+        return new NebulaRow(context).icon(icon).title(NebulaText.text(titleRu, titleEn)).settingsLandingSize()
                 .trailing(NebulaRow.TRAIL_CHEVRON)
                 .withClick(v -> presentFragment(new NebulaSectionFragment(id)));
     }

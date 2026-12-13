@@ -13,16 +13,18 @@ for term in (
     "Theme.key_windowBackgroundWhite)", "Theme.key_windowBackgroundWhiteBlackText)",
     "Theme.key_windowBackgroundWhiteBlueText)", "ColorUtils.calculateContrast(accent, opaque)",
     "clear.setMinWidth(dp(48))", "clear.setMinHeight(dp(48))", "clear.setFocusable(true)",
-    "setAccessibilityHeading(title, true)", "Button.class.getName()", "setPadding(dp(rtl ? 8 : 16)",
-    "rtl ? Gravity.RIGHT : Gravity.LEFT", "rtl ? Gravity.LEFT : Gravity.RIGHT",
+    "setAccessibilityHeading(title, true)", "Button.class.getName()", "setPadding(dp(16), 0, dp(16)",
+    "rtl ? Gravity.RIGHT : Gravity.LEFT", "clear.setGravity(Gravity.CENTER)",
+    "buttonParams.leftMargin = rtl ? 0 : dp(16)", "buttonParams.rightMargin = rtl ? dp(16) : 0",
+    "new InsetDrawable", "ColorUtils.blendARGB(opaque, accent, .12f)",
     "actionIndex = rtl ? 0 : 1", "addView(clear, actionIndex)",
-    "LayoutParams(0, LayoutParams.MATCH_PARENT, 1f)", "clear.setMaxWidth(cap)",
+    "LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)", "clear.setMaxWidth(cap)",
     "setEllipsize(TextUtils.TruncateAt.END)", "LocaleController.isRTL", "R.string.Recent",
     "filtered ? R.string.Clear : R.string.ClearButton", "clear.setOnClickListener(onClear)",
     "R.string.ClearSearchAlertPartialTitle : R.string.ClearSearchAlertTitle",
 ):
     assert term in view, term
-assert "key_graySection" not in view
+assert "key_graySection" not in view and "canvas.drawRect" not in view
 assert adapter.count("new app.nebulagram.ui.NebulaRecentHeader(mContext)") == 1
 assert "type != VIEW_TYPE_RECENT_HEADER" in adapter
 assert "R.string.Recent)" not in adapter

@@ -272,7 +272,7 @@ public class NebulaSettingsFragment extends BaseFragment {
             results.sectionTitle(NebulaText.text("Найдено · ", "Results · ") + matches.size());
             for (NebulaSettingsSearch.Entry entry : matches) {
                 results.add(new NebulaRow(context).icon(entry.icon).title(entry.title)
-                        .subtitle(entry.info, false)
+                        .subtitle(entry.info, false).settingsLandingSize()
                         .trailing(NebulaRow.TRAIL_CHEVRON)
                         .withClick(v -> { AndroidUtilities.hideKeyboard(search); entry.open(this); }));
             }

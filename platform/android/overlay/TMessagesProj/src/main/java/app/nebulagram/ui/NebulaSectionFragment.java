@@ -602,7 +602,7 @@ public class NebulaSectionFragment extends BaseFragment {
 
     private NebulaRow link(Context context, int icon, int title, int subtitle, int target) {
         return new NebulaRow(context).icon(icon).title(LocaleController.getString(title))
-                .subtitle(LocaleController.getString(subtitle), false).trailing(NebulaRow.TRAIL_CHEVRON)
+                .subtitle(LocaleController.getString(subtitle), false).settingsLandingSize().trailing(NebulaRow.TRAIL_CHEVRON)
                 .withClick(v -> presentFragment(new NebulaSectionFragment(target)));
     }
 
@@ -825,7 +825,7 @@ public class NebulaSectionFragment extends BaseFragment {
     /** Переключатель из общих настроек сообщений, который тоже обновляет превью. */
     private NebulaRow preference(Context context, int icon, String key, boolean fallback, String ru, String en) {
         NebulaRow row = new NebulaRow(context).icon(icon).title(NebulaText.text(ru, en))
-                .trailing(NebulaRow.TRAIL_SWITCH).checked(NebulaMessagePreferences.enabled(key, fallback));
+                .settingsLandingSize().trailing(NebulaRow.TRAIL_SWITCH).checked(NebulaMessagePreferences.enabled(key, fallback));
         row.setOnClickListener(v -> {
             NebulaMessagePreferences.set(key, row.toggleChecked());
             refreshPreviews();
@@ -1152,7 +1152,7 @@ public class NebulaSectionFragment extends BaseFragment {
                 .icon(icon)
                 .title(LocaleController.getString(title))
                 .subtitle(section == SECTION_PROFILE ? null : LocaleController.getString(subtitle), false)
-                .trailing(NebulaRow.TRAIL_SWITCH)
+                .settingsLandingSize().trailing(NebulaRow.TRAIL_SWITCH)
                 .checked(checked);
         row.setOnClickListener(v -> {
             setter.apply(row.toggleChecked());
@@ -1165,7 +1165,7 @@ public class NebulaSectionFragment extends BaseFragment {
     private NebulaRow feature(Context context, int icon, String key, String ru, String en, String infoRu, String infoEn) {
         NebulaRow row = new NebulaRow(context).icon(icon).title(NebulaText.text(ru, en))
                 .subtitle(NebulaText.text(infoRu, infoEn), false)
-                .trailing(NebulaRow.TRAIL_SWITCH).checked(NebulaFeatureSettings.enabled(key));
+                .settingsLandingSize().trailing(NebulaRow.TRAIL_SWITCH).checked(NebulaFeatureSettings.enabled(key));
         row.setOnClickListener(v -> {
             NebulaFeatureSettings.set(key, row.toggleChecked());
             refreshPreviews();
@@ -1177,7 +1177,7 @@ public class NebulaSectionFragment extends BaseFragment {
         NebulaRow row = new NebulaRow(context)
                 .icon(icon)
                 .title(LocaleController.getString(title))
-                .trailing(NebulaRow.TRAIL_SWITCH)
+                .settingsLandingSize().trailing(NebulaRow.TRAIL_SWITCH)
                 .checked(NebulaBottomBar.tabEnabled(tab));
         row.setOnClickListener(v -> {
             NebulaBottomBar.setTabEnabled(tab, row.toggleChecked());
