@@ -11,6 +11,7 @@ final class NebulaGlassController: UITableViewController {
     private let store = NebulaSettingsStore.shared
     private var observation: SettingsObservation?
     private var writeFailed = false
+    private var fineTuning = false
     private lazy var preview = NebulaGlassPreview(russian: ru, theme: theme)
     private var styles: [String] { ru ? ["Как в Telegram", "Жидкое стекло", "Матовое стекло"] : ["Telegram default", "Liquid glass", "Frosted glass"] }
     private var qualities: [String] { ru ? ["Автоматически", "Полное", "Облегчённое"] : ["Automatic", "Full", "Light"] }
@@ -37,21 +38,28 @@ final class NebulaGlassController: UITableViewController {
     }
     @objc private func close() { dismiss(animated: true) }
     @objc private func refresh() { tableView.reloadData(); preview.setNeedsLayout() }
-    override func numberOfSections(in tableView: UITableView) -> Int { 4 }
+    override func numberOfSections(in tableView: UITableView) -> Int { 5 }
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        section == 1 ? styles.count : (section == 2 ? 3 : (section == 3 ? 7 : 1))
+        switch section {
+        case 0: return 1
+        case 1: return styles.count
+        case 2: return fineTuning ? 4 : 1
+        case 3: return fineTuning ? 5 : 2
+        default: return store.glassHaptics ? 2 : 1
+        }
     }
     override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
         switch section {
         case 1: return ru ? "Материал" : "Material"
-        case 2: return ru ? "Прозрачность и размытие" : "Transparency and blur"
-        case 3: return ru ? "Эффекты и производительность" : "Effects and performance"
+        case 2: return ru ? "Тонкая настройка" : "Fine tuning"
+        case 3: return ru ? "Движение и качество" : "Motion and quality"
+        case 4: return ru ? "Отклик" : "Feedback"
         default: return nil
         }
     }
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
         if section == 0 { return ru ? "Двигайте стекло по превью." : "Drag the glass across the preview." }
-        if section == 2 { return ru ? "Размытие Liquid Glass регулирует iOS." : "iOS controls Liquid Glass blur." }
+        if section == 2 && fineTuning && !supportsBlur { return ru ? "В этом режиме размытие регулирует iOS." : "iOS controls blur in this mode." }
         guard section == 3 else { return nil }
         if writeFailed { return ru ? "Не удалось сохранить настройку." : "Could not save this setting." }
         if UIAccessibility.isReduceTransparencyEnabled { return ru ? "iOS уменьшает прозрачность: используется сплошной фон." : "Reduce Transparency is on: an opaque background is used." }
@@ -66,6 +74,8 @@ final class NebulaGlassController: UITableViewController {
     }
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = UITableViewCell(style: .subtitle, reuseIdentifier: nil)
+        cell.textLabel?.numberOfLines = 0
+        cell.detailTextLabel?.numberOfLines = 0
         defer {
             NebulaSettingsStyle.finish(cell, theme: theme)
             if indexPath.section == 1, store.iosGlassStyle == indexPath.row {
@@ -82,9 +92,15 @@ final class NebulaGlassController: UITableViewController {
             cell.selectionStyle = .none
         case 1:
             cell.textLabel?.text = styles[indexPath.row]
-            cell.accessoryType = .none
+            cell.accessoryType = store.iosGlassStyle == indexPath.row ? .checkmark : .none
         case 2:
             if indexPath.row == 0 {
+                cell.textLabel?.text = ru ? "Параметры материала" : "Material controls"
+                cell.detailTextLabel?.text = ru ? "Тонировка, плотность и размытие" : "Tint, opacity and blur"
+                cell.accessoryView = UIImageView(image: UIImage(systemName: fineTuning ? "chevron.up" : "chevron.down"))
+                cell.accessibilityValue = fineTuning ? (ru ? "Развёрнуто" : "Expanded") : (ru ? "Свёрнуто" : "Collapsed")
+                cell.accessibilityTraits.insert(.button)
+            } else if indexPath.row == 1 {
                 cell.textLabel?.text = tintTitle()
                 let slider = UISlider(frame: CGRect(x: 0, y: 0, width: 140, height: 44))
                 slider.minimumValue = 0; slider.maximumValue = 60; slider.value = Float(store.iosGlassTint)
@@ -93,7 +109,7 @@ final class NebulaGlassController: UITableViewController {
                 slider.accessibilityValue = "\(store.iosGlassTint)%"
                 slider.addTarget(self, action: #selector(tintChanged(_:)), for: .valueChanged)
                 cell.accessoryView = slider; cell.selectionStyle = .none
-            } else if indexPath.row == 1 {
+            } else if indexPath.row == 2 {
                 cell.textLabel?.text = opacityTitle()
                 let slider = UISlider(frame: CGRect(x: 0, y: 0, width: 140, height: 44))
                 slider.minimumValue = 0; slider.maximumValue = 100; slider.value = Float(store.glassOpacity)
@@ -112,7 +128,7 @@ final class NebulaGlassController: UITableViewController {
                 slider.addTarget(self, action: #selector(blurChanged(_:)), for: .valueChanged)
                 cell.accessoryView = slider; cell.selectionStyle = .none
             }
-        default:
+        case 3:
             if indexPath.row == 0 {
                 cell.textLabel?.text = ru ? "Качество" : "Quality"
                 cell.detailTextLabel?.text = qualities[store.glassQuality]; cell.accessoryType = .disclosureIndicator
@@ -154,23 +170,6 @@ final class NebulaGlassController: UITableViewController {
                 toggle.addTarget(self, action: #selector(depthEnabledChanged(_:)), for: .valueChanged)
                 cell.accessoryView = toggle
                 cell.selectionStyle = .none
-            } else if indexPath.row == 5 {
-                cell.textLabel?.text = ru ? "Отклик стекла" : "Glass haptics"
-                let toggle = NebulaSwitchControl()
-                toggle.isOn = store.glassHaptics
-                toggle.isEnabled = !store.hasLoadError
-                toggle.addTarget(self, action: #selector(hapticsChanged(_:)), for: .valueChanged)
-                cell.accessoryView = toggle; cell.selectionStyle = .none
-            } else if indexPath.row == 6 {
-                cell.textLabel?.text = ru ? "Сила отклика" : "Haptic strength"
-                let slider = UISlider(frame: CGRect(x: 0, y: 0, width: 140, height: 44))
-                slider.minimumValue = 1; slider.maximumValue = 100; slider.value = Float(store.glassHapticStrength)
-                slider.isEnabled = store.glassHaptics && !store.hasLoadError
-                slider.accessibilityLabel = cell.textLabel?.text
-                slider.accessibilityValue = "\(store.glassHapticStrength)%"
-                slider.addTarget(self, action: #selector(hapticStrengthChanged(_:)), for: .valueChanged)
-                slider.addTarget(self, action: #selector(previewHaptic), for: [.touchUpInside, .touchUpOutside])
-                cell.accessoryView = slider; cell.selectionStyle = .none
             } else {
                 cell.textLabel?.text = depthTitle()
                 let slider = UISlider(frame: CGRect(x: 0, y: 0, width: 140, height: 44))
@@ -179,6 +178,25 @@ final class NebulaGlassController: UITableViewController {
                 slider.accessibilityLabel = ru ? "Глубина стекла" : "Glass depth"
                 slider.accessibilityValue = "\(store.glassDepth)%"
                 slider.addTarget(self, action: #selector(depthChanged(_:)), for: .valueChanged)
+                cell.accessoryView = slider; cell.selectionStyle = .none
+            }
+        default:
+            if indexPath.row == 0 {
+                cell.textLabel?.text = ru ? "Отклик стекла" : "Glass haptics"
+                let toggle = NebulaSwitchControl()
+                toggle.isOn = store.glassHaptics
+                toggle.isEnabled = !store.hasLoadError
+                toggle.addTarget(self, action: #selector(hapticsChanged(_:)), for: .valueChanged)
+                cell.accessoryView = toggle; cell.selectionStyle = .none
+            } else {
+                cell.textLabel?.text = ru ? "Сила отклика" : "Haptic strength"
+                let slider = UISlider(frame: CGRect(x: 0, y: 0, width: 140, height: 44))
+                slider.minimumValue = 1; slider.maximumValue = 100; slider.value = Float(store.glassHapticStrength)
+                slider.isEnabled = store.glassHaptics && !store.hasLoadError
+                slider.accessibilityLabel = cell.textLabel?.text
+                slider.accessibilityValue = "\(store.glassHapticStrength)%"
+                slider.addTarget(self, action: #selector(hapticStrengthChanged(_:)), for: .valueChanged)
+                slider.addTarget(self, action: #selector(previewHaptic), for: [.touchUpInside, .touchUpOutside])
                 cell.accessoryView = slider; cell.selectionStyle = .none
             }
         }
@@ -226,17 +244,17 @@ final class NebulaGlassController: UITableViewController {
     @objc private func tintChanged(_ slider: UISlider) {
         set(Int(slider.value.rounded()), key: "ios_glass_tint")
         slider.accessibilityValue = "\(store.iosGlassTint)%"
-        tableView.cellForRow(at: IndexPath(row: 0, section: 2))?.textLabel?.text = tintTitle()
+        tableView.cellForRow(at: IndexPath(row: 1, section: 2))?.textLabel?.text = tintTitle()
     }
     @objc private func opacityChanged(_ slider: UISlider) {
         set(Int(slider.value.rounded()), key: "glass_opacity")
         slider.accessibilityValue = "\(store.glassOpacity)%"
-        tableView.cellForRow(at: IndexPath(row: 1, section: 2))?.textLabel?.text = opacityTitle()
+        tableView.cellForRow(at: IndexPath(row: 2, section: 2))?.textLabel?.text = opacityTitle()
     }
     @objc private func blurChanged(_ slider: UISlider) {
         set(Int(slider.value.rounded()), key: "glass_blur")
         slider.accessibilityValue = "\(store.glassBlur)%"
-        tableView.cellForRow(at: IndexPath(row: 2, section: 2))?.textLabel?.text = blurTitle()
+        tableView.cellForRow(at: IndexPath(row: 3, section: 2))?.textLabel?.text = blurTitle()
     }
     @objc private func depthChanged(_ slider: UISlider) {
         set(Int(slider.value.rounded()), key: "glass_depth")
@@ -261,6 +279,10 @@ final class NebulaGlassController: UITableViewController {
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
         if indexPath.section == 1 { set(indexPath.row, key: "ios_glass_style"); refresh() }
+        if indexPath.section == 2 && indexPath.row == 0 {
+            fineTuning.toggle()
+            tableView.reloadSections(IndexSet([2, 3]), with: UIAccessibility.isReduceMotionEnabled ? .none : .fade)
+        }
         if indexPath.section == 3 && indexPath.row == 0 {
             NebulaChoiceController.show(from: self, title: ru ? "Качество стекла" : "Glass quality", choices: qualities,
                 selected: store.glassQuality, russian: ru, theme: theme) { [weak self] mode in self?.set(mode, key: "glass_quality"); self?.refresh() }

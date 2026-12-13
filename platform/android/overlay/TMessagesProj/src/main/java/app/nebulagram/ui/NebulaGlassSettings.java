@@ -12,9 +12,11 @@ public final class NebulaGlassSettings {
     private NebulaGlassSettings() { }
     public static void add(LinearLayout parent) {
         Context c=parent.getContext();
-        parent.addView(NebulaCard.header(c, NebulaText.text("Жидкое стекло", "Liquid Glass")));
+        parent.addView(NebulaCard.header(c, NebulaText.text("Превью", "Preview")));
         NebulaCard card=new NebulaCard(c);
-        NebulaExpand details=new NebulaExpand(c,NebulaGlass.custom());
+        NebulaExpand details=new NebulaExpand(c, false);
+        NebulaExpand customValues=new NebulaExpand(c, NebulaGlass.custom());
+        final boolean[] showDetails = {false};
         NebulaGlassPreview preview=new NebulaGlassPreview(c);
         LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(-1, dp(176));
         previewParams.setMargins(dp(12), dp(12), dp(12), dp(4));
@@ -23,26 +25,28 @@ public final class NebulaGlassSettings {
         previewHint.setText(NebulaText.text("Двигайте стекло по превью.", "Drag the glass across the preview."));
         previewHint.setTextSize(13); previewHint.setTextColor(NebulaTheme.of(c).onSurfaceVariant());
         previewHint.setPadding(dp(18),dp(8),dp(18),dp(12));parent.addView(previewHint);
-        SeekBar transparency = slider(details,NebulaText.text("Прозрачность", "Transparency"),Math.round(75-NebulaGlass.value("opacity",63)*.75f),75,n->{NebulaGlass.setValue("opacity",Math.round((75-n)/.75f));preview.invalidate();});
-        SeekBar blurAmount = slider(details,NebulaText.text("Размытие", "Blur"),NebulaGlass.value("blur",40),n->{NebulaGlass.setValue("blur",n);preview.invalidate();});
-        SeekBar refraction = slider(details,NebulaText.text("Преломление", "Refraction"),NebulaGlass.value("refraction",68),n->{NebulaGlass.setValue("refraction",n);preview.invalidate();});
+        SeekBar transparency = slider(customValues,NebulaText.text("Прозрачность", "Transparency"),Math.round(75-NebulaGlass.value("opacity",63)*.75f),75,n->{NebulaGlass.setValue("opacity",Math.round((75-n)/.75f));preview.invalidate();});
+        SeekBar blurAmount = slider(customValues,NebulaText.text("Размытие", "Blur"),NebulaGlass.value("blur",40),n->{NebulaGlass.setValue("blur",n);preview.invalidate();});
+        SeekBar refraction = slider(customValues,NebulaText.text("Преломление", "Refraction"),NebulaGlass.value("refraction",68),n->{NebulaGlass.setValue("refraction",n);preview.invalidate();});
         SeekBar[] depthControl = new SeekBar[1];
         NebulaRow depthToggle = NebulaExtras.toggle(c,R.drawable.msg_customize,
                 NebulaText.text("Объём и тень", "Depth and shadow"),null,
                 NebulaGlass.depthEnabled(),v->{NebulaGlass.depthEnabled(v);if(depthControl[0]!=null)depthControl[0].setEnabled(v);preview.invalidate();});
-        details.addView(depthToggle);
-        SeekBar depth = slider(details,NebulaText.text("Глубина", "Depth"),NebulaGlass.value("depth",35),n->{NebulaGlass.setValue("depth",n);preview.invalidate();});
+        customValues.addView(depthToggle);
+        SeekBar depth = slider(customValues,NebulaText.text("Глубина", "Depth"),NebulaGlass.value("depth",35),n->{NebulaGlass.setValue("depth",n);preview.invalidate();});
         depthControl[0] = depth;
         depth.setEnabled(NebulaGlass.depthEnabled());
         TextView refractionHint = new TextView(c);
-        refractionHint.setText(NebulaText.text("0% — без искажения текста у краёв.", "0% keeps text at the edges undistorted."));
+        refractionHint.setText(NebulaText.text("0% — без искажения текста у краёв.", "0% turns off edge refraction."));
         refractionHint.setTextSize(13); refractionHint.setTextColor(NebulaTheme.of(c).onSurfaceVariant());
-        refractionHint.setPadding(dp(18),0,dp(18),dp(12));details.addView(refractionHint);
+        refractionHint.setPadding(dp(18),0,dp(18),dp(12));customValues.addView(refractionHint);
         NebulaRow highlights = NebulaExtras.toggle(c,R.drawable.msg_customize,NebulaText.text("Блики", "Highlights"),null,
             NebulaAppearance.glassHighlights(),v->{NebulaAppearance.setGlassHighlights(v);preview.invalidate();});
-        details.addView(highlights);
+        customValues.addView(highlights);
         NebulaRow customize = NebulaExtras.toggle(c,R.drawable.msg_customize,NebulaText.text("Настроить стекло", "Customize glass"),null,
-            NebulaGlass.custom(),v->{NebulaGlass.custom(v);details.expand(v);preview.invalidate();});
+            NebulaGlass.custom(),v->{NebulaGlass.custom(v);customValues.expand(v);preview.invalidate();});
+        details.addView(customize);
+        details.addView(customValues);
         card.add(new NebulaRow(c).icon(R.drawable.msg_customize)
             .title(NebulaText.text("Стиль стекла", "Glass style"))
             .subtitle(NebulaText.text("Сбалансированный, прозрачный, матовый", "Balanced, clear, frosted"), false)
@@ -53,7 +57,7 @@ public final class NebulaGlassSettings {
                     NebulaText.text("Прозрачный", "Clear"), NebulaText.text("Матовый", "Frosted")}, (dialog, which) -> {
                     NebulaGlass.preset(which);
                     customize.checked(true); highlights.checked(true); depthToggle.checked(true);
-                    depth.setEnabled(true); details.expand(true);
+                    depth.setEnabled(true); customValues.expand(true);
                     transparency.setProgress(Math.round(75 - NebulaGlass.value("opacity", 63) * .75f));
                     blurAmount.setProgress(NebulaGlass.value("blur", 40));
                     refraction.setProgress(NebulaGlass.value("refraction", 0));
@@ -89,7 +93,21 @@ public final class NebulaGlassSettings {
                         preview.invalidate();
                     }));
         }
-        card.add(customize);
+        parent.addView(NebulaCard.header(c, NebulaText.text("Стиль и движение", "Style and motion")));
+        parent.addView(card);
+        NebulaCard tuning = new NebulaCard(c);
+        NebulaRow tuningRow = new NebulaRow(c).icon(R.drawable.nebula_cupertino_sliders)
+                .title(NebulaText.text("Параметры материала", "Material controls"))
+                .subtitle(NebulaText.text("Прозрачность, размытие и глубина", "Transparency, blur and depth"), false)
+                .settingsLandingSize().trailing(NebulaRow.TRAIL_CHEVRON);
+        androidx.core.view.ViewCompat.setStateDescription(tuningRow, NebulaText.text("Свёрнуто", "Collapsed"));
+        tuningRow.withClick(v -> {
+            showDetails[0] = !showDetails[0];
+            androidx.core.view.ViewCompat.setStateDescription(tuningRow, NebulaText.text(showDetails[0] ? "Развёрнуто" : "Свёрнуто",
+                    showDetails[0] ? "Expanded" : "Collapsed"));
+            details.expand(showDetails[0]);
+        });
+        tuning.add(tuningRow);
         TextView hint = new TextView(c);
         Runnable updateStatus = () -> {
             boolean blur = org.telegram.messenger.LiteMode.isEnabled(org.telegram.messenger.LiteMode.FLAG_CHAT_BLUR);
@@ -103,8 +121,10 @@ public final class NebulaGlassSettings {
         };
         preview.setStatusChanged(updateStatus); updateStatus.run();
         hint.setTextColor(NebulaTheme.of(c).onSurfaceVariant()); hint.setTextSize(14); hint.setPadding(dp(18), dp(8), dp(18), dp(12));
-        card.add(hint);
-        card.add(details);parent.addView(card);
+        details.addView(hint);
+        tuning.add(details);
+        parent.addView(NebulaCard.header(c, NebulaText.text("Тонкая настройка", "Fine tuning")));
+        parent.addView(tuning);
         NebulaCard haptics=new NebulaCard(c);
         NebulaExpand hapticDetails=new NebulaExpand(c,NebulaHaptics.enabled());
         slider(hapticDetails,NebulaText.text("Сила отклика", "Feedback strength"),NebulaHaptics.strength(),NebulaHaptics::strength);
@@ -121,7 +141,7 @@ public final class NebulaGlassSettings {
         Context c=parent.getContext();TextView label=new TextView(c);
         label.setTextColor(NebulaTheme.of(c).onSurface());label.setTextSize(14);
         label.setPadding(dp(18),dp(12),dp(18),0);parent.addView(label);
-        SeekBar bar=new SeekBar(c);bar.setMax(maximum);bar.setProgress(value);bar.setPadding(dp(18),dp(6),dp(18),dp(12));
+        SeekBar bar=new SeekBar(c);bar.setMax(maximum);bar.setProgress(value);bar.setContentDescription(title);bar.setPadding(dp(18),dp(6),dp(18),dp(12));
         label.setText(title+" · "+value+"%");parent.addView(bar,new LinearLayout.LayoutParams(-1,dp(46)));
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             public void onProgressChanged(SeekBar s,int n,boolean user){label.setText(title+" · "+n+"%");if(user)change.set(n);}
