@@ -36,6 +36,8 @@ public class NebulaSettingsFragment extends BaseFragment {
     private ImageView searchClear;
     private FrameLayout root;
     private long styleSignature;
+    private final NebulaSettingsTransfer transfer = new NebulaSettingsTransfer();
+    private org.telegram.ui.ActionBar.ActionBarMenuItem overflowMenu;
     private Runnable pendingSearch;
     private String displayedQuery;
 
@@ -52,14 +54,14 @@ public class NebulaSettingsFragment extends BaseFragment {
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
-                if (id >= NebulaSettingsTransfer.EXPORT) { NebulaSettingsTransfer.action(NebulaSettingsFragment.this, id); return; }
+                if (id >= NebulaSettingsTransfer.EXPORT) { transfer.action(NebulaSettingsFragment.this, id); return; }
                 if (id == -1) {
                     finishFragment();
                 }
             }
         });
 
-        NebulaSettingsTransfer.menu(this);
+        overflowMenu = NebulaSettingsTransfer.menu(this);
         root = new FrameLayout(context);
         styleSignature = NebulaSettingsStyle.signature(context);
         NebulaSettingsStyle.applyPageBackground(root);
@@ -84,7 +86,7 @@ public class NebulaSettingsFragment extends BaseFragment {
     }
 
     @Override public void onActivityResultFragment(int request, int result, android.content.Intent data) {
-        if (!NebulaSettingsTransfer.result(this, request, result, data)) super.onActivityResultFragment(request, result, data);
+        if (!transfer.result(this, request, result, data)) super.onActivityResultFragment(request, result, data);
         else if (root != null) build(root.getContext());
     }
 
@@ -243,6 +245,8 @@ public class NebulaSettingsFragment extends BaseFragment {
     @Override public void onFragmentDestroy() {
         if (pendingSearch != null) AndroidUtilities.cancelRunOnUIThread(pendingSearch);
         pendingSearch = null;
+        transfer.cancelExport();
+        overflowMenu = null;
         super.onFragmentDestroy();
     }
 
@@ -274,7 +278,15 @@ public class NebulaSettingsFragment extends BaseFragment {
                 results.add(new NebulaRow(context).icon(entry.icon).title(entry.title)
                         .subtitle(entry.info, false).settingsLandingSize()
                         .trailing(NebulaRow.TRAIL_CHEVRON)
-                        .withClick(v -> { AndroidUtilities.hideKeyboard(search); entry.open(this); }));
+                        .withClick(v -> {
+                            AndroidUtilities.hideKeyboard(search);
+                            if (entry.section == -1 && overflowMenu != null) {
+                                // Import and export are actions of this page, not another settings page.
+                                if (!overflowMenu.isSubMenuShowing()) overflowMenu.toggleSubMenu();
+                            } else {
+                                entry.open(this);
+                            }
+                        }));
             }
         }
         searchResults.addView(results, cardParams());

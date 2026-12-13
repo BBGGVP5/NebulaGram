@@ -18,8 +18,8 @@ import app.nebulagram.nebulalink.NebulaLink;
 
 public final class NebulaSettingsTransfer {
     public static final int EXPORT = 9710, IMPORT = 9711, REPORT = 9712, RESTART = 9713, RESET = 9714;
-    private NebulaSettingsTransfer() { }
-    public static void menu(BaseFragment f) {
+    NebulaSettingsTransfer() { }
+    public static ActionBarMenuItem menu(BaseFragment f) {
         ActionBarMenuItem menu = f.getActionBar().createMenu().addItem(9700, R.drawable.ic_ab_other);
         menu.setBackground(NebulaSettingsStyle.headerCircleBackground(menu.getContext()));
         f.getActionBar().setMenuRise(AndroidUtilities.dp(4));
@@ -29,8 +29,11 @@ public final class NebulaSettingsTransfer {
         menu.addSubItem(REPORT, R.drawable.msg_copy, text("Скопировать детали отчёта", "Copy report details"));
         menu.addSubItem(RESTART, R.drawable.msg_retry, text("Перезапустить приложение", "Restart app"));
         menu.addSubItem(RESET, R.drawable.msg_clearcache, text("Сбросить переносимые настройки", "Reset transferable settings"));
+        return menu;
     }
-    public static void action(BaseFragment f, int id) {
+    public void action(BaseFragment f, int id) {
+        if (pendingConnections != null) return; // A document picker already owns this result code.
+        cancelExport(); // A new action supersedes any outstanding subscription lookup.
         try {
             if (id == EXPORT) {
                 confirmExport(f);
@@ -65,10 +68,23 @@ public final class NebulaSettingsTransfer {
             }
         } catch (Exception e) { notice(f, text("Не удалось открыть действие", "Unable to open this action")); }
     }
-    /** Prepared before the picker opens: the subscriptions, when the user ticked them. */
-    private static List<NebulaSettingsBackup.Connection> pendingConnections = new ArrayList<>();
+    // Owned by one settings fragment, on the UI thread. Null means no picker;
+    // an empty list means the user chose not to include connection keys.
+    private List<NebulaSettingsBackup.Connection> pendingConnections;
+    private long exportSequence;
 
-    private static void confirmExport(BaseFragment f) {
+    void cancelExport() {
+        ++exportSequence;
+        pendingConnections = null;
+    }
+
+    private boolean prepareExport(long sequence, List<NebulaSettingsBackup.Connection> keys) {
+        if (sequence != exportSequence || pendingConnections != null) return false;
+        pendingConnections = keys;
+        return true;
+    }
+
+    private void confirmExport(BaseFragment f) {
         Context context = f.getParentActivity();
         if (context == null) return;
         NebulaRow keys = new NebulaRow(context).title(text("Включить ключи подключения", "Include connection keys"))
@@ -81,24 +97,30 @@ public final class NebulaSettingsTransfer {
                         "The file holds every NebulaGram setting. AI keys, tokens and device state are never written."))
                 .setView(keys)
                 .setPositiveButton(text("Выбрать файл", "Choose file"), (dialog, which) -> {
-                    pendingConnections = new ArrayList<>();
-                    if (!keys.isChecked()) { openExport(f); return; }
-                    NebulaLink.call("subscription.list", null, listed -> {
-                        if (!listed.ok) { notice(f, text("Не удалось получить подписки NebulaLink", "Unable to read NebulaLink subscriptions")); return; }
-                        pendingConnections = connections(listed.array);
+                    cancelExport();
+                    final long sequence = exportSequence;
+                    if (!keys.isChecked()) {
+                        prepareExport(sequence, Collections.emptyList());
                         openExport(f);
+                        return;
+                    }
+                    NebulaLink.call("subscription.list", null, listed -> {
+                        if (sequence != exportSequence || f.isFinished || f.getParentActivity() == null) return;
+                        if (!listed.ok) { notice(f, text("Не удалось получить подписки NebulaLink", "Unable to read NebulaLink subscriptions")); return; }
+                        if (prepareExport(sequence, connections(listed.array))) openExport(f);
                     });
                 }).setNegativeButton(text("Отмена", "Cancel"), null).create());
     }
 
-    private static void openExport(BaseFragment f) {
+    private void openExport(BaseFragment f) {
+        if (f.isFinished || f.getParentActivity() == null) { cancelExport(); return; }
         try {
             Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
             intent.addCategory(Intent.CATEGORY_OPENABLE); intent.setType("application/json");
             String day = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
             intent.putExtra(Intent.EXTRA_TITLE, "NebulaGram-settings-" + day + ".json");
             f.startActivityForResult(intent, EXPORT);
-        } catch (Exception e) { notice(f, text("Не удалось открыть выбор файла", "Unable to open the file picker")); }
+        } catch (Exception e) { cancelExport(); notice(f, text("Не удалось открыть выбор файла", "Unable to open the file picker")); }
     }
 
     private static List<NebulaSettingsBackup.Connection> connections(JSONArray array) {
@@ -117,9 +139,16 @@ public final class NebulaSettingsTransfer {
         return stores;
     }
 
-    public static boolean result(BaseFragment f, int request, int result, Intent data) {
+    public boolean result(BaseFragment f, int request, int result, Intent data) {
         if (request != EXPORT && request != IMPORT) return false;
-        if (result != Activity.RESULT_OK || data == null || data.getData() == null) { pendingConnections = new ArrayList<>(); return true; }
+        if (result != Activity.RESULT_OK || data == null || data.getData() == null) {
+            if (request == EXPORT) cancelExport();
+            return true;
+        }
+        if (request == EXPORT && pendingConnections == null) {
+            notice(f, text("Откройте экспорт настроек заново", "Please start the export again"));
+            return true;
+        }
         Uri uri = data.getData();
         Context c = ApplicationLoader.applicationContext;
         if (request == EXPORT) {
@@ -135,7 +164,7 @@ public final class NebulaSettingsTransfer {
             } catch (Exception e) {
                 notice(f, text("Не удалось записать файл", "Unable to write the file"));
             } finally {
-                pendingConnections = new ArrayList<>();
+                cancelExport();
             }
             return true;
         }

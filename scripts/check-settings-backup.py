@@ -29,7 +29,24 @@ public class CheckSettingsBackup {
         throw new AssertionError("accepted: " + what);
     }
     static String wrap(String stores) { return "{\"format\":\"NebulaGram-settings\",\"version\":2,\"stores\":" + stores + "}"; }
+    // Inline the production picker state; tests use synthetic, non-secret values.
+    static final class Transfer {
+        /* picker state */
+    }
     public static void main(String[] args) {
+        Transfer first = new Transfer(), second = new Transfer();
+        List<Connection> privateKeys = Collections.singletonList(new Connection("Test", "https://panel.example/sub/test", "placeholder"));
+        long firstRequest = first.exportSequence;
+        first.cancelExport();
+        ok(!first.prepareExport(firstRequest, privateKeys), "stale subscription callback rejected");
+        ok(first.prepareExport(first.exportSequence, Collections.emptyList()), "settings-only export");
+        ok(!first.prepareExport(first.exportSequence, privateKeys) && first.pendingConnections.isEmpty(), "picker data cannot be replaced");
+        ok(second.prepareExport(second.exportSequence, privateKeys) && first.pendingConnections.isEmpty(), "independent settings screens");
+        long secondRequest = second.exportSequence;
+        second.cancelExport();
+        ok(second.pendingConnections == null && !second.prepareExport(secondRequest, privateKeys), "destroyed fragment releases keys");
+        first.cancelExport();
+        ok(first.pendingConnections == null, "cancelled picker releases state");
         Map<String, Map<String, Object>> raw = new HashMap<>();
         Map<String, Object> main = new HashMap<>();
         main.put("avatar_round", 42);                 // schema int
@@ -147,7 +164,9 @@ def main():
         raise SystemExit('A JDK is required for the settings backup check')
     with tempfile.TemporaryDirectory(prefix='nebula-backup-') as temp:
         tree = Path(temp)
-        (tree / 'CheckSettingsBackup.java').write_text(CHECK, encoding='utf-8')
+        transfer = (UI / 'NebulaSettingsTransfer.java').read_text(encoding='utf-8')
+        state = transfer[transfer.index('    private List<NebulaSettingsBackup.Connection> pendingConnections;'):transfer.index('    private void confirmExport(')]
+        (tree / 'CheckSettingsBackup.java').write_text(CHECK.replace('/* picker state */', state), encoding='utf-8')
         subprocess.run([javac, '-encoding', 'UTF-8', '-d', str(tree / 'classes'), str(UI / 'NebulaSettingsBackup.java'),
                         str(UI / 'NebulaSettingsSchema.java'), str(tree / 'CheckSettingsBackup.java')], check=True)
         run = subprocess.run([java, '-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8', '-cp', str(tree / 'classes'),
@@ -161,17 +180,25 @@ def main():
     assert parsed['stores']['nebulagram']['avatar_round'] == {'type': 'int', 'value': 42}
     assert parsed['stores']['nebulagram']['muted_in_tab_counters']['value'] == ['a', 'b', 'ж']
 
-    transfer = (UI / 'NebulaSettingsTransfer.java').read_text(encoding='utf-8')
+    fragment = (UI / 'NebulaSettingsFragment.java').read_text(encoding='utf-8')
     assert 'Intent.ACTION_CREATE_DOCUMENT' in transfer and 'Intent.ACTION_OPEN_DOCUMENT' in transfer, 'SAF picker'
     assert 'NebulaSettingsBackup.encode(currentStores(c), pendingConnections' in transfer
-    assert 'if (!keys.isChecked()) { openExport(f); return; }' in transfer, 'connection keys are opt-in'
+    plain = transfer[transfer.index('if (!keys.isChecked())'):transfer.index('NebulaLink.call("subscription.list"')]
+    assert 'prepareExport(sequence, Collections.emptyList());' in plain and 'openExport(f);' in plain and 'return;' in plain
+    assert 'if (prepareExport(sequence, connections(listed.array))) openExport(f);' in transfer
+    assert 'if (request == EXPORT && pendingConnections == null)' in transfer
+    assert 'catch (Exception e) { cancelExport();' in transfer
+    assert 'finally {\n                cancelExport();' in transfer
+    assert 'private final NebulaSettingsTransfer transfer = new NebulaSettingsTransfer();' in fragment
+    assert 'transfer.cancelExport();' in fragment[fragment.index('public void onFragmentDestroy()'):fragment.index('super.onFragmentDestroy();')]
+    assert 'entry.section == -1' in fragment and 'overflowMenu.toggleSubMenu()' in fragment
     assert '.checked(false)' in transfer, 'the keys switch starts off'
     assert 'Включить ключи подключения' in transfer and 'Include connection keys' in transfer
     assert 'NebulaSettingsBackup.diff(currentStores(c), backup)' in transfer, 'import shows what will change'
     assert 'Импортировать настройки?' in transfer and '(dialog, which) -> apply(f, backup, added)' in transfer, 'import waits for confirmation'
     assert 'putInt(key, (Integer) value)' in transfer and 'putLong(key, (Long) value)' in transfer and 'putFloat(key, (Float) value)' in transfer
     # The only writer of preferences in the import path is apply(), after confirmation.
-    before_confirm = transfer[transfer.index('public static boolean result('):transfer.index('private static void confirmImport(')]
+    before_confirm = transfer[transfer.index('public boolean result('):transfer.index('private static void confirmImport(')]
     assert '.edit()' not in before_confirm, 'nothing is written before the user confirms'
     print('settings backup flow checked')
 
