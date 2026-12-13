@@ -21,7 +21,7 @@ public final class NebulaIconPacksFragment extends BaseFragment {
     private LinearLayout content; private String exporting; private boolean busy, destroyed;
     @Override public View createView(Context c) {
         NebulaFormUi.bar(this, actionBar, c, text("Паки иконок", "Icon packs")); content = NebulaFormUi.column(c); rebuild();
-        return fragmentView = NebulaSettingsLayout.wrap(c, actionBar, NebulaFormUi.scroll(c, content), -10);
+        return fragmentView = NebulaSettingsLayout.wrap(c, actionBar, NebulaFormUi.scroll(c, content), -25);
     }
     private void rebuild() {
         Context c = content.getContext(); content.removeAllViews();

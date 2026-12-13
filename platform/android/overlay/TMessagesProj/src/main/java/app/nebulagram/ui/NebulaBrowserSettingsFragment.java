@@ -12,7 +12,7 @@ public final class NebulaBrowserSettingsFragment extends BaseFragment {
     private LinearLayout content; private boolean destroyed;
     @Override public View createView(Context c) {
         NebulaFormUi.bar(this, actionBar, c, text("Браузер и реклама", "Browser and ads")); NebulaBrowserAdBlock.prepare(); content = NebulaFormUi.column(c); rebuild();
-        return fragmentView = NebulaSettingsLayout.wrap(c, actionBar, NebulaFormUi.scroll(c, content), -12);
+        return fragmentView = NebulaSettingsLayout.wrap(c, actionBar, NebulaFormUi.scroll(c, content), -24);
     }
     @Override public void onResume() { super.onResume(); if (content != null) rebuild(); }
     private void rebuild() {

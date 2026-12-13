@@ -16,7 +16,7 @@ public final class NebulaInlineResultsFragment extends BaseFragment {
     @Override public View createView(Context c) {
         NebulaFormUi.bar(this, actionBar, c, text("Результаты в поле ввода", "Inline results"));
         content = NebulaFormUi.column(c); rebuild();
-        return fragmentView = NebulaSettingsLayout.wrap(c, actionBar, NebulaFormUi.scroll(c, content), 3);
+        return fragmentView = NebulaSettingsLayout.wrap(c, actionBar, NebulaFormUi.scroll(c, content), -62);
     }
 
     private NebulaRow toggle(Context c, String key, String ru, String en, String infoRu, String infoEn) {

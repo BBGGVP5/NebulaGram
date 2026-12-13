@@ -13,7 +13,7 @@ public final class NebulaAiRolesFragment extends BaseFragment {
     private LinearLayout content;
     @Override public View createView(Context c) {
         NebulaFormUi.bar(this, actionBar, c, text("Роли", "Roles")); content = NebulaFormUi.column(c); rebuild();
-        return fragmentView = NebulaSettingsLayout.wrap(c, actionBar, NebulaFormUi.scroll(c, content), -12);
+        return fragmentView = NebulaSettingsLayout.wrap(c, actionBar, NebulaFormUi.scroll(c, content), -83);
     }
     @Override public void onResume() { super.onResume(); if (content != null) rebuild(); }
     private void rebuild() {
@@ -47,7 +47,7 @@ public final class NebulaAiRolesFragment extends BaseFragment {
                 try { NebulaAiRoles.save(role == null ? null : role.id, name.getText().toString(), prompt.getText().toString(), emoji.getText().toString()); finishFragment(); }
                 catch (Exception e) { Toast.makeText(c, text("Введите название и инструкции.", "Enter a name and instructions."), Toast.LENGTH_LONG).show(); }
             }));
-            return fragmentView = NebulaSettingsLayout.wrap(c, actionBar, NebulaFormUi.scroll(c, content), -12);
+            return fragmentView = NebulaSettingsLayout.wrap(c, actionBar, NebulaFormUi.scroll(c, content), -83);
         }
     }
 }

@@ -59,6 +59,18 @@ public final class NebulaSettingsSearch {
         else if (section == -72 || section == -73) f.presentFragment(new NebulaChatDetails(section == -72));
         else if (section == -71) f.presentFragment(new NebulaQuickReactions());
         else if (section == -70) f.presentFragment(new NebulaShapeFragment());
+        else if (section == -75) f.presentFragment(new NebulaSettingsHubFragment(NebulaSettingsHubFragment.NAVIGATION));
+        else if (section == -76) f.presentFragment(new NebulaMediaFeaturesFragment());
+        else if (section == -77) f.presentFragment(new NebulaQuickRepliesFragment(f.getCurrentAccount(), null, null));
+        else if (section == -78) f.presentFragment(new NebulaSavedTagsFragment(f.getCurrentAccount(), 0, null));
+        else if (section == -79) f.presentFragment(new NebulaAiFragment());
+        else if (section == -80) f.presentFragment(new NebulaAiServicesFragment());
+        else if (section == -81) f.presentFragment(new NebulaMemoryFragment());
+        else if (section == -82) f.presentFragment(new NebulaSwipeSettingsFragment());
+        else if (section == -83) f.presentFragment(new NebulaAiRolesFragment());
+        else if (section == -84) f.presentFragment(new NebulaAiHistorySettingsFragment());
+        else if (section == -85) f.presentFragment(new NebulaPillsFragment());
+        else if (section == -86) f.presentFragment(new NebulaExportFragment());
         else if (section == -15) f.presentFragment(new NebulaPrivacyFragment().focus(focus));
         else return false;
         return true;
@@ -81,7 +93,7 @@ public final class NebulaSettingsSearch {
         result.add(new Entry(NebulaSectionFragment.SECTION_CHATS, NebulaText.text("Очередь медленного режима", "Slow mode queue"), NebulaText.text("Отложенные текстовые сообщения", "Scheduled text messages"), R.drawable.msg_calendar));
         result.add(new Entry(NebulaSectionFragment.SECTION_CHATS, NebulaText.text("Выделение без лимита 100", "Unlimited selection"), NebulaText.text("Выбрать загруженные сообщения", "Select loaded messages"), R.drawable.msg_select));
         result.add(new Entry(NebulaSectionFragment.SECTION_APPEARANCE, NebulaText.text("Свечение медиа", "Ambient media"), NebulaText.text("Подсветка фото и видео", "Photo and video glow"), R.drawable.msg_customize));
-        result.add(new Entry(NebulaSectionFragment.SECTION_APPEARANCE, "Monet · Material 3", NebulaText.text("Палитры, шапка и размытие", "Palettes, header and blur"), R.drawable.msg_customize));
+        result.add(android.os.Build.VERSION.SDK_INT >= 31 ? new Entry(NebulaSectionFragment.SECTION_APPEARANCE, "Monet · Material 3", NebulaText.text("Палитры, шапка и размытие", "Palettes, header and blur"), R.drawable.msg_customize) : null);
         result.add(new Entry(-66, NebulaText.text("Скрыть строки чатов", "Hide chat rows"), NebulaText.text("Имена, фото и превью · показ списка", "Names, photos and previews · list presentation"), R.drawable.msg_secret));
         result.add(new Entry(-32, NebulaText.text("Локальные закрепления", "Local pins"), NebulaText.text("На устройстве · отдельно для папок", "On device · per folder"), R.drawable.msg_pin));
         result.add(new Entry(-33, NebulaText.text("История правок", "Edit history"), NebulaText.text("Предыдущие версии сообщений", "Previous message versions"), R.drawable.msg_edit));
@@ -91,7 +103,6 @@ public final class NebulaSettingsSearch {
         result.add(new Entry(1, NebulaText.text("Панель форматирования", "Formatting toolbar"), NebulaText.text("Клавиатура, жирный, курсив, цитата, спойлер, ссылка", "Keyboard, bold, italic, quote, spoiler, link"), R.drawable.msg_edit));
         result.add(new Entry(-27, NebulaText.text("Фильтр сообщений", "Message filter"), NebulaText.text("Слова, транслитерация, исключения, заблокированные", "Words, transliteration, exceptions, blocked users"), R.drawable.msg_search));
         result.add(new Entry(-28, NebulaText.text("Редактирование перед пересылкой", "Edit before forwarding"), NebulaText.text("Меню сообщения · пересылка", "Message menu · forwarding"), R.drawable.msg_forward));
-        result.add(new Entry(-74, NebulaText.text("Пункты меню сообщения", "Message menu items"), NebulaText.text("Порядок, ответы и медиа", "Order, replies and media"), R.drawable.msg_list));
         result.add(new Entry(-28, NebulaText.text("Меню сообщения", "Message menu"), NebulaText.text("Действия, высота, компактный вид и размытие", "Actions, height, compact appearance and blur"), R.drawable.msg_list));
         result.add(new Entry(-26, NebulaText.text("Камера", "Camera"), NebulaText.text("Движок кружков, CameraX, качество, стабилизация, экспозиция и размытие", "Round-video engine, CameraX, quality, stabilization, exposure and blur"), R.drawable.msg_videocall));
         result.add(new Entry(-22, NebulaText.text("Поддержать проект", "Support the project"),
@@ -106,7 +117,7 @@ public final class NebulaSettingsSearch {
         result.add(new Entry(-24, NebulaText.text("Браузер и блокировка рекламы", "Browser and ad blocking"), "EasyList · " + NebulaText.text("фильтры и исключения", "filters and site exceptions"), R.drawable.msg_language));
         result.add(new Entry(-25, NebulaText.text("Паки иконок · импорт", "Icon packs · import"), ".icons · Remix Outline", R.drawable.msg_customize));
         result.add(new Entry(-12, NebulaText.text("Сервисы и роли ИИ", "AI services and roles"), "Nebula AI · OpenRouter · Perplexity · Gemini Nano", R.drawable.nebula_ai_spark));
-        result.add(new Entry(0, R.string.NebulaMaterialYou, R.string.NebulaMaterialYouSub, R.drawable.msg_customize));
+        result.add(android.os.Build.VERSION.SDK_INT >= 31 ? new Entry(0, R.string.NebulaMaterialYou, R.string.NebulaMaterialYouSub, R.drawable.msg_customize) : null);
         result.add(new Entry(0, R.string.NebulaLoginStyleTitle, R.string.NebulaLoginStyleSub, R.drawable.msg_edit));
         result.add(new Entry(0, R.string.NebulaHideDividers, R.string.NebulaHideDividersSub, R.drawable.msg_list));
         result.add(new Entry(0, R.string.NebulaHideSearchField, R.string.NebulaHideSearchFieldSub, R.drawable.msg_search));
@@ -152,25 +163,25 @@ public final class NebulaSettingsSearch {
         result.add(new Entry(9, R.string.NebulaMenuVideo, R.string.NebulaMenuActionHint, R.drawable.msg_calls));
         result.add(new Entry(9, R.string.NebulaMenuSearch, R.string.NebulaMenuActionHint, R.drawable.msg_search));
         result.add(new Entry(9, R.string.NebulaMenuMute, R.string.NebulaMenuActionHint, R.drawable.msg_notifications));
-        result.add(new Entry(-10, NebulaText.text("Наборы иконок", "Icon packs"), "NebulaGram · Solar · iOS Outline", R.drawable.msg_customize));
+        result.add(new Entry(-10, NebulaText.text("Наборы иконок", "Icon packs"), NebulaText.text("Иконки · Solar · iOS Outline", "Icons · Solar · iOS Outline"), R.drawable.msg_customize));
         result.add(new Entry(-11, NebulaText.text("Закругление аватарок", "Avatar corners"), "NebulaGram", R.drawable.msg_openprofile));
-        result.add(new Entry(-12, NebulaText.text("Искусственный интеллект", "AI assistant"), "NebulaGram · Gemini · Claude · GPT · API", R.drawable.msg_customize));
+        result.add(new Entry(-12, NebulaText.text("Искусственный интеллект", "AI assistant"), "Nebula AI · Gemini · Claude · GPT · API", R.drawable.msg_customize));
         result.add(new Entry(0, NebulaText.text("Центрировать заголовки", "Center titles"), "NebulaGram", R.drawable.msg_list));
         result.add(new Entry(0, NebulaText.text("«Чаты» вместо NebulaGram", "Show Chats instead of NebulaGram"), NebulaText.text("Оформление · заголовок главной", "Appearance · home title"), R.drawable.msg_list));
         result.add(new Entry(6, NebulaText.text("Двойной тап по своему сообщению", "Double tap your message"), NebulaText.text("Редактировать, ответить, копировать", "Edit, reply, copy"), R.drawable.msg_edit));
-        result.add(new Entry(0, R.string.NebulaAppearanceTitle, R.string.NebulaSettings, R.drawable.msg_customize));
-        result.add(new Entry(1, R.string.NebulaSectionChats, R.string.NebulaSettings, R.drawable.msg_discussion));
+        result.add(new Entry(0, LocaleController.getString(R.string.NebulaAppearanceTitle), NebulaText.text("Внешний вид · Иконки и аватары", "Appearance · Icons and avatars"), R.drawable.msg_customize));
+        result.add(new Entry(-66, R.string.NebulaSectionChats, R.string.NebulaSettings, R.drawable.msg_discussion));
         result.add(new Entry(2, R.string.NebulaSectionPanel, R.string.NebulaSettings, R.drawable.msg_list));
         result.add(new Entry(4, R.string.NebulaSectionGeneral, R.string.NebulaSettings, R.drawable.msg_settings));
         result.add(new Entry(5, R.string.NebulaFolderStyle, R.string.NebulaSettings, R.drawable.files_folder));
         result.add(new Entry(8, R.string.NebulaSwitches, R.string.NebulaSettings, R.drawable.msg_customize));
-        result.add(new Entry(-12, NebulaText.text("API-ключ", "API key"), "NebulaGram", R.drawable.msg_customize));
-        result.add(new Entry(-12, NebulaText.text("Модель ИИ", "AI model"), "NebulaGram", R.drawable.msg_customize));
-        result.add(new Entry(-12, NebulaText.text("Системный промпт", "System prompt"), "NebulaGram", R.drawable.msg_customize));
-        result.add(new Entry(-1, NebulaText.text("Экспорт настроек", "Export settings"), "NebulaGram", R.drawable.msg_customize));
-        result.add(new Entry(-1, NebulaText.text("Импорт настроек", "Import settings"), "NebulaGram", R.drawable.msg_customize));
-        result.add(new Entry(0, NebulaText.text("Анимации Liquid Glass", "Liquid Glass animations"), "NebulaGram", R.drawable.msg_customize));
-        result.add(new Entry(-63, NebulaText.text("О программе", "About"), "NebulaGram", R.drawable.msg_info));
+        result.add(new Entry(-80, NebulaText.text("API-ключ", "API key"), "NebulaGram", R.drawable.msg_customize));
+        result.add(new Entry(-80, NebulaText.text("Модель ИИ", "AI model"), "NebulaGram", R.drawable.msg_customize));
+        result.add(new Entry(-83, NebulaText.text("Системный промпт", "System prompt"), "NebulaGram", R.drawable.msg_customize));
+        result.add(new Entry(-1, NebulaText.text("Экспорт настроек", "Export settings"), NebulaText.text("В меню ⋮ настроек NebulaGram", "In the NebulaGram settings ⋮ menu"), R.drawable.msg_customize));
+        result.add(new Entry(-1, NebulaText.text("Импорт настроек", "Import settings"), NebulaText.text("В меню ⋮ настроек NebulaGram", "In the NebulaGram settings ⋮ menu"), R.drawable.msg_customize));
+        result.add(new Entry(12, NebulaText.text("Анимации Liquid Glass", "Liquid Glass animations"), NebulaText.text("Анимации стекла", "Glass animations"), R.drawable.msg_customize));
+        result.add(new Entry(-63, NebulaText.text("О программе", "About"), NebulaText.text("О приложении · NebulaGram", "About NebulaGram"), R.drawable.msg_info));
         result.add(new Entry(3, NebulaText.text("Релизы", "Releases"), "GitHub NebulaGram", R.drawable.msg_download));
         // Append, never insert before existing entries: their history IDs are positional.
         result.add(new Entry(4, NebulaText.text("История поиска настроек", "Settings search history"), "NebulaGram", R.drawable.msg_recent));
@@ -186,7 +197,7 @@ public final class NebulaSettingsSearch {
         result.add(new Entry(-20, NebulaText.text("Иконка приложения", "App icon"), NebulaText.text("Оригинальные значки NebulaGram", "Original NebulaGram icons"), R.drawable.msg_customize));
         result.add(new Entry(0, NebulaText.text("Анимация переходов", "Transition animation"), NebulaText.text("Стандартная, AOSP или Spring", "Standard, AOSP or Spring"), R.drawable.msg_customize));
         result.add(new Entry(-21, NebulaText.text("История ИИ-чата", "AI chat history"), NebulaText.text("Локальные запросы, включаются отдельно", "Local requests, opt-in"), R.drawable.msg_recent));
-        result.add(new Entry(-23, NebulaText.text("Перевод в реальном времени", "Real-time translation"), NebulaText.text("Входящие сообщения, автоперевод чата, ИИ", "Incoming messages, automatic chat translation, AI"), R.drawable.msg_customize));
+        result.add(new Entry(-23, NebulaText.text("Перевод в реальном времени", "Real-time translation"), NebulaText.text("Переводчик, входящие сообщения, автоперевод чата, ИИ", "Translator, incoming messages, automatic chat translation, AI"), R.drawable.msg_customize));
         result.add(new Entry(-23, NebulaText.text("Перевод своих сообщений", "Translate my sent messages"), NebulaText.text("Отправленные сообщения, исходящие, ИИ", "Sent messages, outgoing, AI"), R.drawable.msg_customize));
         result.add(new Entry(-23, NebulaText.text("Перевод при наборе", "Translate while typing"), NebulaText.text("Мой текст, черновик, язык, задержка", "My text, draft, language, delay"), R.drawable.msg_customize));
         result.add(new Entry(-23, NebulaText.text("Быстрый перевод на устройстве", "Fast on-device translation"), NebulaText.text("Языковые пакеты, живой перевод, движок, Wi-Fi", "Language packs, live translation, engine, Wi-Fi"), R.drawable.msg_customize));
@@ -207,7 +218,7 @@ public final class NebulaSettingsSearch {
         result.add(new Entry(-71, NebulaText.text("Быстрые реакции", "Quick reactions"), NebulaText.text("Порядок эмодзи", "Emoji order"), R.drawable.msg_emoji_smiles));
         result.add(new Entry(-70, NebulaText.text("Форма", "Shape"), NebulaText.text("Скругления и форма аватаров", "Corners and avatar shape"), R.drawable.msg_palette));
         // Append only: Telegram persists the original 9000-based search IDs.
-        result.add(new Entry(NebulaSectionFragment.SECTION_APPEARANCE, NebulaText.text("Палитра Monet", "Monet palette"), "Monet · Material 3 · Material You", R.drawable.msg_customize));
+        result.add(android.os.Build.VERSION.SDK_INT >= 31 ? new Entry(NebulaSectionFragment.SECTION_APPEARANCE, NebulaText.text("Палитра Monet", "Monet palette"), "Monet · Material 3 · Material You", R.drawable.msg_customize) : null);
         result.add(android.os.Build.VERSION.SDK_INT >= 31 ? new Entry(NebulaSectionFragment.SECTION_APPEARANCE, NebulaText.text("Шапка Material 3", "Material 3 header"), NebulaText.text("Размытый фон без преломления и скруглённый нижний край", "Blurred background without refraction and rounded bottom corners"), R.drawable.msg_customize) : null);
         result.add(new Entry(NebulaSectionFragment.SECTION_APPEARANCE, NebulaText.text("Стеклянная шапка главной", "Glass home header"), NebulaText.text("Главная и заголовки · жидкое стекло", "Home and titles · Liquid Glass"), R.drawable.nebula_link_shield));
         result.add(new Entry(NebulaSectionFragment.SECTION_APPEARANCE, NebulaText.text("Появление текста", "Text appearance"), NebulaText.text("Плавное затухание при появлении и обновлении текста", "Short fade when message text appears or changes"), R.drawable.msg_edit));
@@ -226,7 +237,7 @@ public final class NebulaSettingsSearch {
         result.add(new Entry(NebulaSectionFragment.SECTION_CHATS, NebulaText.text("Количество пересылок", "Forward count"), NebulaText.text("Рядом с просмотрами постов каналов", "Beside channel post views"), R.drawable.msg_forward));
         result.add(new Entry(NebulaSectionFragment.SECTION_CHATS, NebulaText.text("Счётчики только со звуком", "Unmuted folder counters"), NebulaText.text("Не учитывать чаты без звука в числах папок", "Exclude muted chats from folder counts"), R.drawable.files_folder));
         result.add(new Entry(NebulaSectionFragment.SECTION_CHATS, NebulaText.text("Время у стикеров", "Sticker time"), NebulaText.text("Обычно, сбоку или скрыто", "Default, beside sticker or hidden"), R.drawable.msg_emoji_smiles));
-        result.add(new Entry(NebulaSectionFragment.SECTION_CHATS, NebulaText.text("Действия свайпа", "Swipe actions"), NebulaText.text("Ответ, копирование, перевод и инструменты", "Reply, copy, translation and tools"), R.drawable.msg_list));
+        result.add(new Entry(-82, NebulaText.text("Действия свайпа", "Swipe actions"), NebulaText.text("Ответ, копирование, перевод и инструменты", "Reply, copy, translation and tools"), R.drawable.msg_list));
         result.add(new Entry(NebulaSectionFragment.SECTION_CHATS, NebulaText.text("Эффект удаления", "Deletion effect"), NebulaText.text("Пыль · анимация распыления сообщений", "Dust · Thanos message disintegration"), R.drawable.msg_delete));
         result.add(new Entry(NebulaSectionFragment.SECTION_CHATS, NebulaText.text("Стикеры", "Stickers"), NebulaText.text("Размер стикеров, эмодзи и GIF", "Sticker, emoji and GIF size"), R.drawable.msg_emoji_smiles));
         result.add(new Entry(NebulaSectionFragment.SECTION_CHATS, NebulaText.text("Анимированные эмодзи", "Animated emoji"), NebulaText.text("Размер стикеров, эмодзи и GIF", "Sticker, emoji and GIF size"), R.drawable.msg_emoji_smiles));
@@ -237,7 +248,7 @@ public final class NebulaSettingsSearch {
         result.add(new Entry(NebulaSectionFragment.SECTION_GENERAL, NebulaText.text("Приглушить не-контакты", "Silence non-contacts"), NebulaText.text("Сообщения незнакомых людей без звука и вибрации", "Messages from unknown people without sound or vibration"), R.drawable.msg_notifications));
         result.add(new Entry(NebulaSectionFragment.SECTION_GENERAL, NebulaText.text("Игнорировать упоминания", "Ignore mentions"), NebulaText.text("Не уведомлять об упоминаниях и скрывать счётчик", "Skip mention notifications and hide counter"), R.drawable.msg_notifications));
         result.add(new Entry(NebulaSectionFragment.SECTION_GENERAL, NebulaText.text("Архивировать новые истории", "Archive new stories"), NebulaText.text("Автоматическая архивация историй пользователей и каналов", "Automatic archiving for user and channel stories"), R.drawable.msg_photo_settings));
-        result.add(new Entry(NebulaSectionFragment.SECTION_GENERAL, NebulaText.text("Память приложения", "App memory"), NebulaText.text("Оперативная память, JVM heap и кэш", "RAM, JVM heap and cache status"), R.drawable.msg_settings));
+        result.add(new Entry(-81, NebulaText.text("Память приложения", "App memory"), NebulaText.text("Оперативная память, JVM heap и кэш", "RAM, JVM heap and cache status"), R.drawable.msg_settings));
         result.add(new Entry(NebulaSectionFragment.SECTION_FOLDERS, NebulaText.text("Как на iOS", "Like iOS"), NebulaText.text("Папки снизу, жидкое стекло", "Bottom folders, Liquid Glass"), R.drawable.files_folder));
         result.add(new Entry(NebulaSectionFragment.SECTION_FOLDERS, R.string.NebulaMutedInTabCounters, R.string.NebulaMutedInTabCountersInfo, R.drawable.msg_mute));
         result.add(new Entry(NebulaSectionFragment.SECTION_FOLDERS, R.string.NebulaFolderTabsBottom, R.string.NebulaFolderTabsBottomInfo, R.drawable.files_folder));
@@ -272,20 +283,54 @@ public final class NebulaSettingsSearch {
         result.add(new Entry(-15, NebulaText.text("Как выделять", "How to mark"), NebulaText.text("Приглушением или цветом для удалённых сообщений", "Fading or colour tint for deleted messages"), R.drawable.msg_palette));
         result.add(new Entry(-15, NebulaText.text("Цвет выделения", "Marker colour"), NebulaText.text("Цвет подложки удалённых сообщений", "Highlight colour for deleted messages"), R.drawable.msg_colors));
         result.add(new Entry(-15, NebulaText.text("Очистить сохранённые копии", "Clear retained copies"), NebulaText.text("Удалить сохранённые локальные копии удалённых сообщений", "Clear locally retained deleted messages"), R.drawable.msg_clearcache));
+        // Append only: releasing a row above here would shift recent settings on existing installs.
+        result.add(new Entry(-74, NebulaText.text("Пункты меню сообщения", "Message menu items"), NebulaText.text("Порядок, ответы и медиа", "Order, replies and media"), R.drawable.msg_list));
+        result.add(new Entry(-75, NebulaText.text("Навигация", "Navigation"), NebulaText.text("Нижняя панель и папки", "Bottom bar and folders"), R.drawable.msg_list));
+        result.add(new Entry(-76, NebulaText.text("Музыка и документы", "Music and documents"), NebulaText.text("Плеер, перемотка, тексты песен и просмотр PDF", "Music player, seek bar, lyrics and PDF viewer"), R.drawable.msg_filled_data_music));
+        result.add(new Entry(-77, NebulaText.text("Быстрые ответы", "Quick replies"), NebulaText.text("Шаблоны текущего аккаунта", "Templates for this account"), R.drawable.msg_msgbubble));
+        result.add(new Entry(-78, NebulaText.text("Метки в Избранном", "Saved Messages labels"), NebulaText.text("Метки и сохранённые сообщения", "Tags and saved messages"), R.drawable.msg_saved));
+        result.add(new Entry(-79, NebulaText.text("Чат с ИИ", "AI chat"), NebulaText.text("Вопрос, текст или фото", "Ask about text or an image"), R.drawable.msg_msgbubble));
+        result.add(new Entry(-80, NebulaText.text("Сервисы ИИ", "AI services"), NebulaText.text("Подключения, ключи и модели", "Connections, keys and models"), R.drawable.nebula_ai_spark));
+        result.add(new Entry(-83, NebulaText.text("Роли ИИ", "AI roles"), NebulaText.text("Инструкции для ассистента", "Instructions for the assistant"), R.drawable.nebula_ai_spark));
+        result.add(new Entry(-84, NebulaText.text("Настройки истории ИИ", "AI history settings"), NebulaText.text("Сохранение запросов на устройстве", "Keep requests on this device"), R.drawable.msg_recent));
+        result.add(new Entry(-85, NebulaText.text("Пилюли в поиске", "Pill Stack"), NebulaText.text("Виджеты в строке поиска", "Search bar widgets"), R.drawable.msg_search));
+        result.add(new Entry(-86, NebulaText.text("Экспорт данных", "Export data"), NebulaText.text("Чаты, медиа и аккаунт", "Chats, media and account"), R.drawable.msg_download));
+        result.add(new Entry(1, NebulaText.text("Оформление чата", "Chat appearance"), NebulaText.text("Шапка и поле ввода", "Header and composer"), R.drawable.msg_palette));
+        result.add(new Entry(2, NebulaText.text("Нижняя панель", "Bottom bar"), NebulaText.text("Вкладки и порядок", "Tabs and order"), R.drawable.msg_list));
+        result.add(new Entry(5, R.string.NebulaSectionFolders, R.string.NebulaSettings, R.drawable.files_folder));
+        result.add(new Entry(6, R.string.NebulaSectionMessages, R.string.NebulaSettings, R.drawable.msg_msgbubble));
+        result.add(new Entry(7, R.string.NebulaSectionProfile, R.string.NebulaSettings, R.drawable.msg_openprofile));
+        result.add(new Entry(9, R.string.NebulaMenuActions, R.string.NebulaMenuActionsInfo, R.drawable.msg_list));
+        result.add(new Entry(0, NebulaText.text("Анимация загрузки", "Loading animation"), NebulaText.text("Индикатор прогресса", "Progress indicator"), R.drawable.msg_download));
+        result.add(new Entry(0, NebulaText.text("Переход между папками", "Folder switch"), NebulaText.text("Анимация смены папки", "Folder switching animation"), R.drawable.files_folder));
+        result.add(new Entry(12, NebulaText.text("Параметры материала", "Material controls"), NebulaText.text("Тонкая настройка стекла: прозрачность, размытие, блики, глубина и преломление", "Glass fine tuning: transparency, blur, highlights, depth and refraction"), R.drawable.msg_customize));
+        result.add(new Entry(12, NebulaText.text("Стиль стекла", "Glass style"), NebulaText.text("Сбалансированный, прозрачный, матовый", "Balanced, clear, frosted"), R.drawable.msg_customize));
+        result.add(android.os.Build.VERSION.SDK_INT >= 31 ? new Entry(12, NebulaText.text("Стекло Telegram", "Telegram glass"), NebulaText.text("Размытие и преломление на панелях и кнопках", "Blur and refraction on controls"), R.drawable.msg_customize) : null);
         return result;
     }
+
     private static String normalize(String s) { return s.toLowerCase(Locale.ROOT).replace('ё', 'е').trim(); }
+    private static boolean containsAll(String text, String[] words) {
+        for (String word : words) if (!text.contains(word)) return false;
+        return true;
+    }
     public static ArrayList<Entry> match(String query) {
         ArrayList<Entry> result = new ArrayList<>();
         if (query == null || query.trim().length() < 2) return result;
-        String[] words = normalize(query).split("\\s+");
+        String term = normalize(query);
+        String[] words = term.split("\\s+");
+        ArrayList<Entry> prefix = new ArrayList<>(), titleMatch = new ArrayList<>(), details = new ArrayList<>();
         for (Entry e : all()) {
-            String haystack = normalize(e.title + " " + e.info + " NebulaGram");
-            boolean found = true;
-            for (String word : words) if (!haystack.contains(word)) { found = false; break; }
-            if (found) result.add(e);
-            if (result.size() == 12) break;
+            String title = normalize(e.title);
+            if (title.equals(term)) result.add(e);
+            else if (title.startsWith(term)) prefix.add(e);
+            else if (containsAll(title, words)) titleMatch.add(e);
+            else if (containsAll(title + " " + normalize(e.info) + " nebulagram", words)) details.add(e);
         }
+        result.addAll(prefix);
+        result.addAll(titleMatch);
+        result.addAll(details);
+        if (result.size() > 12) result.subList(12, result.size()).clear();
         return result;
     }
     public static ProfileActivity.SearchAdapter.SearchResult[] append(BaseFragment fragment, ProfileActivity.SearchAdapter.SearchResult[] nativeResults) {

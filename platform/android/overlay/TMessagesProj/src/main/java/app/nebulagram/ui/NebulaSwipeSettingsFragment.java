@@ -8,7 +8,7 @@ import java.util.ArrayList;
 
 public final class NebulaSwipeSettingsFragment extends BaseFragment {
     private LinearLayout content;
-    @Override public View createView(Context c){NebulaFormUi.bar(this,actionBar,c,NebulaText.text("Действия свайпа","Swipe actions"));content=NebulaFormUi.column(c);rebuild();return fragmentView=NebulaSettingsLayout.wrap(c,actionBar,NebulaFormUi.scroll(c,content),3);}
+    @Override public View createView(Context c){NebulaFormUi.bar(this,actionBar,c,NebulaText.text("Действия свайпа","Swipe actions"));content=NebulaFormUi.column(c);rebuild();return fragmentView=NebulaSettingsLayout.wrap(c,actionBar,NebulaFormUi.scroll(c,content),-82);}
     private void rebuild(){Context c=content.getContext();content.removeAllViews();
         content.addView(NebulaFormUi.note(c,NebulaText.text("Потяните сообщение влево. Не отпуская, ведите палец вниз, чтобы выбрать следующее действие. Отпустите для выполнения.","Swipe a message left. Keep holding and move down to choose the next action. Release to perform it.")));
         ArrayList<Integer> order=new ArrayList<>();for(int action:NebulaSwipeActions.order())order.add(action);

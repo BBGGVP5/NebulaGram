@@ -22,7 +22,7 @@ public final class NebulaSavedTagsFragment extends BaseFragment {
         body.addView(new NebulaSettingsHero(c,"🏷️",text("Метки","Labels"),messageId>0?text("Нажмите на метку, чтобы назначить или снять её.","Tap a label to assign or remove it."):text("Находите сохранённые сообщения по своим меткам.","Find saved messages using your own labels.")));
         if(label==null){EditText search=NebulaFormUi.field(c,text("Поиск меток","Search labels"),1,64);body.addView(search);search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){query=s.toString();rebuild();}public void afterTextChanged(android.text.Editable e){}});}
         rows=new LinearLayout(c);rows.setOrientation(LinearLayout.VERTICAL);body.addView(rows);rebuild();
-        return fragmentView=NebulaSettingsLayout.wrap(c,actionBar,NebulaFormUi.scroll(c,body),-12);
+        return fragmentView=NebulaSettingsLayout.wrap(c,actionBar,NebulaFormUi.scroll(c,body),-78);
     }
     @Override public void onResume(){super.onResume();if(body!=null)rebuild();}
     private void rebuild(){

@@ -23,6 +23,19 @@ assert 'buildTabs(context); buildFolders(context)' not in section
 assert 'new NebulaPrivacyFragment().focus(focus)' in routing
 assert 'focusTitle(content)' in privacy
 assert 'section == -15 ||' not in links
+# A copied shortcut must not include a custom role, service or saved tag.
+assert 'if (target == -15 && title != null)' in links
+assert links.index('if (target == -15 && title != null)') < links.index('link.appendQueryParameter("focus", title)')
+import re
+for fragment, target in {
+        'AudioSettings': -30, 'LocalAudioSettings': -30, 'Speech': -30, 'BrowserSettings': -24,
+        'IconPacks': -25, 'InlineResults': -62, 'SavedTags': -78, 'SwipeSettings': -82,
+        'Memory': -81, 'AiRoles': -83, 'AiServices': -80, 'AiHistorySettings': -84
+}.items():
+    source = (ui / ('Nebula' + fragment + 'Fragment.java')).read_text(encoding='utf-8')
+    routes = re.findall(r'NebulaSettingsLayout\.wrap\([^;]+?,\s*(-?\d+)\);', source)
+    assert routes and set(routes) == {str(target)}, (fragment, target, routes)
+    assert f'section == {target})' in routing, (fragment, target)
 assert 'Reserved settings search history ID' in routing
 for screen in ['NebulaSettingsFragment.java', 'NebulaSettingsHubFragment.java', 'NebulaSettingsSearch.java']:
     assert '"Конфиденциальность", "Privacy"' not in (ui / screen).read_text(encoding='utf-8')

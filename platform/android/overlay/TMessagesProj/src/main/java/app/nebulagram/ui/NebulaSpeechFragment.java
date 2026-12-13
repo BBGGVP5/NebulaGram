@@ -48,7 +48,7 @@ public final class NebulaSpeechFragment extends BaseFragment {
         NebulaAiPanelUi.add(body,NebulaAiPanelUi.actions(c,listen,stop,share),10);
         status=NebulaFormUi.note(c,"");body.addView(status);
         body.addView(NebulaFormUi.note(c,text("Облачный голос создан ИИ. Текст отправится выбранному сервису только после нажатия. Системные голоса могут требовать установленный языковой пакет или сеть. Аудио отправляется через обычное меню «Поделиться».","Cloud speech is AI-generated. Text is sent to the selected service only after tapping. Device voices may require an installed language pack or network. Audio is shared using the standard share menu.")));
-        refresh();return fragmentView=NebulaSettingsLayout.wrap(c,actionBar,NebulaFormUi.scroll(c,body),-12);
+        refresh();return fragmentView=NebulaSettingsLayout.wrap(c,actionBar,NebulaFormUi.scroll(c,body),-30);
     }
     private void refresh(){if(generate!=null){generate.setEnabled(!busy);listen.setVisibility(audio!=null?android.view.View.VISIBLE:android.view.View.GONE);share.setVisibility(audio!=null?android.view.View.VISIBLE:android.view.View.GONE);}}
     private void start() {

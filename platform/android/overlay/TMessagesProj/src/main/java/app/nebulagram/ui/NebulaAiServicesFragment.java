@@ -13,7 +13,7 @@ public final class NebulaAiServicesFragment extends BaseFragment {
     @Override public View createView(Context c) {
         NebulaFormUi.bar(this, actionBar, c, text("Сервисы", "Services"));
         content = NebulaFormUi.column(c); rebuild();
-        return fragmentView = NebulaSettingsLayout.wrap(c, actionBar, NebulaFormUi.scroll(c, content), -12);
+        return fragmentView = NebulaSettingsLayout.wrap(c, actionBar, NebulaFormUi.scroll(c, content), -80);
     }
     @Override public void onResume() { super.onResume(); if (content != null) rebuild(); }
     private void rebuild() {

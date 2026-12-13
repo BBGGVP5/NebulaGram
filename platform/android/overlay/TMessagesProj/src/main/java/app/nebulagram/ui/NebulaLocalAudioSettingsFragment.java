@@ -21,7 +21,7 @@ public final class NebulaLocalAudioSettingsFragment extends BaseFragment {
     public NebulaLocalAudioSettingsFragment(boolean advanced){this.advanced=advanced;}
     @Override public android.view.View createView(Context c){
         NebulaFormUi.bar(this,actionBar,c,advanced?text("Речь Gemini Nano","Gemini Nano speech"):text("Речь на устройстве","On-device speech"));
-        body=NebulaFormUi.column(c);rebuild();return fragmentView=NebulaSettingsLayout.wrap(c,actionBar,NebulaFormUi.scroll(c,body),-12);
+        body=NebulaFormUi.column(c);rebuild();return fragmentView=NebulaSettingsLayout.wrap(c,actionBar,NebulaFormUi.scroll(c,body),-30);
     }
     private void rebuild(){
         Context c=body.getContext();body.removeAllViews();

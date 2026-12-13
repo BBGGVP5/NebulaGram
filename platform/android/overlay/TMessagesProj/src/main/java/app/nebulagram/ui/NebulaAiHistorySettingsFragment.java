@@ -17,6 +17,6 @@ public final class NebulaAiHistorySettingsFragment extends BaseFragment {
                 .withClick(v -> NebulaAiOptions.prefs().edit().putBoolean("use_context", ((NebulaRow) v).toggleChecked()).apply()));
         card.add(new NebulaRow(c).title(text("Просмотреть историю", "View history")).trailing(NebulaRow.TRAIL_CHEVRON).withClick(v -> presentFragment(new NebulaAiHistoryFragment())));
         content.addView(card); content.addView(NebulaFormUi.note(c, text("История сохраняется только на этом устройстве. Контекст помогает ИИ учитывать предыдущие вопросы и ответы.", "History is stored only on this device. Context helps AI understand previous questions and answers.")));
-        return fragmentView = NebulaSettingsLayout.wrap(c, actionBar, NebulaFormUi.scroll(c, content), -12);
+        return fragmentView = NebulaSettingsLayout.wrap(c, actionBar, NebulaFormUi.scroll(c, content), -84);
     }
 }

@@ -47,9 +47,13 @@ public final class NebulaSettingsLinks {
                             .appendQueryParameter("r", Integer.toString(index));
                 } else {
                     link.appendQueryParameter("section", Integer.toString(target));
-                    String resource = resourceName(title);
-                    if (resource != null) link.appendQueryParameter("key", resource);
-                    else link.appendQueryParameter("focus", title);
+                    // Only the privacy screen consumes a title here. Other screens
+                    // can contain private tag names, custom roles or service names.
+                    if (target == -15 && title != null) {
+                        String resource = resourceName(title);
+                        if (resource != null) link.appendQueryParameter("key", resource);
+                        else link.appendQueryParameter("focus", title);
+                    }
                 }
                 AndroidUtilities.addToClipboard(link.build().toString());
                 Toast.makeText(v.getContext(), NebulaText.text("Ссылка на настройку скопирована", "Setting link copied"), Toast.LENGTH_SHORT).show();
@@ -63,6 +67,14 @@ public final class NebulaSettingsLinks {
 
     private static int destination(int section, String title) {
         if (section == -1) {
+            // The navigation cards use shorter labels than the searchable screens.
+            if (NebulaText.text("Внешний вид", "Appearance").equals(title)) return NebulaSectionFragment.SECTION_APPEARANCE;
+            if (NebulaText.text("Медиа", "Media").equals(title)) return -67;
+            if (NebulaText.text("О приложении", "About").equals(title)) return -63;
+            if (NebulaText.text("Переводчик", "Translator").equals(title)) return -23;
+            if ("Nebula AI".equals(title)) return -12;
+            if (NebulaText.text("Синхронизация", "Settings sync").equals(title)) return -18;
+            if (NebulaText.text("Канал", "Channel").equals(title)) return -63;
             for (NebulaSettingsSearch.Entry entry : NebulaSettingsSearch.all())
                 if (entry.title.equals(title)) return entry.section;
         }

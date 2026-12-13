@@ -12,7 +12,7 @@ public final class NebulaAudioSettingsFragment extends BaseFragment {
     @Override public android.view.View createView(Context c) {
         NebulaFormUi.bar(this, actionBar, c, text("Аудио и голоса", "Audio & voices"));
         body = NebulaFormUi.column(c); rebuild();
-        return fragmentView = NebulaSettingsLayout.wrap(c,actionBar,NebulaFormUi.scroll(c,body),-12);
+        return fragmentView = NebulaSettingsLayout.wrap(c,actionBar,NebulaFormUi.scroll(c,body),-30);
     }
     @Override public void onResume() { super.onResume(); if (body != null) rebuild(); }
     private NebulaRow row(String title,String value,Runnable action) {

@@ -42,7 +42,7 @@ public final class NebulaMemoryFragment extends BaseFragment {
                 .subtitle(text("Когда Android сообщает о нехватке памяти приложению", "When Android reports memory pressure to the app"), false)
                 .trailing(NebulaRow.TRAIL_SWITCH).checked(NebulaFeatureSettings.enabled("memory_warning"));
         warning.withClick(v -> NebulaFeatureSettings.set("memory_warning", warning.toggleChecked())); card.add(warning); body.addView(card);
-        update(); return fragmentView = NebulaSettingsLayout.wrap(context, actionBar, scroll, -1);
+        update(); return fragmentView = NebulaSettingsLayout.wrap(context, actionBar, scroll, -81);
     }
     @Override public void onResume() { super.onResume(); resumed = true; AndroidUtilities.cancelRunOnUIThread(refresh); refresh.run(); }
     @Override public void onPause() { resumed = false; AndroidUtilities.cancelRunOnUIThread(refresh); super.onPause(); }
