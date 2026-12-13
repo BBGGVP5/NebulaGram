@@ -42,7 +42,7 @@ index 165cef0..ff53b78 100644
      |> deliverOnMainQueue
 -    |> map { [context] data, updatingMessageMedia, infoSummaryData, appConfig, isMessageRead, messageViewsPrivacyTips, availableReactions, translationSettings, loggingSettings, notificationSoundList, accountPeer -> ContextController.Items in
 +    |> map { [context] payload, author -> ContextController.Items in
-+        let (data, updatingMessageMedia, infoSummaryData, appConfig, isMessageRead, messageViewsPrivacyTips, availableReactions, translationSettings, loggingSettings, notificationSoundList, accountPeer) = payload
++        let (data, updatingMessageMedia, infoSummaryData, appConfig, isMessageRead, _, availableReactions, translationSettings, loggingSettings, notificationSoundList, accountPeer) = payload
          let isPremium = accountPeer?.isPremium ?? false
  
          var actions: [ContextMenuItem] = []
