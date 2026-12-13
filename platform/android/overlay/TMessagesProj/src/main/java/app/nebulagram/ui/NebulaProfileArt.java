@@ -170,14 +170,19 @@ public final class NebulaProfileArt {
             }
             final int pageColor = page != null ? page.getAsInt() : 0;
             final int page = pageColor != 0 ? pageColor : Theme.getColor(Theme.key_windowBackgroundGray, provider) | 0xff000000;
-            final float fadeTop = Math.max(0, bottom - dp(148));
+            final float fadeTop = Math.max(0, bottom - dp(156));
             if (bottomFade == null || previousFadeColor != page || previousFadeTop != fadeTop
                     || previousFadeBottom != bottom) {
+                // Keep the original photo and page colour. Don't wash the white
+                // action captions out when the selected page tint is very bright.
+                final int underControls = ColorUtils.calculateLuminance(page | 0xff000000) > .32
+                        ? ColorUtils.blendARGB(page, Color.BLACK, .64f) : page;
                 bottomFade = new LinearGradient(0, fadeTop, 0, bottom,
-                        new int[] {ColorUtils.setAlphaComponent(page, 0),
-                                ColorUtils.setAlphaComponent(page, 28),
-                                ColorUtils.setAlphaComponent(page, 138), page},
-                        new float[] {0f, .32f, .72f, 1f}, Shader.TileMode.CLAMP);
+                        new int[] {ColorUtils.setAlphaComponent(underControls, 0),
+                                ColorUtils.setAlphaComponent(underControls, 28),
+                                ColorUtils.setAlphaComponent(underControls, 102),
+                                ColorUtils.setAlphaComponent(underControls, 176), page},
+                        new float[] {0f, .27f, .61f, .86f, 1f}, Shader.TileMode.CLAMP);
                 previousFadeColor = page;
                 previousFadeTop = fadeTop; previousFadeBottom = bottom;
             }
@@ -348,6 +353,11 @@ public final class NebulaProfileArt {
         return dp(iosProfile() ? 98 : 74);
     }
 
+    /** The owner's compact two/three-action group needs 8 dp more than a channel row. */
+    public static int actionsHeight(boolean own) {
+        return own && iosProfile() ? dp(106) : actionsHeight();
+    }
+
     /**
      * Полоса плашек «песня / баланс» под кнопками: в iOS плашка выше (26 dp вместо 17)
      * и отступает от подписей кнопок на 14 dp.
@@ -410,21 +420,24 @@ public final class NebulaProfileArt {
             if (!iosProfile()) return top;
             cell.set(rect);
             hasCell = true;
-            return rect.top + dp(13);
+            return rect.top + dp(mode == MODE_MY_PROFILE ? 16 : 13);
         }
-        @Override protected int actionIconSize() { return iosProfile() ? dp(26) : super.actionIconSize(); }
+        @Override protected int actionIconSize() {
+            return iosProfile() ? dp(mode == MODE_MY_PROFILE ? 28 : 26) : super.actionIconSize();
+        }
         @Override protected boolean actionLabelRegular() { return iosProfile(); }
         @Override protected float actionTextY(float y, int lines) {
             if (!iosProfile() || !hasCell) return y;
-            // The round row starts 2 dp earlier. Keep the labels at the same height on the page.
-            return cell.top + dp(lines > 1 ? 52 : 56);
+            final int diameter = mode == MODE_MY_PROFILE ? 60 : 52;
+            return cell.top + dp(diameter + (lines > 1 ? 0 : 4));
         }
         @Override protected void drawActionIconBackground(Canvas canvas, Rect bounds, int key, int lines, float alpha) {
             if (!iosProfile()) return;
             final float cx = (bounds.left + bounds.right) / 2f, cy = (bounds.top + bounds.bottom) / 2f;
             // Fit the same circle above both one- and two-line labels, even on fractional densities.
-            final float roomY = Math.min(cy - cell.top, cell.top + dp(52) - cy);
-            final float radius = Math.min(dp(26), Math.min(roomY, (cell.width() - dp(6)) / 2f));
+            final int diameter = mode == MODE_MY_PROFILE ? 60 : 52;
+            final float roomY = Math.min(cy - cell.top, cell.top + dp(diameter) - cy);
+            final float radius = Math.min(dp(diameter / 2), Math.min(roomY, (cell.width() - dp(6)) / 2f));
             if (radius <= 0f) return;
             iconCircle.set(cx - radius, cy - radius, cx + radius, cy + radius);
             final boolean tinted = bannerActive || nativeHasColorById;
@@ -432,7 +445,7 @@ public final class NebulaProfileArt {
                 glass.draw(canvas, iconCircle, key, radius, alpha, getX(), getY());
             } else {
                 actionFill.setColor(bannerActive ? 0xb022282f : nativeHasColorById
-                        ? (dark(provider) ? 0x30ffffff : 0x4dffffff) : surface(provider));
+                        ? (dark(provider) ? 0x50000000 : 0x66000000) : surface(provider));
                 actionFill.setAlpha(Math.round(Color.alpha(actionFill.getColor()) * alpha));
                 canvas.drawCircle(cx, cy, radius, actionFill);
             }

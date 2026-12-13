@@ -60,6 +60,7 @@ contracts = {
  public void setImageCoords(android.graphics.RectF r){setImageCoords(r.left,r.top,r.width(),r.height());}
  public void draw(android.graphics.Canvas c,Object ignored){draws++;lastDrawAlpha=alpha;if(throwDraw||draws==failAtDraw)throw new IllegalStateException("test draw failure");}}""",
  'org/telegram/ui/Components/ProfileActionsView.java': """package org.telegram.ui.Components;public class ProfileActionsView extends android.view.View {
+  public static final int MODE_MY_PROFILE=6;public int mode=1;
  public int color;public boolean byId;public ProfileActionsView(android.content.Context c,int h){super(c);}
  public void setActionsColor(int c,boolean b){color=c;byId=b;}public float getRoundRadius(){return 16;}
  protected int actionTextColor(int color){return color;}protected void onAttachedToWindow(){}protected boolean hasCustomActionSurface(android.graphics.Canvas c){return false;}
@@ -144,6 +145,28 @@ class ProfileCheck {
    check(height==AndroidUtilities.dp(98),"changed header height");
    NebulaProfileArt.Actions row=new NebulaProfileArt.Actions(null,height,null);
    check(row.actionIconSize()==AndroidUtilities.dp(26),"round glyph size");
+   int ownHeight=NebulaProfileArt.actionsHeight(true);
+   check(ownHeight==AndroidUtilities.dp(106),"own buttons collide with music");
+   NebulaProfileArt.Actions own=new NebulaProfileArt.Actions(null,ownHeight,null);
+   own.mode=own.MODE_MY_PROFILE;
+   check(own.actionIconSize()==AndroidUtilities.dp(28),"own glyph width");
+   for(int width:new int[]{240,320,390,411,720})for(int count:new int[]{2,3}){
+    float w=AndroidUtilities.dp(width),gap=8*d,cellWidth=Math.min(76*d,(w-32*d-gap*(count-1))/count);
+    float start=(w-cellWidth*count-gap*(count-1))/2;
+    for(int i=0;i<count;i++){
+     RectF cell=new RectF();float x=start+i*(cellWidth+gap);
+     cell.set(x,11*d,x+cellWidth,ownHeight-7*d);
+     int size=own.actionIconSize();
+     float top=own.actionIconTop(0,cell),cx=x+cellWidth/2;
+     Rect b=new Rect();b.left=(int)(cx-size/2f);b.right=(int)(cx+size/2f);b.top=(int)top;b.bottom=(int)(top+size);
+     Canvas c=new Canvas();
+     own.drawActionIconBackground(c,b,i,1,1f);
+     check(c.r>=29*d-1&&c.r<=30*d+1&&Math.abs(c.x-cx)<=1,"self QR geometry");
+     check(c.x-c.r>=cell.left && c.x+c.r<=cell.right && c.y-c.r>=cell.top-.01f,"self clipped rim");
+     check(c.y+c.r<=own.actionTextY(-1,2)+.01f && own.actionTextY(-1,1)+16*d<=cell.bottom,"self clipped caption");
+     tested++;
+    }
+   }
    for(int width:new int[]{320,360,390,460})for(int count:new int[]{3,4,5,6})for(int lines:new int[]{1,2,3}){
     float cellWidth=(AndroidUtilities.dp(width)-32*d-8*d*(count-1))/count;
     for(int i=0;i<count;i++){
@@ -209,7 +232,7 @@ class ProfileCheck {
   Canvas resized=new Canvas();hero.draw(resized,500,avatar,title,subtitle,buttons,gallery,704.25f,1,1,0,1,null);
   check(LinearGradient.created==created+1,"profile width change must refresh diagonal tint");
   Theme.page=0xffeeeeee;resized=new Canvas();hero.draw(resized,500,avatar,title,subtitle,buttons,gallery,704.25f,1,1,0,1,null);hero.drawForeground(resized);
-  check(((LinearGradient)resized.ops.get(resized.ops.size()-1).shader).colors[3]==Theme.page,"live light-theme change retains the old lower edge colour");
+  check(((LinearGradient)resized.ops.get(resized.ops.size()-1).shader).colors[4]==Theme.page,"live light-theme change retains the old lower edge colour");
   for(int mode=0;mode<5;mode++){
    Canvas canvas=new Canvas();NebulaAppearance.banner=mode!=0;NebulaAppearance.style=mode!=1;small.receiver.loaded=mode!=2;gallery.receiver.loaded=false;
    hero.draw(canvas,393,avatar,title,subtitle,buttons,gallery,474.5f,mode==3?0:1,1,mode==4?1:0,1,null);

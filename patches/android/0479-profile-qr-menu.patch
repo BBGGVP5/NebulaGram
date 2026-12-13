@@ -1,0 +1,289 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
+index cabc5e5..655f774 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
+@@ -104,6 +104,7 @@ public class ProfileActionsView extends View {
+     public static final int KEY_EDIT_USERNAME = 15;
+     public static final int KEY_EDIT_INFO = 16;
+     public static final int KEY_SETTINGS = 17;
++    public static final int KEY_QR = 18;
+ 
+     private boolean isApplying;
+     private boolean isNotificationsEnabled;
+@@ -264,8 +265,11 @@ public class ProfileActionsView extends View {
+         }
+ 
+         final float betweenPadding = xpadding / 2f;
+-        final float width = getItemWidth();
+-        float left = xpadding;
++        // Compact self-actions as one centered group. The computed rect remains
++        // the single source of truth for drawing, touch and accessibility.
++        final boolean compact = mode == MODE_MY_PROFILE && app.nebulagram.ui.NebulaProfileArt.iosProfile();
++        final float width = compact ? Math.min(dpf2(76), getItemWidth()) : getItemWidth();
++        float left = compact ? (getMeasuredWidth() - width * activeCount - betweenPadding * (activeCount - 1)) / 2f : xpadding;
+         float r = getRoundRadius();
+ 
+         Action newFirstAction = null, newLastAction = null;
+@@ -622,6 +626,12 @@ public class ProfileActionsView extends View {
+         actions.add(action);
+     }
+ 
++    public void addQr() {
++        final Action action = new Action(ActionButton.QR);
++        action.key = KEY_QR;
++        actions.add(action);
++    }
++
+     public void addSettings() {
+         final Action action = new Action(ActionButton.SETTINGS);
+         action.key = KEY_SETTINGS;
+@@ -1220,6 +1230,7 @@ public class ProfileActionsView extends View {
+         SET_PHOTO(R.string.ProfileActionsEditPhoto2, R.drawable.filled_profile_photo, R.drawable.outline_profile_photo),
+         EDIT_USERNAME(R.string.ProfileActionsEditUsername, R.drawable.filled_profile_edit_24, R.drawable.outline_profile_edit_24),
+         EDIT_INFO(R.string.ProfileActionsEditInfo, R.drawable.filled_profile_edit_24, R.drawable.outline_profile_edit_24),
++        QR(R.string.QrCode, R.drawable.outline_header_qr_24, R.drawable.outline_header_qr_24),
+         SETTINGS(R.string.Settings, R.drawable.filled_profile_settings, R.drawable.outline_profile_settings);
+ 
+         final @StringRes int title;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/QRCodeBottomSheet.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/QRCodeBottomSheet.java
+index 3c4f560..248291a 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/QRCodeBottomSheet.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/QRCodeBottomSheet.java
+@@ -149,11 +149,19 @@ public class QRCodeBottomSheet extends BottomSheet {
+         setCustomView(scrollView);
+     }
+ 
++    public boolean hasQrCode() {
++        return qrCode != null;
++    }
++
+     public Bitmap createQR(Context context, String key, Bitmap oldBitmap) {
+         try {
+             HashMap<EncodeHintType, Object> hints = new HashMap<>();
+             hints.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M);
+             hints.put(EncodeHintType.MARGIN, 0);
++            // ZXing's default byte mode otherwise replaces Cyrillic and emoji with '?'.
++            if (!java.nio.charset.StandardCharsets.US_ASCII.newEncoder().canEncode(key)) {
++                hints.put(EncodeHintType.CHARACTER_SET, "UTF-8");
++            }
+             TelegramQRCodeWriter writer = new TelegramQRCodeWriter();
+             Bitmap bitmap = writer.encode(key, 768, 768, hints, oldBitmap);
+             imageSize = writer.getImageSize();
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+index 482a70a..0683caf 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+@@ -13973,10 +13973,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+             });
+         });
+         app.nebulagram.ui.NebulaMenuDivider.add(io, getContext(), getResourceProvider());
+-        io.add(R.drawable.outline_groups_24, getString(R.string.NewGroup), () -> {
+-            Bundle args = new Bundle();
+-            presentFragment(new GroupCreateActivity(args));
+-        });
++        // Creation belongs to the native New Chat flow. Keep a single route when
++        // both the header compose button and the FAB are hidden by the user.
++        if (app.nebulagram.ui.NebulaAppearance.hideHomeCompose()) {
++            io.add(R.drawable.nebula_header_compose, getString(R.string.NewMessageTitle), () -> {
++                if (getMessagesController().isFrozen()) AccountFrozenAlert.show(currentAccount);
++                else openWriteContacts();
++            });
++        }
+         app.nebulagram.ui.NebulaMainMenu.addChatActions(this, io);
+         io.add(R.drawable.outline_saved_24, getString(R.string.SavedMessages), () -> {
+             Bundle args = new Bundle();
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+index 4cafe84..4c07370 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -617,6 +617,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+     private final static int edit_profile = 41;
+     private final static int copy_link_profile = 42;
+     private final static int nebula_copy_id = 9701;
++    private static final int nebula_self_settings = 9702;
+     private final static int set_username = 43;
+     private final static int bot_privacy = 44;
+     private final static int delete_group = 45;
+@@ -2939,12 +2940,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+             actionBar.backButtonImageView.setContentDescription(getString(R.string.QrCode));
+             actionBar.backButtonImageView.setImageResource(R.drawable.outline_header_qr_24);
+             actionBar.backButtonImageView.setColorFilter(getThemedColor(Theme.key_actionBarDefaultIcon), PorterDuff.Mode.SRC_IN);
+-            actionBar.backButtonImageView.setOnClickListener(v -> {
+-                Bundle args = new Bundle();
+-                args.putLong("chat_id", chatId);
+-                args.putLong("user_id", userId);
+-                presentFragment(new QrShareActivity(args));
+-            });
++            actionBar.backButtonImageView.setOnClickListener(this::openHeaderQr);
+         } else {
+             actionBar.setBackButtonDrawable(new BackDrawable(false));
+             actionBar.getBackButton().setTranslationX(dp(2));
+@@ -3286,6 +3282,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                     if (AndroidUtilities.addToClipboard(getMessagesController().linkPrefix + "/" + UserObject.getPublicUsername(user))) {
+                         BulletinFactory.of(ProfileActivity.this).createCopyLinkBulletin().show();
+                     }
++                } else if (id == nebula_self_settings) {
++                    if (myProfile && userId != 0 && userId == getUserConfig().getClientUserId()) {
++                        presentFragment(new SettingsActivity());
++                    }
+                 } else if (id == nebula_copy_id) {
+                     // Формат выбирается в настройках: у человека оба совпадают,
+                     // а канал и группа выглядят по-разному в клиенте и в Bot API.
+@@ -4397,7 +4397,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                 }
+             });
+ 
+-            actionsView = app.nebulagram.ui.NebulaProfileStyle.actions(context, app.nebulagram.ui.NebulaProfileArt.actionsHeight(), resourcesProvider); // NebulaGram
++            actionsView = app.nebulagram.ui.NebulaProfileStyle.actions(context, app.nebulagram.ui.NebulaProfileArt.actionsHeight(myProfile), resourcesProvider); // NebulaGram
+             setActionsMode();
+             updateNotifications(false);
+ 
+@@ -4490,6 +4490,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                         itemOptions.translate(x - dp(8), actionsView.getMeasuredHeight() - dp(16));
+                         itemOptions.show();
+                         break;
++                    case ProfileActionsView.KEY_QR:
++                        if (myProfile && userId != 0 && userId == getUserConfig().getClientUserId()) {
++                            app.nebulagram.ui.NebulaQrMenu.show(this, actionsView, Gravity.RIGHT);
++                        }
++                        break;
+                     case ProfileActionsView.KEY_SETTINGS:
+                         presentFragment(new SettingsActivity());
+                         break;
+@@ -6235,7 +6240,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                     actionsView.beginApplyingActions();
+                     actionsView.addCameraAction();
+                     actionsView.addEditInfo();
+-                    actionsView.addSettings();
++                    if (myProfile && userId == getUserConfig().getClientUserId()) {
++                        // The root profile has a QR button instead of Back. A pushed profile
++                        // keeps Back and puts QR next to Set Photo and Edit Info instead.
++                        if (!hasMainTabs) actionsView.addQr();
++                    } else {
++                        actionsView.addSettings();
++                    }
+                     actionsView.commitActions();
+                 } else {
+                     writeButton.setAnimation(cameraDrawable);
+@@ -6861,7 +6872,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+     private int getActionsExtraHeight(boolean withPills) {
+         if (userId != 0 && imageUpdater != null && !myProfile)
+             return 0;
+-        return app.nebulagram.ui.NebulaProfileArt.actionsHeight() + (withPills && (hasMusic || hasBalance) ? app.nebulagram.ui.NebulaProfileArt.pillsHeight() : 0);
++        return app.nebulagram.ui.NebulaProfileArt.actionsHeight(myProfile) + (withPills && (hasMusic || hasBalance) ? app.nebulagram.ui.NebulaProfileArt.pillsHeight() : 0);
+     }
+ 
+     private int getHeaderExtraHeight() {
+@@ -8694,10 +8705,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                     return;
+                 }
+                 if (hasMainTabs) {
+-                    final Bundle args = new Bundle();
+-                    args.putLong("chat_id", chatId);
+-                    args.putLong("user_id", userId);
+-                    presentFragment(new QrShareActivity(args));
++                    openHeaderQr(simpleActionBar.getBackButton());
+                 } else {
+                     finishFragment();
+                 }
+@@ -12476,12 +12484,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+             float vh = avatarContainer.getHeight() * avatarContainer.getScaleY();
+             actionsView.clipHeight = avatarContainer.getY() + vh;
+             actionsView.setAlpha(avatarAnimationProgress);
+-            actionsView.updatePosition(listView.getMeasuredWidth(), app.nebulagram.ui.NebulaProfileArt.actionsHeight());
++            actionsView.updatePosition(listView.getMeasuredWidth(), app.nebulagram.ui.NebulaProfileArt.actionsHeight(myProfile));
+         } else {
+             actionsView.clipHeight = -1;
+             // NebulaGram: ряд кнопок кончается над полосой плашек; в iOS она 44 dp, а не 25.
+             float bottom = extraHeight + newTop - (hasMusic || hasBalance ? app.nebulagram.ui.NebulaProfileArt.pillsHeight() : 0);
+-            float height = Math.min(app.nebulagram.ui.NebulaProfileArt.actionsHeight(), bottom - newTop);
++            float height = Math.min(app.nebulagram.ui.NebulaProfileArt.actionsHeight(myProfile), bottom - newTop);
+             actionsView.updatePosition(bottom - height, height);
+         }
+ 
+@@ -12507,16 +12515,16 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+ //            float vh = avatarContainer.getHeight() * avatarContainer.getScaleY();
+ //            musicView.clipHeight = avatarContainer.getY() + vh;
+             musicView.setAlpha(avatarAnimationProgress);
+-            musicView.updatePosition(listView.getMeasuredWidth() + app.nebulagram.ui.NebulaProfileArt.actionsHeight(), getActionsExtraHeight() - app.nebulagram.ui.NebulaProfileArt.actionsHeight());
++            musicView.updatePosition(listView.getMeasuredWidth() + app.nebulagram.ui.NebulaProfileArt.actionsHeight(myProfile), getActionsExtraHeight() - app.nebulagram.ui.NebulaProfileArt.actionsHeight(myProfile));
+         } else {
+             if (openAnimationInProgress) {
+                 musicView.setAlpha(avatarAnimationProgress);
+             }
+ 
+ //            musicView.clipHeight = -1;
+-            float bottom = extraHeight + newTop + app.nebulagram.ui.NebulaProfileArt.actionsHeight();
++            float bottom = extraHeight + newTop + app.nebulagram.ui.NebulaProfileArt.actionsHeight(myProfile);
+             float height = Math.min(getActionsExtraHeight(), bottom - newTop);
+-            musicView.updatePosition(bottom - height, height - app.nebulagram.ui.NebulaProfileArt.actionsHeight());
++            musicView.updatePosition(bottom - height, height - app.nebulagram.ui.NebulaProfileArt.actionsHeight(myProfile));
+         }
+     }
+ 
+@@ -13264,6 +13272,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                 editColorItem = otherItem.addSubItem(edit_color, R.drawable.menu_profile_colors, LocaleController.getString(R.string.ProfileColorEdit));
+                 updateEditColorIcon();
+                 if (myProfile) {
++                    otherItem.addSubItem(nebula_self_settings, R.drawable.msg_settings, getString(R.string.Settings));
+                     setUsernameItem = otherItem.addSubItem(set_username, R.drawable.menu_username_change, getString(R.string.ProfileUsernameEdit));
+                     linkItem = otherItem.addSubItem(copy_link_profile, R.drawable.msg_link2, getString(R.string.ProfileCopyLink));
+                     otherItem.addSubItem(nebula_copy_id, R.drawable.msg_copy, app.nebulagram.ui.NebulaText.text("Скопировать ID", "Copy ID"));
+@@ -16753,6 +16762,18 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+         presentFragment(contactAddActivity);
+     }
+ 
++    private void openHeaderQr(View anchor) {
++        if (myProfile && userId != 0 && userId == getUserConfig().getClientUserId()) {
++            app.nebulagram.ui.NebulaQrMenu.show(this, anchor, Gravity.LEFT);
++        } else {
++            // Do not turn another user's or a channel's share link into a self QR.
++            Bundle args = new Bundle();
++            args.putLong("chat_id", chatId);
++            args.putLong("user_id", userId);
++            presentFragment(new QrShareActivity(args));
++        }
++    }
++
+     private boolean isQrNeedVisible() {
+         return true;
+     }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
+index 59bf666..fbc2284 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
+@@ -136,7 +136,6 @@ import org.telegram.ui.Stories.recorder.DualCameraView;
+ import org.telegram.ui.TON.TONIntroActivity;
+ import org.telegram.ui.bots.BotBiometry;
+ import org.telegram.ui.bots.BotDownloads;
+-import org.telegram.ui.QrShare.QrShareActivity;
+ import org.telegram.ui.bots.BotLocation;
+ import org.telegram.ui.bots.BotWebViewSheet;
+ import org.telegram.ui.bots.SetupEmojiStatusSheet;
+@@ -267,11 +266,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
+             public void onItemClick(int id) {
+                 if (id == -1) {
+                     if (hasMainTabs) {
+-                        // no back on the main tab: the left button opens the QR code (with the search open, the action bar closes it instead)
+-                        final Bundle args = new Bundle();
+-                        args.putLong("user_id", getUserConfig().getClientUserId());
+-                        args.putBoolean(QrShareActivity.ARG_IMMEDIATE, true);
+-                        presentFragment(new QrShareActivity(args));
++                        // Search still consumes Back first. Only the visible QR opens this menu.
++                        app.nebulagram.ui.NebulaQrMenu.show(SettingsActivity.this, simpleActionBar.getBackButton(), Gravity.LEFT);
+                     } else {
+                         finishFragment();
+                     }
+@@ -283,6 +279,12 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
+         simpleActionBar.setBackground(null);
+ 
+         final SimpleActionBarMenu menu = simpleActionBar.createMenu();
++        if (!hasMainTabs) {
++            // In a pushed screen the leading control must remain Back.
++            ActionBarMenuItem qr = menu.addItem(3, R.drawable.outline_header_qr_24, resourceProvider);
++            qr.setContentDescription(getString(R.string.QrCode));
++            qr.setOnClickListener(v -> app.nebulagram.ui.NebulaQrMenu.show(this, v, Gravity.RIGHT));
++        }
+         searchItem = menu.addItem(0, R.drawable.outline_header_search, resourceProvider).setIsSearchField(true).setActionBarMenuItemSearchListener(new ActionBarMenuItem.ActionBarMenuItemSearchListener() {
+ 
+             @Override

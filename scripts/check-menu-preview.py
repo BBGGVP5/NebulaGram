@@ -56,7 +56,8 @@ assert 'Utilities.stackBlurBitmap(fallback, radius)' in glass
 assert 'renderedRevision != revision' in glass and 'wallpaper != currentWallpaper' in glass
 assert 'fallback.recycle()' in glass and 'onDetachedFromWindow()' in glass
 assert 'LinearGradient' not in glass and 'drawCircle' not in glass
-menu = (ui/'NebulaMainMenu.java').read_text(encoding='utf-8')
+menu = (ui/'NebulaQrMenu.java').read_text(encoding='utf-8')
+assert 'NebulaQrIcon' not in (ui/'NebulaMainMenu.java').read_text(encoding='utf-8')
 assert 'new NebulaQrIcon(true)' in menu and 'new NebulaQrIcon(false)' in menu
 assert 'menu.add(R.drawable.msg_qrcode' not in menu
 icon = (ui/'NebulaQrIcon.java').read_text(encoding='utf-8')
