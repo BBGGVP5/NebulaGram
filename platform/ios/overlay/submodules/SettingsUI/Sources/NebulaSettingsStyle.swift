@@ -7,14 +7,26 @@ import TelegramPresentationData
 
 /// Presentation only. Native controls, previews and their state remain owned by callers.
 public enum NebulaSettingsStyle {
+    private static var usesGlass: Bool {
+        NebulaSettingsStore.shared.liquidAnimations && NebulaSettingsStore.shared.glassQuality != 2 &&
+            !UIAccessibility.isReduceTransparencyEnabled
+    }
+
     static func apply(theme: PresentationTheme?, to controller: UIViewController) {
         guard let theme else { return }
         controller.overrideUserInterfaceStyle = theme.overallDarkAppearance ? .dark : .light
         controller.view.backgroundColor = theme.list.blocksBackgroundColor.withAlphaComponent(1)
         controller.view.tintColor = theme.list.itemAccentColor
         let appearance = UINavigationBarAppearance()
-        appearance.configureWithOpaqueBackground()
-        appearance.backgroundColor = theme.list.blocksBackgroundColor.withAlphaComponent(1)
+        if usesGlass {
+            appearance.configureWithTransparentBackground()
+            appearance.backgroundEffect = UIBlurEffect(style: theme.overallDarkAppearance ? .systemThinMaterialDark : .systemThinMaterialLight)
+            appearance.backgroundColor = theme.list.blocksBackgroundColor.withAlphaComponent(theme.overallDarkAppearance ? 0.53 : 0.67)
+            appearance.shadowColor = theme.list.itemAccentColor.withAlphaComponent(0.10)
+        } else {
+            appearance.configureWithOpaqueBackground()
+            appearance.backgroundColor = theme.list.blocksBackgroundColor.withAlphaComponent(1)
+        }
         appearance.titleTextAttributes = [.foregroundColor: theme.list.itemPrimaryTextColor]
         controller.navigationItem.standardAppearance = appearance
         controller.navigationItem.scrollEdgeAppearance = appearance
@@ -24,7 +36,7 @@ public enum NebulaSettingsStyle {
             search.overrideUserInterfaceStyle = theme.overallDarkAppearance ? .dark : .light
             search.tintColor = theme.list.itemAccentColor
             search.searchTextField.textColor = theme.list.itemPrimaryTextColor
-            search.searchTextField.backgroundColor = theme.list.itemBlocksBackgroundColor
+            glassControl(search.searchTextField, theme: theme, radius: 16)
         }
     }
 
@@ -147,17 +159,21 @@ public enum NebulaSettingsStyle {
         let fill = theme?.list.itemBlocksBackgroundColor ?? .secondarySystemGroupedBackground
         view.layer.cornerRadius = radius
         view.layer.cornerCurve = .continuous
-        guard NebulaSettingsStore.shared.liquidAnimations, NebulaSettingsStore.shared.glassQuality != 2,
-              !UIAccessibility.isReduceTransparencyEnabled else {
+        // The same search field can survive multiple theme/appearance changes.
+        let installed = view.subviews.first { $0 is NebulaSettingsGlass } as? NebulaSettingsGlass
+        guard usesGlass else {
+            installed?.removeFromSuperview()
             view.backgroundColor = fill
             return
         }
-        let material = NebulaSettingsGlass(frame: .zero)
+        let material = installed ?? NebulaSettingsGlass(frame: .zero)
         material.dark = theme?.overallDarkAppearance ?? (view.traitCollection.userInterfaceStyle == .dark)
         material.tint = fill
         material.radius = radius
-        material.translatesAutoresizingMaskIntoConstraints = false
+        material.setNeedsLayout()
         view.backgroundColor = .clear
+        guard installed == nil else { return }
+        material.translatesAutoresizingMaskIntoConstraints = false
         view.insertSubview(material, at: 0)
         NSLayoutConstraint.activate([
             material.leadingAnchor.constraint(equalTo: view.leadingAnchor), material.trailingAnchor.constraint(equalTo: view.trailingAnchor),
@@ -166,8 +182,7 @@ public enum NebulaSettingsStyle {
     }
 
     static func finish(_ cell: UITableViewCell, theme: PresentationTheme? = nil) {
-        let glass = NebulaSettingsStore.shared.liquidAnimations &&
-            NebulaSettingsStore.shared.glassQuality != 2 && !UIAccessibility.isReduceTransparencyEnabled
+        let glass = usesGlass
         let fill = theme?.list.itemBlocksBackgroundColor ?? .secondarySystemGroupedBackground
         if glass {
             let surface = (cell.backgroundView as? NebulaSettingsGlass) ?? NebulaSettingsGlass(frame: .zero)

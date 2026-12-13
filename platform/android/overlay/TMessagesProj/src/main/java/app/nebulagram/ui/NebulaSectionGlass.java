@@ -4,6 +4,10 @@ import android.animation.ValueAnimator;
 import android.annotation.TargetApi;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.PixelFormat;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
@@ -44,6 +48,53 @@ public final class NebulaSectionGlass {
         return NebulaGlass.animations();
     }
 
+    /** One opaque page behind the entire list, not one bitmap or blur per row.
+     * Keep any wallpaper, selector or other background the controller owns. */
+    public static boolean installSettingsBackdrop(View list, Theme.ResourcesProvider provider) {
+        Drawable old = list.getBackground();
+        if (old instanceof SettingsBackdrop) return true;
+        if (old != null && !(old instanceof NebulaProfileStyle.SectionsPage)) return false;
+        list.setBackground(new SettingsBackdrop(provider));
+        return true;
+    }
+
+    private static final class SettingsBackdrop extends Drawable {
+        private final Theme.ResourcesProvider provider;
+        private final Paint wash = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint base = new Paint();
+        private int accent, page, width, height;
+
+        SettingsBackdrop(Theme.ResourcesProvider provider) { this.provider = provider; }
+
+        int accent() {
+            return Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4, provider) | Color.BLACK;
+        }
+
+        @Override public void draw(Canvas canvas) {
+            int w = getBounds().width(), h = getBounds().height();
+            if (w <= 0 || h <= 0) return;
+            int color = Theme.getColor(Theme.key_windowBackgroundGray, provider) | Color.BLACK;
+            base.setColor(color);
+            canvas.drawRect(getBounds(), base);
+            if (!enabled()) return;
+            int tint = accent();
+            if (width != w || height != h || page != color || accent != tint) {
+                width = w; height = h; page = color; accent = tint;
+                boolean dark = provider != null ? provider.isDark() : Theme.isCurrentThemeDark();
+                // One stationary, theme-coloured source for both the CPU fallback
+                // and the live backdrop. The list's text never enters the blur.
+                wash.setShader(new RadialGradient(w * .18f, h * .08f, Math.max(w, h * .83f),
+                        ColorUtils.blendARGB(color, tint, dark ? .16f : .10f), color,
+                        Shader.TileMode.CLAMP));
+            }
+            canvas.drawRect(getBounds(), wash);
+        }
+
+        @Override public void setAlpha(int alpha) { wash.setAlpha(alpha); invalidateSelf(); }
+        @Override public void setColorFilter(ColorFilter filter) { wash.setColorFilter(filter); invalidateSelf(); }
+        @Override public int getOpacity() { return PixelFormat.OPAQUE; }
+    }
+
     public void draw(Canvas canvas, RectF bounds, float top, float bottom, float alpha,
                      int page, int surface, boolean dark) {
         if (bounds.isEmpty() || alpha <= 0f) return;
@@ -55,7 +106,7 @@ public final class NebulaSectionGlass {
         // allocating an offscreen texture per scrolling card.
         Drawable backdrop = owner.getBackground();
         final boolean textured = backdrop instanceof GradientDrawable || backdrop instanceof NebulaProfileStyle.PageBackground
-                || backdrop instanceof NebulaProfileStyle.SectionsPage;
+                || backdrop instanceof NebulaProfileStyle.SectionsPage || backdrop instanceof SettingsBackdrop;
         final boolean live = textured && Build.VERSION.SDK_INT >= 31 && !reduced && canvas.isHardwareAccelerated()
                 && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR) && owner.getWidth() > 0 && owner.getHeight() > 0
                 && owner.getHeight() <= 2 * owner.getResources().getDisplayMetrics().heightPixels;
@@ -76,7 +127,8 @@ public final class NebulaSectionGlass {
         if (reduced) opacity = Math.max(opacity, .88f);
         boolean painted = false;
         if (live) {
-            int nextAccent = owner instanceof NebulaCard ? NebulaSettingsStyle.accent(owner.getContext()) : 0;
+            int nextAccent = backdrop instanceof SettingsBackdrop ? ((SettingsBackdrop) backdrop).accent()
+                    : owner instanceof NebulaCard ? NebulaSettingsStyle.accent(owner.getContext()) : 0;
             if (hardware == null || nextAccent != accent) {
                 hardware = new Hardware(owner instanceof NebulaCard && !NebulaShape.separateRows() ? 1 : 12);
                 accent = nextAccent;
@@ -152,7 +204,7 @@ public final class NebulaSectionGlass {
                     // Capture only the layer behind the cards. Drawing the list here would feed its own glass back in.
                     if (background instanceof ColorDrawable || background instanceof GradientDrawable
                             || background instanceof NebulaProfileStyle.PageBackground
-                            || background instanceof NebulaProfileStyle.SectionsPage) {
+                            || background instanceof NebulaProfileStyle.SectionsPage || background instanceof SettingsBackdrop) {
                         background.draw(backdrop);
                     }
                 } finally {

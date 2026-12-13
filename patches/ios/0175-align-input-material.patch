@@ -1,0 +1,31 @@
+diff --git a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
+--- a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
+@@ -222,7 +222,6 @@
+     
+     private let nebulaInputFrost = NebulaWinterEdge(color: .systemBlue)
+     private func updateNebulaInputFrost() {
+-        guard NebulaWinter.frost else { return }
+         self.nebulaInputFrost.setInputLength(self.richTextInputNode?.attributedText?.length ?? 0)
+     }
+     public let textInputBackgroundNode: ASImageNode
+@@ -1198,7 +1197,7 @@
+         self.textInputContainerBackgroundView.contentView.addSubview(self.textInputNodeClippingContainer)
+         self.nebulaInputFrost.frame = self.textInputContainerBackgroundView.contentView.bounds
+         self.nebulaInputFrost.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+-        self.textInputContainerBackgroundView.contentView.addSubview(self.nebulaInputFrost)
++        self.textInputContainerBackgroundView.contentView.insertSubview(self.nebulaInputFrost, belowSubview: self.textInputNodeClippingContainer)
+         
+         self.menuButton.view.addSubview(self.menuButtonBackgroundView)
+         self.menuButton.addSubnode(self.menuButtonClippingNode)
+@@ -3801,7 +3800,9 @@
+         // send button at its trailing end) moves on that curve, and would be cut off by a shape lagging behind.
+         let textInputContainerBackgroundTransition = chatInputDictationComponentTransition(transition)
+         let isTextInputGlassInteractive = !(isAgentLayout && self.isAgentMenuActive)
+-        self.textInputContainerBackgroundView.update(size: textInputContainerBackgroundFrame.size, cornerRadius: (isAgentLayout && !isAgentCollapsed) ? 20.0 : floor(minimalInputHeight * 0.5), isDark: interfaceState.theme.overallDarkAppearance, tintColor: defaultGlassTintColor, isInteractive: isTextInputGlassInteractive, transition: textInputContainerBackgroundTransition)
++        let nebulaFieldRadius: CGFloat = (isAgentLayout && !isAgentCollapsed) ? 20.0 : floor(minimalInputHeight * 0.5)
++        self.nebulaInputFrost.inputCornerRadius = nebulaFieldRadius
++        self.textInputContainerBackgroundView.update(size: textInputContainerBackgroundFrame.size, cornerRadius: nebulaFieldRadius, isDark: interfaceState.theme.overallDarkAppearance, tintColor: defaultGlassTintColor, isInteractive: isTextInputGlassInteractive, transition: textInputContainerBackgroundTransition)
+         if isTextInputGlassInteractive != self.isTextInputGlassInteractive {
+             self.isTextInputGlassInteractive = isTextInputGlassInteractive
+             // UIKit's stretch (`_UIFlexInteraction`) follows neither change of the effect on an effect view: it stays

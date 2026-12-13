@@ -62,16 +62,14 @@ public final class NebulaSupportFragment extends BaseFragment {
         NebulaCard donation = new NebulaCard(context);
         donation.add(new NebulaRow(context).artwork(R.drawable.nebula_badge_supporter)
                 .title(NebulaText.text("Значок поддержки", "Supporter badge"))
-                .subtitle(NebulaText.text("После подтверждения доната команда выдаст значок. Он появится после премиум-эмодзи рядом с именем и будет виден другим пользователям NebulaGram.",
-                        "After confirming your donation, the team grants a badge. It appears after your premium emoji beside your name and is visible to other NebulaGram users."), false));
+                .subtitle(NebulaText.text("Значок выдаётся автоматически после подтверждения платежа и виден другим пользователям NebulaGram.",
+                        "The badge is issued automatically after payment confirmation and is visible to other NebulaGram users."), false));
         String link = NebulaDonation.link();
         donation.add(new NebulaRow(context).icon(R.drawable.nebula_settings_support)
-                .title(link.isEmpty() ? NebulaText.text("Узнать варианты поддержки", "Ask about support options")
-                        : NebulaText.text("Поддержать проект", "Donate to the project"))
-                .subtitle(link.isEmpty() ? NebulaText.text("Официальный канал NebulaGram", "Official NebulaGram channel")
-                        : NebulaText.text("Открыть страницу поддержки", "Open the support page"), false)
+                .title(NebulaText.text("Поддержать проект", "Donate to the project"))
+                .subtitle(NebulaText.text("Открыть страницу поддержки", "Open the support page"), false)
                 .trailing(NebulaRow.TRAIL_CHEVRON)
-                .withClick(v -> Browser.openUrl(context, link.isEmpty() ? "https://t.me/ngram_official" : link)));
+                .withClick(v -> Browser.openUrl(context, link)));
         long id = UserConfig.getInstance(currentAccount).getClientUserId();
         donation.add(new NebulaRow(context).icon(R.drawable.msg_openprofile)
                 .title(NebulaText.text("Мой Telegram ID", "My Telegram ID"))
@@ -79,8 +77,8 @@ public final class NebulaSupportFragment extends BaseFragment {
                 .withClick(v -> AndroidUtilities.addToClipboard(Long.toString(id))));
         content.addView(donation, cardParams());
         content.addView(NebulaMenuFragment.placeholder(context, NebulaText.text(
-                "Для выдачи значка передайте команде подтверждение платежа и ваш Telegram ID.",
-                "Send the team your payment confirmation and Telegram ID to receive a badge.")));
+                "На странице поддержки укажите Telegram ID получателя. Вход в NebulaGuard не нужен.",
+                "Enter the recipient’s Telegram ID on the support page. No NebulaGuard account is needed.")));
 
         header(NebulaText.text("Поддержка без доната", "Support without donating"));
         NebulaCard community = new NebulaCard(context);

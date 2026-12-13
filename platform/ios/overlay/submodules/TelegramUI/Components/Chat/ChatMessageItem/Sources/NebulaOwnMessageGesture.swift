@@ -1,6 +1,7 @@
 import Foundation
 import Postbox
 import TelegramCore
+import SwiftSignalKit
 import AccountContext
 import ChatControllerInteraction
 import ChatMessageItemCommon
@@ -45,7 +46,19 @@ extension ChatMessageItem {
         case .reply:
             item.controllerInteraction.setupReply(message.id)
         case .copy:
-            item.controllerInteraction.copyText(message.text)
+            let id = message.id
+            let permissions = item.context.sharedContext.chatAvailableMessageActions(
+                engine: item.context.engine, accountPeerId: item.context.account.peerId, messageIds: [id], keepUpdated: false)
+            let current = item.context.engine.data.get(TelegramEngine.EngineData.Item.Messages.Message(id: id))
+            let _ = (combineLatest(permissions, current) |> take(1) |> deliverOnMainQueue).startStandalone(next: { actions, value in
+                guard !actions.isCopyProtected, let latest = value?._asMessage(), latest.id == id,
+                      latest.author?.id == item.context.account.peerId, !latest.isCopyProtected(), !latest.containsSecretMedia,
+                      !latest.text.isEmpty, item.controllerInteraction.selectionState == nil else { return }
+                if id.peerId.namespace == Namespaces.Peer.CloudGroup || id.peerId.namespace == Namespaces.Peer.CloudChannel {
+                    guard let peer = latest.peers[id.peerId], !peer.isCopyProtectionEnabled else { return }
+                }
+                item.controllerInteraction.copyText(latest.text)
+            })
         case .none:
             break
         }

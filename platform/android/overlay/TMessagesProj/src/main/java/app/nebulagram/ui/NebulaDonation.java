@@ -1,33 +1,12 @@
 package app.nebulagram.ui;
 
-import android.content.SharedPreferences;
-
-import org.telegram.messenger.ApplicationLoader;
-
-/**
- * Ссылка «Поддержать проект».
- *
- * <p>Значок выдаёт команда после подтверждения через сервер назначений,
- * см. {@link NebulaBadges}. Переключателя «показать мой значок» нет намеренно —
- * значок нужен для того, чтобы его видели другие, а собственный экран себе и
- * так никто не запрещал.
- */
+/** Official checkout. No Telegram ID or account context is added to the URL. */
 public final class NebulaDonation {
-    private static final String PREFS = "nebulagram";
-    private static final String KEY_LINK = "donation_link";
+    private static final String OFFICIAL_SUPPORT_URL = "https://nebulaguard.org/systems/nebulagram/support/";
 
     private NebulaDonation() { }
 
-    /** Payment destination provisioned on this device; empty opens project information. */
     public static String link() {
-        return prefs().getString(KEY_LINK, "");
-    }
-
-    public static void setLink(String value) {
-        prefs().edit().putString(KEY_LINK, value == null ? "" : value.trim()).apply();
-    }
-
-    private static SharedPreferences prefs() {
-        return ApplicationLoader.applicationContext.getSharedPreferences(PREFS, 0);
+        return OFFICIAL_SUPPORT_URL;
     }
 }

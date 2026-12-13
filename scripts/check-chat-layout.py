@@ -113,6 +113,19 @@ public void setBounds(Rect r){bounds.set(r);} public void setBounds(int l,int t,
 'org/telegram/messenger/MessageObject.java': 'package org.telegram.messenger;public class MessageObject {public static CharSequence replaceAnimatedEmoji(CharSequence text,Object entities,Object metrics){return text;}}',
 'org/telegram/messenger/Emoji.java': 'package org.telegram.messenger;public class Emoji {public static CharSequence replaceEmoji(CharSequence text,Object metrics,boolean reuse){return text;}}',
 'org/telegram/ui/Components/AnimatedEmojiDrawable.java': 'package org.telegram.ui.Components;public class AnimatedEmojiDrawable {public static int CACHE_TYPE_NOANIMATE_FOLDER=1,CACHE_TYPE_MESSAGES=2;}',
+'app/nebulagram/ui/FieldRimProbe.java': '''package app.nebulagram.ui;
+import android.graphics.Rect;
+public final class FieldRimProbe {
+    public Rect bounds;
+    public int count, opacity;
+    public FieldRimProbe(NebulaComposerStyle style) {
+        style.setFieldRim((canvas, parent, rect, alpha) -> {
+            count++;
+            bounds = new Rect(rect);
+            opacity = alpha;
+        });
+    }
+}''',
 'CheckChatLayout.java': '''import android.view.*; import android.widget.*; import android.graphics.*;
 import app.nebulagram.ui.*; import org.telegram.messenger.AndroidUtilities; import org.telegram.ui.Components.*;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
@@ -178,6 +191,7 @@ check(params.rightMargin>=dp(56),"text overlaps emoji after typing");
 {View toggle=add(parent,new View(),parent.getWidth()-dp(38),parent.getHeight()-d,parent.getWidth()-dp(2),parent.getHeight());((FrameLayout.LayoutParams)toggle.getLayoutParams()).gravity=Gravity.RIGHT;NebulaComposerStyle.registerFormatToggle(toggle);style.restoreInsets();params.rightMargin=dp(2)+dp(34);((FrameLayout.LayoutParams)toggle.getLayoutParams()).rightMargin=dp(2);style.prepare(host,editor,host.getWidth(),true);style.layout(emoji,attach,null,ai,expand);int toggleRight=((FrameLayout.LayoutParams)toggle.getLayoutParams()).rightMargin;check(toggleRight>=dp(6)+emoji.getMeasuredWidth()-dp(2),"format toggle covers the emoji button");check(params.rightMargin>=toggleRight+dp(34),"text runs under the format toggle");toggle.setVisibility(View.GONE);style.restoreInsets();params.rightMargin=dp(50);style.prepare(host,editor,host.getWidth(),true);style.layout(emoji,attach,null,ai,expand);}
 BlurredBackgroundDrawable bg=new BlurredBackgroundDrawable();bg.padding=margin;bg.setBounds(0,dp(500)-margin,w,dp(500)+h+margin);Rect original=new Rect(bg.getBounds());
 bg.nodes.clear();bg.surfaces.clear();bg.alphas.clear();
+FieldRimProbe rim=new FieldRimProbe(style);
 check(style.draw(new Canvas(),bg,root),"fell back to joined background");
 check(new java.util.HashSet<>(bg.nodes).size()==bg.nodes.size(),"multiple surfaces share a mutable RenderNode");
 for(int i=0;i<bg.nodes.size();i++){
@@ -191,6 +205,8 @@ check(left.width()==d&&left.height()==d&&right.width()==d&&right.height()==d,"re
 check(left.left==margin&&right.right==w-margin,"parent/host offset mismatch");
 check(pill.left-left.right==dp(6)&&right.left-pill.right==dp(6),"island gap mismatch");
 check(pill.top==dp(500)&&pill.bottom==dp(500)+h,"IME or multiline/forward height lost");
+check(rim.count==1 && rim.opacity==255 && rim.bounds.left==pill.left && rim.bounds.right==pill.right
+    && rim.bounds.top==pill.top && rim.bounds.bottom==pill.bottom,"frost must follow only the central glass");
 check(bg.getBounds().left==original.left&&bg.getBounds().bottom==original.bottom,"blur bounds not restored");
 // Recording and preview still split when ordinary composer support is disabled.
 View recordingPanel=add(host,new View(),0,0,host.getWidth(),d);
@@ -210,6 +226,7 @@ for(boolean previewMode:new boolean[]{false,true}) {
  style.restoreInsets();style.prepare(host,editor,host.getWidth(),false);
  bg.nodes.clear();bg.surfaces.clear();check(style.draw(new Canvas(),bg,root),"recording falls back to joined pill");
  check(bg.surfaces.size()==2&&bg.nodes.get(0)!=bg.nodes.get(1),"recording nodes must be distinct");
+check(rim.count==1,"frost leaked over recording or audio preview");
  Rect circle=bg.surfaces.get(0),main=bg.surfaces.get(1);
  check(circle.width()==d&&circle.height()==d,"dot/delete material must be circular");
  check(circle.left==left.left,"recording/delete circle must stay at the normal attachment position");
@@ -249,10 +266,15 @@ ai.setVisibility(View.GONE);expand.setAlpha(0);bg.surfaces.clear();bg.alphas.cle
 style.draw(new Canvas(),bg,root);check(bg.surfaces.size()==3,"hidden AI/expand left background");
 }
 // Вариант «Кнопки»: та же раскладка, но поле остаётся без подложки.
+int beforeButtons=rim.count;
 bg.surfaces.clear();NebulaComposer.field=false;style.draw(new Canvas(),bg,root);
+check(rim.count==beforeButtons,"buttons-only mode cannot draw a floating frost rim");
 int withoutField=bg.surfaces.size();
 bg.surfaces.clear();NebulaComposer.field=true;style.draw(new Canvas(),bg,root);
 check(bg.surfaces.size()==withoutField+1,"Buttons style must drop exactly the field surface");
+check(rim.count==beforeButtons+1,"switching back must restore frost once");
+style.setPullProgress(.6f);style.draw(new Canvas(),bg,root);style.setPullProgress(0f);
+check(rim.count==beforeButtons+1,"frost leaked over the pull hint");
 int shortHeader=NebulaChatStyle.headerWidth(w,dp(120));int longHeader=NebulaChatStyle.headerWidth(w,dp(1000));
 check(shortHeader<=longHeader&&longHeader==w-dp(58)-dp(70),"dynamic header width");
 check((w-shortHeader)/2>=dp(64)-1,"header collides with back/avatar");
@@ -283,7 +305,7 @@ check(bar1.title.getText().equals("NebulaGram"),"Disabling Chats did not restore
 NebulaDialogsTitle.apply(bar1,controller,6,null);
 check(bar1.title.getText()==controller.filters.get(6).name,"glass home title replaced a folder name");
 System.out.println("14 folder bindings passed across two headers");
-System.out.println(cases+" layout cases passed: 3 densities, 4 widths, empty/forward/multiline, bots; independent recorded drawables; attachment retained; AI/expand fade/scale/translation; native state restored");}}
+System.out.println(cases+" layout cases passed: 3 densities, 4 widths, empty/forward/multiline, bots; frost follows the centre only; independent recorded drawables; attachment retained; AI/expand fade/scale/translation; native state restored");}}
 '''
 }
 for name, body in stubs.items():

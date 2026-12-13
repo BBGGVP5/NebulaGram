@@ -1,0 +1,148 @@
+diff --git a/submodules/TelegramUI/Sources/ChatControllerForwardMessages.swift b/submodules/TelegramUI/Sources/ChatControllerForwardMessages.swift
+--- a/submodules/TelegramUI/Sources/ChatControllerForwardMessages.swift
++++ b/submodules/TelegramUI/Sources/ChatControllerForwardMessages.swift
+@@ -19,13 +19,14 @@
+     func nebulaSaveMessages(_ ids: [EngineMessage.Id]) {
+         guard !ids.isEmpty, ids.allSatisfy({ $0.peerId.namespace != Namespaces.Peer.SecretChat }),
+-              !self.presentationInterfaceState.copyProtectionEnabled else { return }
++              !self.presentationInterfaceState.copyProtectionEnabled, !self.presentationInterfaceState.myCopyProtectionEnabled,
++              !self.presentationInterfaceState.isNotAccessible else { return }
+         let account = String(self.context.account.peerId.toInt64())
+         let target = NebulaBehaviorPreferences.shared.savedTarget(account: account).map { EnginePeer.Id($0) } ?? self.context.account.peerId
+         guard target.namespace != Namespaces.Peer.SecretChat else { return }
+-        let _ = (self.context.engine.data.get(EngineDataMap(ids.map(TelegramEngine.EngineData.Item.Messages.Message.init)))
+-        |> deliverOnMainQueue).startStandalone(next: { [weak self] values in
+-            guard let self, account == String(self.context.account.peerId.toInt64()) else { return }
+-            let messages = values.values.compactMap { $0?._asMessage() }
+-            guard messages.count == ids.count, messages.allSatisfy({ !$0.isCopyProtected() && !$0.containsSecretMedia && $0.adAttribute == nil }) else { return }
++        nebulaCheckExport(context: self.context, ids: Set(ids), forwarding: true) { [weak self] messages in
++            guard let self, account == String(self.context.account.peerId.toInt64()),
++                  !self.presentationInterfaceState.copyProtectionEnabled, !self.presentationInterfaceState.myCopyProtectionEnabled,
++                  !self.presentationInterfaceState.isNotAccessible, messages.count == ids.count,
++                  messages.allSatisfy({ $0.adAttribute == nil }) else { return }
+             // Native forwarding draft retains destination send permissions and confirmation.
+             let _ = (ChatInterfaceState.update(engine: self.context.engine, peerId: target, threadId: nil, {
+@@ -35,4 +36,4 @@
+                 self.push(ChatControllerImpl(context: self.context, chatLocation: .peer(id: target)))
+             })
+-        })
++        }
+     }
+@@ -46,4 +47,5 @@
+                 return lhs.id < rhs.id
+             }
++            guard Set(sortedMessages.map { $0.id }) == Set(messageIds) else { return }
+             self?.forwardMessages(messages: sortedMessages, options: options, resetCurrent: resetCurrent)
+         })
+@@ -52,3 +54,8 @@
+     func forwardMessages(messages: [EngineRawMessage], options: ChatInterfaceForwardOptionsState? = nil, resetCurrent: Bool) {
++        guard !messages.isEmpty, messages.allSatisfy(nebulaExportableSource) else { return }
++        if messages.contains(where: { $0.id.peerId == self.chatLocation.peerId }) {
++            guard !self.presentationInterfaceState.copyProtectionEnabled, !self.presentationInterfaceState.myCopyProtectionEnabled,
++                  !self.presentationInterfaceState.isNotAccessible else { return }
++        }
+         let _ = self.presentVoiceMessageDiscardAlert(action: { [weak self] in
+             guard let self else {
+@@ -541,4 +548,27 @@
+                 }
+             }
++            // The picker can outlive a permission change. Revalidate before both
++            // the direct send and the route that creates a forwarding draft.
++            let sourceIds = Set(messages.map { $0.id })
++            let one = controller.peerSelected
++            let many = controller.multiplePeersSelected
++            var checkingSource = false
++            let confirmSource: (@escaping () -> Void) -> Void = { [weak controller] proceed in
++                guard !checkingSource, controller != nil else { return }
++                checkingSource = true
++                nebulaCheckExport(context: context, ids: sourceIds, forwarding: true, denied: {
++                    checkingSource = false
++                }) { [weak controller] _ in
++                    checkingSource = false
++                    guard controller != nil else { return }
++                    proceed()
++                }
++            }
++            controller.peerSelected = { peer, threadId in
++                confirmSource { one?(peer, threadId) }
++            }
++            controller.multiplePeersSelected = { peers, peerMap, messageText, mode, options, parameters in
++                confirmSource { many?(peers, peerMap, messageText, mode, options, parameters) }
++            }
+             self.chatDisplayNode.dismissInput()
+             self.effectiveNavigationController?.pushViewController(controller)
+diff --git a/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift b/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
+--- a/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
++++ b/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
+@@ -374,4 +374,4 @@
+ private func ephemeralReplacementContextMenuItems(chatPresentationInterfaceState: ChatPresentationInterfaceState, context: AccountContext, message: EngineRawMessage, controllerInteraction: ChatControllerInteraction, interfaceInteraction: ChatPanelInterfaceInteraction) -> Signal<ContextController.Items, NoError> {
+     let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+-    let isCopyProtected = chatPresentationInterfaceState.copyProtectionEnabled || message.isCopyProtected()
++    let isCopyProtected = chatPresentationInterfaceState.copyProtectionEnabled || chatPresentationInterfaceState.myCopyProtectionEnabled || !nebulaExportableSource(message)
+     let replacementMessage = message.activeEphemeralReplacementMessage
+@@ -426,5 +426,5 @@
+             actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_ContextMenuCopy, icon: { theme in
+                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Copy"), color: theme.contextMenu.primaryColor)
+-            }, action: { _, f in
++            }, action: nebulaGuardMenuCopy(context: context, message: message, perform: { _, f in
+                 let copyText = {
+                     if let richMessageInstantPage {
+@@ -460,4 +460,4 @@
+                 }
+                 f(.default)
+-            })))
++            }))))
+         }
+@@ -659,7 +659,7 @@
+-            if chatPresentationInterfaceState.copyProtectionEnabled {
++            if chatPresentationInterfaceState.copyProtectionEnabled || chatPresentationInterfaceState.myCopyProtectionEnabled || !nebulaExportableSource(message) {
+             } else {
+                 actions.append(.action(ContextMenuActionItem(id: NebulaMessageMenuAction.copy.identifier, text: chatPresentationInterfaceState.strings.Conversation_ContextMenuCopy, icon: { theme in
+                     return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Copy"), color: theme.actionSheet.primaryTextColor)
+-                }, action: { _, f in
++                }, action: nebulaGuardMenuCopy(context: context, message: message, perform: { _, f in
+                     var messageEntities: [MessageTextEntity]?
+                     var restrictedText: String?
+@@ -696,3 +696,3 @@
+                     f(.default)
+-                })))
++                }))))
+             }
+@@ -1388,5 +1388,6 @@
+             })))
+         }
+-        let isCopyProtected = chatPresentationInterfaceState.copyProtectionEnabled || message.isCopyProtected()
++        let isCopyProtected = chatPresentationInterfaceState.copyProtectionEnabled || chatPresentationInterfaceState.myCopyProtectionEnabled
++            || data.messageActions.isCopyProtected || !nebulaExportableSource(message)
+         if #available(iOS 15.0, *), NebulaAudioPreferences.shared.transcriptionEnabled, !isCopyProtected, !isExpired,
+            !message.containsSecretMedia, messages.count == 1, message.id.peerId.namespace != Namespaces.Peer.SecretChat,
+@@ -1414,5 +1415,5 @@
+                         actions.append(.action(ContextMenuActionItem(id: NebulaMessageMenuAction.copy.identifier, text: chatPresentationInterfaceState.strings.Conversation_ContextMenuCopy, icon: { theme in
+                             return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Copy"), color: theme.actionSheet.primaryTextColor)
+-                        }, action: { _, f in
++                        }, action: nebulaGuardMenuCopy(context: context, message: message, perform: { _, f in
+                             if let diceEmoji = diceEmoji {
+                                 UIPasteboard.general.string = diceEmoji
+@@ -1509,5 +1510,5 @@
+                             }
+                             f(.default)
+-                        })))
++                        }))))
+                     }
+                 }
+@@ -2510,8 +2511,8 @@
+                     })))
+                 }
+-                if !messageText.isEmpty || richMessageMarkdown != nil || (resourceAvailable && isImage) || diceEmoji != nil {
++                if !chatPresentationInterfaceState.copyProtectionEnabled, !chatPresentationInterfaceState.myCopyProtectionEnabled, nebulaExportableSource(message), !messageText.isEmpty || richMessageMarkdown != nil || (resourceAvailable && isImage) || diceEmoji != nil {
+                     actions.append(.action(ContextMenuActionItem(id: NebulaMessageMenuAction.copy.identifier, text: chatPresentationInterfaceState.strings.Conversation_ContextMenuCopy, icon: { theme in
+                         return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Copy"), color: theme.actionSheet.primaryTextColor)
+-                    }, action: { _, f in
++                    }, action: nebulaGuardMenuCopy(context: context, message: message, perform: { _, f in
+                         if let richMessageInstantPage {
+                             UIPasteboard.general.items = [richMessagePasteboardItem(fromInstantPage: richMessageInstantPage)]
+@@ -2557,3 +2558,3 @@
+                         f(.default)
+-                    })))
++                    }))))
+                 }

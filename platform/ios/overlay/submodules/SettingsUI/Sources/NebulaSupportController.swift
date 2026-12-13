@@ -66,8 +66,8 @@ final class NebulaSupportController: UITableViewController {
         section == 0 ? text("Поддержка за донат", "Donation support") : text("Поддержка без доната", "Support without donating")
     }
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
-        section == 0 ? text("Для выдачи значка передайте команде подтверждение платежа и ваш Telegram ID.",
-                            "Send the team your payment confirmation and Telegram ID to receive a badge.") : nil
+        section == 0 ? text("На странице поддержки укажите Telegram ID получателя. Вход в NebulaGuard не нужен.",
+                            "Enter the recipient’s Telegram ID on the support page. No NebulaGuard account is needed.") : nil
     }
     override func tableView(_ tableView: UITableView, willDisplayHeaderView view: UIView, forSection section: Int) {
         (view as? UITableViewHeaderFooterView)?.textLabel?.textColor = theme.list.itemAccentColor
@@ -87,12 +87,12 @@ final class NebulaSupportController: UITableViewController {
             switch indexPath.row {
             case 0:
                 cell.textLabel?.text = text("Значок поддержки", "Supporter badge")
-                cell.detailTextLabel?.text = text("После подтверждения доната — значок рядом с именем, видимый пользователям NebulaGram.",
-                    "After confirmation, a badge beside your name is visible to other NebulaGram users.")
+                cell.detailTextLabel?.text = text("Значок выдаётся автоматически после подтверждения платежа и виден другим пользователям NebulaGram.",
+                    "The badge is issued automatically after payment confirmation and is visible to other NebulaGram users.")
                 cell.selectionStyle = .none
             case 1:
-                cell.textLabel?.text = text("Узнать варианты поддержки", "Ask about support options")
-                cell.detailTextLabel?.text = text("Официальный канал NebulaGram", "Official NebulaGram channel")
+                cell.textLabel?.text = text("Поддержать проект", "Donate to the project")
+                cell.detailTextLabel?.text = text("Открыть страницу поддержки", "Open the support page")
                 cell.accessoryType = .disclosureIndicator
             default:
                 cell.textLabel?.text = text("Мой Telegram ID", "My Telegram ID")
@@ -117,6 +117,6 @@ final class NebulaSupportController: UITableViewController {
             UIPasteboard.general.string = String(telegramId)
             return
         }
-        if let url = URL(string: "https://t.me/ngram_official") { UIApplication.shared.open(url) }
+        if let url = URL(string: "https://nebulaguard.org/systems/nebulagram/support/") { UIApplication.shared.open(url) }
     }
 }

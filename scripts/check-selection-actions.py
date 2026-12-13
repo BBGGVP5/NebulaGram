@@ -96,3 +96,86 @@ assert 'addTextView(forwardButton, LocaleController.getString(R.string.Forward),
 assert 'enabled ? R.drawable.nebula_input_reply_solar : R.drawable.input_reply, enabled' in footer
 assert 'enabled ? R.drawable.nebula_input_forward_solar : R.drawable.input_forward, !enabled' in footer
 print('Native footer defaults and reversible opt-in guards passed')
+
+# Exercise the patched menu and selection methods. These doubles have no message
+# payload, no account, no network and no real clipboard.
+def selected_method(signature):
+    start = source.index(signature)
+    i = source.index('{', start)
+    depth = 1
+    while depth:
+        i += 1
+        depth += (source[i] == '{') - (source[i] == '}')
+    return source[start:i + 1].replace('app.nebulagram.ui.NebulaProtectedCopies', 'NebulaProtectedCopies')
+
+export_java = r'''
+import java.util.ArrayList;
+class ExportMenuGuards {
+    static final class UserObject { static final long VERIFY = 777000; }
+    static class MessageObject { boolean blocked; }
+    static class NebulaProtectedCopies {
+        static boolean isProtected(int account, MessageObject item) { return item == null || item.blocked; }
+    }
+    static class Selection extends ArrayList<MessageObject> {
+        MessageObject valueAt(int index) { return get(index); }
+    }
+    static class Cell {
+        MessageObject item;
+        MessageObject getMessageObject() { return item; }
+    }
+    int currentAccount;
+    boolean peerBlocked;
+    Selection[] selectedMessagesIds = { new Selection(), new Selection() };
+    ExportMenuGuards chatActivity = this;
+    Cell selectedView = new Cell();
+    long getDialogId() { return -555; }
+    boolean isPeerNoForwards() { return peerBlocked; }
+    EXPORT_BODY
+    static void expect(boolean good, String test) {
+        if (!good) throw new AssertionError(test);
+    }
+    public static void main(String[] args) {
+        var chat = new ExportMenuGuards();
+        var first = new MessageObject();
+        var last = new MessageObject();
+        chat.selectedView.item = first;
+        chat.selectedMessagesIds[0].add(first);
+        chat.selectedMessagesIds[1].add(last);
+        expect(chat.canCopy() && !chat.hasSelectedNoforwardsMessage(), "ordinary private group");
+        chat.peerBlocked = true;
+        expect(!chat.canCopy(), "permission changed while menu was open");
+        chat.peerBlocked = false;
+        first.blocked = true;
+        expect(!chat.canCopy() && chat.hasSelectedNoforwardsMessage(), "restricted item");
+        first.blocked = false;
+        last.blocked = true;
+        expect(chat.canCopy() && chat.hasSelectedNoforwardsMessage(), "mixed selection must not export");
+        last.blocked = false;
+        expect(chat.canCopy() && !chat.hasSelectedNoforwardsMessage(), "restriction lifted");
+        chat.selectedView.item = null;
+        expect(!chat.canCopy(), "unloaded selected cell");
+        chat.selectedMessagesIds[1] = null;
+        expect(chat.hasSelectedNoforwardsMessage(), "unavailable selection");
+        chat.selectedView = null;
+        expect(!chat.canCopy(), "detached cell");
+        chat.chatActivity = null;
+        expect(!chat.canCopy(), "detached chat");
+    }
+}
+'''.replace('EXPORT_BODY', '\n'.join(selected_method(signature) for signature in (
+    'private boolean nebulaExportBlocked(', 'private boolean hasSelectedNoforwardsMessage(',
+    'protected boolean canCopy()')))
+with tempfile.TemporaryDirectory(prefix='ng-export-gate-') as td:
+    path = Path(td)/'ExportMenuGuards.java'
+    path.write_text(export_java, encoding='utf-8')
+    subprocess.run(['javac', '-encoding', 'UTF-8', '-d', td, str(path)], check=True)
+    subprocess.run(['java', '-cp', td, 'ExportMenuGuards'], check=True)
+for sig in ('public void didPressCodeCopy(', 'public void didPressRichCodeCopy('):
+    actual = selected_method(sig)
+    assert actual.index('nebulaExportBlocked(cell.getMessageObject())') < actual.index('AndroidUtilities.addToClipboard(')
+assert 'cantForwardMessagesCount == 0 || noforwards' not in source
+assert 'if (nebulaExportBlocked(messageObject)) return;' in source
+assert source.count('NebulaProtectedCopies.containsProtected(currentAccount, fmessages)') >= 2
+assert '&& !nebulaExportBlocked(message)' in source
+assert 'NebulaProtectedCopies.containsProtected(currentAccount, arrayList)' in source
+print('9 synthetic menu/selection transitions and native action guards passed')

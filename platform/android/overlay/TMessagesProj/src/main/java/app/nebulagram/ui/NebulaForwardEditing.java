@@ -69,6 +69,7 @@ public final class NebulaForwardEditing {
     public interface Apply { void apply(ArrayList<MessageObject> messages); }
 
     public static ArrayList<MessageObject> copies(int account, ArrayList<MessageObject> sources) throws Exception {
+        if (NebulaProtectedCopies.containsProtected(account, sources)) throw new IllegalStateException("Source is protected");
         ArrayList<MessageObject> result = new ArrayList<>();
         for (MessageObject source : sources) {
             result.add(new EditedMessage(account, copy(source), source instanceof EditedMessage ? ((EditedMessage) source).source : source));
@@ -78,6 +79,7 @@ public final class NebulaForwardEditing {
 
     public static EditedMessage withText(int account, EditedMessage source, CharSequence text,
             ArrayList<TLRPC.MessageEntity> entities) throws Exception {
+        if (NebulaProtectedCopies.isProtected(account, source)) throw new IllegalStateException("Source is protected");
         TLRPC.Message message = copy(source);
         message.message = text.toString();
         message.entities = entities == null ? new ArrayList<>() : entities;
@@ -159,6 +161,7 @@ public final class NebulaForwardEditing {
         }
     }
     public static CharSequence draft(MessageObject object, android.graphics.Paint.FontMetricsInt metrics) throws Exception {
+        if (object == null || NebulaProtectedCopies.isProtected(object.currentAccount, object)) throw new IllegalStateException("Source is protected");
         ArrayList<TLRPC.MessageEntity> entities = new ArrayList<>();
         for (TLRPC.MessageEntity entity : object.messageOwner.entities == null ? new ArrayList<TLRPC.MessageEntity>() : object.messageOwner.entities) {
             // The upstream formatter sorts entities and can adjust mention lengths.

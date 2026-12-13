@@ -129,6 +129,7 @@ public final class NebulaMessageImage {
     public static boolean allowed(ChatActivity chat, MessageObject message) {
         return chat != null && message != null && message.messageOwner != null
                 && chat.getCurrentEncryptedChat() == null && !chat.isPeerNoForwards()
+                && !NebulaProtectedCopies.isProtected(chat.getCurrentAccount(), message)
                 && chat.getDialogId() != org.telegram.messenger.UserObject.VERIFY
                 && message.getDialogId() == chat.getDialogId()
                 && message.getId() > 0 && !message.isEphemeral() && !message.isSecretMedia()

@@ -73,15 +73,17 @@ public final class NebulaWinter {
         boolean running(long now) { return duration > 0 && now - began < duration; }
     }
 
-    public static void composer(View host, EditText editor) {
-        Trim trim = new Trim(host);
-        trim.bind(editor);
+    public static void composer(NebulaComposerStyle style, EditText editor) {
+        Trim trim = new Trim(editor, true);
+        style.setFieldRim(trim::paintCapsule);
     }
 
     /** ViewOverlay drawables have no touch bounds, focus, text, delegate, or accessibility node. */
     static final class Trim extends Drawable implements View.OnAttachStateChangeListener,
             View.OnLayoutChangeListener, SharedPreferences.OnSharedPreferenceChangeListener {
         private final View host;
+        private final boolean composer;
+        private View drawingParent;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final float scale = Math.max(1f, AndroidUtilities.density);
         private boolean installed;
@@ -119,8 +121,11 @@ public final class NebulaWinter {
             repaint();
         }
 
-        Trim(View host) {
+        Trim(View host) { this(host, false); }
+
+        private Trim(View host, boolean composer) {
             this.host = host;
+            this.composer = composer;
             if (host instanceof EditText) bind(host);
             host.addOnAttachStateChangeListener(this);
             if (host.isAttachedToWindow()) onViewAttachedToWindow(host);
@@ -128,13 +133,14 @@ public final class NebulaWinter {
         @Override public void onViewAttachedToWindow(View v) {
             opened = SystemClock.uptimeMillis();
             prefs(v.getContext()).registerOnSharedPreferenceChangeListener(this);
-            host.addOnLayoutChangeListener(this);
+            if (!composer) host.addOnLayoutChangeListener(this);
             refresh();
         }
         @Override public void onViewDetachedFromWindow(View v) {
             prefs(v.getContext()).unregisterOnSharedPreferenceChangeListener(this);
-            host.removeOnLayoutChangeListener(this);
+            if (!composer) host.removeOnLayoutChangeListener(this);
             clear();
+            drawingParent = null;
         }
         @Override public void onSharedPreferenceChanged(SharedPreferences preferences, String key) {
             if (FROST.equals(key) || key == null) refresh();
@@ -151,7 +157,7 @@ public final class NebulaWinter {
                 for (EditText field : fields) field.addTextChangedListener(watcher);
                 syncGrowth(false);
                 setBounds(0,0,host.getWidth(),host.getHeight());
-                if (!(host instanceof NebulaButton)) host.getOverlay().add(this);
+                if (!composer && !(host instanceof NebulaButton)) host.getOverlay().add(this);
             }
             repaint();
         }
@@ -161,12 +167,14 @@ public final class NebulaWinter {
             if (installed) {
                 installed=false;
                 for (EditText field : fields) field.removeTextChangedListener(watcher);
-                if (host instanceof NebulaButton) host.invalidate();
+                if (composer || host instanceof NebulaButton) repaint();
                 else host.getOverlay().remove(this);
             }
         }
         private void repaint() {
-            if (host instanceof NebulaButton) host.invalidate();
+            if (composer) {
+                if (drawingParent != null) drawingParent.postInvalidateOnAnimation();
+            } else if (host instanceof NebulaButton) host.invalidate();
             else invalidateSelf();
         }
         // Single-line TextViews can scroll their content even when centred.
@@ -200,24 +208,31 @@ public final class NebulaWinter {
             c.drawLine(x-s*.5f,y-s*.866f,x+s*.5f,y+s*.866f,p);
             c.drawLine(x+s*.5f,y-s*.866f,x-s*.5f,y+s*.866f,p);
         }
-        // A sparse crystal sheet, not a border. Each rail uses a different seed
-        // and falloff. Only six immutable paths are replayed between size changes.
+        // The editor is symmetric across its own centreline. Cache both ends
+        // together so a frame still takes at most six path draws.
         private static final class Rime {
             private static final int[] OPACITY = {43, 64, 92, 130, 176, 222};
             private final android.graphics.Path[] shapes = new android.graphics.Path[OPACITY.length];
             final android.graphics.Path shell = new android.graphics.Path();
             final float width, height, radius;
-            final boolean rtl;
+            final boolean rtl, paired;
             private int seed;
             private boolean upper;
             private float reach;
             private float tail;
-            Rime(float w,float h,float r,boolean mirror) {
-                width=w; height=h; radius=r; rtl=mirror;
+            Rime(float w,float h,float r,boolean mirror,boolean paired) {
+                width=w; height=h; radius=r; rtl=mirror; this.paired=paired;
                 shell.addRoundRect(.5f,.5f,w-.5f,h-.5f,r-.5f,r-.5f,android.graphics.Path.Direction.CW);
                 for (int i=0;i<shapes.length;i++) shapes[i]=new android.graphics.Path();
                 corner(true);
                 corner(false);
+                if (paired) {
+                    android.graphics.Matrix reflection = new android.graphics.Matrix();
+                    reflection.setScale(-1f, 1f, w * .5f, 0f);
+                    for (android.graphics.Path shape : shapes) {
+                        shape.addPath(new android.graphics.Path(shape), reflection);
+                    }
+                }
             }
             private float next() {
                 seed=seed*1664525+1013904223;
@@ -242,7 +257,8 @@ public final class NebulaWinter {
             }
             private void corner(boolean top) {
                 upper=top; seed=top?9846251:587293;
-                reach=Math.min(width*(top?.29f:.18f),top?76f:40f);
+                reach=paired ? Math.min(width*(top?.22f:.15f),top?52f:32f)
+                             : Math.min(width*(top?.29f:.18f),top?76f:40f);
                 tail=Math.min(height*(top?.57f:.45f),top?34f:25f);
                 float r=Math.min(radius,Math.min(reach,tail));
                 int total=(int)((top?66:34)+reach*(top?1.6f:1.04f));
@@ -302,9 +318,22 @@ public final class NebulaWinter {
         }
         private Rime layer;
 
+        private void paintCapsule(Canvas c, View parent, Rect bounds, int alpha) {
+            drawingParent = parent;
+            if (!installed || alpha <= 0 || bounds.isEmpty()) return;
+            int save = c.save();
+            c.translate(bounds.left, bounds.top);
+            paintTrim(c, bounds.width(), bounds.height(), alpha);
+            c.restoreToCount(save);
+        }
+
         @Override public void draw(Canvas c) {
             if (!installed || getBounds().isEmpty()) return;
-            float w=getBounds().width()/scale, h=getBounds().height()/scale;
+            paintTrim(c, getBounds().width(), getBounds().height(), opacity);
+        }
+
+        private void paintTrim(Canvas c, int width, int height, int opacity) {
+            float w=width/scale, h=height/scale;
             if (w<70 || h<34) return;
             int save=c.save();
             c.scale(scale,scale);
@@ -312,9 +341,11 @@ public final class NebulaWinter {
             p.setStrokeWidth(.80f);
             p.setStrokeCap(Paint.Cap.ROUND);
             int alpha=host.isEnabled()?opacity:opacity/2;
-            float radius=Math.min(.5f*h,host instanceof NebulaButton?14f:21f);
-            if (layer==null || layer.width!=w || layer.height!=h || layer.rtl!=LocaleController.isRTL) {
-                layer=new Rime(w,h,radius,LocaleController.isRTL);
+            float radius=Math.min(.5f*h,composer ? dp(22)/scale : host instanceof NebulaButton ? 14f : 21f);
+            boolean paired = !fields.isEmpty();
+            if (layer==null || layer.width!=w || layer.height!=h || layer.rtl!=LocaleController.isRTL
+                    || layer.paired!=paired || layer.radius!=radius) {
+                layer=new Rime(w,h,radius,LocaleController.isRTL,paired);
             }
             c.clipPath(layer.shell);
             long now = SystemClock.uptimeMillis();
@@ -334,7 +365,7 @@ public final class NebulaWinter {
                     if (Build.VERSION.SDK_INT >= 26) c.clipOutPath(core);
                     else c.clipPath(core, android.graphics.Region.Op.DIFFERENCE);
                 }
-                layer.apply(c,p,Math.round(alpha * Math.min(1f, coverage * 1.65f)));
+                layer.apply(c,p,Math.round(alpha * (paired ? .86f : 1f) * Math.min(1f, coverage * 1.65f)));
                 c.restoreToCount(rim);
             }
             if (pulse!=0) {

@@ -10,6 +10,52 @@ import Pasteboard
 import NebulaSettingsContract
 import ContextUI
 
+// Use the original peer, not the selected destination. A channel/group whose
+// peer has not loaded yet is not evidence that copying is permitted.
+func nebulaExportableSource(_ message: EngineRawMessage) -> Bool {
+    guard !message.isCopyProtected(), !message.containsSecretMedia else { return false }
+    let id = message.id.peerId
+    if id.namespace == Namespaces.Peer.CloudGroup || id.namespace == Namespaces.Peer.CloudChannel {
+        guard let source = message.peers[id], !source.isCopyProtectionEnabled else { return false }
+    }
+    return true
+}
+
+// Read the whole selection and Telegram's current permissions at the final tap.
+// Never export a partial album if a message disappeared while a menu was open.
+func nebulaCheckExport(context: AccountContext, ids: Set<EngineMessage.Id>, forwarding: Bool,
+                       denied: @escaping () -> Void = {}, allowed: @escaping ([EngineRawMessage]) -> Void) {
+    guard !ids.isEmpty else { denied(); return }
+    let permissions = context.sharedContext.chatAvailableMessageActions(
+        engine: context.engine, accountPeerId: context.account.peerId, messageIds: ids, keepUpdated: false)
+    let values = context.engine.data.get(EngineDataMap(ids.map(TelegramEngine.EngineData.Item.Messages.Message.init)))
+    let _ = (combineLatest(permissions, values) |> take(1) |> deliverOnMainQueue).startStandalone(next: { actions, rows in
+        let messages = rows.values.compactMap { $0?._asMessage() }.sorted { $0.id < $1.id }
+        guard !actions.isCopyProtected, !forwarding || actions.options.contains(.forward),
+              messages.count == ids.count, Set(messages.map { $0.id }) == ids,
+              messages.allSatisfy(nebulaExportableSource) else { denied(); return }
+        allowed(messages)
+    })
+}
+
+// Preserve Telegram's copy implementation (entities, rich text and media)
+// but do not rely on the menu's old permission snapshot for a group.
+func nebulaGuardMenuCopy(context: AccountContext, message: EngineRawMessage,
+                         perform: @escaping (ContextControllerProtocol?, @escaping (ContextMenuActionResult) -> Void) -> Void)
+    -> (ContextControllerProtocol?, @escaping (ContextMenuActionResult) -> Void) -> Void {
+    return { controller, done in
+        guard nebulaExportableSource(message) else { done(.default); return }
+        let namespace = message.id.peerId.namespace
+        guard namespace == Namespaces.Peer.CloudGroup || namespace == Namespaces.Peer.CloudChannel else {
+            perform(controller, done)
+            return
+        }
+        nebulaCheckExport(context: context, ids: [message.id], forwarding: false, denied: { done(.default) }) { _ in
+            perform(controller, done)
+        }
+    }
+}
+
 extension ChatControllerImpl {
     func nebulaSelectionButtons(state: ChatPresentationInterfaceState) -> [UIBarButtonItem]? {
         guard let selection = state.interfaceState.selectionState, state.reportReason == nil, state.subject == nil else {
@@ -50,6 +96,7 @@ extension ChatControllerImpl {
                       self.presentationInterfaceState.interfaceState.selectionState?.selectedIds == ids,
                       self.nebulaSelectionBarItems.count == 4 else { return }
                 let protected = actions.isCopyProtected || self.presentationInterfaceState.copyProtectionEnabled
+                    || self.presentationInterfaceState.myCopyProtectionEnabled || self.presentationInterfaceState.isNotAccessible
                 self.nebulaSelectionCanDelete = !ids.isEmpty && !actions.disableDelete
                     && !actions.options.intersection([.deleteLocally, .deleteGlobally]).isEmpty
                 self.nebulaSelectionCanForward = !ids.isEmpty && !protected && actions.options.contains(.forward)
@@ -58,6 +105,12 @@ extension ChatControllerImpl {
                 self.nebulaSelectionBarItems[1].isEnabled = self.nebulaSelectionCanForward
                 self.nebulaSelectionBarItems[2].isEnabled = self.nebulaSelectionCanCopy
             }))
+        }
+        if (state.copyProtectionEnabled || state.myCopyProtectionEnabled || state.isNotAccessible) && self.nebulaSelectionBarItems.count == 4 {
+            self.nebulaSelectionCanForward = false
+            self.nebulaSelectionCanCopy = false
+            self.nebulaSelectionBarItems[1].isEnabled = false
+            self.nebulaSelectionBarItems[2].isEnabled = false
         }
         // Native title needs room on compact phones and at larger text sizes.
         if self.view.bounds.width < 375 || UIApplication.shared.preferredContentSizeCategory.isAccessibilityCategory {
@@ -94,48 +147,44 @@ extension ChatControllerImpl {
 
     func nebulaForwardSelection(withoutAuthor: Bool) {
         guard let ids = self.presentationInterfaceState.interfaceState.selectionState?.selectedIds, !ids.isEmpty,
-              !self.presentationInterfaceState.copyProtectionEnabled,
-              self.presentationInterfaceState.reportReason == nil, self.presentationInterfaceState.subject == nil else { return }
+              !self.presentationInterfaceState.copyProtectionEnabled, !self.presentationInterfaceState.myCopyProtectionEnabled,
+              !self.presentationInterfaceState.isNotAccessible, self.presentationInterfaceState.reportReason == nil, self.presentationInterfaceState.subject == nil else { return }
         if withoutAuthor {
             guard NebulaMessagePreferences.shared.enabled("selection_without_author"),
                   ids.allSatisfy({ $0.peerId.namespace != Namespaces.Peer.SecretChat }) else { return }
         }
-        let _ = (self.context.sharedContext.chatAvailableMessageActions(engine: self.context.engine,
-            accountPeerId: self.context.account.peerId, messageIds: ids, keepUpdated: false)
-            |> take(1) |> deliverOnMainQueue).startStandalone(next: { [weak self] actions in
-                guard let self, self.presentationInterfaceState.interfaceState.selectionState?.selectedIds == ids,
-                      !self.presentationInterfaceState.copyProtectionEnabled, !actions.isCopyProtected,
-                      actions.options.contains(.forward) else { return }
-                self.commitPurposefulAction()
-                self.forwardMessages(messageIds: Array(ids).sorted(), options: withoutAuthor
-                    ? ChatInterfaceForwardOptionsState(hideNames: true, hideCaptions: false, unhideNamesOnCaptionChange: false) : nil)
-            })
+        nebulaCheckExport(context: self.context, ids: ids, forwarding: true) { [weak self] messages in
+            guard let self, self.presentationInterfaceState.interfaceState.selectionState?.selectedIds == ids,
+                  !self.presentationInterfaceState.copyProtectionEnabled, !self.presentationInterfaceState.myCopyProtectionEnabled,
+                  !self.presentationInterfaceState.isNotAccessible else { return }
+            self.commitPurposefulAction()
+            self.forwardMessages(messages: messages, options: withoutAuthor
+                ? ChatInterfaceForwardOptionsState(hideNames: true, hideCaptions: false, unhideNamesOnCaptionChange: false) : nil, resetCurrent: false)
+        }
     }
 
     @objc func nebulaCopySelection() {
         guard self.nebulaSelectionCanCopy, !self.presentationInterfaceState.copyProtectionEnabled,
+              !self.presentationInterfaceState.myCopyProtectionEnabled, !self.presentationInterfaceState.isNotAccessible,
               let ids = self.presentationInterfaceState.interfaceState.selectionState?.selectedIds, !ids.isEmpty else { return }
-        let _ = (self.context.engine.data.get(EngineDataMap(ids.map(TelegramEngine.EngineData.Item.Messages.Message.init)))
-            |> deliverOnMainQueue).startStandalone(next: { [weak self] values in
-                guard let self, self.presentationInterfaceState.interfaceState.selectionState?.selectedIds == ids,
-                      !self.presentationInterfaceState.copyProtectionEnabled else { return }
-                let messages = values.values.compactMap { $0?._asMessage() }.sorted { $0.id < $1.id }
-                guard messages.count == ids.count,
-                      messages.allSatisfy({ !$0.isCopyProtected() && !$0.containsSecretMedia && $0.adAttribute == nil }) else { return }
-                var text = ""
-                var entities: [MessageTextEntity] = []
-                for message in messages where !message.text.isEmpty {
-                    if !text.isEmpty { text += "\n\n" }
-                    let offset = text.utf16.count
-                    for attribute in message.attributes {
-                        if let attribute = attribute as? TextEntitiesMessageAttribute {
-                            entities += attribute.entities.map { MessageTextEntity(range: ($0.range.lowerBound + offset)..<($0.range.upperBound + offset), type: $0.type) }
-                        }
+        nebulaCheckExport(context: self.context, ids: ids, forwarding: false) { [weak self] messages in
+            guard let self, self.nebulaSelectionCanCopy, self.presentationInterfaceState.interfaceState.selectionState?.selectedIds == ids,
+                  !self.presentationInterfaceState.copyProtectionEnabled, !self.presentationInterfaceState.myCopyProtectionEnabled,
+                  !self.presentationInterfaceState.isNotAccessible, messages.allSatisfy({ $0.adAttribute == nil }) else { return }
+            var text = ""
+            var entities: [MessageTextEntity] = []
+            for message in messages where !message.text.isEmpty {
+                if !text.isEmpty { text += "\n\n" }
+                let offset = text.utf16.count
+                for attribute in message.attributes {
+                    if let attribute = attribute as? TextEntitiesMessageAttribute {
+                        entities += attribute.entities.map { MessageTextEntity(range: ($0.range.lowerBound + offset)..<($0.range.upperBound + offset), type: $0.type) }
                     }
-                    text += message.text
                 }
-                if !text.isEmpty { storeMessageTextInPasteboard(text, entities: entities) }
-            })
+                text += message.text
+            }
+            if !text.isEmpty { storeMessageTextInPasteboard(text, entities: entities) }
+        }
     }
 
     @objc func nebulaSelectionMore(_ sender: UIBarButtonItem) {

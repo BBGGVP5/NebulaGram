@@ -1,0 +1,204 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+@@ -8794,7 +8794,7 @@
+         });
+         // [AI-REWRITE-HINT] Auto-Rewrite on and the user starts a new message (empty → typed): the ON tooltip
+         app.nebulagram.ui.NebulaTypingEffect.attach(messageEditText);
+-        if (isChat) app.nebulagram.ui.NebulaWinter.composer(messageEditTextContainer, messageEditText);
++        if (isChat) app.nebulagram.ui.NebulaWinter.composer(nebulaComposerStyle, messageEditText);
+         messageEditText.addTextChangedListener(new TextWatcher() {
+             private boolean wasEmpty = true;
+             @Override public void beforeTextChanged(CharSequence cs, int a, int b, int c) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
+@@ -3509,6 +3509,18 @@
+ 
+     private boolean ownSectionsBackground;
+ 
++    /** Only settings screens opt in. Keep profile grouping and its custom drawer:
++     * captured sections normally paint a flat bitmap instead of calling it. */
++    public void useNebulaSettingsMaterial() {
++        if (drawSectionBackground == null || ownSectionsBackground
++                || !app.nebulagram.ui.NebulaSectionGlass.enabled()) return;
++        if (app.nebulagram.ui.NebulaSectionGlass.installSettingsBackdrop(this, resourcesProvider)) {
++            setSectionsDrawBackground(false);
++        }
++        setSectionsDrawingMode(SectionsDrawingMode.FULL_BACKGROUND);
++        setSectionsBackgroundDrawer(drawSectionBackground);
++    }
++
+     /**
+      * The cards of the sections drawn by drawer, with their own rounded corners (canvas, rect, top radius, bottom radius,
+      * alpha): for a background that is not one colour, where the corners can't be cut out of the background colour.
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ThemeActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ThemeActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ThemeActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ThemeActivity.java
+@@ -1216,6 +1216,7 @@
+             listView.setSections();
+             listView.setSectionsDrawBackground(true);
+         }
++        listView.useNebulaSettingsMaterial();
+         listView.setLayoutManager(layoutManager = new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false));
+         listView.setVerticalScrollBarEnabled(false);
+         listView.setAdapter(listAdapter);
+@@ -1660,6 +1661,7 @@
+     @Override
+     public void onResume() {
+         super.onResume();
++        if (listView != null) listView.useNebulaSettingsMaterial();
+         if (listAdapter != null) {
+             updateRows(true);
+         }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
+@@ -600,14 +600,8 @@
+         }
+     }
+ 
+-    private boolean nebulaSectionsEnabled;
+     private void updateNebulaSectionMaterial() {
+-        boolean enabled = app.nebulagram.ui.NebulaSectionGlass.enabled();
+-        if (listView == null || nebulaSectionsEnabled == enabled) return;
+-        nebulaSectionsEnabled = enabled;
+-        listView.setSectionsDrawingMode(enabled ? RecyclerListView.SectionsDrawingMode.FULL_BACKGROUND
+-                : RecyclerListView.SectionsDrawingMode.OPTIMIZED_BACKGROUND);
+-        listView.setSectionsBackgroundDrawer(enabled ? listView::drawBackgroundRect : null);
++        if (listView != null) listView.useNebulaSettingsMaterial();
+     }
+ 
+     @Override
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ArchiveSettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ArchiveSettingsActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ArchiveSettingsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ArchiveSettingsActivity.java
+@@ -80,6 +80,7 @@
+         });
+         listView.setVerticalScrollBarEnabled(false);
+         listView.setSectionsDrawBackground(true);
++        listView.useNebulaSettingsMaterial();
+         listView.setLayoutAnimation(null);
+         listView.setAdapter(adapter = new ListAdapter());
+         DefaultItemAnimator itemAnimator = new DefaultItemAnimator();
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/AudioRecorderSettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/AudioRecorderSettingsActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/AudioRecorderSettingsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/AudioRecorderSettingsActivity.java
+@@ -67,6 +67,7 @@
+         listView = new RecyclerListView(context);
+         listView.setSectionsDrawBackground(true);
+         listView.setSections();
++        listView.useNebulaSettingsMaterial();
+         listView.setLayoutManager(new LinearLayoutManager(context));
+         listView.setVerticalScrollBarEnabled(false);
+         listView.setAdapter(adapter = new ListAdapter(context));
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DataSettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DataSettingsActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/DataSettingsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/DataSettingsActivity.java
+@@ -304,6 +304,7 @@
+         frameLayout.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP | Gravity.LEFT));
+         listView.setAdapter(listAdapter);
+         listView.setSectionsDrawBackground(true);
++        listView.useNebulaSettingsMaterial();
+         listView.setOnItemClickListener((view, position, x, y) -> {
+             if (position == saveToGalleryGroupsRow || position == saveToGalleryChannelsRow || position == saveToGalleryPeerRow) {
+                 int flag;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Dictation/SpeechSettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/Dictation/SpeechSettingsActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Dictation/SpeechSettingsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Dictation/SpeechSettingsActivity.java
+@@ -112,6 +112,7 @@
+         fragmentView = super.createView(context);
+         listView.setSections();
+         listView.setSectionsDrawBackground(true);
++        listView.useNebulaSettingsMaterial();
+         DictationAsr.addListener(onModelsChanged);
+         DictationModels.refresh(); // newer models since the last check
+         highlightLanguageRow();
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/HeaderSettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/HeaderSettingsActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/HeaderSettingsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/HeaderSettingsActivity.java
+@@ -38,6 +38,7 @@
+         fragmentView = super.createView(context);
+         listView.setSections();
+         listView.setSectionsDrawBackground(true);
++        listView.useNebulaSettingsMaterial();
+         createPreviewButton();
+         return fragmentView;
+     }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LiteModeSettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LiteModeSettingsActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/LiteModeSettingsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/LiteModeSettingsActivity.java
+@@ -117,6 +117,7 @@
+         listView.setLayoutManager(layoutManager = new LinearLayoutManager(context));
+         listView.setAdapter(adapter = new Adapter());
+         listView.setSectionsDrawBackground(true);
++        listView.useNebulaSettingsMaterial();
+         DefaultItemAnimator itemAnimator = new DefaultItemAnimator();
+         itemAnimator.setDurations(350);
+         itemAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/NewsSettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/NewsSettingsActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/NewsSettingsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/NewsSettingsActivity.java
+@@ -184,6 +184,7 @@
+         fragmentView = super.createView(context);
+         listView.setSections();
+         listView.setSectionsDrawBackground(true);
++        listView.useNebulaSettingsMaterial();
+         listView.setItemAnimator(createItemAnimator());
+         return fragmentView;
+     }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/NotificationsCustomSettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/NotificationsCustomSettingsActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/NotificationsCustomSettingsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/NotificationsCustomSettingsActivity.java
+@@ -434,6 +434,7 @@
+ //        listView.setTranslateSelector(true);
+         listView.setEmptyView(emptyView);
+         listView.setSectionsDrawBackground(true);
++        listView.useNebulaSettingsMaterial();
+         listView.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false));
+         listView.setVerticalScrollBarEnabled(false);
+         frameLayout.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/NotificationsSettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/NotificationsSettingsActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/NotificationsSettingsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/NotificationsSettingsActivity.java
+@@ -500,6 +500,7 @@
+         listView.setSections();
+         listView.setItemAnimator(null);
+         listView.setSectionsDrawBackground(true);
++        listView.useNebulaSettingsMaterial();
+         listView.setLayoutAnimation(null);
+         listView.setLayoutManager(layoutManager = new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false) {
+             @Override
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/PrivacySettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/PrivacySettingsActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/PrivacySettingsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/PrivacySettingsActivity.java
+@@ -312,6 +312,7 @@
+         listView = new RecyclerListView(context);
+         listView.setSections();
+         listView.setSectionsDrawBackground(true);
++        listView.useNebulaSettingsMaterial();
+         listView.setLayoutManager(layoutManager = new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false) {
+             @Override
+             public boolean supportsPredictiveItemAnimations() {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/RoundVideoSettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/RoundVideoSettingsActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/RoundVideoSettingsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/RoundVideoSettingsActivity.java
+@@ -80,6 +80,7 @@
+         listView = new RecyclerListView(context);
+         listView.setSections();
+         listView.setSectionsDrawBackground(true);
++        listView.useNebulaSettingsMaterial();
+         listView.setLayoutManager(new LinearLayoutManager(context));
+         listView.setVerticalScrollBarEnabled(false);
+         listView.setAdapter(adapter = new ListAdapter(context));
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SaveToGallerySettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SaveToGallerySettingsActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/SaveToGallerySettingsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/SaveToGallerySettingsActivity.java
+@@ -169,6 +169,7 @@
+         recyclerListView = new RecyclerListView(context);
+         recyclerListView.setSections();
+         recyclerListView.setSectionsDrawBackground(true);
++        recyclerListView.useNebulaSettingsMaterial();
+ 
+         DefaultItemAnimator defaultItemAnimator = new DefaultItemAnimator();
+         defaultItemAnimator.setDurations(400);

@@ -28,6 +28,22 @@ public final class NebulaComposerStyle {
     private boolean recordingSupported;
     private float pullProgress;
 
+    // Draw once, immediately above the glass and below the native controls.
+    // The edit-text container also contains the paperclip and is not a capsule.
+    interface FieldRim {
+        void paint(Canvas canvas, View parent, Rect bounds, int alpha);
+    }
+    private FieldRim fieldRim;
+    private boolean fieldVisible;
+
+    void setFieldRim(FieldRim rim) { fieldRim = rim; }
+
+    private void drawFieldRim(Canvas canvas, View parent, BlurredBackgroundDrawable field) {
+        if (fieldRim == null || !fieldVisible || pullProgress > 0f || !visiblePanel(measuredEditor)
+                || visiblePanel(recordPanel) || visiblePanel(recordedPanel)) return;
+        fieldRim.paint(canvas, parent, field.getPaddedBounds(), field.getAlpha());
+    }
+
     /** Same animator as the native unread-topic/channel hint, including cancellation. */
     public void setPullProgress(float progress) {
         pullProgress = Math.max(0f, Math.min(1f, progress));
@@ -80,6 +96,7 @@ public final class NebulaComposerStyle {
 
     public void prepare(ChatActivityEnterView host, EditText editor, int width, boolean supported) {
         this.host = host;
+        fieldVisible = supported && editor != null;
         active = supported && editor != null && NebulaAppearance.iosComposer()
                 && width >= AndroidUtilities.dp(260);
         if (editor == null) return;
@@ -230,7 +247,12 @@ public final class NebulaComposerStyle {
         // тоже, и полоса оставалась вовсе без подложки. Отдаём её острову.
         if (padded.isEmpty() || pullProgress >= 1f) return false;
         if (recordingSupported && NebulaAppearance.iosComposer() && drawRecording(canvas, background, drawingParent)) return true;
-        if (!active) return false;
+        if (!active) {
+            if (fieldRim == null || !fieldVisible || pullProgress > 0f) return false;
+            background.draw(canvas);
+            drawFieldRim(canvas, drawingParent, background);
+            return true;
+        }
         int padding = AndroidUtilities.dp(7);
         int diameter = Math.min(AndroidUtilities.dp(44), padded.height());
         int gap = AndroidUtilities.dp(6);
@@ -258,6 +280,7 @@ public final class NebulaComposerStyle {
                 surfaces[1].setAlpha(Math.round(background.getAlpha() * pullProgress));
             }
             surface(canvas, surfaces[1], editorLeft, padded.top, editorRight, padded.bottom, padding);
+            drawFieldRim(canvas, drawingParent, surfaces[1]);
         } else {
             surfaces[1].setAlpha(0);
         }

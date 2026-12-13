@@ -17,7 +17,9 @@ extension ChatControllerImpl {
               presentationInterfaceState.subject == nil, message.adAttribute == nil,
               message.flags.intersection([.Failed, .Sending, .Unsent]).isEmpty,
               !message.media.contains(where: { $0 is TelegramMediaExpiredContent }) else { return [] }
-        let readable = !message.media.contains(where: { $0 is TelegramMediaAction }) && !presentationInterfaceState.copyProtectionEnabled && !message.isCopyProtected() && !message.containsSecretMedia && !message.text.isEmpty
+        let readable = !message.media.contains(where: { $0 is TelegramMediaAction }) && !presentationInterfaceState.copyProtectionEnabled
+            && !presentationInterfaceState.myCopyProtectionEnabled && !presentationInterfaceState.isNotAccessible
+            && nebulaExportableSource(message) && !message.text.isEmpty
         return NebulaSettingsStore.shared.swipeActions.filter { action in
             if action == .reply {
                 if case .reply? = controllerInteraction?.canSetupReply(message) { return true }

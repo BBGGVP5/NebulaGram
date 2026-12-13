@@ -73,10 +73,15 @@ class QuotePrivacy {
         static boolean header = true;
         static boolean enabled(String key, boolean fallback) { return key.equals("quote_header") && header; }
     }
+    static class NebulaProtectedCopies {
+        static boolean denied;
+        static boolean isProtected(int account, MessageObject message) { return denied; }
+    }
     static class ChatActivity {
         boolean encrypted, protectedPeer;
         long dialog = 42;
         Object getCurrentEncryptedChat() { return encrypted ? this : null; }
+        int getCurrentAccount() { return 0; }
         boolean isPeerNoForwards() { return protectedPeer; }
         long getDialogId() { return dialog; }
     }
@@ -102,6 +107,9 @@ class QuotePrivacy {
         expect(!headerAvailable(c, s));
         for (int i=0; i<10; i++) s[0].add(new MessageObject());
         expect(headerAvailable(c,s) && canRender(c,s[0]));
+        NebulaProtectedCopies.denied=true;
+        expect(!headerAvailable(c,s) && !canRender(c,s[0]));
+        NebulaProtectedCopies.denied=false;
         s[0].add(new MessageObject()); expect(!headerAvailable(c,s) && !canRender(c,s[0])); s[0].remove(10);
         s[1].add(new MessageObject()); expect(!headerAvailable(c,s)); s[1].clear();
         active=false; expect(!headerAvailable(c,s) && !canRender(c,s[0])); active=true;

@@ -1,0 +1,165 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -3639,8 +3639,6 @@
+                 return true;
+             }
+-            return chatActivity == null || !(
+-                !DialogObject.isEncryptedDialog(chatActivity.getDialogId()) && chatActivity.isPeerNoForwards() ||
+-                selectedView != null && selectedView.getMessageObject() != null && (selectedView.getMessageObject().messageOwner != null && selectedView.getMessageObject().messageOwner.noforwards)
+-            );
++            if (chatActivity == null || selectedView == null) return false;
++            return !chatActivity.nebulaExportBlocked(selectedView.getMessageObject());
+         }
+ 
+@@ -3941,4 +3939,5 @@
+                             Integer messageId = ids.get(b);
+                             MessageObject messageObject = selectedMessagesCanCopyIds[a].get(messageId);
++                            if (nebulaExportBlocked(messageObject)) return;
+                             if (str.length() != 0) {
+                                 str.append("\n\n");
+@@ -5380,5 +5379,5 @@
+                         if (nebulaSwipeAction != app.nebulagram.ui.NebulaSwipeActions.REPLY) {
+                             if (message != null && currentEncryptedChat == null && !message.isSecretMedia()
+-                                && !message.messageOwner.noforwards && !getMessagesController().isPeerNoForwards(message.getDialogId())) {
++                                && !nebulaExportBlocked(message)) {
+                                 if (nebulaSwipeAction == app.nebulagram.ui.NebulaSwipeActions.COPY) AndroidUtilities.addToClipboard(getMessageContent(message, 0, false));
+                                 else {
+@@ -13344,5 +13343,5 @@
+ 
+     private boolean canSaveSelectedMessage(MessageObject messageObject) {
+-        return !isPeerNoForwards() && !(messageObject.messageOwner != null && messageObject.messageOwner.noforwards) && !messageObject.isRoundOnce() && !messageObject.isVoiceOnce();
++        return !nebulaExportBlocked(messageObject) && !messageObject.isRoundOnce() && !messageObject.isVoiceOnce();
+     }
+ 
+@@ -13361,5 +13360,7 @@
+                 }
+             }
+-        } catch (Exception ignore) {}
++        } catch (RuntimeException unavailableSelection) {
++            return true;
++        }
+         return false;
+     }
+@@ -16080,4 +16081,5 @@
+ 
+     public void showFieldPanelForForward(boolean show, ArrayList<MessageObject> messageObjectsToForward) {
++        if (show && app.nebulagram.ui.NebulaProtectedCopies.containsProtected(currentAccount, messageObjectsToForward)) return;
+         showFieldPanel(show, null, null, messageObjectsToForward, null, true, 0, null, false, 0, true);
+     }
+@@ -21030,6 +21032,6 @@
+                     ArrayList<Animator> animators = new ArrayList<>();
+                     if (forwardItem != null) {
+-                        forwardItem.setEnabled(cantForwardMessagesCount == 0 || noforwards);
+-                        animators.add(ObjectAnimator.ofFloat(forwardItem, View.ALPHA, cantForwardMessagesCount == 0 ? 1.0f : 0.5f));
++                        forwardItem.setEnabled(cantForwardMessagesCount == 0 && !noforwards);
++                        animators.add(ObjectAnimator.ofFloat(forwardItem, View.ALPHA, cantForwardMessagesCount == 0 && !noforwards ? 1.0f : 0.5f));
+ 
+                         if (noforwards && forwardItem.getBackground() != null) {
+@@ -21040,5 +21042,5 @@
+                     }
+                     if (actionsButtonsLayout != null) {
+-                        actionsButtonsLayout.setForwardButtonEnabled(cantForwardMessagesCount == 0 || noforwards, true);
++                        actionsButtonsLayout.setForwardButtonEnabled(cantForwardMessagesCount == 0 && !noforwards, true);
+                     }
+                     forwardButtonAnimation.playTogether(animators);
+@@ -21053,6 +21055,6 @@
+                 } else {
+                     if (forwardItem != null) {
+-                        forwardItem.setEnabled(cantForwardMessagesCount == 0 || noforwards);
+-                        forwardItem.setAlpha(cantForwardMessagesCount == 0 ? 1.0f : 0.5f);
++                        forwardItem.setEnabled(cantForwardMessagesCount == 0 && !noforwards);
++                        forwardItem.setAlpha(cantForwardMessagesCount == 0 && !noforwards ? 1.0f : 0.5f);
+                         if (noforwards) {
+                         } else if (forwardItem.getBackground() == null) {
+@@ -21061,5 +21063,5 @@
+                     }
+                     if (actionsButtonsLayout != null) {
+-                        actionsButtonsLayout.setForwardButtonEnabled(cantForwardMessagesCount == 0 || noforwards, false);
++                        actionsButtonsLayout.setForwardButtonEnabled(cantForwardMessagesCount == 0 && !noforwards, false);
+                     }
+                 }
+@@ -33192,5 +33194,6 @@
+         }
+         allowPin = allowPin && message.getId() > 0 && (message.messageOwner.action == null || message.messageOwner.action instanceof TLRPC.TL_messageActionEmpty) && !message.isExpiredStory() && message.type != MessageObject.TYPE_STORY_MENTION;
+-        boolean noforwards = isPeerNoForwards() || message.messageOwner.noforwards || getDialogId() == UserObject.VERIFY;
++        boolean noforwards = nebulaExportBlocked(message) || getDialogId() == UserObject.VERIFY
++                || (groupedMessages != null && app.nebulagram.ui.NebulaProtectedCopies.containsProtected(currentAccount, groupedMessages.messages));
+         boolean noforwardsOrPaidMedia = noforwards || message.type == MessageObject.TYPE_PAID_MEDIA;
+         boolean allowUnpin = message.getDialogId() != mergeDialogId && allowPin && (pinnedMessageObjects.containsKey(message.getId()) || groupedMessages != null && !groupedMessages.messages.isEmpty() && pinnedMessageObjects.containsKey(groupedMessages.messages.get(0).getId())) && !message.isExpiredStory();
+@@ -36634,4 +36637,5 @@
+             }
+             case OPTION_COPY_PHONE_NUMBER: {
++                if (nebulaExportBlocked(selectedObject)) break;
+                 AndroidUtilities.addToClipboard(selectedObject.messageOwner.media.phone_number);
+                 break;
+@@ -37116,4 +37120,7 @@
+             }
+         }
++        // The source can become protected while the destination picker is open.
++        if (!fragment.isQuote && !fmessages.isEmpty()
++                && (isPeerNoForwards() || app.nebulagram.ui.NebulaProtectedCopies.containsProtected(currentAccount, fmessages))) return false;
+         for (int j = 0; j < dids.size(); j++) {
+             TLRPC.Chat chat = getMessagesController().getChat(-dids.get(j).dialogId);
+@@ -37131,4 +37138,5 @@
+         if (!fragment.isQuote && (dids.size() > 1 || dids.get(0).dialogId == getUserConfig().getClientUserId() || message != null || scheduleDate != 0 || !notify)) {
+             return !AlertsCreator.ensurePaidMessagesMultiConfirmationTopicKeys(currentAccount, dids, fmessages.size() + (TextUtils.isEmpty(message) ? 0 : 1), prices -> {
++                if (isPeerNoForwards() || app.nebulagram.ui.NebulaProtectedCopies.containsProtected(currentAccount, fmessages)) return;
+                 if (fragment.resetDelegate) {
+                     fragment.setDelegate(null);
+@@ -38917,5 +38925,5 @@
+                 }
+                 final int finalTimestamp = timestamp;
+-                boolean noforwards = isPeerNoForwards() || (messageObject != null && messageObject.messageOwner != null && messageObject.messageOwner.noforwards);
++                boolean noforwards = isPeerNoForwards() || (messageObject != null && nebulaExportBlocked(messageObject));
+                 builder.setItems(noforwards ? new CharSequence[] {LocaleController.getString(R.string.Open)} : new CharSequence[]{LocaleController.getString(R.string.Open), LocaleController.getString(R.string.Copy)}, (dialog, which) -> {
+                     if (which == 0) {
+@@ -38927,4 +38935,5 @@
+                         }
+                     } else if (which == 1) {
++                        if (isPeerNoForwards() || (messageObject != null && nebulaExportBlocked(messageObject))) return;
+                         if (str.startsWith("video?") && messageObject != null && !messageObject.scheduled) {
+                             MessageObject messageObject1 = messageObject;
+@@ -39290,5 +39299,5 @@
+             return;
+         }
+-        boolean noforwards = isPeerNoForwards() || (messageObject != null && messageObject.messageOwner != null && messageObject.messageOwner.noforwards);
++        boolean noforwards = isPeerNoForwards() || (messageObject != null && nebulaExportBlocked(messageObject));
+         if (url instanceof URLSpanMono) {
+             if (!noforwards || getDialogId() == UserObject.VERIFY) {
+@@ -42062,4 +42071,5 @@
+                     arrayList.add(messageObject);
+                 }
++                if (nebulaExportBlocked(messageObject) || app.nebulagram.ui.NebulaProtectedCopies.containsProtected(currentAccount, arrayList)) return;
+                 final boolean includeStory = getMessagesController().storiesEnabled() && StoryEntry.canRepostMessage(messageObject);
+                 showDialog(new ShareAlert(getContext(), ChatActivity.this, arrayList, null, null, ChatObject.isChannel(currentChat), null, null, false, false, includeStory, null, themeDelegate) {
+@@ -43445,4 +43455,5 @@
+         @Override
+         public void didPressCodeCopy(ChatMessageCell cell, MessageObject.TextLayoutBlock block) {
++            if (cell == null || nebulaExportBlocked(cell.getMessageObject())) return;
+             if (block == null || block.textLayout == null || block.textLayout.getText() == null) {
+                 return;
+@@ -43458,4 +43469,5 @@
+         @Override
+         public void didPressRichCodeCopy(ChatMessageCell cell, String code, String language) {
++            if (cell == null || nebulaExportBlocked(cell.getMessageObject())) return;
+             if (TextUtils.isEmpty(code)) {
+                 return;
+@@ -48267,5 +48279,6 @@
+         }
+         allowPin = allowPin && message.getId() > 0 && (message.messageOwner.action == null || message.messageOwner.action instanceof TLRPC.TL_messageActionEmpty) && !message.isExpiredStory() && message.type != MessageObject.TYPE_STORY_MENTION;
+-        boolean noforwards = isPeerNoForwards() || message.messageOwner.noforwards || getDialogId() == UserObject.VERIFY;
++        boolean noforwards = nebulaExportBlocked(message) || getDialogId() == UserObject.VERIFY
++                || (groupedMessages != null && app.nebulagram.ui.NebulaProtectedCopies.containsProtected(currentAccount, groupedMessages.messages));
+         if (!noforwards && !isEphemeral && message.type != MessageObject.TYPE_PAID_MEDIA
+                 && (!TextUtils.isEmpty(message.messageOwner.message) || message.isVoice() || message.isRoundVideo() || message.isVideo())) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
+@@ -1780,5 +1780,5 @@
+ 
+     public void processForwardFromMyName(MessageObject messageObject, long did, long payStars, long monoForumPeerId, MessageSuggestionParams suggestionParams) {
+-        if (messageObject == null) {
++        if (app.nebulagram.ui.NebulaProtectedCopies.isProtected(currentAccount, messageObject)) {
+             return;
+         }

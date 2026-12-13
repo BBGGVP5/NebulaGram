@@ -84,6 +84,16 @@ public final class NebulaWinterEdge: UIView {
     private let color: UIColor
     private let growth = CAShapeLayer()
     private var reactsToInput = false
+    public var inputCornerRadius: CGFloat? {
+        didSet {
+            guard oldValue != inputCornerRadius else { return }
+            setNeedsDisplay()
+            updateGrowth(duration: 0)
+        }
+    }
+    private var edgeRadius: CGFloat {
+        min(bounds.height / 2, inputCornerRadius ?? (superview is UIButton ? 14 : 21))
+    }
     private var coverage: CGFloat = 1
     private var lastBounds: CGRect = .zero
 
@@ -92,6 +102,7 @@ public final class NebulaWinterEdge: UIView {
         let n = CGFloat(max(0, min(length, 16))) / 16
         let target = (1 - n) * (1 - 0.55 * n)
         guard !reactsToInput || coverage != target else { return }
+        if !reactsToInput { setNeedsDisplay() }
         reactsToInput = true
         let growing = target > coverage
         coverage = target
@@ -113,9 +124,9 @@ public final class NebulaWinterEdge: UIView {
         let previous = growth.presentation()?.path ?? growth.path
         let previousOpacity = growth.presentation()?.opacity ?? growth.opacity
         let inset = min(13, bounds.height * 0.42) * coverage
-        let radius = min(bounds.height / 2, 21)
+        let radius = edgeRadius
         let path = UIBezierPath(rect: bounds)
-        path.append(UIBezierPath(roundedRect: bounds.insetBy(dx: inset, dy: inset), cornerRadius: radius - inset))
+        path.append(UIBezierPath(roundedRect: bounds.insetBy(dx: inset, dy: inset), cornerRadius: max(0, radius - inset)))
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         growth.removeAllAnimations()
@@ -214,7 +225,7 @@ public final class NebulaWinterEdge: UIView {
         let w = bounds.width, h = bounds.height
         guard w >= 70, h >= 30, NebulaWinter.frost else { return }
         let rtl = effectiveUserInterfaceLayoutDirection == .rightToLeft
-        let radius = min(h/2, superview is UIButton ? 14 : 21)
+        let radius = edgeRadius
         UIBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), cornerRadius: radius - 0.5).addClip()
         let opacity: [CGFloat] = [0.09, 0.17, 0.27, 0.38, 0.54, 0.75]
         let levels = opacity.map { _ in UIBezierPath() }
@@ -227,7 +238,9 @@ public final class NebulaWinterEdge: UIView {
             func pt(_ u: CGFloat, _ v: CGFloat) -> CGPoint {
                 CGPoint(x: top != rtl ? w-u : u, y: top ? v : h-v)
             }
-            let reach = min(w * (top ? 0.29 : 0.18), top ? 76 : 40)
+            let reach: CGFloat = reactsToInput
+                ? min(w * (top ? 0.22 : 0.15), top ? 52 : 32)
+                : min(w * (top ? 0.29 : 0.18), top ? 76 : 40)
             let tail = min(h * (top ? 0.57 : 0.45), top ? 34 : 25)
             func dust(_ u: CGFloat, _ v: CGFloat, _ radius: CGFloat, _ tone: Int) {
                 guard u <= reach, v <= tail, u <= 10 || v <= min(11,h*0.22) else { return }
@@ -299,9 +312,19 @@ public final class NebulaWinterEdge: UIView {
         }
         corner(top: true)
         corner(top: false)
+        // Mirror the same paths in local coordinates. No screen/inset math or
+        // second watcher: both rims melt and regrow with the one mask in RTL too.
+        if reactsToInput {
+            var mirror = CGAffineTransform(a: -1, b: 0, c: 0, d: 1, tx: w, ty: 0)
+            for path in levels {
+                if let reflected = path.cgPath.copy(using: &mirror) {
+                    path.append(UIBezierPath(cgPath: reflected))
+                }
+            }
+        }
         let tint = frostTint
         for (i,p) in levels.enumerated() {
-            tint.withAlphaComponent(opacity[i]).setFill()
+            tint.withAlphaComponent(opacity[i] * (reactsToInput ? 0.86 : 1)).setFill()
             p.fill()
         }
     }

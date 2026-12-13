@@ -23,11 +23,12 @@ public class Check {
   static class TL_messageMediaPhoto extends MessageMedia {} static class TL_messageMediaDocument extends MessageMedia {}
   static class Message {Object rich_message; boolean noforwards,invert_media;int ttl_period,destroyTime;
    String message="original",attachPath="cached";MessageMedia media;ArrayList<Object> entities=new ArrayList<>();}
-  static class Chat {boolean noforwards;} static class UserFull {boolean noforwards_my_enabled,noforwards_peer_enabled;}
+  static class Migration {long channel_id=77;}
+  static class Chat {boolean noforwards; Migration migrated_to;} static class UserFull {boolean noforwards_my_enabled,noforwards_peer_enabled;}
   static class MessageEntity {}
  }
  static class MessageObject {
-  static final int TYPE_TEXT=0; int type,id=1; long group,dialog=123; int kind; boolean secret,blur,spoiler;
+  static final int TYPE_TEXT=0; int currentAccount,type,id=1; long group,dialog=123; int kind; boolean secret,blur,spoiler;
   TLRPC.Message messageOwner=new TLRPC.Message();
   int getId(){return id;}long getDialogId(){return dialog;}long getGroupId(){return group;}
   boolean isSecretMedia(){return secret;}boolean needDrawBluredPreview(){return blur;}
@@ -39,10 +40,10 @@ public class Check {
  static class EditedMessage extends MessageObject {MessageObject source=new MessageObject();}
  static class DialogObject {static boolean isEncryptedDialog(long x){return false;}}
  static class MessagesController {
-  static TLRPC.Chat chat = new TLRPC.Chat(); static TLRPC.UserFull user = new TLRPC.UserFull();
+  static TLRPC.Chat chat = new TLRPC.Chat(), migrated = new TLRPC.Chat(); static TLRPC.UserFull user = new TLRPC.UserFull();
   static MessagesController getInstance(int x){return new MessagesController();}
-  boolean isPeerNoForwards(long x){return x<0?chat.noforwards:user.noforwards_peer_enabled||user.noforwards_my_enabled;}
-  TLRPC.Chat getChat(long x){return chat;}TLRPC.UserFull getUserFull(long x){return user;}
+  boolean isPeerNoForwards(long x){return x<0?chat!=null&&chat.noforwards:user.noforwards_peer_enabled||user.noforwards_my_enabled;}
+  TLRPC.Chat getChat(long x){return x==77?migrated:chat;}TLRPC.UserFull getUserFull(long x){return user;}
  }
  static class NebulaProtectedCopies {
  RAW_DETECTION
@@ -83,6 +84,21 @@ public class Check {
   MessagesController.user.noforwards_peer_enabled=false;
   p=item(0,0,"text");p.source.dialog=-55;MessagesController.chat.noforwards=true;
   require(NebulaProtectedCopies.isProtected(0,p),"raw chat restriction on original source");
+  MessagesController.chat.noforwards=false;
+  require(!NebulaProtectedCopies.isProtected(0,p),"unrestricted private group");
+  p.currentAccount=1;require(NebulaProtectedCopies.isProtected(0,p),"other account");p.currentAccount=0;
+  p.source.currentAccount=1;require(NebulaProtectedCopies.isProtected(0,p),"other original account");p.source.currentAccount=0;
+  MessagesController.chat=null;require(NebulaProtectedCopies.isProtected(0,p),"missing group");
+  MessagesController.chat=new TLRPC.Chat();MessagesController.chat.migrated_to=new TLRPC.Migration();
+  MessagesController.migrated=null;require(NebulaProtectedCopies.isProtected(0,p),"missing migration");
+  MessagesController.migrated=new TLRPC.Chat();
+  require(!NebulaProtectedCopies.isProtected(0,p),"ordinary migration");
+  MessagesController.migrated.noforwards=true;require(NebulaProtectedCopies.isProtected(0,p),"protected migration");
+  MessagesController.chat.migrated_to=null;
+  require(NebulaProtectedCopies.isProtected(0,null),"detached");
+  require(NebulaProtectedCopies.containsProtected(0,null),"missing selection");
+  p.source.dialog=0;require(NebulaProtectedCopies.isProtected(0,p),"unknown dialog");p.source.dialog=-55;
+  p.messageOwner.noforwards=true;require(NebulaProtectedCopies.isProtected(0,p),"edited item");p.messageOwner.noforwards=false;
   MessagesController.chat.noforwards=false;p.source.messageOwner.noforwards=true;
   require(NebulaProtectedCopies.isProtected(0,p),"original message restriction");
   p=item(1,0,"");p.secret=true;require(!supported(0,p),"secret media");

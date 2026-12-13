@@ -13,7 +13,7 @@ import NebulaSettingsContract
 func nebulaCanEditForward(_ messages: [EngineRawMessage]) -> Bool {
     guard NebulaForwardEditing.shared.enabled, !messages.isEmpty else { return false }
     for message in messages {
-        if message.isCopyProtected() || message.richText != nil || message.minAutoremoveOrClearTimeout != nil
+        if !nebulaExportableSource(message) || message.richText != nil || message.minAutoremoveOrClearTimeout != nil
             || message.id.peerId.namespace == Namespaces.Peer.SecretChat { return false }
         var hasAttachment = false
         var attachmentCount = 0
@@ -88,16 +88,30 @@ extension ChatControllerImpl {
             self.presentPaidMessageAlertIfNeeded(count: Int32(outgoing.count), completion: { [weak self, weak controller] postpone in
                 guard let self = self, let controller = controller, self.chatLocation.peerId == peerId else { return }
                 let deliver: ([EnqueueMessage]) -> Void = { [weak self, weak controller] prepared in
-                    guard let self = self, let controller = controller, !controller.didSubmit else { return }
+                    guard let self = self, let controller = controller, !controller.didSubmit,
+                          self.chatLocation.peerId == peerId, canSendMessagesToChat(self.presentationInterfaceState) else { return }
                     controller.didSubmit = true
                     controller.navigationItem.rightBarButtonItem?.isEnabled = false
-                    controller.dismiss(animated: true) {
-                        self.sendMessages(prepared, media: messages.contains(where: { !$0.media.isEmpty }), postpone: postpone, commit: true)
-                        // Do not erase an independently typed composer draft.
-                        if Set(self.presentationInterfaceState.interfaceState.forwardMessageIds ?? []) == Set(messages.map { $0.id }) {
-                            self.updateChatPresentationInterfaceState(animated: true, interactive: true, {
-                                $0.updatedInterfaceState { $0.withUpdatedForwardMessageIds(nil).withUpdatedForwardOptionsState(nil) }
-                            })
+                    let originalIds = Set(messages.map { $0.id })
+                    nebulaCheckExport(context: self.context, ids: originalIds, forwarding: true, denied: { [weak controller] in
+                        controller?.didSubmit = false
+                        controller?.navigationItem.rightBarButtonItem?.isEnabled = true
+                        controller?.report(ru ? "Пересылка недоступна." : "Forwarding is unavailable.")
+                    }) { [weak self, weak controller] latest in
+                        guard let self, let controller, self.chatLocation.peerId == peerId,
+                              canSendMessagesToChat(self.presentationInterfaceState), nebulaCanEditForward(latest) else {
+                            controller?.didSubmit = false
+                            controller?.navigationItem.rightBarButtonItem?.isEnabled = true
+                            return
+                        }
+                        controller.dismiss(animated: true) {
+                            self.sendMessages(prepared, media: messages.contains(where: { !$0.media.isEmpty }), postpone: postpone, commit: true)
+                            // Do not erase an independently typed composer draft.
+                            if Set(self.presentationInterfaceState.interfaceState.forwardMessageIds ?? []) == Set(messages.map { $0.id }) {
+                                self.updateChatPresentationInterfaceState(animated: true, interactive: true, {
+                                    $0.updatedInterfaceState { $0.withUpdatedForwardMessageIds(nil).withUpdatedForwardOptionsState(nil) }
+                                })
+                            }
                         }
                     }
                 }
