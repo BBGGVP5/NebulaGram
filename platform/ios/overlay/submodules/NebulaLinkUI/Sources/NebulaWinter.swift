@@ -82,6 +82,74 @@ public final class NebulaWinterEdge: UIView {
     private var last: CFTimeInterval = -1
     private var shown: CFTimeInterval = 0
     private let color: UIColor
+    private let growth = CAShapeLayer()
+    private var reactsToInput = false
+    private var coverage: CGFloat = 1
+    private var lastBounds: CGRect = .zero
+
+    // Only the capped length crosses the drawing boundary. Never retain a draft.
+    public func setInputLength(_ length: Int) {
+        let n = CGFloat(max(0, min(length, 16))) / 16
+        let target = (1 - n) * (1 - 0.55 * n)
+        guard !reactsToInput || coverage != target else { return }
+        reactsToInput = true
+        let growing = target > coverage
+        coverage = target
+        if target == 0 { for f in flakes { f.removeAllAnimations() } }
+        updateGrowth(duration: growing ? (length == 0 ? 0.68 : 0.32) : 0.22)
+    }
+
+    public override func layoutSubviews() {
+        super.layoutSubviews()
+        if bounds != lastBounds {
+            lastBounds = bounds
+            updateGrowth(duration: 0)
+        }
+    }
+
+    private func updateGrowth(duration: CFTimeInterval) {
+        guard reactsToInput, bounds.width >= 70, bounds.height >= 30 else { return }
+        let animate = duration > 0 && window != nil && !isHidden && NebulaWinter.moving
+        let previous = growth.presentation()?.path ?? growth.path
+        let previousOpacity = growth.presentation()?.opacity ?? growth.opacity
+        let inset = min(13, bounds.height * 0.42) * coverage
+        let radius = min(bounds.height / 2, 21)
+        let path = UIBezierPath(rect: bounds)
+        path.append(UIBezierPath(roundedRect: bounds.insetBy(dx: inset, dy: inset), cornerRadius: radius - inset))
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        growth.removeAllAnimations()
+        growth.frame = bounds
+        growth.fillRule = .evenOdd
+        growth.path = path.cgPath
+        growth.opacity = Float(min(1, coverage * 1.65))
+        if coverage == 1 && !animate {
+            layer.mask = nil
+        } else if layer.mask !== growth {
+            layer.mask = growth
+        }
+        if animate, let previous {
+            let reveal = CABasicAnimation(keyPath: "path")
+            reveal.fromValue = previous
+            reveal.toValue = path.cgPath
+            let fade = CABasicAnimation(keyPath: "opacity")
+            fade.fromValue = previousOpacity
+            fade.toValue = growth.opacity
+            for effect in [reveal, fade] {
+                effect.duration = duration
+                effect.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                growth.add(effect, forKey: effect.keyPath)
+            }
+        }
+        if coverage == 1 && animate {
+            CATransaction.setCompletionBlock { [weak self] in
+                guard let self, self.coverage == 1, self.growth.animationKeys()?.isEmpty != false else { return }
+                self.layer.mask = nil
+            }
+        }
+        CATransaction.commit()
+    }
+
     public init(color: UIColor) {
         self.color = color
         super.init(frame: .zero)
@@ -114,7 +182,10 @@ public final class NebulaWinterEdge: UIView {
         if note.name == UIApplication.willResignActiveNotification { stop() }
         update()
     }
-    private func stop() { for f in flakes { f.removeAllAnimations() } }
+    private func stop() {
+        growth.removeAllAnimations()
+        for f in flakes { f.removeAllAnimations() }
+    }
     private func update() {
         isHidden = !NebulaWinter.frost
         if isHidden || window == nil || !NebulaWinter.moving { stop() }
@@ -279,11 +350,20 @@ public final class NebulaWinterEdge: UIView {
     }
 }
 
-/// Interactive, non-editable sample; the same controls and event renderer are used in onboarding.
+/// Local-only input sample. It cannot send, save or restore a draft.
 public final class NebulaWinterPreview: UIView {
     private var snow: NebulaWinterSnow?
     private let wallpaper: UIView?
+    private let field = UITextField()
+    private let action = UIButton(type: .system)
+    private let rim: NebulaWinterEdge
+    private let russian: Bool
+    private var demo: Timer?
+    private var demoStep = 0
+    private var example: String { russian ? "Зимний NebulaGram" : "Winter NebulaGram" }
     public init(accent: UIColor, surface: UIColor, russian: Bool, wallpaper: UIView? = nil) {
+        self.rim = NebulaWinterEdge(color: accent)
+        self.russian = russian
         self.wallpaper = wallpaper
         super.init(frame: .zero)
         layer.cornerRadius = 18
@@ -296,37 +376,78 @@ public final class NebulaWinterPreview: UIView {
             wallpaper.accessibilityElementsHidden = true
             addSubview(wallpaper)
         }
-        let buttons = UIStackView()
-        buttons.distribution = .fillEqually
-        buttons.spacing = 10
+        let plate = UIView()
+        plate.backgroundColor = surface
+        plate.layer.cornerRadius = 21
+        plate.layer.borderWidth = 1
+        plate.layer.borderColor = accent.withAlphaComponent(0.32).cgColor
+        field.placeholder = russian ? "Сообщение" : "Message"
+        field.accessibilityLabel = russian ? "Пробное сообщение" : "Sample message"
+        field.font = .systemFont(ofSize: 15)
+        field.returnKeyType = .done
+        field.autocorrectionType = .no
+        field.addTarget(self, action: #selector(inputChanged), for: [.editingChanged, .editingDidBegin])
+        field.addTarget(self, action: #selector(clearSample), for: .editingDidEndOnExit)
+        field.translatesAutoresizingMaskIntoConstraints = false
+        plate.addSubview(field)
+        rim.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        rim.frame = plate.bounds
+        plate.addSubview(rim)
+        action.layer.cornerRadius = 21
+        action.backgroundColor = surface
+        action.setTitleColor(accent, for: .normal)
+        action.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold)
+        action.addTarget(self, action: #selector(tapped), for: .touchUpInside)
+        NebulaWinterEdge.decorate(action, color: accent)
+        let buttons = UIStackView(arrangedSubviews: [plate, action])
+        buttons.spacing = 8
         buttons.translatesAutoresizingMaskIntoConstraints = false
-        for (index, label) in (russian ? ["Поле", "Нажать"] : ["Field", "Tap"]).enumerated() {
-            let item = UIButton(type: .system)
-            item.setTitle(label, for: .normal)
-            item.layer.cornerRadius = 18
-            item.setTitleColor(accent, for: .normal)
-            if wallpaper != nil {
-                // Keep labels clear even on a bright or busy photo.
-                item.backgroundColor = surface
-                item.layer.borderWidth = 1 / max(1, traitCollection.displayScale)
-                item.layer.borderColor = accent.withAlphaComponent(index == 0 ? 0.28 : 0.54).cgColor
-            } else {
-                item.backgroundColor = accent.withAlphaComponent(index == 0 ? 0.09 : 0.17)
-            }
-            NebulaWinterEdge.decorate(item, color: accent)
-            buttons.addArrangedSubview(item)
-        }
         addSubview(buttons)
         NSLayoutConstraint.activate([
-            buttons.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
-            buttons.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
+            buttons.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
+            buttons.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
             buttons.heightAnchor.constraint(equalToConstant: 48),
-            buttons.centerYAnchor.constraint(equalTo: centerYAnchor)
+            buttons.centerYAnchor.constraint(equalTo: centerYAnchor),
+            action.widthAnchor.constraint(equalToConstant: 86),
+            field.leadingAnchor.constraint(equalTo: plate.leadingAnchor, constant: 13),
+            field.trailingAnchor.constraint(equalTo: plate.trailingAnchor, constant: -13),
+            field.topAnchor.constraint(equalTo: plate.topAnchor),
+            field.bottomAnchor.constraint(equalTo: plate.bottomAnchor)
         ])
+        field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        updateSample()
+    }
+    private func updateSample() {
+        let length = field.text?.utf16.count ?? 0
+        rim.setInputLength(length)
+        action.setTitle(length == 0 ? (russian ? "Пример" : "Demo") : (russian ? "Стереть" : "Clear"), for: .normal)
+    }
+    @objc private func inputChanged() {
+        demo?.invalidate()
+        demo = nil
+        updateSample()
+    }
+    @objc private func clearSample() {
+        field.text = ""
+        inputChanged()
+    }
+    @objc private func tapped() {
+        if demo != nil || field.hasText { clearSample(); return }
+        field.resignFirstResponder()
+        guard NebulaWinter.moving else { field.text = example; updateSample(); return }
+        demoStep = 0
+        demo = Timer.scheduledTimer(timeInterval: 0.105, target: self, selector: #selector(advanceDemo), userInfo: nil, repeats: true)
+    }
+    @objc private func advanceDemo() {
+        demoStep += 1
+        guard window != nil, NebulaWinter.moving, demoStep <= example.count + 8 else { clearSample(); return }
+        field.text = String(example.prefix(demoStep))
+        updateSample()
     }
     public required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
     public override func didMoveToWindow() {
         super.didMoveToWindow()
+        if window == nil { clearSample() }
         snow?.removeFromSuperlayer()
         snow = nil
         if window != nil {

@@ -1029,6 +1029,7 @@ public final class NebulaEntryLens: UIView {
         CATransaction.setDisableActions(true)
         material.frame = bounds
         frost.frame = bounds
+        updateWinterInput()
         if countryChevron.superlayer != nil {
             let rtl = effectiveUserInterfaceLayoutDirection == .rightToLeft
             let x = rtl ? bounds.minX + 21 : bounds.maxX - 21
@@ -1061,7 +1062,12 @@ public final class NebulaEntryLens: UIView {
         invalid = value
         updateEdge()
     }
-    @objc private func edited() { setInvalid(false) }
+    private func updateWinterInput() {
+        if first != nil {
+            frost.setInputLength((first?.text?.utf16.count ?? 0) + (second?.text?.utf16.count ?? 0))
+        }
+    }
+    @objc private func edited() { updateWinterInput(); setInvalid(false) }
     @objc private func updateEdge() {
         let focused = first?.isFirstResponder == true || second?.isFirstResponder == true
         let emphasized = invalid || focused || UIAccessibility.isDarkerSystemColorsEnabled

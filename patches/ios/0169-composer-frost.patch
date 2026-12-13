@@ -1,0 +1,69 @@
+diff --git a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/BUILD b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/BUILD
+index bb8a093..df9fe6a 100644
+--- a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/BUILD
++++ b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/BUILD
+@@ -22,4 +22,5 @@ swift_library(
+         "//submodules/TelegramUI/Components/AgentConnectScreen",
+         "//submodules/NebulaSettingsContract:NebulaSettingsContract",
++        "//submodules/NebulaLinkUI:NebulaLinkUI",
+         "//submodules/Display",
+         "//submodules/AsyncDisplayKit",
+diff --git a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
+index 1949b7b..6a84d69 100644
+--- a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
+@@ -1,4 +1,5 @@
+ import Foundation
+ import NebulaSettingsContract
++import NebulaLinkUI
+ import UniformTypeIdentifiers
+ import UIKit
+@@ -220,4 +221,9 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+     private var textInputNodeLayout: (frame: CGRect, insets: UIEdgeInsets)?
+     
++    private let nebulaInputFrost = NebulaWinterEdge(color: .systemBlue)
++    private func updateNebulaInputFrost() {
++        guard NebulaWinter.frost else { return }
++        self.nebulaInputFrost.setInputLength(self.richTextInputNode?.attributedText?.length ?? 0)
++    }
+     public let textInputBackgroundNode: ASImageNode
+     public var textInputBackgroundTapRecognizer: TouchDownGestureRecognizer?
+@@ -713,4 +719,5 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+     
+     public func updateInputTextState(_ state: ChatTextInputState) {
++        defer { self.updateNebulaInputFrost() }
+         if self.ignoreInputStateUpdates {
+             return
+@@ -1190,4 +1197,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+         self.textInputContainerBackgroundView.contentView.addSubview(self.textPlaceholderNode.view)
+         self.textInputContainerBackgroundView.contentView.addSubview(self.textInputNodeClippingContainer)
++        self.nebulaInputFrost.frame = self.textInputContainerBackgroundView.contentView.bounds
++        self.nebulaInputFrost.autoresizingMask = [.flexibleWidth, .flexibleHeight]
++        self.textInputContainerBackgroundView.contentView.addSubview(self.nebulaInputFrost)
+         
+         self.menuButton.view.addSubview(self.menuButtonBackgroundView)
+@@ -2227,4 +2237,6 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+         let displayBotStartButton = chatDisplaysBotStartButton(interfaceState)
+         
++        self.nebulaInputFrost.alpha = isRecording ? 0 : 1
++        self.updateNebulaInputFrost()
+         let inputHasActualText = !isRecording && !(self.richTextInputNode?.inputContentIsEmpty ?? true)
+         // While dictating the field is a text field with its send button, before any word has come in too.
+@@ -4904,4 +4916,5 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+     
+     public func chatInputTextNodeDidUpdateText() {
++        defer { self.updateNebulaInputFrost() }
+         if self.ignoreChatInputTextNodeDidUpdateText {
+             return
+@@ -4924,4 +4937,5 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+     
+     @objc public func editableTextNodeDidUpdateText(_ editableTextNode: ASEditableTextNode) {
++        defer { self.updateNebulaInputFrost() }
+         self.chatInputTextNodeDidUpdateText()
+     }
+@@ -5464,4 +5478,5 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+     
+     private func updateTextNodeText(animated: Bool) {
++        defer { self.updateNebulaInputFrost() }
+         let inputHasText = !(self.richTextInputNode?.inputContentIsEmpty ?? true)
+         
