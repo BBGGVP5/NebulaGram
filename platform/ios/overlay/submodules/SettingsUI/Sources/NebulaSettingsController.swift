@@ -259,7 +259,9 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
         case let .navigation(title, detail), let .glass(title, detail), let .transitions(title, detail), let .folderStyle(title, detail): return title + " " + detail
         case let .widePosts(title, _, _), let .contacts(title, _, _), let .navigationToggle(_, title, _, _), let .stories(title, _, _), let .history(title, _, _),
              let .hideCounters(title, _, _), let .exportFile(title, _): return title
-        case let .link(title), let .deletedMessages(title), let .ai(title), let .support(title), let .community(title, _, _), let .icons(title), let .buildInfo(title), let .memory(title), let .clearHistory(title),
+        case let .link(title):
+            return title + " Nebula Link прокси серверы подключение подписки proxy servers connection subscriptions"
+        case let .deletedMessages(title), let .ai(title), let .support(title), let .community(title, _, _), let .icons(title), let .buildInfo(title), let .memory(title), let .clearHistory(title),
              let .importFile(title): return title
         default: return nil
         }
@@ -276,8 +278,29 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
         let arguments = arguments as! NebulaSettingsArguments
         let ru = arguments.russian
         func disclosure(_ title: String, _ detail: String, _ symbol: String, _ action: (() -> Void)?) -> ListViewItem {
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass,
-                icon: NebulaSettingsStyle.icon(symbol: symbol), title: title,
+            // Keep the same groups and action targets. Only the settings index and its
+            // existing NebulaLink shortcut get one extra type step at typical sizes.
+            let prominent: Bool
+            switch self {
+            case .group, .link: prominent = true
+            default: prominent = false
+            }
+            var data = presentationData
+            if prominent {
+                var size = data.fontSize
+                switch size {
+                case .extraSmall: size = .small
+                case .small: size = .medium
+                case .medium: size = .regular
+                case .regular: size = .large
+                default: break // Respect already large and accessibility sizes.
+                }
+                data = ItemListPresentationData(theme: data.theme, fontSize: size, strings: data.strings,
+                    nameDisplayOrder: data.nameDisplayOrder, dateTimeFormat: data.dateTimeFormat)
+            }
+            return ItemListDisclosureItem(presentationData: data, systemStyle: .glass,
+                icon: NebulaSettingsStyle.icon(symbol: symbol, prominent: prominent), title: title,
+                titleFont: prominent ? .bold : .regular,
                 label: detail, labelStyle: .multilineDetailText, sectionId: section,
                 style: .blocks, action: action)
         }
@@ -517,7 +540,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
             .category(16, ru ? "Уведомления и действия" : "Notifications and actions", ru ? "Упоминания, сохранение, защита" : "Mentions, saving, protection", "bell.badge"),
             .category(29, ru ? "Метки в Избранном" : "Saved Messages labels", ru ? "Ваши метки и сохранённые сообщения" : "Your labels and saved messages", "tag"),
             .category(9, ru ? "Задачи" : "Tasks", "", "checkmark.circle"),
-            .category(10, ru ? "Поведение чатов" : "Chat behavior", ru ? "Архив, вибрация, пересылка" : "Archive, vibration, forwarding", "bolt.circle"),
+            .category(10, ru ? "Поведение чатов" : "Chat behavior", ru ? "Архив, вибрация, снег, иней и пересылка" : "Archive, vibration, snow, frost and forwarding", "bolt.circle"),
             .category(11, ru ? "Архивация историй" : "Story archiving", "", "circle.dotted.circle"),
             .ai(ru ? "Искусственный интеллект" : "AI assistant"),
             .category(4, ru ? "Папки" : "Folders", ru ? "Стекло, вкладки и счётчики" : "Glass, tabs and counters", "folder"),
@@ -854,7 +877,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
             controller.present(UINavigationController(rootViewController: NebulaTasksController(accountId: String(context.account.peerId.toInt64()), russian: data.strings.baseLanguageCode.hasPrefix("ru"), theme: data.theme, context: context)), animated: true)
             return
         }
-        guard (1...8).contains(index) || index == 18 else { return }
+        guard (1...8).contains(index) || index == 18 || index == 30 else { return }
         (controller.navigationController as? NavigationController)?.pushViewController(
             nebulaSettingsController(context: context, page: index))
     }

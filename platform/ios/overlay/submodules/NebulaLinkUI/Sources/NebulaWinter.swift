@@ -240,7 +240,8 @@ public final class NebulaWinterEdge: UIView {
     }
     @objc public func pulse() {
         let now = CACurrentMediaTime()
-        guard window != nil, !isHidden, NebulaWinter.moving, bounds.width >= 70, now - last > 0.36 else { return }
+        guard window != nil, !isHidden, NebulaWinter.moving, bounds.width >= 70,
+              bounds.height >= 16, now - last > 0.36 else { return }
         last = now
         if flakes.isEmpty {
             for _ in 0..<8 {
@@ -253,22 +254,23 @@ public final class NebulaWinterEdge: UIView {
         }
         for (i, flake) in flakes.enumerated() {
             flake.fillColor = frostTint.cgColor
-            let d = 3 + CGFloat(i % 4) * 1.65
-            let x = i.isMultiple(of: 2) ? d : bounds.width - d
-            let rtl = effectiveUserInterfaceLayoutDirection == .rightToLeft
-            let fromTop = !i.isMultiple(of: 2) != rtl
-            let y = bounds.height * (fromTop ? 0.25 : 0.60)
-            let start = CGPoint(x: x, y: y + CGFloat(i % 3) * 2 - 2)
+            // The frost stays on the corners. The tap effect falls from the top
+            // in staggered columns; it does not spray inwards or reverse in RTL.
+            let column = (i * 5 + 2) % flakes.count
+            let inset = min(18, bounds.width * 0.14)
+            let x = inset + (bounds.width - 2 * inset) * (CGFloat(column) + 0.5) / CGFloat(flakes.count)
+            let drift = CGFloat(i % 3 - 1) * 2.25
             let path = UIBezierPath()
-            path.move(to: start)
-            path.addQuadCurve(to: CGPoint(x: x, y: bounds.height - 4),
-                              controlPoint: CGPoint(x: x + (i.isMultiple(of: 2) ? 4 : -4), y: start.y - 10))
+            path.move(to: CGPoint(x: x, y: 1.5))
+            path.addQuadCurve(to: CGPoint(x: x + drift, y: bounds.height - 3),
+                              controlPoint: CGPoint(x: x - drift, y: bounds.height * 0.44))
             let movement = CAKeyframeAnimation(keyPath: "position")
             movement.path = path.cgPath
             let fade = CAKeyframeAnimation(keyPath: "opacity")
             fade.values = [0, 0.95, 0.80, 0]
             let group = CAAnimationGroup()
-            group.duration = 0.54 + 0.032 * Double(i % 4)
+            group.beginTime = flake.convertTime(now, from: nil) + 0.018 * Double(i)
+            group.duration = 0.62 + 0.055 * Double(i % 4)
             movement.duration = group.duration
             fade.duration = group.duration
             group.animations = [movement,fade]
@@ -280,11 +282,20 @@ public final class NebulaWinterEdge: UIView {
 /// Interactive, non-editable sample; the same controls and event renderer are used in onboarding.
 public final class NebulaWinterPreview: UIView {
     private var snow: NebulaWinterSnow?
-    public init(accent: UIColor, surface: UIColor, russian: Bool) {
+    private let wallpaper: UIView?
+    public init(accent: UIColor, surface: UIColor, russian: Bool, wallpaper: UIView? = nil) {
+        self.wallpaper = wallpaper
         super.init(frame: .zero)
         layer.cornerRadius = 18
         clipsToBounds = true
         backgroundColor = surface
+        if let wallpaper {
+            wallpaper.frame = bounds
+            wallpaper.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            wallpaper.isUserInteractionEnabled = false
+            wallpaper.accessibilityElementsHidden = true
+            addSubview(wallpaper)
+        }
         let buttons = UIStackView()
         buttons.distribution = .fillEqually
         buttons.spacing = 10
@@ -294,7 +305,14 @@ public final class NebulaWinterPreview: UIView {
             item.setTitle(label, for: .normal)
             item.layer.cornerRadius = 18
             item.setTitleColor(accent, for: .normal)
-            item.backgroundColor = accent.withAlphaComponent(index == 0 ? 0.09 : 0.17)
+            if wallpaper != nil {
+                // Keep labels clear even on a bright or busy photo.
+                item.backgroundColor = surface
+                item.layer.borderWidth = 1 / max(1, traitCollection.displayScale)
+                item.layer.borderColor = accent.withAlphaComponent(index == 0 ? 0.28 : 0.54).cgColor
+            } else {
+                item.backgroundColor = accent.withAlphaComponent(index == 0 ? 0.09 : 0.17)
+            }
             NebulaWinterEdge.decorate(item, color: accent)
             buttons.addArrangedSubview(item)
         }
@@ -313,7 +331,11 @@ public final class NebulaWinterPreview: UIView {
         snow = nil
         if window != nil {
             let effect = NebulaWinterSnow(bounds: bounds, sample: true)
-            layer.insertSublayer(effect, at: 0)
+            if let wallpaper {
+                layer.insertSublayer(effect, above: wallpaper.layer)
+            } else {
+                layer.insertSublayer(effect, at: 0)
+            }
             snow = effect
         }
     }

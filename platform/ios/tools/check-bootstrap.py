@@ -726,7 +726,12 @@ public class ASDisplayNode: NSObject {
                                                                'NebulaLinkService.swift', 'NebulaServerSortController.swift']]], check=True)
             print('OK: NebulaLink server list, auto row and routing screen parsed')
             auth = temp / 'submodules/AuthorizationUI/Sources'
-            subprocess.run(['swiftc', *ios_flags, '-typecheck', str(auth / 'NebulaAuthPresentation.swift'),
+            # The welcome screen imports the actual winter controls from NebulaLinkUI.
+            subprocess.run(['swiftc', *ios_flags, '-emit-module', '-module-name', 'NebulaLinkUI',
+                            str(link_ui / 'NebulaWinter.swift'),
+                            '-emit-module-path', str(temp / 'NebulaLinkUI.swiftmodule')], check=True)
+            subprocess.run(['swiftc', *ios_flags, '-typecheck', '-I', str(temp),
+                            str(auth / 'NebulaAuthPresentation.swift'),
                             str(auth / 'NebulaWelcomeController.swift')], check=True)
             print('OK: UIKit file-transfer adapter typechecked against the real iOS simulator SDK')
             print('Native hooks parsed only. Full Telegram/Bazel build and iPhone acceptance remain required.')
