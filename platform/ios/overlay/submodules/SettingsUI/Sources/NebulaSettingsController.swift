@@ -82,7 +82,19 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
         case .introduction: return -2
         case .search, .empty: return -1
         case let .group(section, _, _, _, _): return section
-        case let .category(index, _, _, _): return index == 35 ? 6 : index == 34 ? 3 : index == 33 ? 2 : index == 30 || index == 31 ? 0 : index == 27 || index == 28 ? 2 : index == 26 ? 0 : index == 25 ? 4 : index == 23 ? 7 : index == 24 ? 5 : index == 22 ? 9 : index == 19 ? 0 : index == 20 ? 9 : index == 21 ? 5 : index == 18 ? 0 : index == 17 ? 8 : index == 10 || index == 12 || index == 16 ? 9 : index == 11 ? 10 : index >= 13 ? 1 : 0
+        case let .category(index, _, _, _):
+            switch index {
+            case 18, 19, 26, 30, 31: return 0
+            case 27, 28, 33: return 2
+            case 25: return 4
+            case 21, 24: return 5
+            case 35: return 6
+            case 23: return 7
+            case 17: return 8
+            case 9, 10, 12, 16, 20, 22, 29, 34: return 9
+            case 11: return 10
+            default: return index >= 13 ? 1 : 0
+            }
         case .toolsHeader, .link, .ai, .buildInfo, .memory, .support, .community: return 0
         case let .chatHeader(section, _): return Int32(section)
         case .widePosts: return 9
@@ -194,6 +206,7 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
             case "menu_video": return 45
             case "centered_chat_header": return 37
             case "disable_next_channel": return 38
+            case "seconds_in_time": return 39
             case "unlimited_selection": return 90
             case "home_nebulalink": return 91
             case "media_ambient": return 92
@@ -255,8 +268,14 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
     var searchableText: String? {
         switch self {
         case let .group(_, _, title, detail, _): return title + " " + detail
-        case let .category(index, title, detail, _): return title + " " + detail + (index == 17 ? " автоперевод свои отправленные исходящие sent outgoing перевод при наборе черновик пауза AI live translation draft delay composer" : "")
-        case let .navigation(title, detail), let .glass(title, detail), let .transitions(title, detail), let .folderStyle(title, detail): return title + " " + detail
+        case let .category(index, title, detail, _):
+            var text = title + " " + detail
+            if index == 17 { text += " автоперевод свои отправленные исходящие sent outgoing перевод при наборе черновик пауза AI live translation draft delay composer" }
+            if index == 23 { text += " меню сообщения пункты действия контекстное message menu actions context" }
+            return text
+        case let .glass(title, detail):
+            return title + " " + detail + " жидкое стекло материал прозрачность размытие блики глубина liquid glass material transparency blur highlights depth"
+        case let .navigation(title, detail), let .transitions(title, detail), let .folderStyle(title, detail): return title + " " + detail
         case let .widePosts(title, _, _), let .contacts(title, _, _), let .navigationToggle(_, title, _, _), let .stories(title, _, _), let .history(title, _, _),
              let .hideCounters(title, _, _), let .exportFile(title, _): return title
         case let .link(title):
@@ -406,7 +425,8 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
     let communityReload = ValuePromise(0, ignoreRepeated: false)
     var communityPeer: EnginePeer?
     let signal = combineLatest(queue: .mainQueue(), context.sharedContext.presentationData, combineLatest(settings, loadingStyle.get()), writeFailed.get(), searchQuery.get(), communityReload.get() |> mapToSignal { _ -> Signal<NebulaCommunityState, NoError> in
-        return page == 0 || page == 1 ? nebulaCommunity(context: context) : .single(NebulaCommunityState(peer: nil, count: nil))
+        // The community row is on About (18), and can also appear in root search results.
+        return page == 0 || page == 18 ? nebulaCommunity(context: context) : .single(NebulaCommunityState(peer: nil, count: nil))
     })
     |> deliverOnMainQueue
     |> map { presentationData, preferences, failed, query, community -> (ItemListControllerState, (ItemListNodeState, Any)) in
@@ -429,14 +449,9 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
         let tabName = firstTab == "contacts" ? (ru ? "Контакты" : "Contacts")
             : firstTab == "settings" ? (ru ? "Настройки" : "Settings")
             : firstTab == "profile" ? (ru ? "Профиль" : "Profile") : (ru ? "Чаты" : "Chats")
-        var footer = ru
+        let footer = ru
             ? "Скрывает числа на вкладках. Уведомления останутся."
             : "Hides numbers on tabs. Notifications remain active."
-        if failed || store.hasLoadError {
-            footer += ru
-                ? "\n\nНе удалось прочитать или сохранить настройки. Сохранённые данные не сброшены."
-                : "\n\nCould not read or save preferences. Stored data has not been reset."
-        }
         var entries: [NebulaSettingsEntry] = [
             .search(query, ru ? "Поиск настроек" : "Search settings"),
             .toolsHeader(ru ? "Основное" : "Essentials"),
@@ -547,7 +562,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
             switch entry {
             case .widePosts, .stories, .deletedMessages:
                 return true
-            case let .category(index, _, _, _): return index == 35 || index == 8 || index == 9 || index == 10 || index == 11 || index == 12 || index == 16 || index == 20 || index == 22 || index == 23 || index == 29
+            case let .category(index, _, _, _): return [8, 9, 10, 11, 12, 16, 20, 22, 23, 29, 34, 35].contains(index)
             case let .navigationToggle(key, _, _, _):
                 return key.hasPrefix("reply_") || ["formatting_toolbar", "hide_dividers", "hide_send_as", "hide_attach_camera", "menu_search", "menu_mute",
                     "menu_call", "menu_video", "unlimited_selection", "centered_chat_header", "adaptive_chat_header", "floating_chat_header_v2", "header_unread", "message_menu_blur", "disable_next_channel", "seconds_in_time", "hide_search_field"].contains(key)
@@ -578,8 +593,9 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
             }
             return false
         }
-        if page == 0 && query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            entries = [
+        let searching = !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        if page == 0 {
+            let rootEntries: [NebulaSettingsEntry] = [
                 .search(query, ru ? "Поиск настроек" : "Search settings"),
                 .link("NebulaLink"),
                 // Each group answers one question, as on Android: how it looks,
@@ -596,7 +612,21 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
                 .chatHeader(23, "NebulaGram"),
                 .group(23, 18, ru ? "О приложении" : "About", ru ? "Версия, значки, сообщество и поддержка" : "Version, badges, community and support", "info.circle")
             ]
-        } else if page != 0 {
+            if searching {
+                // Keep the landing labels searchable without duplicating Accounts or AI.
+                for rootEntry in rootEntries {
+                    guard case let .group(_, index, title, _, _) = rootEntry,
+                          NebulaSettingsSearch.matches(query, in: title) else { continue }
+                    entries.removeAll { entry in
+                        if case let .category(destination, _, _, _) = entry { return destination == index }
+                        return false
+                    }
+                    entries.append(rootEntry)
+                }
+            } else {
+                entries = rootEntries
+            }
+        } else {
             entries = entries.filter { entry in
                 if case .search = entry { return true }
                 switch page {
@@ -629,7 +659,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
                 entries.append(.category(6, ru ? "Перенос настроек" : "Transfer", ru ? "Импорт и экспорт" : "Import and export", "square.and.arrow.up"))
             }
         }
-        if page != 0 && query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if page != 0 && !searching {
             let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
             let appBuild = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
             let descriptions: [Int: (String, String, String)] = [
@@ -645,7 +675,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
             ]
             if let intro = descriptions[page] { entries.append(.introduction(intro.0, intro.1, intro.2)) }
         }
-        if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if searching {
             let matches = entries.filter { entry in
                 guard let title = entry.searchableText else { return false }
                 return NebulaSettingsSearch.matches(query, in: title)
@@ -653,11 +683,24 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
             let sections = Set(matches.map { $0.section })
             entries = entries.filter { entry in
                 if case .search = entry { return true }
-                if case .footer = entry, failed || store.hasLoadError { return true }
                 return matches.contains(where: { $0.stableId == entry.stableId })
                     || entry.isHeader && sections.contains(entry.section)
             }
             if matches.isEmpty { entries.append(.empty(ru ? "Ничего не найдено" : "No settings found")) }
+        }
+        // The folder hint is filtered out elsewhere. A failed write must be visible
+        // on the screen where it happened, even when searching for a toggle.
+        if failed || store.hasLoadError {
+            let warning = ru ? "Не удалось прочитать или сохранить настройки. Сохранённые данные не сброшены."
+                : "Could not read or save preferences. Stored data has not been reset."
+            if let index = entries.firstIndex(where: { entry in
+                if case .footer = entry { return true }
+                return false
+            }) {
+                entries[index] = .footer(footer + "\n\n" + warning)
+            } else {
+                entries.append(.footer(warning))
+            }
         }
         entries.sort()
         let data = ItemListPresentationData(presentationData)
