@@ -2211,3 +2211,7 @@ Android 12+), `NebulaProgressiveBlur.begin` даёт `RecordingCanvas`. Спис
 
 ### 0474 — строка недавнего поиска
 - `DialogsSearchAdapter` привязывает `NebulaRecentHeader` только к истории поиска. В строке сохранены штатные надписи и подтверждение очистки; кнопка учитывает тему и направление письма.
+
+### 0478. Message menu optional actions
+
+The local settings preview is independent from real chat permissions. The private-reply and text-selection settings only hide an otherwise available action; native eligibility and export restrictions stay in place.
