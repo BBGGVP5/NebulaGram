@@ -146,13 +146,13 @@ def main():
         assert 'clearRecentlySearchedPeers(sourceNode)' in history and 'useHeaderHeight: true' in history
         assert 'useHeaderHeight: Bool = false' in item and 'firstWithHeader ? item.headerTopInset : 0.0' in item
         assert 'useHeaderHeight ? (header?.height ?? 28.0) + 1.0 : 29.0' in item
-        assert 'history ? 44.0 : 28.0' in search and 'history ? .recentHistory : type.id' in search
+        assert 'history ? 50.0 : 28.0' in search and 'history ? .recentHistory : type.id' in search
         assert 'type.id == .recentPeers && actionTitle != nil && action != nil' in search
         assert 'isRecentHistory ? title : title.uppercased()' in search
         assert 'self.theme.chatList.backgroundColor' in section_header
         assert 'self.theme.list.itemPrimaryTextColor' in section_header
         assert 'self.theme.list.itemAccentColor' in section_header
-        assert 'available - hitWidth - 8.0' in section_header
+        assert 'available - hitWidth - gap' in section_header
         assert 'width: hitWidth, height: size.height' in section_header
         assert 'self.activateAction?(actionButton)' in section_header
         print('OK: profile action geometry and scoped recent-search header/clear callback')
