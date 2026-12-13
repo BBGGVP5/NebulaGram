@@ -10,6 +10,7 @@ import static app.nebulagram.ui.NebulaText.text;
 /** Settings for individual chat features, with a separate preview for typing. */
 final class NebulaChatDetails extends BaseFragment {
     private final boolean quotes;
+    private NebulaQuotePreview preview;
 
     NebulaChatDetails(boolean quotes) { this.quotes = quotes; }
 
@@ -17,6 +18,8 @@ final class NebulaChatDetails extends BaseFragment {
         NebulaFormUi.bar(this, actionBar, context, quotes ? text("Цитаты", "Quotes") : text("Анимация текста", "Text animation"));
         LinearLayout content = NebulaFormUi.column(context);
         if (quotes) {
+            preview = new NebulaQuotePreview(context);
+            content.addView(preview);
             NebulaCard format = new NebulaCard(context);
             option(format, NebulaMessageImage.KEY, text("Поделиться картинкой", "Share as image"));
             option(format, "quote_header", text("Кнопка при выделении", "Selection toolbar button"));
@@ -48,9 +51,11 @@ final class NebulaChatDetails extends BaseFragment {
         return fragmentView = NebulaSettingsLayout.wrap(context, actionBar, NebulaFormUi.scroll(context, content), quotes ? -72 : -73);
     }
 
-    private static void option(NebulaCard card, String key, String title) {
-        card.add(new NebulaRow(card.getContext()).title(title).trailing(NebulaRow.TRAIL_SWITCH)
-                .checked(NebulaMessagePreferences.enabled(key, false))
-                .withClick(v -> NebulaMessagePreferences.set(key, ((NebulaRow) v).toggleChecked())));
+    private void option(NebulaCard card, String key, String title) {
+        card.add(new NebulaRow(card.getContext()).title(title).settingsLandingSize().trailing(NebulaRow.TRAIL_SWITCH)
+                .checked(NebulaMessagePreferences.enabled(key, false)).withClick(v -> {
+                    NebulaMessagePreferences.set(key, ((NebulaRow) v).toggleChecked());
+                    preview.refresh();
+                }));
     }
 }

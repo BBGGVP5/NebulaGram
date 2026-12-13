@@ -615,7 +615,12 @@ public class NebulaSectionFragment extends BaseFragment {
             return;
         }
         NebulaWallpaperPreview wallpaper = new NebulaWallpaperPreview(context);
-        wallpaper.addView(new NebulaControlsPreview(context, kind));
+        NebulaControlsPreview sample = new NebulaControlsPreview(context, kind);
+        if (kind == NebulaControlsPreview.MESSAGE) {
+            sample.setContentDescription(NebulaText.text("Попробовать меню сообщения", "Try the message menu"));
+            NebulaMenuPreview.bind(sample, this);
+        }
+        wallpaper.addView(sample);
         wallpaperPreviews.add(wallpaper);
         content.addView(wallpaper, cardParams());
     }

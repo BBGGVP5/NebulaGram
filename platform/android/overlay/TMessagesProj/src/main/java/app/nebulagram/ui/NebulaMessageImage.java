@@ -168,7 +168,7 @@ public final class NebulaMessageImage {
     }
 
     /** Synthetic masks never draw or sample the hidden characters or original avatar. */
-    private static final class Mask extends View {
+    static final class Mask extends View {
         private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         private final boolean round;
         Mask(Context context, boolean round, boolean soft) {

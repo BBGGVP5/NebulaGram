@@ -41,6 +41,11 @@ public final class NebulaQuickReactions extends BaseFragment {
         return list;
     }
 
+    static ArrayList<String> previewOrder(int account) {
+        SharedPreferences store = prefs(account);
+        return store.getBoolean("enabled", false) ? read(store) : new ArrayList<>();
+    }
+
     public static boolean large(int account) {
         return prefs(account).getBoolean("large", false);
     }
@@ -84,44 +89,32 @@ public final class NebulaQuickReactions extends BaseFragment {
     private void render() {
         Context c = content.getContext();
         content.removeAllViews();
+        content.addView(NebulaMenuPreview.reactions(c, this, emoji -> {
+            String[] options = {text("На первое место", "Move to front"), text("Убрать", "Remove")};
+            showDialog(new NebulaDialog.Builder(c).setTitle(emoji).setItems(options, (dialog, index) -> {
+                chosen.remove(emoji);
+                if (index == 0) chosen.add(0, emoji);
+                saveOrder();
+            }).create());
+        }));
         NebulaCard card = new NebulaCard(c);
         boolean enabled = settings.getBoolean("enabled", false);
         card.add(new NebulaRow(c).title(text("Свои быстрые реакции", "Custom quick reactions"))
-                .trailing(NebulaRow.TRAIL_SWITCH).checked(enabled).withClick(v -> {
+                .settingsLandingSize().trailing(NebulaRow.TRAIL_SWITCH).checked(enabled).withClick(v -> {
                     settings.edit().putBoolean("enabled", !enabled).apply();
                     render();
                 }));
         boolean large = settings.getBoolean("large", false);
         card.add(new NebulaRow(c).title(text("Крупные реакции", "Larger reactions"))
                 .subtitle(text("Увеличить эмодзи в меню сообщения", "Enlarge emoji in the message menu"), false)
-                .trailing(NebulaRow.TRAIL_SWITCH).checked(large).withClick(v -> {
+                .settingsLandingSize().trailing(NebulaRow.TRAIL_SWITCH).checked(large).withClick(v -> {
                     settings.edit().putBoolean("large", !large).apply();
                     render();
                 }));
-        if (!chosen.isEmpty()) {
-            android.widget.HorizontalScrollView preview = new android.widget.HorizontalScrollView(c);
-            preview.setHorizontalScrollBarEnabled(false);
-            LinearLayout strip = new LinearLayout(c);
-            strip.setPadding(dp(8), dp(6), dp(8), dp(6));
-            for (String emoji : chosen) {
-                TextView button = emoji(c, emoji, false);
-                button.setAlpha(enabled ? 1f : .52f);
-                button.setOnClickListener(v -> {
-                    String[] options = {text("На первое место", "Move to front"), text("Убрать", "Remove")};
-                    new NebulaDialog.Builder(c).setTitle(emoji).setItems(options, (dialog, index) -> {
-                        chosen.remove(emoji);
-                        if (index == 0) chosen.add(0, emoji);
-                        saveOrder();
-                    }).show();
-                });
-                strip.addView(button, new LinearLayout.LayoutParams(dp(48), dp(48)));
-            }
-            preview.addView(strip);
-            card.add(preview);
-        }
         NebulaFormUi.group(content, text("Порядок реакций", "Reaction order"), card);
-        content.addView(NebulaFormUi.note(c, text("Выберите до семи реакций. Нажмите на реакцию в верхнем ряду, чтобы переместить её в начало или убрать. Ограничения чата сохраняются.",
-                "Choose up to seven reactions. Tap a reaction in the top row to move it to the front or remove it. Chat restrictions still apply.")));
+        content.addView(NebulaFormUi.note(c, text(
+                "Выберите до семи реакций. Коснитесь эмодзи над сообщением, чтобы попробовать, или удерживайте выбранную реакцию для настройки.",
+                "Choose up to seven reactions. Tap an emoji above the message to try it, or hold a chosen reaction to arrange it.")));
         NebulaCard grid = new NebulaCard(c);
         LinearLayout row = null;
         int n = 0;

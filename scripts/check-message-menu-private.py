@@ -16,6 +16,13 @@ def added(name):
 
 
 android = added('android/0449-message-selection-and-private-reply.patch')
+extra = added('android/0478-message-menu-optional-actions.patch')
+for base, optional in [('OPTION_REPLY', 'NEBULA_REPLY_PRIVATE'), ('OPTION_COPY', 'NEBULA_SELECT_TEXT')]:
+    check = '                || !app.nebulagram.ui.NebulaMessageMenuSettings.visible('
+    guard = check + optional + ')'
+    anchor = check + base + ')'
+    assert guard in extra and android.count(anchor) == 1
+    android = android.replace(anchor, anchor + '\n' + guard)
 ios = added('ios/0161-message-selection-and-private-reply.patch')
 swift = (ROOT / 'platform/ios/overlay/submodules/TelegramUI/Sources/Chat/NebulaMessageMenuSource.swift').read_text(encoding='utf-8')
 for source, required in [
@@ -57,6 +64,7 @@ fixture = """
 import java.util.ArrayList;
 public class ChatActivity {
     static final int OPTION_COPY = 3, OPTION_REPLY = 8, OPTION_FORWARD = 2;
+    static final int NEBULA_REPLY_PRIVATE = 0x4e5052, NEBULA_SELECT_TEXT = 0x4e5354;
     static final class TLRPC {
         static class Peer { long user_id = 17; }
         static class TL_peerUser extends Peer {}
@@ -171,6 +179,8 @@ public class ChatActivity {
         run("rich", c->{ c.msg.type=1; c.msg.richLayout=new Layout(); }, true, true);
         run("unrendered", c->c.msg.textLayoutBlocks.clear(), false, true);
         run("recycled cell", c->c.cell.shown=new MessageObject(), false, false);
+        run("text selection hidden", c->hidden=NEBULA_SELECT_TEXT, false, true);
+        run("private reply hidden", c->hidden=NEBULA_REPLY_PRIVATE, true, false);
         run("copy hidden", c->hidden=OPTION_COPY, false, true);
         run("reply hidden", c->hidden=OPTION_REPLY, true, false);
         run("forward hidden", c->hidden=OPTION_FORWARD, true, false);

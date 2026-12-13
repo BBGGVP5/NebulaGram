@@ -1,0 +1,19 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -35842,6 +35842,7 @@
+     private boolean nebulaCanSelect(ChatMessageCell cell, MessageObject message) {
+         if (!app.nebulagram.ui.NebulaMenuStyle.enabled()
+                 || !app.nebulagram.ui.NebulaMessageMenuSettings.visible(OPTION_COPY)
++                || !app.nebulagram.ui.NebulaMessageMenuSettings.visible(NEBULA_SELECT_TEXT)
+                 || !nebulaCanUseMessage(message) || !cell.isAttachedToWindow()
+                 || cell.getMessageObject() != message) {
+             return false;
+@@ -35893,6 +35894,7 @@
+                 || ChatObject.isMonoForum(currentChat) || message.isOut() || message.isForwarded()
+                 || !(message.messageOwner.from_id instanceof TLRPC.TL_peerUser)
+                 || !app.nebulagram.ui.NebulaMessageMenuSettings.visible(OPTION_REPLY)
++                || !app.nebulagram.ui.NebulaMessageMenuSettings.visible(NEBULA_REPLY_PRIVATE)
+                 || !app.nebulagram.ui.NebulaMessageMenuSettings.visible(OPTION_FORWARD)) {
+             return 0;
+         }

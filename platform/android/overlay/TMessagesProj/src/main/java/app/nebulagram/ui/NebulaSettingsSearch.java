@@ -37,6 +37,7 @@ public final class NebulaSettingsSearch {
         else if (section == -26) f.presentFragment(new NebulaCameraFragment());
         else if (section == -27) f.presentFragment(new NebulaMessageFilterFragment());
         else if (section == -28) f.presentFragment(new NebulaMessageMenuFragment());
+        else if (section == -74) f.presentFragment(new NebulaMessageItemsFragment());
         else if (section == -29) f.presentFragment(new NebulaAccountsFragment());
         else if (section == -30) f.presentFragment(new NebulaAudioSettingsFragment());
         else if (section == -31) f.presentFragment(new NebulaSettingsHubFragment(NebulaSettingsHubFragment.TOOLS));
@@ -90,6 +91,7 @@ public final class NebulaSettingsSearch {
         result.add(new Entry(1, NebulaText.text("Панель форматирования", "Formatting toolbar"), NebulaText.text("Клавиатура, жирный, курсив, цитата, спойлер, ссылка", "Keyboard, bold, italic, quote, spoiler, link"), R.drawable.msg_edit));
         result.add(new Entry(-27, NebulaText.text("Фильтр сообщений", "Message filter"), NebulaText.text("Слова, транслитерация, исключения, заблокированные", "Words, transliteration, exceptions, blocked users"), R.drawable.msg_search));
         result.add(new Entry(-28, NebulaText.text("Редактирование перед пересылкой", "Edit before forwarding"), NebulaText.text("Меню сообщения · пересылка", "Message menu · forwarding"), R.drawable.msg_forward));
+        result.add(new Entry(-74, NebulaText.text("Пункты меню сообщения", "Message menu items"), NebulaText.text("Порядок, ответы и медиа", "Order, replies and media"), R.drawable.msg_list));
         result.add(new Entry(-28, NebulaText.text("Меню сообщения", "Message menu"), NebulaText.text("Действия, высота, компактный вид и размытие", "Actions, height, compact appearance and blur"), R.drawable.msg_list));
         result.add(new Entry(-26, NebulaText.text("Камера", "Camera"), NebulaText.text("Движок кружков, CameraX, качество, стабилизация, экспозиция и размытие", "Round-video engine, CameraX, quality, stabilization, exposure and blur"), R.drawable.msg_videocall));
         result.add(new Entry(-22, NebulaText.text("Поддержать проект", "Support the project"),
