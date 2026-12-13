@@ -47,6 +47,8 @@ public class NebulaRow extends FrameLayout {
     private int customText, customMuted, customAccent;
     private ImageView chevronView;
     private NebulaSwitch toggle;
+    private NebulaPressGlass pressGlass;
+    private float pressX = -1f, pressY = -1f;
 
     private View.OnLongClickListener featureLongClick, settingsLinkLongClick;
     @Override public void setOnLongClickListener(View.OnLongClickListener listener) {
@@ -127,14 +129,44 @@ public class NebulaRow extends FrameLayout {
         return animatedEmoji;
     }
 
+    @Override public void drawableHotspotChanged(float x, float y) {
+        super.drawableHotspotChanged(x, y);
+        pressX = x;
+        pressY = y;
+    }
+
     @Override public void setPressed(boolean pressed) {
         boolean changed = pressed != isPressed();
         super.setPressed(pressed);
-        if (changed) NebulaIconMotion.pressed(leadingArtwork(), pressed);
+        if (!changed) return;
+        NebulaIconMotion.pressed(leadingArtwork(), pressed);
+        // Follow the row's real pressed state. Scroll gestures, nested switches, keyboard
+        // navigation and accessibility keep their existing dispatch/click behaviour.
+        if (pressed && isEnabled() && isClickable() && NebulaPressGlass.enabled()) {
+            if (pressGlass == null) pressGlass = new NebulaPressGlass();
+            pressGlass.press(pressX, pressY, getWidth(), getHeight(), theme.primary(),
+                    theme.isDark(), android.os.SystemClock.uptimeMillis());
+            invalidate();
+        } else if (!pressed) {
+            pressX = pressY = -1f;
+            if (pressGlass != null) {
+                pressGlass.release(android.os.SystemClock.uptimeMillis());
+                invalidate();
+            }
+        }
+    }
+
+    @Override protected void dispatchDraw(android.graphics.Canvas canvas) {
+        if (pressGlass != null && pressGlass.draw(canvas, getWidth(), getHeight(), android.os.SystemClock.uptimeMillis())) {
+            postInvalidateOnAnimation();
+        }
+        super.dispatchDraw(canvas);
     }
 
     @Override protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        pressGlass = null;
+        pressX = pressY = -1f;
         NebulaIconMotion.reset(leadingArtwork());
     }
 

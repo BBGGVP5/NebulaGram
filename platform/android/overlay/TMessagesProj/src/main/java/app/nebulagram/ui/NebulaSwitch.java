@@ -79,7 +79,7 @@ public class NebulaSwitch extends View {
         if (animator != null) {
             animator.cancel();
         }
-        if (!animated) {
+        if (!animated || NebulaShapeProgress.reducedMotion()) {
             progress = value ? 1f : 0f;
             invalidate();
             return;
@@ -192,7 +192,12 @@ public class NebulaSwitch extends View {
         if (style == 4) {
             float x = getLayoutDirection() == LAYOUT_DIRECTION_RTL ? 1f - progress : progress;
             float center = 17 + 18 * x;
-            float stretch = (float) Math.sin(progress * Math.PI) * 1.6f;
+            // The liquid thumb elongates mid-travel and catches up at either end.
+            // Use position, not direction: reversing halfway through stays continuous.
+            float bend = NebulaPressGlass.enabled() ? NebulaGlass.refraction() : 0f;
+            float wave = 4f * progress * (1f - progress);
+            float stretch = wave * (1.6f + 4f * bend);
+            float lift = wave * bend;
             track.set(6, 5, 46, 27);
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(blend(NebulaTheme.stateLayer(theme.onSurface(), .06f), theme.primary(), progress));
@@ -203,7 +208,7 @@ public class NebulaSwitch extends View {
             canvas.drawRoundRect(track, 11, 11, paint);
             paint.setStyle(Paint.Style.FILL);
             float r = 5.5f + 3f * progress;
-            track.set(center - r - stretch, 16 - r, center + r + stretch, 16 + r);
+            track.set(center - r - stretch, 16 - r + lift, center + r + stretch, 16 + r - lift);
             paint.setColor(blend(theme.onSurfaceVariant(), theme.onPrimary(), progress));
             canvas.drawRoundRect(track, r, r, paint);
             canvas.restore();

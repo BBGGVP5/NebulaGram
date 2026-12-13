@@ -11,7 +11,7 @@ assert 'Theme.getCachedWallpaperNonBlocking()' in w and 'Theme.key_chat_wallpape
 assert 'NebulaGlass.reduced()' in s and 'isPowerSaveMode()' in s
 for name in ['NebulaLoginStyle.java','NebulaConnectFragment.java','NebulaSettingsFragment.java']:
  assert 'new NebulaWinter.Trim(' in (ui/name).read_text(encoding='utf-8'),name
-assert 'setMinimumHeight(AndroidUtilities.dp(60))' in r
+assert 'setMinimumHeight(AndroidUtilities.dp(subtitle.getVisibility() == VISIBLE ? 66 : 60))' in r
 assert 'COMPLEX_UNIT_SP, 17' in r
 assert p.count('.title("NebulaLink")')==1
 coords=re.search(r'float x=w\*\(\.16f\+\.68f\*i/9f\).*?float y=2\.5f\+\(i%3\)\*1\.25f\+h\*\(\.38f\*u\+\.43f\*u\*u\);',s,re.S)

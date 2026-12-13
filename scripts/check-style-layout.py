@@ -56,6 +56,8 @@ java = '''class StyleLayoutCheck {
   void drawCircle(float x,float y,float r,Paint p){bounds(x-r,y-r,x+r,y+r);}
   void drawRoundRect(RectF r,float x,float y,Paint p){bounds(r.l,r.t,r.r,r.b);}
  }
+ static class NebulaPressGlass {static boolean enabled(){return NebulaGlass.bend>0;}}
+ static class NebulaGlass {static float bend;static float refraction(){return bend;}}
  static class Toggle {
   static final int LAYOUT_DIRECTION_RTL=1;int direction;
   int getLayoutDirection(){return direction;}
@@ -114,7 +116,9 @@ java = '''class StyleLayoutCheck {
   bar.mode=1;check(bar.nebulaCenterTitle(),"Home title shifts left while Edit is open");
   bar.mode=0;dialogs.expanded=false;check(bar.nebulaCenterTitle(),"Persistent glass home title must stay centered after stories collapse");
   int shapes=0;
+  for(float bend:new float[]{0f,.34f,.5f})
   for(int style=1;style<=4;style++)for(int direction=0;direction<=1;direction++)for(int step=0;step<=100;step++){
+   NebulaGlass.bend=bend;
    Toggle t=new Toggle();t.direction=direction;t.progress=step/100f;Canvas c=new Canvas();t.drawAlternative(c,style);shapes+=c.shapes;
   }
   System.out.println(cases+" search/header cases, 15 title states and "+shapes+" switch drawing bounds passed (including RTL and intermediate frames)");

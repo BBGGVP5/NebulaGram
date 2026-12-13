@@ -30,6 +30,10 @@ final class NebulaLens {
     }
 
     void draw(Canvas c, Path shape, RectF b, boolean dark, float alpha, float shift, boolean bubble) {
+        draw(c, shape, b, dark, alpha, shift, bubble, false);
+    }
+
+    void draw(Canvas c, Path shape, RectF b, boolean dark, float alpha, float shift, boolean bubble, boolean section) {
         if (!NebulaGlass.highlights() || b.isEmpty() || alpha <= 0f) return;
         float coverage = Math.min(1f, alpha) * (bubble ? .55f : 1f);
         float offset = Math.max(-.5f, Math.min(.5f, shift)) * NebulaGlass.depth();
@@ -37,16 +41,16 @@ final class NebulaLens {
         paint.setStyle(Paint.Style.FILL);
         light(c, shape, pearl, b.width() * .76f, glint,
                 b.left + b.width() * (.13f + offset), b.top - glint * .16f,
-                Math.round((dark ? 155 : 235) * coverage));
+                Math.round((section ? 240 : dark ? 155 : 235) * coverage));
         if (!bubble && !NebulaGlass.reduced()) {
             light(c, shape, bounce, b.width() * .68f, glint * .88f,
                     b.right - b.width() * (.10f + offset), b.bottom + glint * .13f,
-                    Math.round((dark ? 148 : 215) * coverage));
+                    Math.round((section ? 232 : dark ? 148 : 215) * coverage));
         }
         // Single fractional hairline, independent of the RenderNode/fallback fill.
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeJoin(Paint.Join.ROUND);
-        paint.setStrokeWidth(Math.max(1f, AndroidUtilities.dpf2(bubble ? .48f : .58f)));
+        paint.setStrokeWidth(Math.max(1f, AndroidUtilities.dpf2(section ? 1f : bubble ? .48f : .58f)));
         light(c, shape, dark ? darkEdge : lightEdge, b.width(), b.height(),
                 b.left + b.width() * offset * .25f, b.top, Math.round(212 * coverage));
         paint.setShader(null);

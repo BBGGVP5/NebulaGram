@@ -159,7 +159,12 @@ public final class NebulaSettingsStyle {
     }
 
     public static void applyPageBackground(View view) {
-        if (view != null) view.setBackgroundColor(basePageColor(view.getContext()));
+        if (view == null) return;
+        if (NebulaSectionGlass.enabled() && !(view instanceof NebulaSettingsLayout)) {
+            NebulaSectionGlass.applyNebulaBackdrop(view);
+        } else {
+            view.setBackgroundColor(basePageColor(view.getContext()));
+        }
     }
 
     /** Styles any settings row icon as a clean Cherrygram-like gradient squircle with a crisp white glyph. */

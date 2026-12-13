@@ -5,6 +5,7 @@ import android.annotation.TargetApi;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
+import android.graphics.LinearGradient;
 import android.graphics.PixelFormat;
 import android.graphics.RadialGradient;
 import android.graphics.Shader;
@@ -54,38 +55,67 @@ public final class NebulaSectionGlass {
         Drawable old = list.getBackground();
         if (old instanceof SettingsBackdrop) return true;
         if (old != null && !(old instanceof NebulaProfileStyle.SectionsPage)) return false;
-        list.setBackground(new SettingsBackdrop(provider));
+        list.setBackground(new SettingsBackdrop(provider, null));
         return true;
+    }
+
+    /** Own settings use translucent, untextured cards over a single stationary light field.
+     * Moving the list therefore changes what shines through without copying the list or
+     * creating one blur texture per row. Never sample text, icons or other controls. */
+    static void applyNebulaBackdrop(View page) {
+        NebulaTheme palette = NebulaTheme.of(page.getContext());
+        Drawable old = page.getBackground();
+        if (old instanceof SettingsBackdrop && ((SettingsBackdrop) old).palette == palette) {
+            old.invalidateSelf();
+        } else {
+            page.setBackground(new SettingsBackdrop(null, palette));
+        }
     }
 
     private static final class SettingsBackdrop extends Drawable {
         private final Theme.ResourcesProvider provider;
+        private final NebulaTheme palette;
         private final Paint wash = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint base = new Paint();
         private int accent, page, width, height;
 
-        SettingsBackdrop(Theme.ResourcesProvider provider) { this.provider = provider; }
+        SettingsBackdrop(Theme.ResourcesProvider provider, NebulaTheme palette) {
+            this.provider = provider;
+            this.palette = palette;
+        }
 
         int accent() {
-            return Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4, provider) | Color.BLACK;
+            return (palette != null ? palette.primary()
+                    : Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4, provider)) | Color.BLACK;
         }
 
         @Override public void draw(Canvas canvas) {
             int w = getBounds().width(), h = getBounds().height();
             if (w <= 0 || h <= 0) return;
-            int color = Theme.getColor(Theme.key_windowBackgroundGray, provider) | Color.BLACK;
-            base.setColor(color);
-            canvas.drawRect(getBounds(), base);
-            if (!enabled()) return;
+            int color = (palette != null ? palette.surface()
+                    : Theme.getColor(Theme.key_windowBackgroundGray, provider)) | Color.BLACK;
+            boolean glass = enabled();
+            if (!glass || wash.getAlpha() < 255 || wash.getColorFilter() != null) {
+                base.setColor(color);
+                canvas.drawRect(getBounds(), base);
+                if (!glass) return;
+            }
             int tint = accent();
             if (width != w || height != h || page != color || accent != tint) {
                 width = w; height = h; page = color; accent = tint;
-                boolean dark = provider != null ? provider.isDark() : Theme.isCurrentThemeDark();
-                // One stationary, theme-coloured source for both the CPU fallback
-                // and the live backdrop. The list's text never enters the blur.
-                wash.setShader(new RadialGradient(w * .18f, h * .08f, Math.max(w, h * .83f),
-                        ColorUtils.blendARGB(color, tint, dark ? .16f : .10f), color,
-                        Shader.TileMode.CLAMP));
+                if (palette != null) {
+                    // A cool reflection at the far end, with an untinted middle for long pages.
+                    boolean dark = palette.isDark();
+                    wash.setShader(new LinearGradient(0, 0, w * .8f, h,
+                            new int[]{ColorUtils.blendARGB(color, tint, dark ? .18f : .105f),
+                                    color, ColorUtils.blendARGB(color, tint, dark ? .105f : .058f)},
+                            new float[]{0f, .55f, 1f}, Shader.TileMode.CLAMP));
+                } else {
+                    boolean dark = provider != null ? provider.isDark() : Theme.isCurrentThemeDark();
+                    wash.setShader(new RadialGradient(w * .18f, h * .08f, Math.max(w, h * .83f),
+                            ColorUtils.blendARGB(color, tint, dark ? .16f : .10f), color,
+                            Shader.TileMode.CLAMP));
+                }
             }
             canvas.drawRect(getBounds(), wash);
         }
@@ -147,7 +177,8 @@ public final class NebulaSectionGlass {
         }
         if (top > 0f || bottom > 0f) {
             float shift = owner.getHeight() == 0 ? 0 : bounds.centerY() / owner.getHeight() - .5f;
-            highlights.draw(canvas, path, bounds, dark, alpha, shift + (1f - progress) * .32f, false);
+            highlights.draw(canvas, path, bounds, dark, alpha, shift + (1f - progress) * .32f,
+                    false, !reduced && (owner instanceof NebulaCard || backdrop instanceof SettingsBackdrop));
         }
     }
 
