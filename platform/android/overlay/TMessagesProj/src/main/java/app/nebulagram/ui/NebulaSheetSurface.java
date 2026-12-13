@@ -1,6 +1,7 @@
 package app.nebulagram.ui;
 
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.os.Build;
@@ -11,6 +12,7 @@ import org.telegram.messenger.LiteMode;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
+import org.telegram.utils.glass.GlassEngine;
 import org.telegram.utils.glass.source.GlassSourceColor;
 import org.telegram.utils.glass.source.GlassSourceRenderNode;
 
@@ -110,6 +112,38 @@ public final class NebulaSheetSurface implements View.OnAttachStateChangeListene
         material.setBounds(bounds.left + insetX, bounds.top + insetTop, bounds.right - insetX, bounds.bottom);
         material.setAlpha(alpha);
         material.draw(canvas);
+        return true;
+    }
+
+    private BlurredBackgroundDrawable tray;
+    private float trayRadius = -1;
+    private int trayColor;
+
+    /** Backing of the entire attach tray, not its cards. Share their capture without a second full-window lens. */
+    public boolean drawAttachmentBody(Canvas canvas, int left, int top, int right, int bottom, float radius, int color) {
+        if (!isReady() || !canvas.isHardwareAccelerated() || left >= right || top >= bottom
+                || Color.alpha(color) != 255 || !LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR)
+                || !GlassEngine.getCurrentGlassSettings().isBlurEnabled
+                || (NebulaGlass.custom() && NebulaGlass.blur() < 1f)) return false;
+        if (tray == null) {
+            trayColor = color;
+            tray = new BlurredBackgroundDrawable(source).setColorProvider(new NebulaMenuStyle.Material(provider)
+                    .setBackgroundColor((r, dark) -> Theme.multAlpha(trayColor, Math.max(dark ? .84f : .91f, NebulaMenuStyle.opacity())))
+                    .setStrokeColorTop(0x9fffffff, 0x30ffffff)
+                    .setStrokeWidth(AndroidUtilities.dpf2(.6f), 0)
+                    .build());
+        } else if (trayColor != color) {
+            trayColor = color;
+            tray.updateColors();
+        }
+        // The lower edge is already beyond the viewport. A uniform radius clips on Android 12 too.
+        if (trayRadius != radius) {
+            tray.setRadius(radius);
+            trayRadius = radius;
+        }
+        tray.setSourceOffset(position[0] - origin[0], position[1] - origin[1]);
+        tray.setBounds(left, top, right, bottom);
+        tray.draw(canvas);
         return true;
     }
 

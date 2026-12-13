@@ -106,6 +106,14 @@ public final class NebulaMenuStyle {
                 .setShadowColor(0x20000000, 0x38000000)
                 .setShadowLayer(AndroidUtilities.dpf2(4), 0, AndroidUtilities.dpf2(2)).build();
     }
+    /** Lift the black gaps between attachment cards, including the first frame and non-blurred devices. */
+    public static int attachmentBase(int themedGray, boolean dark) {
+        if (!dark || !enabled() || Color.alpha(themedGray) != 255) return themedGray;
+        // Dark themes may already supply a graphite or tinted grey. Only lift the near-black end.
+        int peak = Math.max(Color.red(themedGray), Math.max(Color.green(themedGray), Color.blue(themedGray)));
+        float lift = Math.max(0f, 1f - peak / 32f);
+        return ColorUtils.blendARGB(themedGray, 0xff293446, .32f * lift) | 0xff000000;
+    }
     /** Large modal surfaces need stronger separation than a small popup menu. */
     public static BlurredBackgroundProvider sheetProvider(Theme.ResourcesProvider provider) {
         return new Material(provider)

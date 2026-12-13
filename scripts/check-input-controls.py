@@ -122,7 +122,16 @@ pre_draw=method(surface,'@Override public boolean onPreDraw()').replace('@Overri
 track=method(surface,'public void trackSection(View view)')
 update_views=method(surface,'private void updateSectionViews(boolean wasReady)')
 bucket=method(surface,'private static final class Sections').replace('private static final class','static final class')
-route=method((n/'Components/ChatAttachAlert.java').read_text(encoding='utf-8'),'public boolean drawNebulaSection(')
+attach=(n/'Components/ChatAttachAlert.java').read_text(encoding='utf-8')
+chrome=(n/'Components/AttachSheetChrome.java').read_text(encoding='utf-8')
+menu=(o/'src/main/java/app/nebulagram/ui/NebulaMenuStyle.java').read_text(encoding='utf-8')
+route=method(attach,'public boolean drawNebulaSection(')
+assert 'useTray ? nebulaSheetSurface : null' in attach and 'usesNebulaTray(nextAttachLayout)' in attach
+assert 'NebulaMenuStyle.attachmentBase(gray, isDark)' in attach
+assert chrome.index('if (hole == null)') < chrome.index('surface.drawAttachmentBody(') < chrome.index('handlePaint.setColor')
+assert 'm.containerHeight + dp(45), dp(CORNER_DP) * m.round, m.backgroundColor' in chrome
+tray_draw=method(surface,'public boolean drawAttachmentBody(')
+tray_base=method(menu,'public static int attachmentBase(')
 assert route.index('trackSection(view)') < route.index('hasNebulaSheetGlass()')
 detach=method(surface,'@Override public void onViewDetachedFromWindow(View view)').replace('@Override ','')
 pool='''import java.util.*;
@@ -134,10 +143,25 @@ class SectionPoolCheck {
  static class View {int x,y,draws,invalidations;View root=this;boolean attached=true;
  boolean isAttachedToWindow(){return attached;}View getRootView(){return root;}int getWidth(){return 400;}int getHeight(){return 800;}
  void invalidate(){invalidations++;}void draw(Canvas c){draws++;}void getLocationOnScreen(int[] p){p[0]=x;p[1]=y;}Observer getViewTreeObserver(){return new Observer();}}
- static class AndroidUtilities {static int dp(int x){return x;}}
- static class NebulaGlass {static float refraction(){return .2f;}}
- static class NebulaMenuStyle {static Object sheetProvider(Object p){return p;}}
+ static class AndroidUtilities {static int dp(int x){return x;}static float dpf2(float x){return x;}}
+ static class NebulaGlass {static float refraction(){return .2f;} static boolean custom(){return true;}static float blur(){return 12;}}
+ static class Color {static int red(int c){return c>>16&255;}static int green(int c){return c>>8&255;}static int blue(int c){return c&255;}static int alpha(int c){return c>>>24;}}
+ static class ColorUtils {static int blendARGB(int a,int b,float t){
+  int result=0;for(int n=0;n<32;n+=8)result|=(int)(((a>>>n)&255)*(1-t)+((b>>>n)&255)*t)<<n;return result;}}
+ static class Theme {static int multAlpha(int c,float a){return (c&0xffffff)|(Math.round(a*255)<<24);}}
+ static class LiteMode {static int FLAG_CHAT_BLUR;static boolean isEnabled(int k){return true;}}
+ static class GlassEngine {boolean isBlurEnabled=true;static GlassEngine settings=new GlassEngine();static GlassEngine getCurrentGlassSettings(){return settings;}}
+ static class NebulaMenuStyle {static Object sheetProvider(Object p){return p;}
+  static boolean enabled(){return true;}static float opacity(){return .64f;}
+  TRAY_BASE
+  interface Tint {int get(Object provider,boolean dark);}
+  static class Material {Tint tint;Material(Object p){} Material setBackgroundColor(Tint t){tint=t;return this;}
+   Material setStrokeColorTop(int a,int b){return this;}Material setStrokeWidth(float a,float b){return this;}Material build(){return this;}}
+ }
  static class BlurredBackgroundDrawable {int x,y,left,top,right,bottom,alpha;float r1,r2;
+ BlurredBackgroundDrawable(){} BlurredBackgroundDrawable(Source source){check(source!=null);}
+ NebulaMenuStyle.Tint tint; BlurredBackgroundDrawable setColorProvider(NebulaMenuStyle.Material m){tint=m.tint;return this;}
+ int updates,rounds; void updateColors(){updates++;}void setRadius(float r){rounds++;r1=r;}
  BlurredBackgroundDrawable setColorProvider(Object p){return this;}void setThickness(int n){}void setIntensity(float n){}
  void setSourceOffset(int x,int y){this.x=x;this.y=y;}void setRadius(float a,float b,float c,float d){r1=a;r2=c;}
  void setBounds(int l,int t,int r,int b){left=l;top=t;right=r;bottom=b;}void setAlpha(int a){alpha=a;}void draw(Canvas c){}}
@@ -150,6 +174,8 @@ class SectionPoolCheck {
  boolean isReady(){return ready;}
  TRACK
  UPDATE_VIEWS
+ private BlurredBackgroundDrawable tray;private float trayRadius=-1;private int trayColor;
+ TRAY_DRAW
  SECTION_DRAW
  PRE_DRAW
  DETACH
@@ -158,6 +184,21 @@ class SectionPoolCheck {
  Host h=new Host();h.root.x=10;h.root.y=20;h.host.x=30;h.host.y=40;
  View list=new View();list.x=50;list.y=90;Canvas c=new Canvas();RectF r=new RectF(12,18,300,180);
  check(!h.drawSection(list,c,r,16,8,1));check(h.onPreDraw());check(list.invalidations==1);check(h.ready&&h.root.draws==1&&!h.source.recording);
+ int dark=NebulaMenuStyle.attachmentBase(0xff000000,true),light=0xffeeeeee;
+ check(Color.red(dark)>0&&Color.blue(dark)>Color.red(dark)&&Color.alpha(dark)==255);
+ for(int i=0;i<32;i++)check(Color.alpha(NebulaMenuStyle.attachmentBase(0xff000000|i*0x010101,true))==255);
+ check(NebulaMenuStyle.attachmentBase(light,false)==light&&NebulaMenuStyle.attachmentBase(0xff203040,true)==0xff203040);
+ check(h.drawAttachmentBody(c,8,325,392,845,12,dark));BlurredBackgroundDrawable tray=h.tray;
+ check(tray.x==20&&tray.y==20&&tray.left==8&&tray.top==325&&tray.right==392&&tray.bottom==845&&tray.r1==12);
+ check(Color.alpha(tray.tint.get(null,true))>=214&&h.root.draws==1);
+ for(int i=0;i<100;i++)check(h.drawAttachmentBody(c,8,325,392,845,12,dark));
+ check(h.tray==tray&&tray.rounds==1&&tray.updates==0&&h.root.draws==1);
+ check(h.drawAttachmentBody(c,8,0,392,480,0,light)&&tray.r1==0&&tray.top==0&&tray.bottom==480&&tray.updates==1);
+ check(Color.alpha(tray.tint.get(null,false))>=232&&Color.red(tray.tint.get(null,false))==238);
+ c.hardware=false;check(!h.drawAttachmentBody(c,8,0,392,480,0,dark));c.hardware=true;
+ GlassEngine.settings.isBlurEnabled=false;check(!h.drawAttachmentBody(c,8,0,392,480,0,dark));GlassEngine.settings.isBlurEnabled=true;
+ check(!h.drawAttachmentBody(c,8,0,392,480,0,0x22000000)&&!h.drawAttachmentBody(c,8,490,392,480,0,dark));
+ System.out.println("Tray palette, dim-safe fallback, pin/resize, single capture and 100 stable frames passed");
  check(h.drawSection(list,c,r,16,8,.5f));Host.Sections b=h.sections.get(list);BlurredBackgroundDrawable first=b.drawables.get(0);
  check(first.x==40&&first.y==70&&first.alpha==128&&first.r1==16&&first.r2==8);
  r.top=250;r.bottom=400;check(h.drawSection(list,c,r,8,16,1));check(b.used==2&&b.drawables.get(1)!=first&&first.top==18);
@@ -180,7 +221,7 @@ class SectionPoolCheck {
  System.out.println("Section slots, first-ready refresh, 100 idle frames, position changes, fallback recovery and detach passed");
  }
 }'''
-for k,v in [('BUCKET',bucket),('TRACK',track),('UPDATE_VIEWS',update_views),('SECTION_DRAW',section_draw),('PRE_DRAW',pre_draw),('DETACH',detach)]:pool=pool.replace(k,v)
+for k,v in [('TRAY_DRAW',tray_draw),('TRAY_BASE',tray_base),('BUCKET',bucket),('TRACK',track),('UPDATE_VIEWS',update_views),('SECTION_DRAW',section_draw),('PRE_DRAW',pre_draw),('DETACH',detach)]:pool=pool.replace(k,v)
 p=w/'SectionPoolCheck.java';p.write_text(pool,encoding='utf-8')
 subprocess.run(['javac','-encoding','UTF-8','-d',str(w),str(p)],check=True)
 subprocess.run(['java','-cp',str(w),'SectionPoolCheck'],check=True)

@@ -1,0 +1,61 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/AttachSheetChrome.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/AttachSheetChrome.java
+index 4ebb6b4332ff84f149bb6708b034e8f189d5e62b..bc77040e69c1bff2eec7394220a046c154b1bc78 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/AttachSheetChrome.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/AttachSheetChrome.java
+@@ -46,10 +46,14 @@ final class AttachSheetChrome {
+      * squares at the top of the screen its corners fill in, except {@code hole}, which a layout covers itself. Then the
+      * handle.
+      */
+-    void drawBehind(@NonNull Canvas canvas, @NonNull AttachSheetMetrics m, int width, float handleAlpha, int handleColor, @Nullable RectF hole) {
++    void drawBehind(@NonNull Canvas canvas, @NonNull AttachSheetMetrics m, int width, float handleAlpha, int handleColor, @Nullable RectF hole,
++                    @Nullable app.nebulagram.ui.NebulaSheetSurface surface) {
+         final int top = Math.round(m.sheetTop);
+         if (hole == null) {
+-            drawBackground(canvas, m, width, top);
++            if (surface == null || !surface.drawAttachmentBody(canvas, m.columnLeft, top, m.columnRight,
++                    m.containerHeight + dp(45), dp(CORNER_DP) * m.round, m.backgroundColor)) {
++                drawBackground(canvas, m, width, top);
++            }
+         } else {
+             // around a layout that covers the hole itself (see ChatAttachAlert#getSheetBackgroundHole): in rectangles, a
+             // clip without a hole in it is a scissor, one with a hole needs a stencil pass
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
+index 36e95584c7a2958b57a545b91cc0c022e69c4bbc..c096bf7ec039ea4fd0500867ddce12c528029160 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
+@@ -1562,6 +1562,12 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
+                 && (nextAttachLayout == null || !nextAttachLayout.hasCustomBackground());
+     }
+ 
++    private boolean usesNebulaTray(AttachAlertLayout layout) {
++        // The gallery paints its own grid between the photos. Never switch its material on overscroll.
++        return layout.usesSimpleHeader() && layout != photoLayout && layout != photoPreviewLayout
++                && !(layout instanceof ChatAttachAlertBotWebViewLayout);
++    }
++
+     private int attachItemSize = dp(85);
+ 
+     private DecelerateInterpolator decelerateInterpolator = new DecelerateInterpolator();
+@@ -2117,7 +2123,10 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
+                         drawDim(canvas, m.columnLeft, -m.windowHeight, m.columnRight, m.containerHeight + dp(45));
+                     }
+                     final float handle = 1f - halfShown;
+-                    sheetChrome.drawBehind(canvas, sheetMetrics, getMeasuredWidth(), handle, getThemedColor(Theme.key_sheet_scrollUp), getSheetBackgroundHole());
++                    final boolean useTray = !forceDarkTheme && !inBubbleMode && hasNebulaSheetGlass()
++                            && usesNebulaTray(currentAttachLayout) && (nextAttachLayout == null || usesNebulaTray(nextAttachLayout));
++                    sheetChrome.drawBehind(canvas, sheetMetrics, getMeasuredWidth(), handle, getThemedColor(Theme.key_sheet_scrollUp),
++                            getSheetBackgroundHole(), useTray ? nebulaSheetSurface : null);
+                 }
+                 super.dispatchDraw(canvas);
+                 drawEmojiPanelPlaceholder(canvas);
+@@ -4960,7 +4969,9 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
+         if (applyActionBar && header != null && header.isAvailable()) {
+             isGray *= (1f - header.getAlpha());
+         }
+-        return ColorUtils.blendARGB(getThemedColor(Theme.key_dialogBackground), getThemedColor(isDark ? Theme.key_windowBackgroundGray : Theme.key_dialogBackgroundGray), isGray);
++        final int gray = getThemedColor(isDark ? Theme.key_windowBackgroundGray : Theme.key_dialogBackgroundGray);
++        final int tray = inBubbleMode ? gray : app.nebulagram.ui.NebulaMenuStyle.attachmentBase(gray, isDark);
++        return ColorUtils.blendARGB(getThemedColor(Theme.key_dialogBackground), tray, isGray);
+     }
+ 
+     private int getActionBarDrawableColor() {
