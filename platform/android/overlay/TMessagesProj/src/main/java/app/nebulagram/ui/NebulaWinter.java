@@ -16,6 +16,9 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Checkable;
+import android.widget.EditText;
+import android.text.TextWatcher;
+import android.text.Editable;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -41,6 +44,40 @@ public final class NebulaWinter {
         return manager == null || !manager.isPowerSaveMode();
     }
 
+    /** The renderer receives only a capped UTF-16 length. No draft text is stored. */
+    static final class Growth {
+        private float start = 1f, end = 1f;
+        private long began;
+        private int duration;
+
+        static float coverage(int length) {
+            float n = Math.min(16, Math.max(0, length)) / 16f;
+            return (1f - n) * (1f - .55f * n);
+        }
+
+        void update(int length, long now, boolean animate) {
+            float target = coverage(length);
+            if (animate && target == end) return;
+            start = sample(now);
+            end = target;
+            began = now;
+            duration = !animate || start == end ? 0 : end < start ? 220 : length == 0 ? 680 : 320;
+        }
+
+        float sample(long now) {
+            if (duration == 0 || now - began >= duration) return end;
+            float remaining = 1f - Math.max(0L, now - began) / (float) duration;
+            return end + (start - end) * remaining * remaining * remaining;
+        }
+
+        boolean running(long now) { return duration > 0 && now - began < duration; }
+    }
+
+    public static void composer(View host, EditText editor) {
+        Trim trim = new Trim(host);
+        trim.bind(editor);
+    }
+
     /** ViewOverlay drawables have no touch bounds, focus, text, delegate, or accessibility node. */
     static final class Trim extends Drawable implements View.OnAttachStateChangeListener,
             View.OnLayoutChangeListener, SharedPreferences.OnSharedPreferenceChangeListener {
@@ -50,9 +87,41 @@ public final class NebulaWinter {
         private boolean installed;
         private long opened, pulse;
         private int opacity = 255, ice;
+        private final Growth growth = new Growth();
+        private final android.graphics.Path core = new android.graphics.Path();
+        private final java.util.ArrayList<EditText> fields = new java.util.ArrayList<>(2);
+        private final TextWatcher watcher = new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable s) { syncGrowth(true); }
+        };
+
+        void bind(View view) {
+            if (view instanceof EditText) {
+                EditText field = (EditText) view;
+                if (fields.contains(field)) return;
+                fields.add(field);
+                if (installed) {
+                    field.addTextChangedListener(watcher);
+                    syncGrowth(false);
+                }
+            } else if (view instanceof ViewGroup) {
+                ViewGroup group = (ViewGroup) view;
+                for (int i = 0; i < group.getChildCount(); i++) bind(group.getChildAt(i));
+            }
+        }
+
+        private void syncGrowth(boolean animate) {
+            int length = 0;
+            for (int i = 0; i < fields.size() && length < 16; i++) length += fields.get(i).length();
+            if (length >= 16) pulse = 0;
+            growth.update(length, SystemClock.uptimeMillis(), animate && moving(host));
+            repaint();
+        }
 
         Trim(View host) {
             this.host = host;
+            if (host instanceof EditText) bind(host);
             host.addOnAttachStateChangeListener(this);
             if (host.isAttachedToWindow()) onViewAttachedToWindow(host);
         }
@@ -79,6 +148,8 @@ public final class NebulaWinter {
                     : (dark ? 0xffebfbff : 0xff2e6ca6);
             if (!installed) {
                 installed=true;
+                for (EditText field : fields) field.addTextChangedListener(watcher);
+                syncGrowth(false);
                 setBounds(0,0,host.getWidth(),host.getHeight());
                 if (!(host instanceof NebulaButton)) host.getOverlay().add(this);
             }
@@ -89,6 +160,7 @@ public final class NebulaWinter {
             layer=null;
             if (installed) {
                 installed=false;
+                for (EditText field : fields) field.removeTextChangedListener(watcher);
                 if (host instanceof NebulaButton) host.invalidate();
                 else host.getOverlay().remove(this);
             }
@@ -245,7 +317,26 @@ public final class NebulaWinter {
                 layer=new Rime(w,h,radius,LocaleController.isRTL);
             }
             c.clipPath(layer.shell);
-            layer.apply(c,p,alpha);
+            long now = SystemClock.uptimeMillis();
+            if (growth.running(now)) {
+                if (moving(host)) repaint();
+                else syncGrowth(false);
+            }
+            float coverage = growth.sample(now);
+            if (coverage > 0f) {
+                int rim = c.save();
+                if (coverage < 1f) {
+                    // Advance inwards from the actual curved edge; do not scale the crystals.
+                    float inset = Math.min(13f, h * .42f) * coverage;
+                    core.rewind();
+                    core.addRoundRect(inset, inset, w - inset, h - inset,
+                            radius - inset, radius - inset, android.graphics.Path.Direction.CW);
+                    if (Build.VERSION.SDK_INT >= 26) c.clipOutPath(core);
+                    else c.clipPath(core, android.graphics.Region.Op.DIFFERENCE);
+                }
+                layer.apply(c,p,Math.round(alpha * Math.min(1f, coverage * 1.65f)));
+                c.restoreToCount(rim);
+            }
             if (pulse!=0) {
                 float t=(SystemClock.uptimeMillis()-pulse)/680f;
                 if (t>=1 || !moving(host)) pulse=0;
@@ -343,19 +434,76 @@ public final class NebulaWinter {
         FrameLayout sample=new NebulaWallpaperPreview(c);
         sample.addView(new SnowWindow(c),new FrameLayout.LayoutParams(-1,-1));
         LinearLayout row=new LinearLayout(c);row.setGravity(Gravity.CENTER_VERTICAL);
-        TextView field=new TextView(c);
-        field.setText(text("Поле","Field"));field.setTextSize(15);
+        EditText field=new EditText(c);
+        field.setHint(text("Сообщение","Message"));
+        field.setTextSize(15);
         field.setTextColor(theme.onSurface());
-        field.setGravity(Gravity.CENTER);
+        field.setHintTextColor(theme.onSurfaceVariant());
+        field.setSingleLine(true);
+        field.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        field.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        field.setSaveEnabled(false);
+        if (Build.VERSION.SDK_INT >= 26) field.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        field.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         field.setBackground(new NebulaOrbitAuthView.EntryGlass(theme.isDark()));
-        field.setFocusable(true);
+        field.setPaddingRelative(dp(14),0,dp(14),0);
         Trim trim=new Trim(field);
         field.setOnClickListener(v->trim.hit());
         row.addView(field,new LinearLayout.LayoutParams(0,dp(48),1));
         NebulaButton button=new NebulaButton(c,NebulaButton.STYLE_FILLED);
-        button.setText(text("Нажать","Tap"));
-        button.setOnClickListener(v->button.pulseWinter());
-        LinearLayout.LayoutParams b=new LinearLayout.LayoutParams(0,dp(48),1);
+        String demo = text("Пример","Demo"), erase = text("Стереть","Clear");
+        button.setText(demo);
+        button.setTextSize(14);
+        button.setPadding(dp(6),0,dp(6),0);
+        class Example implements Runnable, TextWatcher {
+            final String example = text("Зимний NebulaGram", "Winter NebulaGram");
+            int step;
+            boolean playing, writing;
+            void stop() { playing = false; field.removeCallbacks(this); }
+            void clear() { stop(); field.setText(""); }
+            @Override public void run() {
+                if (!playing) return;
+                if (!moving(field) || ++step > example.length() + 8) { clear(); return; }
+                if (step <= example.length()) {
+                    writing = true;
+                    field.setText(example.substring(0, step));
+                    writing = false;
+                }
+                field.postDelayed(this, 105);
+            }
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable s) {
+                if (!writing) stop();
+                button.setText(s.length() == 0 ? demo : erase);
+            }
+        }
+        Example example = new Example();
+        field.addTextChangedListener(example);
+        field.setOnFocusChangeListener((v, focused) -> {
+            if (focused) { example.stop(); trim.focus(); }
+        });
+        field.setOnEditorActionListener((v, action, event) -> {
+            if (action != android.view.inputmethod.EditorInfo.IME_ACTION_DONE) return false;
+            example.clear();
+            AndroidUtilities.hideKeyboard(field);
+            return true;
+        });
+        field.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) {}
+            @Override public void onViewDetachedFromWindow(View v) { example.clear(); }
+        });
+        button.setOnClickListener(v -> {
+            button.pulseWinter();
+            if (field.length() != 0) { example.clear(); return; }
+            field.clearFocus();
+            AndroidUtilities.hideKeyboard(field);
+            if (!moving(field)) { field.setText(example.example); return; }
+            example.step = 0;
+            example.playing = true;
+            example.run();
+        });
+        LinearLayout.LayoutParams b=new LinearLayout.LayoutParams(dp(96),dp(48));
         b.setMarginStart(dp(10));row.addView(button,b);
         FrameLayout.LayoutParams r=new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER);
         r.leftMargin=r.rightMargin=dp(12);sample.addView(row,r);

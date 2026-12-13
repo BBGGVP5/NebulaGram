@@ -1,0 +1,10 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+index a86ab71..1917169 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+@@ -8795,4 +8795,5 @@ public class ChatActivityEnterView extends FrameLayout implements
+         // [AI-REWRITE-HINT] Auto-Rewrite on and the user starts a new message (empty → typed): the ON tooltip
+         app.nebulagram.ui.NebulaTypingEffect.attach(messageEditText);
++        if (isChat) app.nebulagram.ui.NebulaWinter.composer(messageEditTextContainer, messageEditText);
+         messageEditText.addTextChangedListener(new TextWatcher() {
+             private boolean wasEmpty = true;

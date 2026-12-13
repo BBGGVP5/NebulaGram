@@ -463,6 +463,7 @@ public final class NebulaLoginStyle {
         private NebulaOrbitAuthView.EntryGlass lens;
         void orbital() {
             if (winter == null) winter = new NebulaWinter.Trim(this);
+            winter.bind(this);
             orbit = true;
             applySurface();
         }

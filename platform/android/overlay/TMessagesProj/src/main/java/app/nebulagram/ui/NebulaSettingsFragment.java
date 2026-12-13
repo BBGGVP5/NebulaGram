@@ -106,6 +106,7 @@ public class NebulaSettingsFragment extends BaseFragment {
                 return super.onTouchEvent(event);
             }
         };
+        searchWinter.bind(search);
         search.setSingleLine(true);
         search.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         search.setHint(NebulaText.text("Поиск по настройкам NebulaGram", "Search NebulaGram settings"));
