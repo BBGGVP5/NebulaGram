@@ -21,6 +21,17 @@ def method(text, signature):
     return text[start:end]
 
 
+# The chooser must not hide options offscreen or rebuild the scroll container.
+fragment = (ui / 'NebulaShapeFragment.java').read_text(encoding='utf-8')
+picker = method(fragment, 'private View shapePicker(Context context)')
+option = method(fragment, 'private final class ShapeOption extends LinearLayout')
+assert 'HorizontalScrollView' not in picker and 'int columns = 3;' in picker
+assert 'new ShapeOption[NebulaShape.shapeCount()]' in picker and 'row.setWeightSum(columns)' in picker
+assert 'build(context)' not in picker and 'removeAllViews' not in picker
+assert 'label.setText(NebulaShape.shapeTitle(shape))' in option and 'setEllipsize' not in option
+assert 'setFocusable(true)' in option and 'setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES)' in option
+assert option.count('setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO)') == 2, 'one target per tile'
+
 # The corner table is the feature; copying it into the fixture would let the
 # shipped one drift silently, so it is lifted out of the production file.
 table = re.search(r'private static final float\[\]\[\] CORNERS = \{.*?\};', shape, re.S)
@@ -44,7 +55,59 @@ public class ShapeCheck {
  static float[] cornerFactors(int s) { return CORNERS[Math.max(0, Math.min(CORNERS.length - 1, s))]; }
  RADIUS
  AVATAR
+ // Lift the real click and accessibility handlers, with only Android drawing stubbed.
+ static boolean russian;
+ static String text(String ru, String en) { return russian ? ru : en; }
+ static class NebulaShape {
+  IDENTIFIERS
+  TITLES
+  static int avatarShape() { return shapeValue; }
+  static int writes;
+  static void setAvatarShape(int s) { shapeValue = s; writes++; }
+ }
+ static class NebulaTheme {
+  static NebulaTheme of(Object ignored) { return new NebulaTheme(); }
+  int primary() { return 1; } int onSurfaceVariant() { return 0; }
+ }
+ static class Tile {
+  String title, description; boolean selected; int redraws;
+  Tile label = this, sample = this;
+  Tile(int s) { title = NebulaShape.shapeTitle(s); }
+  String getText() { return title; } Object getContext() { return null; }
+  void setSelected(boolean value) { selected = value; }
+  void setContentDescription(String value) { description = value; }
+  void setTextColor(int ignored) {} void invalidate() { redraws++; }
+  ON_ACTIVE
+ }
+ static void pick(Tile[] options, Tile preview, int shape) ON_PICK
+ static void checkPicker() {
+  check(CORNERS.length == 6, "two rows of three shapes");
+  for (int lang = 0; lang < 2; lang++) {
+   russian = lang == 0;
+   String[] names = (russian ? "Круг Сквиркл Скруглённый Квадрат Лепесток Капля"
+                             : "Circle Squircle Rounded Square Leaf Drop").split(" ");
+   Tile[] options = new Tile[names.length]; Tile preview = new Tile(0);
+   shapeValue = 0; NebulaShape.writes = 0;
+   for (int i = 0; i < options.length; i++) {
+    options[i] = new Tile(i); options[i].setActive(i == shapeValue);
+   }
+   for (int n : new int[]{5,5,4,3,2,1,0}) {
+    int writes = NebulaShape.writes + (n == shapeValue ? 0 : 1);
+    pick(options, preview, n);
+    check(shapeValue == n && NebulaShape.writes == writes && preview.redraws == writes, "only new picks change state");
+    int draws = 0;
+    for (int i = 0; i < options.length; i++) {
+     String expected = names[i] + (i == n ? text(", выбрано", ", selected") : "");
+     check(options[i].selected == (i == n) && expected.equals(options[i].description), "selected tile and label");
+     draws += options[i].redraws;
+    }
+    check(draws == options.length + 2 * writes, "redraw only previous and new tiles");
+   }
+  }
+  System.out.println("PASS: shape grid selection and accessibility descriptions in RU/EN");
+ }
  public static void main(String[] args) {
+  checkPicker();
   int[] out = new int[4];
   // Круг занимает весь радиус, квадрат — ноль: между ними лежит всё остальное.
   for (int s = 0; s < CORNERS.length; s++) {
@@ -99,6 +162,11 @@ public class ShapeCheck {
  }
 }
 '''
+source = source.replace('IDENTIFIERS', re.search(r'public static final int CIRCLE = [^;]+;', shape).group())
+source = source.replace('TITLES', method(shape, 'public static String shapeTitle(int shape)').replace('NebulaText.text(', 'text('))
+source = source.replace('ON_ACTIVE', method(option, 'void setActive(boolean active)'))
+click = method(picker, 'option.setOnClickListener(v ->')
+source = source.replace('ON_PICK', click[click.index('{'):])
 source = source.replace('TABLE', table.group(0).replace('private static final', 'static final'))
 source = source.replace('RADIUS', method(shape, 'public static int radius(float naturalDp)')
                         .replace('org.telegram.messenger.AndroidUtilities', 'AndroidUtilities'))

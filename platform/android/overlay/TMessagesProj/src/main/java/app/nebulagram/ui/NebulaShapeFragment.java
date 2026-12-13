@@ -3,13 +3,15 @@ package app.nebulagram.ui;
 import static app.nebulagram.ui.NebulaText.text;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
 import android.view.View;
-import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
@@ -188,26 +190,76 @@ public final class NebulaShapeFragment extends BaseFragment {
     }
 
     private View shapePicker(Context context) {
-        HorizontalScrollView scroll = new HorizontalScrollView(context);
-        scroll.setHorizontalScrollBarEnabled(false);
-        LinearLayout row = new LinearLayout(context);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setPadding(dp(14), dp(14), dp(14), dp(14));
-        for (int shape = 0; shape < NebulaShape.shapeCount(); shape++) {
-            final int selected = shape;
-            View sample = new ShapeSample(context, shape);
-            sample.setContentDescription(NebulaShape.shapeTitle(shape)
-                    + (NebulaShape.avatarShape() == shape ? text(", выбрано", ", selected") : ""));
-            sample.setOnClickListener(v -> {
-                NebulaShape.setAvatarShape(selected);
-                build(context);
-            });
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(58), dp(58));
-            params.setMarginEnd(dp(8));
-            row.addView(sample, params);
+        LinearLayout grid = new LinearLayout(context);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        grid.setPadding(dp(6), dp(8), dp(6), dp(8));
+        final int columns = 3;
+        final ShapeOption[] options = new ShapeOption[NebulaShape.shapeCount()];
+        final int current = NebulaShape.avatarShape();
+        for (int first = 0; first < options.length; first += columns) {
+            LinearLayout row = new LinearLayout(context);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setBaselineAligned(false);
+            row.setWeightSum(columns);
+            for (int index = first; index < Math.min(first + columns, options.length); index++) {
+                final int shape = index;
+                ShapeOption option = new ShapeOption(context, shape);
+                options[shape] = option;
+                option.setActive(shape == current);
+                option.setOnClickListener(v -> {
+                    int previous = NebulaShape.avatarShape();
+                    if (shape == previous) return;
+                    NebulaShape.setAvatarShape(shape);
+                    options[previous].setActive(false);
+                    options[shape].setActive(true);
+                    preview.invalidate();
+                });
+                row.addView(option, new LinearLayout.LayoutParams(0, -1, 1f));
+            }
+            grid.addView(row, new LinearLayout.LayoutParams(-1, -2));
         }
-        scroll.addView(row);
-        return scroll;
+        return grid;
+    }
+
+    /** One focus target for both the shape and its always visible, wrapping name. */
+    private final class ShapeOption extends LinearLayout {
+        private final ShapeSample sample;
+        private final TextView label;
+
+        ShapeOption(Context context, int shape) {
+            super(context);
+            setOrientation(VERTICAL);
+            setGravity(Gravity.CENTER_HORIZONTAL);
+            setPadding(0, dp(4), 0, dp(6));
+            setFocusable(true);
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+
+            GradientDrawable mask = new GradientDrawable();
+            mask.setColor(0xFFFFFFFF);
+            mask.setCornerRadius(NebulaShape.radius(14));
+            setBackground(new RippleDrawable(ColorStateList.valueOf(
+                    NebulaTheme.stateLayer(NebulaTheme.of(context).primary(), .18f)), null, mask));
+
+            sample = new ShapeSample(context, shape);
+            sample.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            addView(sample, new LinearLayout.LayoutParams(dp(54), dp(54)));
+
+            label = new TextView(context);
+            label.setText(NebulaShape.shapeTitle(shape));
+            label.setTextSize(12);
+            label.setPadding(dp(3), 0, dp(3), 0);
+            label.setGravity(Gravity.CENTER);
+            label.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            addView(label, new LinearLayout.LayoutParams(-1, -2));
+        }
+
+        void setActive(boolean active) {
+            NebulaTheme theme = NebulaTheme.of(getContext());
+            setSelected(active);
+            setContentDescription(label.getText() + (active ? text(", выбрано", ", selected") : ""));
+            label.setTextColor(active ? theme.primary() : theme.onSurfaceVariant());
+            sample.invalidate();
+        }
     }
 
     /** Одна плитка выбора: сама форма плюс рамка, когда она выбрана. */
