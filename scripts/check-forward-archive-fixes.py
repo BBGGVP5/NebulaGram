@@ -96,3 +96,4 @@ with tempfile.TemporaryDirectory(prefix='nebula-keep-') as temp:
     subprocess.run(['javac', '-encoding', 'UTF-8', '-d', str(p), str(p / 'KeepCheck.java')], check=True)
     subprocess.run(['java', '-cp', str(p), 'KeepCheck'], check=True)
 print('Forward recipient/targets, chat search tools and deleted-archive sync hooks passed')
+subprocess.run([sys.executable, str(ROOT / 'scripts/check-forward-folder-loading.py'), str(tree)], check=True)

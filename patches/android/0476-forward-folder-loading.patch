@@ -1,0 +1,311 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+index e6bc9c8fef78457fa3ca3318d7c74944aa0ca6ab..8bfd509d0cca4cf4ddd1675468d2d20d1800b0e4 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+@@ -11819,7 +11819,6 @@ public class MessagesController extends BaseController implements NotificationCe
+                 boolean added = false;
+                 dialogsLoaded = true;
+ 
+-                int archivedDialogsCount = 0;
+                 int lastDialogDate = migrate && !allDialogs.isEmpty() ? allDialogs.get(allDialogs.size() - 1).last_message_date : 0;
+                 for (int a = 0; a < new_dialogs_dict.size(); a++) {
+                     long key = new_dialogs_dict.keyAt(a);
+@@ -11838,9 +11837,6 @@ public class MessagesController extends BaseController implements NotificationCe
+                     if (!isCacheLoad && value.draft instanceof TLRPC.TL_draftMessage) {
+                         getMediaDataController().saveDraft(value.id, 0, value.draft, null, false);
+                     }
+-                    if (value.folder_id != folderId) {
+-                        archivedDialogsCount++;
+-                    }
+                     ArrayList<MessageObject> newMsgs = new_dialogMessage.get(value.id);
+                     if (currentDialog == null) {
+                         added = true;
+@@ -11974,13 +11970,8 @@ public class MessagesController extends BaseController implements NotificationCe
+                         && loadType != DIALOGS_LOAD_TYPE_FILTER_CACHE && loadType != DIALOGS_LOAD_TYPE_NEBULA_LOCAL_PINS) {
+                     if (!migrate) {
+                         dialogsEndReached.put(folderId, (dialogsRes.dialogs.size() == 0 || dialogsRes.dialogs.size() != count) && loadType == 0);
+-                        if (archivedDialogsCount > 0 && archivedDialogsCount < 20 && folderId == 0) {
+-                            dialogsEndReached.put(1, true);
+-                            long[] dialogsLoadOffsetArchived = getUserConfig().getDialogLoadOffsets(folderId);
+-                            if (dialogsLoadOffsetArchived[UserConfig.i_dialogsLoadOffsetId] == Integer.MAX_VALUE) {
+-                                serverDialogsEndReached.put(1, true);
+-                            }
+-                        }
++                        // An embedded archive preview is not a page of folder 1. Its
++                        // cache and remote cursor must only be closed by folder 1 itself.
+                         if (!fromCache) {
+                             serverDialogsEndReached.put(folderId, (dialogsRes.dialogs.size() == 0 || dialogsRes.dialogs.size() != count) && loadType == 0);
+                         }
+@@ -20794,6 +20785,21 @@ public class MessagesController extends BaseController implements NotificationCe
+         for (int a = 0, N = allDialogs.size(); a < N; a++) {
+             TLRPC.Dialog d = allDialogs.get(a);
+             if (d instanceof TLRPC.TL_dialog) {
++                // A cached folder member may predate the regular timeline cursor.
++                // Keep its forward eligibility; don't widen the home feed itself.
++                if (canAddToForward(d) && d.folder_id == 0) {
++                    if (d.id == selfId) {
++                        dialogsForward.add(0, d);
++                        selfAdded = true;
++                    } else {
++                        dialogsForward.add(d);
++                    }
++                } else if (d.folder_id == 1 && d.id != selfId && canAddToForward(d)) {
++                    // Архивные чаты Telegram в список пересылки не берёт, а
++                    // «Поделиться» берёт: из одного окна чат находился, из
++                    // другого — нет. Ставим их после основных, как там.
++                    nebulaArchivedForward.add(d);
++                }
+                 ArrayList<MessageObject> messageObjects = dialogMessage.get(d.id);
+                 if (messageObjects != null) {
+                     int maxDate = Integer.MIN_VALUE;
+@@ -20855,19 +20861,6 @@ public class MessagesController extends BaseController implements NotificationCe
+                         }
+                     }
+                 }
+-                if (canAddToForward(d) && d.folder_id == 0) {
+-                    if (d.id == selfId) {
+-                        dialogsForward.add(0, d);
+-                        selfAdded = true;
+-                    } else {
+-                        dialogsForward.add(d);
+-                    }
+-                } else if (d.folder_id == 1 && d.id != selfId && canAddToForward(d)) {
+-                    // Архивные чаты Telegram в список пересылки не берёт, а
+-                    // «Поделиться» берёт: из одного окна чат находился, из
+-                    // другого — нет. Ставим их после основных, как там.
+-                    nebulaArchivedForward.add(d);
+-                }
+             } else if (d instanceof TLRPC.TL_dialogCommunity) {
+                 TLRPC.Chat chat = getChat(-d.id);
+                 if (chat == null || !chat.collapsed_in_dialogs) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
+index 2662b62f226f13f148e98488e80380525245329e..11145054cd0349da8908075d0f59cf29786b5ae4 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
+@@ -18300,43 +18300,63 @@ public class MessagesStorage extends BaseController {
+     }
+ 
+     private void loadFilterCachedDialogsInternal(HashSet<Long> excludeDialogIds) {
++        loadFilterCachedDialogsInternal(excludeDialogIds, null);
++    }
++
++    /** Fetch just the explicitly included peers missing from an opened forward tab.
++     * The startup cache is limited to 50 per folder / 250 per account. Never alter
++     * those limits, the main list cursor, folder membership or native pin order. */
++    public void loadForwardFolderDialogs(LinkedHashSet<Long> missing) {
++        final long owner = getUserConfig().getClientUserId();
++        if (owner == 0 || missing.isEmpty()) return;
++        final LinkedHashSet<Long> ids = new LinkedHashSet<>(missing);
++        storageQueue.postRunnable(() -> {
++            if (getUserConfig().getClientUserId() == owner) {
++                loadFilterCachedDialogsInternal(null, ids);
++            }
++        });
++    }
++
++    private void loadFilterCachedDialogsInternal(HashSet<Long> excludeDialogIds, LinkedHashSet<Long> targetDids) {
+         TLRPC.messages_Dialogs dialogs = new TLRPC.TL_messages_dialogs();
+             ArrayList<TLRPC.EncryptedChat> encryptedChats = new ArrayList<>();
+             SQLiteCursor cursor = null;
+             try {
+-                java.util.LinkedHashSet<Long> targetDids = new java.util.LinkedHashSet<>();
+-                SparseIntArray perFilterCount = new SparseIntArray();
+-                cursor = database.queryFinalized("SELECT filter_id, did FROM dialog_filter_cache ORDER BY filter_id, date DESC");
+-                while (cursor.next()) {
+-                    int filterId = cursor.intValue(0);
+-                    int cnt = perFilterCount.get(filterId, 0);
+-                    if (cnt >= 50) {
+-                        continue;
+-                    }
+-                    perFilterCount.put(filterId, cnt + 1);
+-                    long did = cursor.longValue(1);
+-                    if (excludeDialogIds == null || !excludeDialogIds.contains(did)) {
+-                        targetDids.add(did);
+-                        if (targetDids.size() >= 250) {
+-                            break;
+-                        }
+-                    }
+-                }
+-                cursor.dispose();
+-                cursor = null;
+-
+-                if (perFilterCount.size() == 0) {
+-                    // First launch after migration before dialog_filter_cache is populated:
+-                    // seed Personal chats using the partial index folder_users_date_idx_dialogs.
+-                    cursor = database.queryFinalized("SELECT did FROM dialogs WHERE folder_id = 0 AND did > 0 ORDER BY date DESC LIMIT 50");
++                if (targetDids == null) {
++                    targetDids = new LinkedHashSet<>();
++                    SparseIntArray perFilterCount = new SparseIntArray();
++                    cursor = database.queryFinalized("SELECT filter_id, did FROM dialog_filter_cache ORDER BY filter_id, date DESC");
+                     while (cursor.next()) {
+-                        long did = cursor.longValue(0);
++                        int filterId = cursor.intValue(0);
++                        int cnt = perFilterCount.get(filterId, 0);
++                        if (cnt >= 50) {
++                            continue;
++                        }
++                        perFilterCount.put(filterId, cnt + 1);
++                        long did = cursor.longValue(1);
+                         if (excludeDialogIds == null || !excludeDialogIds.contains(did)) {
+                             targetDids.add(did);
++                            if (targetDids.size() >= 250) {
++                                break;
++                            }
+                         }
+                     }
+                     cursor.dispose();
+                     cursor = null;
++
++                    if (perFilterCount.size() == 0) {
++                        // First launch after migration before dialog_filter_cache is populated:
++                        // seed Personal chats using the partial index folder_users_date_idx_dialogs.
++                        cursor = database.queryFinalized("SELECT did FROM dialogs WHERE folder_id = 0 AND did > 0 ORDER BY date DESC LIMIT 50");
++                        while (cursor.next()) {
++                            long did = cursor.longValue(0);
++                            if (excludeDialogIds == null || !excludeDialogIds.contains(did)) {
++                                targetDids.add(did);
++                            }
++                        }
++                        cursor.dispose();
++                        cursor = null;
++                    }
+                 }
+ 
+                 if (targetDids.isEmpty()) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+index c6cd1ce8ba832e335ae47b713317e3d902646c1a..482a70a7cbf3c922817f1fd94e5720b6631cd51f 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+@@ -6938,6 +6938,26 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+         }
+     }
+ 
++    private java.util.LinkedHashSet<Long> missingForwardMembers(MessagesController.DialogFilter filter) {
++        final java.util.LinkedHashSet<Long> missing = new java.util.LinkedHashSet<>();
++        if (initialDialogsType != DIALOGS_TYPE_FORWARD || communityId != 0 || folderId != 0
++                || filter == null || filter.locked || filter.isDefault()) return missing;
++        for (Long did : filter.alwaysShow) {
++            if (did != null && did != 0 && !filter.neverShow.contains(did) && getMessagesController().getDialog(did) == null) {
++                missing.add(did);
++            }
++        }
++        return missing;
++    }
++
++    private void loadForwardFolderMembers(MessagesController.DialogFilter filter) {
++        if (initialDialogsType != DIALOGS_TYPE_FORWARD) return;
++        final java.util.LinkedHashSet<Long> missing = missingForwardMembers(filter);
++        // Never append raw IDs to dialogsForward. After this account's cache load
++        // sortDialogs will apply includesDialog and canAddToForward as usual.
++        if (!missing.isEmpty()) getMessagesStorage().loadForwardFolderDialogs(missing);
++    }
++
+     public void switchToCurrentSelectedMode(boolean animated) {
+         if (!animated) updateNebulaFolderTitle();
+         for (int a = 0; a < viewPages.length; a++) {
+@@ -6959,6 +6979,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+             }
+             viewPages[a].listView.setScrollEnabled(true);
+             getMessagesController().selectDialogFilter(filter, viewPages[a].dialogsType == 8 ? 1 : 0);
++            loadForwardFolderMembers(filter);
+         }
+ 
+         if (viewPages.length > 1) {
+@@ -7080,13 +7101,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+                 }
+                 if (viewPages[0].selectedType != filterTabsView.getDefaultTabId()) {
+                     viewPages[0].selectedType = filterTabsView.getDefaultTabId();
+-                    viewPages[0].dialogsAdapter.setDialogsType(0);
++                    viewPages[0].dialogsAdapter.setDialogsType(initialDialogsType);
+                     viewPages[0].dialogsType = initialDialogsType;
+                     viewPages[0].dialogsAdapter.notifyDataSetChanged();
+                 }
+                 viewPages[1].setVisibility(View.GONE);
+                 viewPages[1].selectedType = 0;
+-                viewPages[1].dialogsAdapter.setDialogsType(0);
++                viewPages[1].dialogsAdapter.setDialogsType(initialDialogsType);
+                 viewPages[1].dialogsType = initialDialogsType;
+                 viewPages[1].dialogsAdapter.notifyDataSetChanged();
+                 canShowFilterTabsView = false;
+@@ -7253,6 +7274,19 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+                 viewPages[a].dialogsAdapter.notifyDataSetChanged();
+             }
+         }
++        if (initialDialogsType == DIALOGS_TYPE_FORWARD && viewPages != null && viewPages.length > 0) {
++            // The main list and the picker share the controller's two filter slots.
++            // Reclaim the active slot after another screen has used it.
++            final ViewPage page = viewPages[0];
++            final ArrayList<MessagesController.DialogFilter> filters = getMessagesController().getDialogFilters();
++            if ((page.dialogsType == DIALOGS_TYPE_FOLDER1 || page.dialogsType == DIALOGS_TYPE_FOLDER2)
++                    && page.selectedType >= 0 && page.selectedType < filters.size()
++                    && getPageFilter(page) != filters.get(page.selectedType)) {
++                switchToCurrentSelectedMode(false);
++            } else {
++                checkListLoad(page);
++            }
++        }
+         if (resortAfterTopicsPending) {
+             resortAfterTopicsPending = false;
+             getMessagesController().sortDialogs(null);
+@@ -8056,24 +8090,24 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+         } else {
+             floatingForceVisible = false;
+         }
++        final boolean forwarding = initialDialogsType == DIALOGS_TYPE_FORWARD && folderId == 0 && communityId == 0;
++        final boolean folderTab = viewPage.dialogsType == DIALOGS_TYPE_FOLDER1 || viewPage.dialogsType == DIALOGS_TYPE_FOLDER2;
++        final MessagesController.DialogFilter filter = getPageFilter(viewPage);
++        if (forwarding && (isPaused || dialogsListFrozen || viewPages == null || viewPages[0] != viewPage
++                || folderTab && (filter == null || filter.locked))) return;
++        // The unfiltered forward list also includes archive recipients. An
++        // explicit include beats EXCLUDE_ARCHIVED in DialogFilter.includesDialog.
++        final boolean includeArchive = forwarding && viewPage.dialogsType == DIALOGS_TYPE_FORWARD
++                || folderTab && filter != null && (filter.flags & MessagesController.DIALOG_FILTER_FLAG_EXCLUDE_ARCHIVED) == 0;
+         boolean loadArchived = false;
+         boolean loadArchivedFromCache = false;
+         boolean load = false;
+         boolean loadFromCache = false;
+-        if (viewPage.dialogsType == DIALOGS_TYPE_FOLDER1 || viewPage.dialogsType == DIALOGS_TYPE_FOLDER2) {
+-            ArrayList<MessagesController.DialogFilter> dialogFilters = getMessagesController().getDialogFilters();
+-            if (viewPage.selectedType >= 0 && viewPage.selectedType < dialogFilters.size()) {
+-                MessagesController.DialogFilter filter = dialogFilters.get(viewPage.selectedType);
+-                if ((filter.flags & MessagesController.DIALOG_FILTER_FLAG_EXCLUDE_ARCHIVED) == 0) {
+-                    if (visibleItemCount > 0 && lastVisibleItem >= getDialogsArray(currentAccount, viewPage.dialogsType, 1, dialogsListFrozen).size() - 10 ||
+-                            visibleItemCount == 0 && !getMessagesController().isDialogsEndReached(1)) {
+-                        loadArchivedFromCache = !getMessagesController().isDialogsEndReached(1);
+-                        if (loadArchivedFromCache || !getMessagesController().isServerDialogsEndReached(1)) {
+-                            loadArchived = true;
+-                        }
+-                    }
+-                }
+-            }
++        if (folderId == 0 && (folderTab || includeArchive) && !getMessagesController().isLoadingDialogs(1)
++                && lastVisibleItem >= getDialogsArray(currentAccount, viewPage.dialogsType, 1, dialogsListFrozen).size() - 10
++                && (includeArchive || forwarding && !missingForwardMembers(filter).isEmpty())) {
++            loadArchivedFromCache = !getMessagesController().isDialogsEndReached(1);
++            loadArchived = loadArchivedFromCache || !getMessagesController().isServerDialogsEndReached(1);
+         }
+         if (visibleItemCount > 0 && lastVisibleItem >= getDialogsArray(currentAccount, viewPage.dialogsType, folderId, dialogsListFrozen).size() - 10 ||
+                 visibleItemCount == 0 && (viewPage.dialogsType == 7 || viewPage.dialogsType == 8 || isPageUnreadOnly(viewPage)) && !getMessagesController().isDialogsEndReached(folderId)) {
+@@ -8087,10 +8121,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+             boolean loadFromCacheFinal = loadFromCache;
+             boolean loadArchivedFinal = loadArchived;
+             boolean loadArchivedFromCacheFinal = loadArchivedFromCache;
+-            boolean isFolderTab = viewPage.dialogsType == DIALOGS_TYPE_FOLDER1 || viewPage.dialogsType == DIALOGS_TYPE_FOLDER2;
++            final int account = currentAccount;
+             AndroidUtilities.runOnUIThread(() -> {
++                if (forwarding && (account != currentAccount || isPaused || dialogsListFrozen || viewPages == null
++                        || viewPages[0] != viewPage || filter != getPageFilter(viewPage) || filter != null && filter.locked)) return;
+                 if (loadFinal) {
+-                    getMessagesController().loadDialogs(folderId, -1, loadFromCacheFinal && isFolderTab ? 500 : 100, loadFromCacheFinal);
++                    getMessagesController().loadDialogs(folderId, -1, loadFromCacheFinal && folderTab ? 500 : 100, loadFromCacheFinal);
+                 }
+                 if (loadArchivedFinal) {
+                     getMessagesController().loadDialogs(1, -1, 100, loadArchivedFromCacheFinal);
+@@ -11513,6 +11549,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+         } else if (dialogsType == 7 || dialogsType == 8) {
+             MessagesController.DialogFilter dialogFilter = messagesController.selectedDialogFilter[dialogsType == 7 ? 0 : 1];
+             if (dialogFilter == null) {
++                if (initialDialogsType == DIALOGS_TYPE_FORWARD) return new ArrayList<>();
+                 return messagesController.getDialogs(folderId);
+             } else {
+                 if (initialDialogsType == DIALOGS_TYPE_FORWARD) {

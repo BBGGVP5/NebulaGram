@@ -42,6 +42,7 @@ public class CheckTitleTiming {
  MessagesController controller = new MessagesController();
  MessagesController getMessagesController() { return controller; }
  boolean hasHiddenArchive() { return false; }
+ void loadForwardFolderMembers(MessagesController.DialogFilter filter) { if (filter.isDefault()) throw new AssertionError("Unexpected explicit lookup on default tab"); }
  void checkListLoad(ViewPage page) {
   if (NebulaDialogsTitle.title != expectedTitle) throw new AssertionError("Title waited for page settling: expected " + expectedTitle + ", got " + NebulaDialogsTitle.title);
   loads++;
