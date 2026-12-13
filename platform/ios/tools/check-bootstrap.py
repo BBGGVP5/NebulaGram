@@ -123,14 +123,39 @@ def main():
         assert 'tintColor: .init(kind: .custom(style: .default, color: backgroundColor))' in profile_actions
         assert 'self.key == .message' not in profile_actions
         assert 'UIBezierPath(roundedRect: backgroundFrame, cornerRadius: radius)' in profile_actions
-        assert 'min(44.0, min(size.width - 6.0, titleY - 3.0))' in profile_actions
+        assert 'min(48.0, min(size.width - 6.0, titleY - 3.0))' in profile_actions
         profile_header = (temp / 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift').read_text(encoding='utf-8')
         profile_screen = (temp / 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift').read_text(encoding='utf-8')
         profile_menu = (temp / 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenPerformButtonAction.swift').read_text(encoding='utf-8')
+        assert 'NebulaSettingsStore.shared.profileStyle ? 72.0 : 58.0' in profile_header
+        assert 'panelWithAvatarHeight += extraActionHeight' in profile_header
+        assert 'bottomHeight: !buttonKeys.isEmpty ? 23.0 + actionRowHeight' in profile_header
         assert 'buttonKeys.removeAll(where: { $0 == .more })' in profile_header
         assert 'navigationSets.normal.right.append(.more)' in profile_screen
         assert 'profileMenuSourceView: strongSelf.navigationMenuSourceView(source)' in profile_screen
         assert 'profileMenuSourceView ?? self.headerNode.buttonNodes[.more]?.referenceNode.view' in profile_menu
+        # Only the row with Clear in chat search reserves a 44-point action.
+        def module_source(module, name):
+            return (temp / 'submodules' / module / 'Sources' / (name + '.swift')).read_text(encoding='utf-8')
+        history = module_source('ChatListUI', 'ChatListSearchListPaneNode')
+        item = module_source('ContactsPeerItem', 'ContactsPeerItem')
+        search = module_source('ChatListSearchItemHeader', 'ChatListSearchItemHeader')
+        section_header = module_source('ListSectionHeaderNode', 'ListSectionHeaderNode')
+        assert history.count('isRecentHistory: true') == 1
+        assert 'isRecentHistory: true, actionTitle: strings.WebSearch_RecentSectionClear' in history
+        assert 'clearRecentlySearchedPeers(sourceNode)' in history and 'useHeaderHeight: true' in history
+        assert 'useHeaderHeight: Bool = false' in item and 'firstWithHeader ? item.headerTopInset : 0.0' in item
+        assert 'useHeaderHeight ? (header?.height ?? 28.0) + 1.0 : 29.0' in item
+        assert 'history ? 44.0 : 28.0' in search and 'history ? .recentHistory : type.id' in search
+        assert 'type.id == .recentPeers && actionTitle != nil && action != nil' in search
+        assert 'isRecentHistory ? title : title.uppercased()' in search
+        assert 'self.theme.chatList.backgroundColor' in section_header
+        assert 'self.theme.list.itemPrimaryTextColor' in section_header
+        assert 'self.theme.list.itemAccentColor' in section_header
+        assert 'available - hitWidth - 8.0' in section_header
+        assert 'width: hitWidth, height: size.height' in section_header
+        assert 'self.activateAction?(actionButton)' in section_header
+        print('OK: profile action geometry and scoped recent-search header/clear callback')
         section = (temp / 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenItemSectionContainerNode.swift').read_text(encoding='utf-8')
         assert 'insertSubview(glass, belowSubview: self.itemContainerNode.view)' in section
         assert 'UIAccessibility.isReduceTransparencyEnabled' in section

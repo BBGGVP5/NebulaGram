@@ -27,6 +27,8 @@ assert 'if (glassFactory != null && !hasCustomActionSurface(canvas))' in actions
 assert 'drawActionEmoji' not in actions, 'profile actions must retain native icon rendering'
 assert actions.index('if (hasCustomActionSurface(canvas)) {') < actions.index('int newAlpha = (int) (action.getAlpha() * alphaFraction1 * wasAlpha)')
 assert 'final int drawableSize = actionIconSize();' in actions
+assert 'top = dpf2(app.nebulagram.ui.NebulaProfileArt.iosProfile() ? 11 : 13);' in actions
+assert 'targetHeight + top + ypadding' in actions and 'action.rect.set(left, top, left + width, top + height)' in actions
 assert 'avatarImage.getImageReceiver().setFileLoadingPriority(FileLoader.PRIORITY_NORMAL_UP)' in native
 rest = native.split('final int previousHeader = getHeaderExtraHeight();', 1)[1].split('diffCallback.fillPositions(diffCallback.newPositionToItem)', 1)[0]
 assert 'savedScrollPosition == 0' in rest and 'RecyclerView.SCROLL_STATE_IDLE' in rest
@@ -36,7 +38,7 @@ assert 'savedScrollOffset = currentHeader;' in rest
 # These Telegram signatures are used both for execution with instrumented Android
 # primitives and a second compilation against android.jar (no Android stubs).
 contracts = {
- 'org/telegram/messenger/AndroidUtilities.java': 'package org.telegram.messenger;public class AndroidUtilities {public static int dp(float x){return Math.round(x);}}',
+ 'org/telegram/messenger/AndroidUtilities.java': 'package org.telegram.messenger;public class AndroidUtilities {public static float density=1f;public static int dp(float x){return (int)Math.ceil(x*density);}}',
  'org/telegram/ui/ActionBar/Theme.java': """package org.telegram.ui.ActionBar;public class Theme {
  public interface ResourcesProvider {} public static int page=0xff112233;
  public static int key_windowBackgroundWhiteBlueText=1,key_windowBackgroundWhite=2,key_windowBackgroundWhiteBlackText=3,key_windowBackgroundGray=4;
@@ -112,13 +114,13 @@ android = {
  public Paint(){}public Paint(int f){}public void setStyle(Style s){}public void setColor(int c){color=c;}public int getColor(){return color;}
  public void setStrokeWidth(float w){}public void setShader(Shader s){shader=s;}public void setAlpha(int a){alpha=a;}}""",
  'android/graphics/Canvas.java':"""package android.graphics;public class Canvas {
- public boolean hardware=true;public int saves,layers,layerAlpha;public java.util.List<Op> ops=new java.util.ArrayList<>();
+ public boolean hardware=true;public int saves,layers,layerAlpha;public float x,y,r;public java.util.List<Op> ops=new java.util.ArrayList<>();
  public static class Op {public float bottom;public int alpha;public Shader shader;Op(float b,Paint p){bottom=b;alpha=p.alpha;shader=p.shader;}}
  public boolean isHardwareAccelerated(){return hardware;}public int save(){return ++saves;}public void restoreToCount(int n){saves=n-1;}
  public int saveLayerAlpha(RectF bounds,int alpha){layers++;layerAlpha=alpha;return save();}
  public void clipPath(Path p){}public void drawRect(RectF r,Paint p){ops.add(new Op(r.bottom,p));}
  public void drawRect(float l,float t,float r,float b,Paint p){ops.add(new Op(b,p));}
- public void drawPath(Path x,Paint p){}public void drawCircle(float x,float y,float r,Paint p){ops.add(new Op(y+r,p));}public void drawRoundRect(RectF r,float x,float y,Paint p){ops.add(new Op(r.bottom,p));}}""",
+ public void drawPath(Path x,Paint p){}public void drawCircle(float x,float y,float r,Paint p){if(ops.isEmpty()){this.x=x;this.y=y;this.r=r;}ops.add(new Op(y+r,p));}public void drawRoundRect(RectF r,float x,float y,Paint p){ops.add(new Op(r.bottom,p));}}""",
  'android/graphics/ColorFilter.java':'package android.graphics;public class ColorFilter {}',
  'android/graphics/PixelFormat.java':'package android.graphics;public class PixelFormat {public static int TRANSLUCENT=-3;}',
  'android/graphics/drawable/Drawable.java':"""package android.graphics.drawable;public abstract class Drawable {
@@ -128,11 +130,48 @@ android = {
 check = r"""package app.nebulagram.ui;
 import android.graphics.*;import android.view.*;import org.telegram.ui.Components.*;import org.telegram.ui.ActionBar.*;
 import org.telegram.messenger.ImageReceiver;
+import org.telegram.messenger.AndroidUtilities;
 class ProfileCheck {
  static void check(boolean b,String why){if(!b)throw new AssertionError(why);}
  static void restored(ImageReceiver r){check(r.x==11&&r.y==12&&r.w==90&&r.h==100&&r.alpha==.7f,"receiver state leaked from banner drawing");
   check(java.util.Arrays.equals(r.radii,new int[]{9,8,7,6}),"avatar radius/base shape changed");}
+ static void roundButtons(){
+  NebulaMessagePreferences.ios=true;
+  int tested=0;
+  for(float d:new float[]{1f,1.25f,1.5f,1.75f,2f,2.625f,3.5f}){
+   AndroidUtilities.density=d;
+   int height=NebulaProfileArt.actionsHeight();
+   check(height==AndroidUtilities.dp(98),"changed header height");
+   NebulaProfileArt.Actions row=new NebulaProfileArt.Actions(null,height,null);
+   check(row.actionIconSize()==AndroidUtilities.dp(26),"round glyph size");
+   for(int width:new int[]{320,360,390,460})for(int count:new int[]{3,4,5,6})for(int lines:new int[]{1,2,3}){
+    float cellWidth=(AndroidUtilities.dp(width)-32*d-8*d*(count-1))/count;
+    for(int i=0;i<count;i++){
+     RectF cell=new RectF();float x=16*d+i*(cellWidth+8*d);
+     cell.set(x,11*d,x+cellWidth,height-7*d);
+     int size=row.actionIconSize();
+     float top=row.actionIconTop(0,cell),cx=x+cellWidth/2;
+     Rect b=new Rect();b.left=(int)(cx-size/2f);b.right=(int)(cx+size/2f);b.top=(int)top;b.bottom=(int)(top+size);
+     Canvas c=new Canvas();
+     row.drawActionIconBackground(c,b,i,lines,1f);
+     check(c.ops.size()==2 && c.r>0 && Math.abs(c.x-cx)<=1,"circle/outline or anchor");
+     check(c.x-c.r>=cell.left && c.x+c.r<=cell.right && c.y-c.r>=cell.top-.01f,"clipped rim");
+     float label=row.actionTextY(-1,lines);
+     check(c.y+c.r<=label+.01f && Math.abs(label-(lines>1?63:67)*d)<1.01f,"caption moved or overlaid");
+     if(width==460 && count==4 && d==1.25f){
+      check(Math.abs(c.x-(83+136*i))<=1 && Math.abs(c.r*2-65)<=1,"channel profile at 575 px");
+     }
+     tested++;
+    }
+   }
+  }
+  AndroidUtilities.density=1;NebulaMessagePreferences.ios=false;
+  NebulaProfileArt.Actions normal=new NebulaProfileArt.Actions(null,74,null);
+  check(normal.actionIconSize()==24 && normal.actionTextY(10,1)==10 && normal.actionIconTop(11,new RectF())==11,"native/Material controls changed");
+  System.out.println(tested+" round-action positions passed: density, clipping, row and caption bounds");
+ }
  public static void main(String[] args){
+  roundButtons();
   ViewGroup avatar=new ViewGroup(null);avatar.y=120;BackupImageView small=new BackupImageView(null);avatar.children.add(small);
   BackupImageView gallery=new BackupImageView(null);SimpleTextView title=new SimpleTextView(null);View subtitle=new View(null);
   NebulaProfileArt.Actions buttons=new NebulaProfileArt.Actions(null,74,null);buttons.y=350;buttons.setActionsColor(0xff778899,true);

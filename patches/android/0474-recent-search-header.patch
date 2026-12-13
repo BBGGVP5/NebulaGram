@@ -1,0 +1,78 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchAdapter.java b/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchAdapter.java
+index bb31e4aace520cbf8183c558cd66ae8931fca2a4..94d48bdbf82adf29a52bc98e365ab118f36fa9db 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchAdapter.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchAdapter.java
+@@ -90,6 +90,7 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
+     public final static int VIEW_TYPE_INVITE_CONTACT_CELL = 8;
+     public final static int VIEW_TYPE_PUBLIC_POST = 9;
+     public final static int VIEW_TYPE_EMPTY_RESULT = 10;
++    private static final int VIEW_TYPE_RECENT_HEADER = 11;
+ 
+     public static enum Filter {
+         All(0, R.string.SearchMessagesFilterAll, R.string.SearchMessagesFilterAllFrom),
+@@ -1617,7 +1618,7 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
+     @Override
+     public boolean isEnabled(RecyclerView.ViewHolder holder) {
+         int type = holder.getItemViewType();
+-        return type != 1 && type != 4 && type != VIEW_TYPE_EMPTY_RESULT;
++        return type != 1 && type != 4 && type != VIEW_TYPE_EMPTY_RESULT && type != VIEW_TYPE_RECENT_HEADER;
+     }
+ 
+     private EmptyLayout messagesEmptyLayout;
+@@ -1633,6 +1634,9 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
+             case VIEW_TYPE_GRAY_SECTION:
+                 view = new GraySectionCell(mContext);
+                 break;
++            case VIEW_TYPE_RECENT_HEADER:
++                view = new app.nebulagram.ui.NebulaRecentHeader(mContext);
++                break;
+             case VIEW_TYPE_DIALOG_CELL:
+             case VIEW_TYPE_PUBLIC_POST:
+                 view = new DialogCell(null, mContext, false, true) {
+@@ -1739,6 +1743,13 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
+             return;
+         }
+         switch (holder.getItemViewType()) {
++            case VIEW_TYPE_RECENT_HEADER:
++                ((app.nebulagram.ui.NebulaRecentHeader) holder.itemView).bind(searchWas, v -> {
++                    if (delegate != null) {
++                        delegate.needClearList();
++                    }
++                });
++                break;
+             case VIEW_TYPE_PROFILE_CELL: {
+                 ProfileSearchCell cell = (ProfileSearchCell) holder.itemView;
+                 ThemeBind.backgroundColor(cell, Theme.key_windowBackgroundWhite);
+@@ -1971,21 +1982,6 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
+                         if (position < offset) {
+                             cell.setText(LocaleController.getString(R.string.ChatHints));
+                             return;
+-                        } else if (position == offset && isRecentSearchDisplayed()) {
+-                            if (!searchWas) {
+-                                cell.setText(LocaleController.getString(R.string.Recent), LocaleController.getString(R.string.ClearButton), v -> {
+-                                    if (delegate != null) {
+-                                        delegate.needClearList();
+-                                    }
+-                                });
+-                            } else {
+-                                cell.setText(LocaleController.getString(R.string.Recent), LocaleController.getString(R.string.Clear), v -> {
+-                                    if (delegate != null) {
+-                                        delegate.needClearList();
+-                                    }
+-                                });
+-                            }
+-                            return;
+                         } else if (position == getRecentItemsCount() + (searchTopics.isEmpty() ? 0 : searchTopics.size() + 1) + (searchContacts.isEmpty() ? 0 : searchContacts.size() + 1) && !searchResult.isEmpty()) {
+                             cell.setText(LocaleController.getString(R.string.SearchAllChatsShort));
+                             return;
+@@ -2233,8 +2229,8 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
+             if (i < offset) {
+                 return VIEW_TYPE_CATEGORY_LIST;
+             }
+-            if (i == offset) {
+-                return VIEW_TYPE_GRAY_SECTION;
++            if (i == offset && i < getRecentItemsCount()) {
++                return VIEW_TYPE_RECENT_HEADER;
+             }
+             if (i < getRecentItemsCount()) {
+                 return VIEW_TYPE_PROFILE_CELL;

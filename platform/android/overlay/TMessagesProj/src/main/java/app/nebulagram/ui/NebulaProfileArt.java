@@ -343,7 +343,7 @@ public final class NebulaProfileArt {
         return iosProfile() ? dp(22) : 0;
     }
 
-    /** Высота ряда кнопок: круг 48 dp и подпись под ним не помещаются в прежние 74 dp. */
+    /** Высота ряда кнопок: круг 52 dp и подпись под ним не помещаются в прежние 74 dp. */
     public static int actionsHeight() {
         return dp(iosProfile() ? 98 : 74);
     }
@@ -412,16 +412,19 @@ public final class NebulaProfileArt {
             hasCell = true;
             return rect.top + dp(13);
         }
-        @Override protected int actionIconSize() { return iosProfile() ? dp(24) : super.actionIconSize(); }
+        @Override protected int actionIconSize() { return iosProfile() ? dp(26) : super.actionIconSize(); }
         @Override protected boolean actionLabelRegular() { return iosProfile(); }
         @Override protected float actionTextY(float y, int lines) {
             if (!iosProfile() || !hasCell) return y;
-            return cell.top + dp(lines > 1 ? 50 : 54);
+            // The round row starts 2 dp earlier. Keep the labels at the same height on the page.
+            return cell.top + dp(lines > 1 ? 52 : 56);
         }
         @Override protected void drawActionIconBackground(Canvas canvas, Rect bounds, int key, int lines, float alpha) {
             if (!iosProfile()) return;
             final float cx = (bounds.left + bounds.right) / 2f, cy = (bounds.top + bounds.bottom) / 2f;
-            final float radius = Math.min(dp(24), (cell.width() - dp(6)) / 2f);
+            // Fit the same circle above both one- and two-line labels, even on fractional densities.
+            final float roomY = Math.min(cy - cell.top, cell.top + dp(52) - cy);
+            final float radius = Math.min(dp(26), Math.min(roomY, (cell.width() - dp(6)) / 2f));
             if (radius <= 0f) return;
             iconCircle.set(cx - radius, cy - radius, cx + radius, cy + radius);
             final boolean tinted = bannerActive || nativeHasColorById;

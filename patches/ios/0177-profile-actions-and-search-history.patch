@@ -1,0 +1,276 @@
+diff --git a/submodules/ChatListSearchItemHeader/Sources/ChatListSearchItemHeader.swift b/submodules/ChatListSearchItemHeader/Sources/ChatListSearchItemHeader.swift
+index 202513dab0c51e64aa96a5e3992963ac73246eb8..9177aa050eda0037399c9871608cd6e758933259 100644
+--- a/submodules/ChatListSearchItemHeader/Sources/ChatListSearchItemHeader.swift
++++ b/submodules/ChatListSearchItemHeader/Sources/ChatListSearchItemHeader.swift
+@@ -170,6 +170,7 @@ public enum ChatListSearchItemHeaderType {
+ }
+ 
+ private enum ChatListSearchItemHeaderId: Hashable {
++    case recentHistory
+     case localPeers
+     case members
+     case contacts
+@@ -216,12 +217,18 @@ public final class ChatListSearchItemHeader: ListViewItemHeader {
+     public let actionTitle: String?
+     public let action: ((ASDisplayNode) -> Void)?
+     
+-    public let height: CGFloat = 28.0
++    private let isRecentHistory: Bool
++    public let height: CGFloat
+     public let isSticky: Bool = false
+     
+-    public init(type: ChatListSearchItemHeaderType, theme: PresentationTheme, strings: PresentationStrings, actionTitle: String? = nil, action: ((ASDisplayNode) -> Void)? = nil) {
++    public init(type: ChatListSearchItemHeaderType, theme: PresentationTheme, strings: PresentationStrings, isRecentHistory: Bool = false, actionTitle: String? = nil, action: ((ASDisplayNode) -> Void)? = nil) {
+         self.type = type
+-        self.id = ListViewItemNode.HeaderId(space: 0, id: Int64(self.type.id.hashValue))
++        // Passive recent-peer results share .recentPeers but must not reuse this larger header.
++        let history = isRecentHistory && type.id == .recentPeers && actionTitle != nil && action != nil
++        self.isRecentHistory = history
++        self.height = history ? 44.0 : 28.0
++        let headerId: ChatListSearchItemHeaderId = history ? .recentHistory : type.id
++        self.id = ListViewItemNode.HeaderId(space: 0, id: Int64(headerId.hashValue))
+         self.theme = theme
+         self.strings = strings
+         self.actionTitle = actionTitle
+@@ -237,11 +244,11 @@ public final class ChatListSearchItemHeader: ListViewItemHeader {
+     }
+     
+     public func node(synchronousLoad: Bool) -> ListViewItemHeaderNode {
+-        return ChatListSearchItemHeaderNode(type: self.type, theme: self.theme, strings: self.strings, actionTitle: self.actionTitle, action: self.action)
++        return ChatListSearchItemHeaderNode(type: self.type, theme: self.theme, strings: self.strings, isRecentHistory: self.isRecentHistory, actionTitle: self.actionTitle, action: self.action)
+     }
+     
+     public func updateNode(_ node: ListViewItemHeaderNode, previous: ListViewItemHeader?, next: ListViewItemHeader?) {
+-        (node as? ChatListSearchItemHeaderNode)?.update(type: self.type, actionTitle: self.actionTitle, action: self.action)
++        (node as? ChatListSearchItemHeaderNode)?.update(type: self.type, strings: self.strings, actionTitle: self.actionTitle, action: self.action)
+     }
+ }
+ 
+@@ -257,20 +264,21 @@ public final class ChatListSearchItemHeaderNode: ListViewItemHeaderNode {
+     private var edgeEffectView: EdgeEffectView?
+     private let sectionHeaderNode: ListSectionHeaderNode
+     
+-    public init(type: ChatListSearchItemHeaderType, theme: PresentationTheme, strings: PresentationStrings, actionTitle: String?, action: ((ASDisplayNode) -> Void)?) {
++    public init(type: ChatListSearchItemHeaderType, theme: PresentationTheme, strings: PresentationStrings, isRecentHistory: Bool = false, actionTitle: String?, action: ((ASDisplayNode) -> Void)?) {
+         self.type = type
+         self.theme = theme
+         self.strings = strings
+         self.actionTitle = actionTitle
+         self.action = action
+         
+-        self.sectionHeaderNode = ListSectionHeaderNode(theme: theme)
++        self.sectionHeaderNode = ListSectionHeaderNode(theme: theme, isRecentHistory: isRecentHistory)
+         
+         super.init()
+         
+         //self.contributesToEdgeEffect = true
+         
+-        self.sectionHeaderNode.title = type.title(strings: strings).uppercased()
++        let title = type.title(strings: self.strings)
++        self.sectionHeaderNode.title = self.sectionHeaderNode.isRecentHistory ? title : title.uppercased()
+         self.sectionHeaderNode.action = actionTitle
+         self.sectionHeaderNode.activateAction = action
+         
+@@ -282,11 +290,15 @@ public final class ChatListSearchItemHeaderNode: ListViewItemHeaderNode {
+         self.sectionHeaderNode.updateTheme(theme: theme)
+     }
+     
+-    public func update(type: ChatListSearchItemHeaderType, actionTitle: String?, action: ((ASDisplayNode) -> Void)?) {
++    public func update(type: ChatListSearchItemHeaderType, strings: PresentationStrings? = nil, actionTitle: String?, action: ((ASDisplayNode) -> Void)?) {
++        if let strings {
++            self.strings = strings
++        }
+         self.actionTitle = actionTitle
+         self.action = action
+         
+-        self.sectionHeaderNode.title = type.title(strings: strings).uppercased()
++        let title = type.title(strings: self.strings)
++        self.sectionHeaderNode.title = self.sectionHeaderNode.isRecentHistory ? title : title.uppercased()
+         self.sectionHeaderNode.action = actionTitle
+         self.sectionHeaderNode.activateAction = action
+         
+diff --git a/submodules/ChatListUI/Sources/ChatListSearchListPaneNode.swift b/submodules/ChatListUI/Sources/ChatListSearchListPaneNode.swift
+index 4fb16d5ac4770da3e838a7f633da6e00e9633da8..baef5e270021414f60594546e6973e307c948c1b 100644
+--- a/submodules/ChatListUI/Sources/ChatListSearchListPaneNode.swift
++++ b/submodules/ChatListUI/Sources/ChatListSearchListPaneNode.swift
+@@ -306,7 +306,7 @@ private enum ChatListRecentEntry: Comparable, Identifiable {
+                 } else if case .globalPosts = key {
+                     header = ChatListSearchItemHeader(type: .text(strings.ChatList_HeaderPublicPosts, 0), theme: theme, strings: strings, actionTitle: nil, action: nil)
+                 } else {
+-                    header = ChatListSearchItemHeader(type: .recentPeers, theme: theme, strings: strings, actionTitle: strings.WebSearch_RecentSectionClear, action: { sourceNode in
++                    header = ChatListSearchItemHeader(type: .recentPeers, theme: theme, strings: strings, isRecentHistory: true, actionTitle: strings.WebSearch_RecentSectionClear, action: { sourceNode in
+                         clearRecentlySearchedPeers(sourceNode)
+                     })
+                 }
+@@ -344,6 +344,7 @@ private enum ChatListRecentEntry: Comparable, Identifiable {
+                     buttonAction: buttonAction,
+                     index: nil,
+                     header: header,
++                    useHeaderHeight: true,
+                     alwaysShowLastSeparator: key == .apps,
+                     action: { _ in
+                         if let chatPeer = peer.peer.peers[peer.peer.peerId] {
+diff --git a/submodules/ContactsPeerItem/Sources/ContactsPeerItem.swift b/submodules/ContactsPeerItem/Sources/ContactsPeerItem.swift
+index 6cf36c16f8253240bddff5b99ee7701dea4b05ff..2bd609ff81069a40afcac614339e6a0d0bb18918 100644
+--- a/submodules/ContactsPeerItem/Sources/ContactsPeerItem.swift
++++ b/submodules/ContactsPeerItem/Sources/ContactsPeerItem.swift
+@@ -295,6 +295,7 @@ public class ContactsPeerItem: ItemListItem, ListViewItemWithHeader {
+     public let headerAccessoryItem: ListViewAccessoryItem?
+     
+     public let header: ListViewItemHeader?
++    fileprivate let headerTopInset: CGFloat
+ 
+     public var neighborDescriptor: AnyEquatable {
+         return AnyEquatable(ItemListHeaderNeighborDescriptor(
+@@ -333,6 +334,7 @@ public class ContactsPeerItem: ItemListItem, ListViewItemWithHeader {
+         buttonAction: ContactsPeerItemButtonAction? = nil,
+         index: SortIndex?,
+         header: ListViewItemHeader?,
++        useHeaderHeight: Bool = false,
+         searchQuery: String? = nil,
+         titleHighlightQuery: String? = nil,
+         isAd: Bool = false,
+@@ -384,6 +386,7 @@ public class ContactsPeerItem: ItemListItem, ListViewItemWithHeader {
+         self.setPeerIdWithRevealedOptions = setPeerIdWithRevealedOptions
+         self.deletePeer = deletePeer
+         self.header = header
++        self.headerTopInset = useHeaderHeight ? (header?.height ?? 28.0) + 1.0 : 29.0
+         self.itemHighlighting = itemHighlighting
+         self.selectable = (enabled && action != nil) || disabledAction != nil
+         self.contextAction = contextAction
+@@ -1326,7 +1329,7 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
+                 statusHeightComponent = -1.0 + statusLayout.size.height
+             }
+             
+-            let nodeLayout = ListViewItemNodeLayout(contentSize: CGSize(width: params.width, height: verticalInset * 2.0 + titleLayout.size.height + statusHeightComponent), insets: UIEdgeInsets(top: firstWithHeader ? 29.0 : 0.0, left: 0.0, bottom: 0.0, right: 0.0))
++            let nodeLayout = ListViewItemNodeLayout(contentSize: CGSize(width: params.width, height: verticalInset * 2.0 + titleLayout.size.height + statusHeightComponent), insets: UIEdgeInsets(top: firstWithHeader ? item.headerTopInset : 0.0, left: 0.0, bottom: 0.0, right: 0.0))
+             
+             let titleFrame: CGRect
+             if statusAttributedString != nil {
+diff --git a/submodules/ListSectionHeaderNode/Sources/ListSectionHeaderNode.swift b/submodules/ListSectionHeaderNode/Sources/ListSectionHeaderNode.swift
+index 82fab42f0f2ca65ec79650c45717be4e5e1d0828..8dfe57b7f8ff6414f4cdb82a78ea5e41523af733 100644
+--- a/submodules/ListSectionHeaderNode/Sources/ListSectionHeaderNode.swift
++++ b/submodules/ListSectionHeaderNode/Sources/ListSectionHeaderNode.swift
+@@ -23,9 +23,17 @@ public final class ListSectionHeaderNode: ASDisplayNode {
+     
+     private var validLayout: (size: CGSize, leftInset: CGFloat, rightInset: CGFloat)?
+     
++    public let isRecentHistory: Bool
++
++    private var styledTitle: NSAttributedString {
++        let font = self.isRecentHistory ? Font.semibold(15.0) : titleFont
++        let color = self.isRecentHistory ? self.theme.list.itemPrimaryTextColor : self.theme.chatList.sectionHeaderTextColor
++        return NSAttributedString(string: self.title ?? "", font: font, textColor: color)
++    }
++
+     public var title: String? {
+         didSet {
+-            self.label.attributedText = NSAttributedString(string: self.title ?? "", font: titleFont, textColor: self.theme.chatList.sectionHeaderTextColor)
++            self.label.attributedText = self.styledTitle
+             self.label.accessibilityLabel = self.title
+             
+             if let (size, leftInset, rightInset) = self.validLayout {
+@@ -56,6 +64,14 @@ public final class ListSectionHeaderNode: ASDisplayNode {
+                 let actionButton = HighlightableButtonNode()
+                 self.addSubnode(actionButton)
+                 self.actionButton = actionButton
++                if self.isRecentHistory {
++                    actionButtonLabel.isUserInteractionEnabled = false
++                    actionButtonLabel.isAccessibilityElement = false
++                    actionButton.isAccessibilityElement = true
++                    actionButton.highligthedChanged = { [weak actionButtonLabel] highlighted in
++                        actionButtonLabel?.alpha = highlighted ? 0.5 : 1.0
++                    }
++                }
+                 actionButton.addTarget(self, action: #selector(self.actionButtonPressed), forControlEvents: .touchUpInside)
+             } else {
+                 if let actionButtonLabel = self.actionButtonLabel {
+@@ -86,7 +102,8 @@ public final class ListSectionHeaderNode: ASDisplayNode {
+     
+     public var activateAction: ((ASDisplayNode) -> Void)?
+     
+-    public init(theme: PresentationTheme) {
++    public init(theme: PresentationTheme, isRecentHistory: Bool = false) {
++        self.isRecentHistory = isRecentHistory
+         self.theme = theme
+         
+         self.backgroundLayer = SimpleLayer()
+@@ -126,11 +143,11 @@ public final class ListSectionHeaderNode: ASDisplayNode {
+         let actionColor: UIColor
+         switch self.actionType {
+             case .generic:
+-                actionColor = self.theme.chatList.sectionHeaderTextColor
++                actionColor = self.isRecentHistory ? self.theme.list.itemAccentColor : self.theme.chatList.sectionHeaderTextColor
+             case .destructive:
+                 actionColor = self.theme.list.itemDestructiveColor
+         }
+-        let attributedText = NSMutableAttributedString(string: action, font: actionFont, textColor: actionColor)
++        let attributedText = NSMutableAttributedString(string: action, font: self.isRecentHistory ? Font.medium(15.0) : actionFont, textColor: actionColor)
+         if let range = attributedText.string.range(of: "<"), let arrowImage = UIImage(bundleImageName: "Item List/HeaderContextDisclosureArrow") {
+             attributedText.addAttribute(.attachment, value: arrowImage, range: NSRange(range, in: attributedText.string))
+             attributedText.addAttribute(.baselineOffset, value: 2.0, range: NSRange(range, in: attributedText.string))
+@@ -148,7 +165,7 @@ public final class ListSectionHeaderNode: ASDisplayNode {
+                         
+             //self.backgroundLayer.backgroundColor = theme.chatList.sectionHeaderFillColor.cgColor
+             
+-            self.label.attributedText = NSAttributedString(string: self.title ?? "", font: titleFont, textColor: self.theme.chatList.sectionHeaderTextColor)
++            self.label.attributedText = self.styledTitle
+ 
+             self.updateActionTitle()
+             
+@@ -161,6 +178,29 @@ public final class ListSectionHeaderNode: ASDisplayNode {
+     public func updateLayout(size: CGSize, leftInset: CGFloat, rightInset: CGFloat, showBackground: Bool = true) {
+         self.validLayout = (size, leftInset, rightInset)
+ 
++        if self.isRecentHistory, let button = self.actionButton, let actionLabel = self.actionButtonLabel {
++            // Reserve the entire touch target (not just the glyphs) before measuring the title.
++            self.backgroundLayer.isHidden = true
++            self.backgroundColor = self.theme.chatList.backgroundColor
++            let available = max(0.0, size.width - leftInset - rightInset - 32.0)
++            let maxActionWidth = max(0.0, floor(available * 0.6) - 8.0)
++            let actionSize = actionLabel.updateLayout(CGSize(width: maxActionWidth, height: size.height))
++            let hitWidth = min(available, max(44.0, ceil(actionSize.width) + 8.0))
++            let titleWidth = max(0.0, available - hitWidth - 8.0)
++            let titleSize = self.label.updateLayout(CGSize(width: titleWidth, height: size.height))
++            let left = leftInset + 16.0
++            let right = left + available
++            let rtl = self.view.effectiveUserInterfaceLayoutDirection == .rightToLeft
++            let titleX = rtl ? right - titleSize.width : left
++            let actionX = rtl ? left : right - actionSize.width
++            let titleY = floor((size.height - titleSize.height) * 0.5)
++            let actionY = floor((size.height - actionSize.height) * 0.5)
++            self.label.frame = CGRect(origin: CGPoint(x: titleX, y: titleY), size: titleSize)
++            actionLabel.frame = CGRect(origin: CGPoint(x: actionX, y: actionY), size: actionSize)
++            button.frame = CGRect(x: rtl ? left : right - hitWidth, y: 0.0, width: hitWidth, height: size.height)
++            return
++        }
++
+         // The action is measured first: the title is truncated before it rather than drawn under it.
+         var actionButtonSize: CGSize?
+         if let actionButtonLabel = self.actionButtonLabel {
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderButtonNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderButtonNode.swift
+index 062d204eaa142b215fb6c2b1c4818a49e74419fb..3204b907c37b8f4099132ef38b403eabfa852c6e 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderButtonNode.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderButtonNode.swift
+@@ -299,7 +299,7 @@ final class PeerInfoHeaderButtonNode: HighlightableButtonNode {
+         let contentY = size.height * 0.5 * (1.0 - fraction)
+         let contentScale = fraction + 0.001 * (1.0 - fraction)
+         let titleY = size.height - titleSize.height - (usesGlass ? 7.0 : 9.0)
+-        let diameter = max(0.0, min(44.0, min(size.width - 6.0, titleY - 3.0)))
++        let diameter = max(0.0, min(48.0, min(size.width - 6.0, titleY - 3.0)))
+         let iconY = usesGlass ? (diameter - iconSize.height) / 2.0 : 1.0
+         transition.updateFrame(node: self.containerNode, frame: CGRect(origin: .zero, size: size))
+         transition.updateFrame(node: self.contentNode, frame: CGRect(origin: CGPoint(x: 0.0, y: contentY), size: size))
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
+index fdfe9709ed57efbbc9432d5f80d4bd25d2e0e821..8ff9b6cc93087dca8e618b5c6f50e29f5089dbd3 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
+@@ -753,7 +753,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+         if NebulaSettingsStore.shared.profileStyle, case .user? = peer {
+             buttonKeys.removeAll(where: { $0 == .more })
+         }
+-        let actionRowHeight: CGFloat = NebulaSettingsStore.shared.profileStyle ? 68.0 : 58.0
++        let actionRowHeight: CGFloat = NebulaSettingsStore.shared.profileStyle ? 72.0 : 58.0
+         let extraActionHeight = buttonKeys.isEmpty ? 0.0 : actionRowHeight - 58.0
+         
+         let backgroundCoverSubject: PeerInfoCoverComponent.Subject?

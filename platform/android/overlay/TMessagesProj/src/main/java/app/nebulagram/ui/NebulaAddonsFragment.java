@@ -1,13 +1,23 @@
 package app.nebulagram.ui;
 
 import android.content.Context;
+import android.content.DialogInterface;
+import android.content.res.ColorStateList;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.Toast;
 import org.json.JSONObject;
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
+import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.Theme;
 
 import static app.nebulagram.ui.NebulaText.text;
 
@@ -43,6 +53,47 @@ public final class NebulaAddonsFragment extends BaseFragment {
         super.onPause();
     }
 
+    // Only the desktop-agent picker needs wrapping, font-scaled choices. The dialog
+    // supplies the same 24dp inset on both sides and still owns scrolling/dismissal.
+    private void showAgentPicker(Context c, String[] agents, int selected, DialogInterface.OnClickListener onPick) {
+        Theme.ResourcesProvider palette = getResourceProvider();
+        RadioGroup group = new RadioGroup(c);
+        group.setOrientation(LinearLayout.VERTICAL);
+        group.setLayoutDirection(LocaleController.isRTL ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        AlertDialog dialog = new NebulaDialog.Builder(c, palette)
+                .setTitle(text("Агент на ПК", "Desktop agent")).setView(group).create();
+        ColorStateList colors = new ColorStateList(
+                new int[][] { {android.R.attr.state_checked}, {} },
+                new int[] { Theme.getColor(Theme.key_dialogRadioBackgroundChecked, palette),
+                        Theme.getColor(Theme.key_dialogRadioBackground, palette) });
+        int gap = AndroidUtilities.dp(10);
+        for (int i = 0; i < agents.length; i++) {
+            final int index = i;
+            RadioButton row = new RadioButton(c);
+            row.setBackground(Theme.createSelectorDrawable(
+                    Theme.getColor(Theme.key_listSelector, palette), Theme.RIPPLE_MASK_ALL));
+            row.setButtonTintList(colors);
+            row.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, palette));
+            row.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            row.setAllCaps(false);
+            row.setSingleLine(false);
+            row.setEllipsize(null);
+            row.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            row.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+            row.setMinHeight(AndroidUtilities.dp(52));
+            row.setPaddingRelative(gap, gap, 0, gap);
+            row.setText(agents[i]);
+            group.addView(row, new RadioGroup.LayoutParams(
+                    RadioGroup.LayoutParams.MATCH_PARENT, RadioGroup.LayoutParams.WRAP_CONTENT));
+            row.setChecked(i == selected);
+            row.setOnClickListener(v -> {
+                dialog.dismiss();
+                onPick.onClick(dialog, index);
+            });
+        }
+        dialog.show();
+    }
+
     private void rebuild() {
         Context c = column.getContext();
         if (editor != null) { draft = editor.getText().toString(); editor = null; }
@@ -61,15 +112,14 @@ public final class NebulaAddonsFragment extends BaseFragment {
             String[] agents = {text("Другой клиент MCP", "Other MCP client"), "Codex", "Claude"};
             int selected = Math.max(0, java.util.Arrays.asList(ids).indexOf(NebulaAddons.prefs().getString("mcp_target", "mcp")));
             bridge.add(new NebulaRow(c).title(text("Агент", "Agent")).value(agents[selected])
-                    .trailing(NebulaRow.TRAIL_CHEVRON).withClick(v -> new NebulaDialog.Builder(c)
-                        .setTitle(text("Агент на ПК", "Desktop agent")).setSelectedIndex(selected).setItems(agents, (d, i) -> {
-                            if (NebulaAgentBridge.question != null && NebulaAgentBridge.answer == null) {
-                                Toast.makeText(c, text("Сначала отмените запрос", "Cancel the pending request first"), Toast.LENGTH_SHORT).show();
-                                return;
-                            }
-                            NebulaAddons.prefs().edit().putString("mcp_target", ids[i]).apply();
-                            rebuild();
-                        }).show()));
+                    .trailing(NebulaRow.TRAIL_CHEVRON).withClick(v -> showAgentPicker(c, agents, selected, (d, i) -> {
+                        if (NebulaAgentBridge.question != null && NebulaAgentBridge.answer == null) {
+                            Toast.makeText(c, text("Сначала отмените запрос", "Cancel the pending request first"), Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        NebulaAddons.prefs().edit().putString("mcp_target", ids[i]).apply();
+                        rebuild();
+                    })));
             String input = question != null ? question.getText().toString() : "";
             question = NebulaFormUi.cardField(c, text("Задача для агента на ПК", "Task for desktop agent"), 2, 2000);
             question.setText(input);

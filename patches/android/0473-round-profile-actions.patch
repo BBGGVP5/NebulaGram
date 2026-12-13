@@ -1,0 +1,12 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
+index 6753512..cabc5e5 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
+@@ -133,5 +133,6 @@ public class ProfileActionsView extends View {
+         // the music and balance pills use the same native header height.
+         ypadding = dpf2(7);
+-        top = dpf2(13);
++        // The circular style uses 2 dp of the spare top inset, not extra header height.
++        top = dpf2(app.nebulagram.ui.NebulaProfileArt.iosProfile() ? 11 : 13);
+         textPadding = dpf2(4);
+ 
