@@ -1,6 +1,6 @@
 """Execute device-only pin storage and the actual view/reorder adapters."""
 from pathlib import Path
-import os, re, shutil, subprocess, sys, tempfile, urllib.request
+import os, re, shutil, subprocess, sys, tempfile
 
 root = Path(__file__).resolve().parents[1]
 ui = root / 'platform/android/overlay/TMessagesProj/src/main/java/app/nebulagram/ui'
@@ -121,10 +121,8 @@ func nebulaNativeChatListViewForLocation(chatListLocation:ChatListControllerLoca
         binary = work / 'check'; subprocess.run(['swiftc', '-parse-as-library', str(path), '-o', str(binary)], check=True)
         subprocess.run([str(binary)], check=True, timeout=60)
     else:
-        jar = root / 'build/ai-protocol-check/json-20240303.jar'
-        if not jar.exists():
-            jar.parent.mkdir(parents=True, exist_ok=True)
-            urllib.request.urlretrieve('https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar', jar)
+        from checked_json_jar import json_jar
+        jar = json_jar(root)
         path = work / 'Check.java'
         path.write_text(r'''import app.nebulagram.ui.NebulaLocalPinStore;import java.util.*;
 public class Check {

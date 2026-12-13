@@ -325,9 +325,22 @@ def main():
         assert 'arguments.openBuildInfo' in controller and 'arguments.openIcons' in controller
         swipe = (temp / 'submodules/TelegramUI/Sources/Chat/NebulaSwipeMessageActions.swift').read_text(encoding='utf-8')
         assert 'controllerInteraction?.canSetupReply(message)' in swipe
-        assert 'let readable = !message.media.contains(where: { $0 is TelegramMediaAction })' in swipe
-        for boundary in ['!message.isCopyProtected()', '!message.containsSecretMedia', 'message.adAttribute == nil', 'nebulaAvailableSwipeActions(value._asMessage()).contains(raw)', 'storeMessageTextInPasteboard(message.text, entities: entities)']:
-            assert boundary in swipe
+        selection = (temp / 'submodules/TelegramUI/Sources/Chat/NebulaSelectionActions.swift').read_text(encoding='utf-8')
+        # The swipe entry point now delegates message and original-peer checks
+        # to the same guard as selection and forwarding. Check both ends.
+        readable = swipe.split('let readable = ', 1)[1].split('return NebulaSettingsStore.shared.swipeActions', 1)[0]
+        for boundary in ('!message.media.contains(where: { $0 is TelegramMediaAction })',
+                         '!presentationInterfaceState.copyProtectionEnabled', '!presentationInterfaceState.myCopyProtectionEnabled',
+                         '!presentationInterfaceState.isNotAccessible', '&& nebulaExportableSource(message)', '!message.text.isEmpty'):
+            assert boundary in readable, boundary
+        exportable = selection.split('func nebulaExportableSource(', 1)[1].split('\n}', 1)[0]
+        for boundary in ('guard !message.isCopyProtected(), !message.containsSecretMedia else { return false }',
+                         'let id = message.id.peerId', 'Namespaces.Peer.CloudGroup', 'Namespaces.Peer.CloudChannel',
+                         'guard let source = message.peers[id], !source.isCopyProtectionEnabled else { return false }'):
+            assert boundary in exportable, boundary
+        for boundary in ('message.adAttribute == nil', 'nebulaAvailableSwipeActions(value._asMessage()).contains(raw)',
+                         'storeMessageTextInPasteboard(message.text, entities: entities)'):
+            assert boundary in swipe, boundary
         for kind in ['ChatMessageBubbleItemNode', 'ChatMessageStickerItemNode', 'ChatMessageAnimatedStickerItemNode', 'ChatMessageInstantVideoItemNode']:
             node = (temp / f'submodules/TelegramUI/Components/Chat/{kind}/Sources/{kind}.swift').read_text(encoding='utf-8')
             assert 'if case .ended = recognizer.state, gestureRecognized' in node
@@ -367,7 +380,6 @@ def main():
         preview = (temp / 'submodules/SettingsUI/Sources/NebulaPresentationPreviewController.swift').read_text(encoding='utf-8')
         assert 'NebulaMessageMenuPresentation.filter(actions)' in preview
         assert 'isExtractedToContextPreview' in preview
-        selection = (temp / 'submodules/TelegramUI/Sources/Chat/NebulaSelectionActions.swift').read_text(encoding='utf-8')
         assert 'forEachMessageInCurrentHistoryView' in selection and 'NebulaSelectionPolicy.addingLoaded' in selection
         assert 'actions.isCopyProtected' in selection and 'actions.options.contains(.forward)' in selection
         assert 'selectionState?.selectedIds == ids' in selection and 'storeMessageTextInPasteboard(text, entities: entities)' in selection
