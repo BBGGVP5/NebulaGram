@@ -6,43 +6,11 @@ index 6626889..918e0da 100644
          if (messages == null || messages.isEmpty()) {
              return 0;
          }
--        if (DialogObject.isEncryptedDialog(peer) && app.nebulagram.ui.NebulaForwardEditing.isEditedBatch(messages)) return 17;
-+        if (DialogObject.isEncryptedDialog(peer) && (app.nebulagram.ui.NebulaForwardEditing.isEditedBatch(messages)
-+                || app.nebulagram.ui.NebulaProtectedCopies.requiresCopy(currentAccount, messages))) return 17;
++        if (app.nebulagram.ui.NebulaProtectedCopies.containsProtected(currentAccount, messages)) return 17;
+         if (DialogObject.isEncryptedDialog(peer) && app.nebulagram.ui.NebulaForwardEditing.isEditedBatch(messages)) return 17;
          int sendResult = 0;
          long myId = getUserConfig().getClientUserId();
          boolean isChannel = false;
-@@ -2314,17 +2315,25 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
-                 canSendMusic = ChatObject.canSendMusic(chat);
-             }
- 
--            if (app.nebulagram.ui.NebulaForwardEditing.isEditedBatch(messages)) {
-+            if (app.nebulagram.ui.NebulaForwardEditing.isEditedBatch(messages)
-+                    || app.nebulagram.ui.NebulaProtectedCopies.requiresCopy(currentAccount, messages)) {
-                 if (chat != null) {
-                     for (MessageObject edited : messages) {
-                         int error = canSendMessageToChat(chat, edited);
-                         if (error != 0) return error;
-                     }
-                 }
--                return app.nebulagram.ui.NebulaForwardEditing.sendBatch(this, currentAccount, messages, peer,
--                        hideCaption, notify, scheduleDate, scheduleRepeatPeriod, replyToTopMsg, payStars,
--                        monoForumPeerId, suggestionParams, canSendPhoto, canSendVideo, canSendDocument,
--                        canSendMusic, canSendStickers);
-+                final boolean edited = app.nebulagram.ui.NebulaForwardEditing.isEditedBatch(messages);
-+                try {
-+                    ArrayList<MessageObject> copies = edited ? messages : app.nebulagram.ui.NebulaProtectedCopies.create(currentAccount, messages, forwardFromMyName, hideCaption);
-+                    return app.nebulagram.ui.NebulaForwardEditing.sendBatch(this, currentAccount, copies, peer,
-+                            edited && hideCaption, notify, scheduleDate, scheduleRepeatPeriod, replyToTopMsg, payStars,
-+                            monoForumPeerId, suggestionParams, canSendPhoto, canSendVideo, canSendDocument,
-+                            canSendMusic, canSendStickers);
-+                } catch (Exception error) {
-+                    app.nebulagram.ui.NebulaProtectedCopies.error(error.getMessage() == null ? "Could not prepare a copy" : error.getMessage());
-+                    return 17;
-+                }
-             }
-             LongSparseArray<Long> groupsMap = new LongSparseArray<>();
-             ArrayList<MessageObject> objArr = new ArrayList<>();
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 index b9e7f6f..667979d 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
@@ -202,13 +170,12 @@ index 6e3dc9a..7b6f6e0 100644
                      editCopy.setOnClickListener(v -> editForward());
                      menu.addView(editCopy, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
                  }
-@@ -1309,6 +1310,14 @@ public class MessagePreviewView extends FrameLayout {
+@@ -1309,6 +1310,13 @@ public class MessagePreviewView extends FrameLayout {
                          }
                      }
                  }
-+                if (messagePreviewParams.forwardMessages != null && (
-+                        app.nebulagram.ui.NebulaForwardEditing.isEditedBatch(messagePreviewParams.forwardMessages.messages)
-+                        || app.nebulagram.ui.NebulaProtectedCopies.requiresCopy(currentAccount, messagePreviewParams.forwardMessages.messages))) {
++                if (messagePreviewParams.forwardMessages != null &&
++                        app.nebulagram.ui.NebulaForwardEditing.isEditedBatch(messagePreviewParams.forwardMessages.messages)) {
 +                    actionBar.setTitle(app.nebulagram.ui.NebulaText.text("Отправка копий", "Send copies"), animated);
 +                    subtitle = messagePreviewParams.hideForwardSendersName
 +                            ? app.nebulagram.ui.NebulaText.text("Без автора", "Without an author")

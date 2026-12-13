@@ -7,7 +7,7 @@ UI = ROOT / 'platform/android/overlay/TMessagesProj/src/main/java/app/nebulagram
 source = (UI / 'NebulaForwardEditing.java').read_text(encoding='utf-8')
 supported = source[source.index('    public static boolean supported('):source.index('    public static boolean canEdit(')]
 protection = (UI / 'NebulaProtectedCopies.java').read_text(encoding='utf-8')
-raw_detection = protection[protection.index('    public static boolean isProtected('):protection.index('    public static ArrayList<MessageObject> create(')]
+raw_detection = protection[protection.index('    public static boolean isProtected('):protection.index('    public static void error(')]
 raw_detection = raw_detection.replace('NebulaForwardEditing.EditedMessage', 'EditedMessage')
 batch = source[source.index('    public static int sendBatch('):source.index('    public static CharSequence draft(')]
 work = ROOT / 'build/forward-editing-check'
@@ -41,13 +41,11 @@ public class Check {
  static class MessagesController {
   static TLRPC.Chat chat = new TLRPC.Chat(); static TLRPC.UserFull user = new TLRPC.UserFull();
   static MessagesController getInstance(int x){return new MessagesController();}
+  boolean isPeerNoForwards(long x){return x<0?chat.noforwards:user.noforwards_peer_enabled||user.noforwards_my_enabled;}
   TLRPC.Chat getChat(long x){return chat;}TLRPC.UserFull getUserFull(long x){return user;}
  }
- static class NebulaContentProtection {static boolean active;static boolean enabled(){return active;}}
  static class NebulaProtectedCopies {
  RAW_DETECTION
- static boolean missingFile;
- static int prepareUploads(int a,ArrayList<MessageObject> m,java.util.function.Consumer<ArrayList<MessageObject>> send){if(missingFile)return 17;send.accept(m);return 0;}
  }
 
  static class MessageSuggestionParams {}
@@ -82,17 +80,13 @@ public class Check {
   p=item(0,0,"");require(!supported(0,p),"empty text");
   p=item(1,0,"");p.source.messageOwner.noforwards=true;require(!supported(0,p),"protected");
   MessagesController.user.noforwards_peer_enabled=true;require(!supported(0,item(1,0,"")),"protected chat");
-  NebulaContentProtection.active=true;require(supported(0,item(1,0,"")),"opt-in protected copy");
-  require(NebulaProtectedCopies.requiresCopy(0,new ArrayList<>(Arrays.asList(item(0,0,"text")))),"protected routing");
   MessagesController.user.noforwards_peer_enabled=false;
   p=item(0,0,"text");p.source.dialog=-55;MessagesController.chat.noforwards=true;
   require(NebulaProtectedCopies.isProtected(0,p),"raw chat restriction on original source");
   MessagesController.chat.noforwards=false;p.source.messageOwner.noforwards=true;
   require(NebulaProtectedCopies.isProtected(0,p),"original message restriction");
-  NebulaContentProtection.active=false;
-  require(!NebulaProtectedCopies.requiresCopy(0,new ArrayList<>(Arrays.asList(p))),"opt-out routing");
-  p=item(1,0,"");NebulaContentProtection.active=true;p.secret=true;require(!supported(0,p),"secret media with opt-in");
-  p.secret=false;p.messageOwner.destroyTime=1;require(!supported(0,p),"disappearing media with opt-in");NebulaContentProtection.active=false;
+  p=item(1,0,"");p.secret=true;require(!supported(0,p),"secret media");
+  p.secret=false;p.messageOwner.destroyTime=1;require(!supported(0,p),"disappearing media");
   for(boolean hide:new boolean[]{false,true})for(boolean notify:new boolean[]{false,true}) {
    ArrayList<MessageObject> messages=new ArrayList<>(Arrays.asList(item(1,7,"photo caption"),item(2,7,"video caption"),item(0,0,"text"),item(9,8,"file caption")));
    MessageObject topic=new MessageObject();MessageSuggestionParams suggestion=new MessageSuggestionParams();
@@ -110,9 +104,10 @@ public class Check {
    require(!h.sent.get(0).params.containsKey("final")&&h.sent.get(1).params.containsKey("final")&&h.sent.get(3).params.containsKey("final"),"group completion");
    require(!h.sent.get(1).params.get("groupId").equals(h.sent.get(3).params.get("groupId")),"albums merged");
    require(h.sent.get(0).spoiler&&h.sent.get(0).invert_media,"media presentation");
-   h=new SendMessagesHelper();NebulaProtectedCopies.missingFile=true;
-   require(sendBatch(h,0,messages,456,false,true,0,0,topic,0,0,null,true,true,true,true,true)!=0&&h.sent.isEmpty(),"partial missing-cache batch sent");
-   NebulaProtectedCopies.missingFile=false;
+   h=new SendMessagesHelper();messages.get(2).messageOwner.noforwards=true;
+   require(NebulaProtectedCopies.containsProtected(0,messages),"mixed selection");
+   require(sendBatch(h,0,messages,456,false,true,0,0,topic,0,0,null,true,true,true,true,true)!=0&&h.sent.isEmpty(),"partial protected batch sent");
+   messages.get(2).messageOwner.noforwards=false;
    h=new SendMessagesHelper();require(sendBatch(h,0,messages,456,false,true,0,0,topic,0,0,null,true,false,true,true,true)!=0&&h.sent.isEmpty(),"partial banned album sent");
   }
   System.out.println("Forward editing passed: eligibility, albums, captions, source references, metadata, no partial send on restrictions");

@@ -269,7 +269,6 @@ public final class NebulaSettingsSearch {
         result.add(new Entry(-15, NebulaText.text("Значок удалённого сообщения", "Deleted message icon"), NebulaText.text("Символ или эмодзи вместо слова «Удалено»", "Symbol or emoji instead of Deleted"), R.drawable.msg_emoji_smiles));
         result.add(new Entry(-15, NebulaText.text("Как выделять", "How to mark"), NebulaText.text("Приглушением или цветом для удалённых сообщений", "Fading or colour tint for deleted messages"), R.drawable.msg_palette));
         result.add(new Entry(-15, NebulaText.text("Цвет выделения", "Marker colour"), NebulaText.text("Цвет подложки удалённых сообщений", "Highlight colour for deleted messages"), R.drawable.msg_colors));
-        result.add(new Entry(-15, NebulaText.text("Разрешить снимки и пересылку", "Allow screenshots and forwarding"), NebulaText.text("Снять ограничения копирования и скриншотов в защищённых чатах", "Lift copy and screenshot restrictions in protected chats"), R.drawable.msg_forward));
         result.add(new Entry(-15, NebulaText.text("Очистить сохранённые копии", "Clear retained copies"), NebulaText.text("Удалить сохранённые локальные копии удалённых сообщений", "Clear locally retained deleted messages"), R.drawable.msg_clearcache));
         return result;
     }

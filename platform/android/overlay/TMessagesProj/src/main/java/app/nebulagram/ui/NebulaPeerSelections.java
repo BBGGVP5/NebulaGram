@@ -85,7 +85,7 @@ public final class NebulaPeerSelections {
         if (messages == null || messages.isEmpty()) return;
         int account = host.getCurrentAccount(); long peer = NebulaFeatureSettings.savedTarget(account);
         if (peer == 0 || DialogObject.isEncryptedDialog(peer)) return;
-        for (MessageObject message : messages) if (message == null || message.currentAccount != account || message.messageOwner.noforwards
+        for (MessageObject message : messages) if (message == null || message.currentAccount != account || NebulaProtectedCopies.isProtected(account, message)
                 || message.isSecret() || message.isExpiredStory() || message.type == MessageObject.TYPE_PAID_MEDIA || message.isSponsored()) return;
         Bundle args = new Bundle(); if (peer > 0) args.putLong("user_id", peer); else args.putLong("chat_id", -peer);
         if (!MessagesController.getInstance(account).checkCanOpenChat(args, host)) return;

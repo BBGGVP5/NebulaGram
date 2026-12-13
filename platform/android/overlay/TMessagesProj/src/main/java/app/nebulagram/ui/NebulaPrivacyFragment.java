@@ -199,24 +199,6 @@ public final class NebulaPrivacyFragment extends BaseFragment {
                                 : text("Выключена · предыдущие версии сообщений на устройстве", "Off · previous message versions on device"), false)
                         .trailing(NebulaRow.TRAIL_CHEVRON)
                         .withClick(v -> presentFragment(new NebulaEditHistoryFragment(currentAccount, null))));
-
-        // What this client lets you do with protected content.
-        card(text("Ограничения отправителя", "Sender restrictions"),
-                row(R.drawable.msg_forward, text("Разрешить снимки и пересылку", "Allow screenshots and forwarding"))
-                        .subtitle(text("В чатах, где включена защита содержимого", "In chats with content protection on"), false)
-                        .trailing(NebulaRow.TRAIL_SWITCH)
-                        .checked(NebulaContentProtection.enabled())
-                        .withClick(v -> {
-                            if (NebulaContentProtection.enabled()) { NebulaContentProtection.setEnabled(false); rebuild(); return; }
-                            showDialog(new NebulaDialog.Builder(getParentActivity())
-                                    .setTitle(text("Снять ограничения отправителя?", "Lift sender restrictions?"))
-                                    .setMessage(text("Снимки экрана, копирование и сохранение доступны для уже полученного содержимого. Из защищённых чатов отправляются обычные копии: с текстовой подписью источника либо без неё, без серверной пометки «Переслано от». Для фото и файлов нужна полная загрузка на устройство. Секретные и исчезающие вложения не поддерживаются. Уважайте приватность собеседника.", "Screenshots, copying and saving apply to content already received. Protected chats send ordinary copies, with an optional source label, not Telegram forwarded headers. Photos and files must be downloaded completely. Secret and disappearing attachments are not supported. Respect the sender's privacy."))
-                                    .setNegativeButton(text("Отмена", "Cancel"), null)
-                                    .setPositiveButton(text("Снять", "Lift"), (d, w) -> { NebulaContentProtection.setEnabled(true); rebuild(); })
-                                    .create());
-                        }));
-        note(text("Выключено по умолчанию. Настройка меняет только этот клиент и только на этом устройстве.",
-                "Off by default. The setting changes this client on this device and nothing else."));
     }
 
     /** Один вид собеседника: сохранять из него удалённое или нет. */

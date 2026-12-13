@@ -29,7 +29,7 @@ public final class NebulaForwardEditing {
         TLRPC.Message m = object.messageOwner;
         if (object.getId() <= 0 || DialogObject.isEncryptedDialog(object.getDialogId()) || m.rich_message != null || m.ttl_period != 0 || m.destroyTime != 0
                 || object.isSecretMedia() || object.needDrawBluredPreview()
-                || (NebulaProtectedCopies.isProtected(account, object) && !NebulaContentProtection.enabled())) return false;
+                || NebulaProtectedCopies.isProtected(account, object)) return false;
         if (m.media == null || m.media instanceof TLRPC.TL_messageMediaEmpty || m.media instanceof TLRPC.TL_messageMediaWebPage)
             return object.type == MessageObject.TYPE_TEXT && m.message != null && !m.message.trim().isEmpty();
         if (m.media.ttl_seconds != 0) return false;
@@ -126,8 +126,8 @@ public final class NebulaForwardEditing {
             if (message.messageOwner.media instanceof TLRPC.TL_messageMediaDocument && !message.isVideo()
                     && !message.isMusic() && !message.isGif() && !document) return 17;
         }
-        return NebulaProtectedCopies.prepareUploads(account, messages, prepared ->
-                sendPreparedBatch(helper, prepared, peer, hideCaption, notify, date, repeat, topic, stars, monoPeer, suggestion));
+        sendPreparedBatch(helper, messages, peer, hideCaption, notify, date, repeat, topic, stars, monoPeer, suggestion);
+        return 0;
     }
 
     private static void sendPreparedBatch(SendMessagesHelper helper, ArrayList<MessageObject> messages, long peer,
