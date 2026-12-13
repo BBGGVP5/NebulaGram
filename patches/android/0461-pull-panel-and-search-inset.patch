@@ -1,0 +1,40 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+index bc838aa..e08dcd2 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -49297,4 +49297,8 @@ public class ChatActivity extends BaseFragment implements
+         }
+         if (chatInputViewsContainer != null) {
++            if (chatInputViewsContainer.nebulaComposerStyle != null) {
++                chatInputViewsContainer.nebulaComposerStyle.setPullProgress(
++                        animatorPullingDownContainerVisibility.getFloatValue());
++            }
+             chatInputViewsContainer.setInputBubbleAlpha((int) (255 * (1f - hideFactor)));
+             chatInputViewsContainer.setInputBubbleTranslationY(dp(54) * hideFactor);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+index 8b6061a..c6cd1ce 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+@@ -1119,5 +1119,5 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+                     fragmentSearchField.setTranslationY(lerp(
+                         scrollYOffset + tabsYOffset + storiesOverscroll - dp(4),
+-                        -dp(SEARCH_FIELD_HEIGHT + (hasStories ? DialogStoriesCell.HEIGHT_IN_DP : 0)),
++                        -dp(SEARCH_FIELD_HEIGHT + (hasStories ? DialogStoriesCell.HEIGHT_IN_DP : 0)) - nebulaSearchInset(),
+                         searchAnimationProgress
+                     ));
+@@ -1661,6 +1661,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+     }
+ 
++    private int nebulaSearchInset() {
++        // The visible pill is 40dp tall. Its old bottom was only 2dp above
++        // the search page, flush with the rounded edge of the glass header.
++        if (actionBar == null || !actionBar.isNebulaHomeLayout()) return 0;
++        int available = ActionBar.getCurrentActionBarHeight() - dp(SEARCH_FIELD_HEIGHT - 8);
++        return Math.max(0, Math.min(dp(6), available / 2 - dp(2)));
++    }
++
+     private float getSearchFieldAdditionOffset() {
+-        return -lerp(dp(4), dp(SEARCH_FIELD_HEIGHT), animatorSearchVisible.getFloatValue());
++        return -lerp(dp(4), dp(SEARCH_FIELD_HEIGHT) + nebulaSearchInset(), animatorSearchVisible.getFloatValue());
+     }
+ 

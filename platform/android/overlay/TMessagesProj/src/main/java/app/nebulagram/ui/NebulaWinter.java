@@ -76,7 +76,7 @@ public final class NebulaWinter {
             boolean dark = NebulaTheme.of(host.getContext()).isDark();
             ice = host instanceof NebulaButton && ((NebulaButton)host).winterFilled()
                     ? (dark ? 0xff25466f : 0xffd9f3ff)
-                    : (dark ? 0xffd7f4ff : 0xff488ac6);
+                    : (dark ? 0xffebfbff : 0xff2e6ca6);
             if (!installed) {
                 installed=true;
                 setBounds(0,0,host.getWidth(),host.getHeight());
@@ -131,7 +131,7 @@ public final class NebulaWinter {
         // A sparse crystal sheet, not a border. Each rail uses a different seed
         // and falloff. Only six immutable paths are replayed between size changes.
         private static final class Rime {
-            private static final int[] OPACITY = {24, 43, 69, 97, 139, 191};
+            private static final int[] OPACITY = {43, 64, 92, 130, 176, 222};
             private final android.graphics.Path[] shapes = new android.graphics.Path[OPACITY.length];
             final android.graphics.Path shell = new android.graphics.Path();
             final float width, height, radius;
@@ -192,13 +192,13 @@ public final class NebulaWinter {
                     }
                     power*=top?1:.77f;
                     int band=Math.min(5,(int)(power*(2.5f+next()*4f)));
-                    dust(u,v,.17f+next()*.39f,band);
+                    dust(u,v,.30f+next()*.50f,band);
                     if (i%5==0 && v<10.5f && u<reach-2) {
                         float a=next()*3.14159f;
                         float len=1.6f+next()*(top?5.4f:3.3f);
                         float dx=(float)Math.cos(a)*len, dy=(float)Math.sin(a)*len;
                         if (u+dx>10 && v+dy>height*.22f) dy=Math.min(dy,height*.22f-v);
-                        needle(u,v,dx,dy,.17f,Math.min(3,band));
+                        needle(u,v,dx,dy,.25f,Math.min(4,band));
                         needle(u,v,-dx*.7f,-dy*.7f,.13f,Math.min(2,band));
                         if (band>=2) needle(u+dx*.44f,v+dy*.44f,(dx-dy)*.31f,(dy+dx)*.31f,.13f,1);
                     }
@@ -211,7 +211,7 @@ public final class NebulaWinter {
                     float v=1.4f+next()*Math.min(5.2f,height*.1f);
                     if (u<r) v+=Math.max(0,r-(float)Math.sqrt(Math.max(0,r*r-(r-u)*(r-u))));
                     int band=(int)((top?5:4)*(1-t*.84f));
-                    float size=(1.04f+next()*2.2f)*(1.12f-.53f*t);
+                    float size=(1.4f+next()*2.55f)*(1.12f-.53f*t);
                     for (int k=0;k<4;k++) {
                         float a=k*1.5708f+(.14f+.27f*t);
                         float len=size*(k%2==0?1.24f:.89f);
@@ -253,12 +253,10 @@ public final class NebulaWinter {
                     for (int i=0;i<10;i++) {
                         float u=(t-.028f*(i%5))/.87f;
                         if (u<=0 || u>=1) continue;
-                        float x=2.7f+1.5f*(i%5)+2.4f*(float)Math.sin(u*4+i);
-                        x=Math.max(2.2f, Math.min(10.2f,x));
-                        if ((i&1)!=0) x=w-x;
-                        boolean fromTop=((i&1)!=0)!=LocaleController.isRTL;
-                        float y=h*(fromTop?.25f:.60f)+(i%3-1)*2.5f
-                                -5f*(float)Math.sin(u*Math.PI)+u*u*h*(fromTop?.58f:.34f);
+                        // Start across the upper edge; keep the corners clear of the static rime.
+                        float x=w*(.16f+.68f*i/9f)+2.4f*(float)Math.sin(u*4f+i);
+                        if (LocaleController.isRTL) x=w-x;
+                        float y=2.5f+(i%3)*1.25f+h*(.38f*u+.43f*u*u);
                         p.setAlpha((int)(alpha*(1f-u*u)));
                         if (i%3==0) crystal(c,x,y,1.66f-u*.5f);
                         else c.drawCircle(x,y,.9f+(i%4)*.24f,p);
@@ -342,9 +340,7 @@ public final class NebulaWinter {
         panel.setBackground(NebulaLens.control(theme.surfaceContainer(),22));
         panel.addView(new Option(c,SNOW,text("Снег","Snow")),new LinearLayout.LayoutParams(-1,-2));
         panel.addView(new Option(c,FROST,text("Иней и снежинки при нажатии","Frost and flakes on tap")),new LinearLayout.LayoutParams(-1,-2));
-        FrameLayout sample=new FrameLayout(c);
-        sample.setBackground(NebulaLens.control(theme.surface(),18));
-        sample.setClipToOutline(true);
+        FrameLayout sample=new NebulaWallpaperPreview(c);
         sample.addView(new SnowWindow(c),new FrameLayout.LayoutParams(-1,-1));
         LinearLayout row=new LinearLayout(c);row.setGravity(Gravity.CENTER_VERTICAL);
         TextView field=new TextView(c);

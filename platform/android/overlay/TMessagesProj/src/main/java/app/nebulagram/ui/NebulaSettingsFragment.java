@@ -95,11 +95,17 @@ public class NebulaSettingsFragment extends BaseFragment {
         NebulaTheme theme = NebulaTheme.of(context);
 
         FrameLayout searchBox = new FrameLayout(context);
+        NebulaWinter.Trim searchWinter = new NebulaWinter.Trim(searchBox);
         searchBox.setBackground(NebulaSettingsStyle.searchBackground(context, false));
         content.addView(searchBox, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        search = new android.widget.EditText(context);
+        search = new android.widget.EditText(context) {
+            @Override public boolean onTouchEvent(android.view.MotionEvent event) {
+                searchWinter.touch(event);
+                return super.onTouchEvent(event);
+            }
+        };
         search.setSingleLine(true);
         search.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         search.setHint(NebulaText.text("Поиск по настройкам NebulaGram", "Search NebulaGram settings"));
@@ -142,6 +148,7 @@ public class NebulaSettingsFragment extends BaseFragment {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         search.setOnFocusChangeListener((v, hasFocus) -> {
+            if (hasFocus) searchWinter.focus();
             searchBox.setBackground(NebulaSettingsStyle.searchBackground(context, hasFocus));
             Drawable icon = search.getCompoundDrawables()[0];
             if (icon != null) {
@@ -275,6 +282,9 @@ public class NebulaSettingsFragment extends BaseFragment {
     private void buildSections(Context context) {
         NebulaCard main = new NebulaCard(context);
         main.sectionTitle(NebulaText.text("Категории", "Categories"));
+        main.add(new NebulaRow(context).icon(R.drawable.nebula_link_shield)
+                .title("NebulaLink").settingsLandingSize().trailing(NebulaRow.TRAIL_CHEVRON)
+                .withClick(v -> presentFragment(new NebulaMenuFragment())));
         main.add(hub(context, R.drawable.nebula_set_general, "Основные", "General",
                 "Аккаунты, боты, истории и поведение", "Accounts, bots, stories and behavior", NebulaSettingsHubFragment.GENERAL));
         main.add(hub(context, R.drawable.nebula_set_appearance, "Внешний вид", "Appearance",
@@ -288,7 +298,7 @@ public class NebulaSettingsFragment extends BaseFragment {
         main.add(hub(context, R.drawable.nebula_set_ai, "ИИ и перевод", "AI and translation",
                 "Ассистент, локальные модели, перевод и голоса", "Assistant, local models, translation and voices", NebulaSettingsHubFragment.TOOLS));
         main.add(new NebulaRow(context).artwork(R.drawable.nebula_set_about).title(NebulaText.text("О приложении", "About"))
-                .compact().trailing(NebulaRow.TRAIL_CHEVRON)
+                .settingsLandingSize().trailing(NebulaRow.TRAIL_CHEVRON)
                 .withClick(v -> presentFragment(new NebulaAboutFragment())));
         sections.addView(main, cardParams());
 
@@ -299,7 +309,7 @@ public class NebulaSettingsFragment extends BaseFragment {
         // ссылками в никуда.
         about.add(new NebulaRow(context).artwork(R.drawable.nebula_set_channel)
                 .title(NebulaText.text("Канал", "Channel"))
-                .subtitle("@ngram_official", true)
+                .subtitle("@ngram_official", true).settingsLandingSize()
                 .withClick(v -> org.telegram.messenger.browser.Browser.openUrl(
                         context, "https://t.me/ngram_official")));
         sections.addView(about, cardParams());
@@ -311,7 +321,7 @@ public class NebulaSettingsFragment extends BaseFragment {
         if (category == NebulaSettingsHubFragment.MEDIA) row.icon(artwork);
         else row.artwork(artwork);
         row.setContentDescription(NebulaText.text(titleRu, titleEn) + ". " + NebulaText.text(detailRu, detailEn));
-        return row.title(NebulaText.text(titleRu, titleEn)).compact().trailing(NebulaRow.TRAIL_CHEVRON)
+        return row.title(NebulaText.text(titleRu, titleEn)).settingsLandingSize().trailing(NebulaRow.TRAIL_CHEVRON)
                 .withClick(v -> {
                     if (category == NebulaSettingsHubFragment.GENERAL) {
                         presentFragment(new NebulaSectionFragment(NebulaSectionFragment.SECTION_GENERAL));

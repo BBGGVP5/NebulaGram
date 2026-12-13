@@ -26,6 +26,13 @@ public final class NebulaComposerStyle {
     private View attachment, replyPreview, replyClose, aiButton, expandButton, botMenu;
     private View recordPanel, recordedPanel;
     private boolean recordingSupported;
+    private float pullProgress;
+
+    /** Same animator as the native unread-topic/channel hint, including cancellation. */
+    public void setPullProgress(float progress) {
+        pullProgress = Math.max(0f, Math.min(1f, progress));
+    }
+
     private final Rect padded = new Rect();
     private final BlurredBackgroundDrawable[] surfaces = new BlurredBackgroundDrawable[6];
 
@@ -221,7 +228,7 @@ public final class NebulaComposerStyle {
         // Ниже два случая, когда трёхчастную раскладку посчитать нельзя. Раньше
         // они отвечали «нарисовано», ничего не нарисовав: остров не рисовался
         // тоже, и полоса оставалась вовсе без подложки. Отдаём её острову.
-        if (padded.isEmpty()) return false;
+        if (padded.isEmpty() || pullProgress >= 1f) return false;
         if (recordingSupported && NebulaAppearance.iosComposer() && drawRecording(canvas, background, drawingParent)) return true;
         if (!active) return false;
         int padding = AndroidUtilities.dp(7);
@@ -233,17 +240,30 @@ public final class NebulaComposerStyle {
         int editorRight = right - diameter - gap;
         if (editorRight <= editorLeft) return false;
         for (BlurredBackgroundDrawable drawable : surfaces) drawable.setAlpha(background.getAlpha());
-        if (attachment != null && attachment.getVisibility() == View.VISIBLE) {
+        // The native text is centred across the entire input row. Fade the two
+        // empty end caps first, then extend the centre without overlapping glass.
+        float expand = Math.max(0f, 2f * pullProgress - 1f);
+        int capAlpha = Math.round(background.getAlpha() * Math.max(0f, 1f - 2f * pullProgress));
+        surfaces[0].setAlpha(capAlpha);
+        surfaces[2].setAlpha(capAlpha);
+        if (capAlpha > 0 && attachment != null && attachment.getVisibility() == View.VISIBLE) {
             surface(canvas, surfaces[0], left, padded.bottom - diameter, left + diameter, padded.bottom, padding);
         }
+        editorLeft -= Math.round((editorLeft - padded.left) * expand);
+        editorRight += Math.round((padded.right - editorRight) * expand);
         // Вариант «Кнопки» — та же раскладка, но поле остаётся без подложки:
         // стекло держат только кружки по краям.
-        if (NebulaComposer.fieldSurface()) {
+        if (NebulaComposer.fieldSurface() || pullProgress > 0f) {
+            if (!NebulaComposer.fieldSurface()) {
+                surfaces[1].setAlpha(Math.round(background.getAlpha() * pullProgress));
+            }
             surface(canvas, surfaces[1], editorLeft, padded.top, editorRight, padded.bottom, padding);
         } else {
             surfaces[1].setAlpha(0);
         }
-        surface(canvas, surfaces[2], right - diameter, padded.bottom - diameter, right, padded.bottom, padding);
+        if (capAlpha > 0) {
+            surface(canvas, surfaces[2], right - diameter, padded.bottom - diameter, right, padded.bottom, padding);
+        }
         smallButtonSurface(canvas, surfaces[3], drawingParent, replyClose, padding);
         smallButtonSurface(canvas, surfaces[4], drawingParent, aiButton, padding);
         smallButtonSurface(canvas, surfaces[5], drawingParent, expandButton, padding);

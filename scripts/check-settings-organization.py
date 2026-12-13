@@ -4,8 +4,12 @@ root=Path(__file__).resolve().parents[1]
 ui=root/'platform/android/overlay/TMessagesProj/src/main/java/app/nebulagram/ui'
 home=(ui/'NebulaSettingsFragment.java').read_text(encoding='utf-8')
 body=home[home.index('private void buildSections('):home.index('private NebulaRow hub(')]
-# No second brand block or network status poll on the settings root.
-assert '"NebulaGram"' not in body and '"NebulaLink"' not in body and 'new NebulaIconArt(' not in body
+# Keep the existing groups; NebulaLink is a first, direct settings row, not a second brand block.
+assert '"NebulaGram"' not in body and 'new NebulaIconArt(' not in body
+assert body.count('.title("NebulaLink")') == 1
+assert body.index('.title("NebulaLink")') < body.index('main.add(hub(')
+assert 'presentFragment(new NebulaMenuFragment())' in body
+assert '.settingsLandingSize()' in home[home.index('private NebulaRow hub('):]
 assert 'tunnel.status' not in home and 'refreshLinkStatus' not in home
 assert body.index('"Категории"') < body.index('artwork(R.drawable.nebula_set_about)') < body.index('"Ссылки"')
 assert 'sections.addView(about,' in body
