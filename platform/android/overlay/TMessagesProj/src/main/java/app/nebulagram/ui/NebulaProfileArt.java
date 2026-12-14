@@ -348,7 +348,7 @@ public final class NebulaProfileArt {
         return iosProfile() ? dp(22) : 0;
     }
 
-    /** Высота ряда кнопок: круг 52 dp и подпись под ним не помещаются в прежние 74 dp. */
+    /** Existing header and album/balance anchors remain fixed when a subtitle wraps. */
     public static int actionsHeight() {
         return dp(iosProfile() ? 98 : 74);
     }
@@ -385,6 +385,32 @@ public final class NebulaProfileArt {
         return ColorUtils.blendARGB(accent(provider), dark(provider) ? Color.WHITE : Color.BLACK, dark(provider) ? .62f : .55f);
     }
 
+    /** One slot model for native touch rects, accessibility nodes and the moving call icon.
+     * Dense channel rows spend side margins before giving up tappable surface. */
+    public static final class ActionRow {
+        private float width, start, step;
+        public void measure(int available, int count, float margin, boolean round, boolean owner, boolean rtl) {
+            int n = Math.max(1, count);
+            float inset = margin;
+            if (round) {
+                // Inset + (n-1) half-gutters + inset. At 320dp, even six slots stay over 48dp.
+                float budget = 2f * (available - dp(62) * n) / (n + 3);
+                inset = Math.min(margin, Math.max(dp(4), budget));
+            }
+            float gap = inset * .5f;
+            width = Math.max(0f, (available - 2f * inset - gap * (n - 1)) / n);
+            if (round && owner) width = Math.min(width, dp(76));
+            step = width + gap;
+            start = (available - width * n - gap * (n - 1)) * .5f;
+            if (round && rtl) {
+                start = available - start - width;
+                step = -step;
+            }
+        }
+        public float width() { return width; }
+        public float left(int index) { return start + step * index; }
+    }
+
     /** Native hit targets and press animation, with a shared photographic glass source. */
     public static final class Actions extends ProfileActionsView {
         private final Paint actionFill = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -415,29 +441,38 @@ public final class NebulaProfileArt {
         }
         @Override public float getRoundRadius() { return iosProfile() || materialButtons() ? dp(28) : dp(22); }
 
-        /** The icon and the more-menu anchor share the center of the original cell. */
+        // The entire row reserves the tallest actual caption. This avoids circles of
+        // different sizes for adjacent one- and two-line actions, including RTL.
+        private int reservedDiameter;
+        @Override protected void reserveActionDiameter(float room) {
+            reservedDiameter = Math.max(dp(48), (int) room);
+        }
+        private int diameter() {
+            int preferred = dp(mode == MODE_MY_PROFILE ? 66 : 60);
+            return reservedDiameter > 0 ? Math.min(reservedDiameter, preferred) : preferred;
+        }
+
+        /** Icons, glass and the anchored native menu share one cell centre. */
         @Override protected float actionIconTop(float top, RectF rect) {
             if (!iosProfile()) return top;
             cell.set(rect);
             hasCell = true;
-            return rect.top + dp(mode == MODE_MY_PROFILE ? 16 : 13);
+            return rect.top + (diameter() - actionIconSize()) * .5f;
         }
         @Override protected int actionIconSize() {
-            return iosProfile() ? dp(mode == MODE_MY_PROFILE ? 28 : 26) : super.actionIconSize();
+            return iosProfile() ? dp(mode == MODE_MY_PROFILE ? 32 : 30) : super.actionIconSize();
         }
         @Override protected boolean actionLabelRegular() { return iosProfile(); }
         @Override protected float actionTextY(float y, int lines) {
             if (!iosProfile() || !hasCell) return y;
-            final int diameter = mode == MODE_MY_PROFILE ? 60 : 52;
-            return cell.top + dp(diameter + (lines > 1 ? 0 : 4));
+            return cell.top + diameter() + dp(lines > 1 ? 1 : 4);
         }
         @Override protected void drawActionIconBackground(Canvas canvas, Rect bounds, int key, int lines, float alpha) {
             if (!iosProfile()) return;
             final float cx = (bounds.left + bounds.right) / 2f, cy = (bounds.top + bounds.bottom) / 2f;
             // Fit the same circle above both one- and two-line labels, even on fractional densities.
-            final int diameter = mode == MODE_MY_PROFILE ? 60 : 52;
-            final float roomY = Math.min(cy - cell.top, cell.top + dp(diameter) - cy);
-            final float radius = Math.min(dp(diameter / 2), Math.min(roomY, (cell.width() - dp(6)) / 2f));
+            final float roomY = Math.min(cy - cell.top, cell.top + diameter() - cy);
+            final float radius = Math.min(roomY, cell.width() * .5f - dp(1));
             if (radius <= 0f) return;
             iconCircle.set(cx - radius, cy - radius, cx + radius, cy + radius);
             final boolean tinted = bannerActive || nativeHasColorById;

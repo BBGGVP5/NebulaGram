@@ -1,0 +1,149 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
+@@ -130,11 +130,10 @@
+         paint.setAlpha(40);
+ 
+         xpadding = dpf2(16);
+-        // Move the action row down without changing the space reserved for it:
+-        // the music and balance pills use the same native header height.
+-        ypadding = dpf2(7);
+-        // The circular style uses 2 dp of the spare top inset, not extra header height.
+-        top = dpf2(app.nebulagram.ui.NebulaProfileArt.iosProfile() ? 11 : 13);
++        // Spend unused insets, not extra header height, on the larger round controls.
++        final boolean round = app.nebulagram.ui.NebulaProfileArt.iosProfile();
++        ypadding = dpf2(round ? 4 : 7);
++        top = dpf2(round ? 7 : 13);
+         textPadding = dpf2(4);
+ 
+         this.targetHeight = (int) (targetHeight - ypadding - top);
+@@ -239,10 +238,31 @@
+         invalidate();
+     }
+ 
+-    private float getItemWidth() {
+-        int w = getMeasuredWidth();
+-        float betweenPadding = xpadding / 2f;
+-        return (w - betweenPadding * (activeCount - 1) - xpadding * 2f) / activeCount;
++    private final app.nebulagram.ui.NebulaProfileArt.ActionRow actionRow = new app.nebulagram.ui.NebulaProfileArt.ActionRow();
++
++    private void measureActions(boolean round) {
++        actionRow.measure(getMeasuredWidth(), activeCount, xpadding, round, mode == MODE_MY_PROFILE,
++                org.telegram.messenger.LocaleController.isRTL);
++    }
++
++    protected void reserveActionDiameter(float room) { }
++
++    private float measureCaption(Action action, float width, boolean round) {
++        // Use the target slot, not the pressed/animated rect: text must not reflow during motion.
++        int max = Math.max(1, (int) (width - dp(2)));
++        if (action.captionWidth != max) {
++            action.captionWidth = max;
++            action.text.setMaxWidth(max);
++        }
++        int lines = action.text.getLineCount();
++        action.textScale = lines >= 3 ? .75f : lines >= 2 ? .85f : 1f;
++        float textHeight = action.text.getHeight();
++        int gap = dp(lines > 1 ? 1 : 4);
++        if (round && textHeight > 0) {
++            float room = Math.max(1, targetHeight - dp(48) - gap);
++            action.textScale = Math.min(action.textScale, room / textHeight);
++        }
++        return textHeight * action.textScale + gap;
+     }
+ 
+     @Override
+@@ -264,12 +284,11 @@
+             return;
+         }
+ 
+-        final float betweenPadding = xpadding / 2f;
+-        // Compact self-actions as one centered group. The computed rect remains
+-        // the single source of truth for drawing, touch and accessibility.
+-        final boolean compact = mode == MODE_MY_PROFILE && app.nebulagram.ui.NebulaProfileArt.iosProfile();
+-        final float width = compact ? Math.min(dpf2(76), getItemWidth()) : getItemWidth();
+-        float left = compact ? (getMeasuredWidth() - width * activeCount - betweenPadding * (activeCount - 1)) / 2f : xpadding;
++        final boolean round = actionLabelRegular();
++        measureActions(round);
++        final float width = actionRow.width();
++        float caption = 0f;
++        int column = 0;
+         float r = getRoundRadius();
+ 
+         Action newFirstAction = null, newLastAction = null;
+@@ -279,8 +298,9 @@
+             if (action.isDeleted) continue;
+ 
+             if (!action.isDeleting) {
++                float left = actionRow.left(column++);
+                 action.rect.set(left, top, left + width, top + height);
+-                left += width + betweenPadding;
++                if (round) caption = Math.max(caption, measureCaption(action, width, true));
+ 
+                 if (newFirstAction == null) {
+                     newFirstAction = action;
+@@ -290,6 +310,7 @@
+ 
+             action.updatePosition();
+         }
++        if (round) reserveActionDiameter(Math.min(width - 2 * dp(1), targetHeight - caption));
+         firstAction = newFirstAction;
+         lastAction = newLastAction;
+ 
+@@ -363,8 +384,7 @@
+         final int drawableSize = actionIconSize();
+         final float drawableR = drawableSize * 0.5f;
+ 
+-        action.text.setMaxWidth(action.rect.width() - dp(2));
+-        action.textScale = action.text.getLineCount() >= 3 ? 0.75f : action.text.getLineCount() >= 2 ? 0.85f : 1.0f;
++        if (!actionLabelRegular()) measureCaption(action, action.rect.width(), false);
+         final float drawableTop = actionIconTop(Math.max(0, (targetHeight - action.text.getHeight() * action.textScale) / 3f + dpf2(1.33f)), action.rect);
+         action.setBounds(
+             (int) (cx - drawableR),
+@@ -937,19 +957,21 @@
+         float callAnimateFromY = callView.getTop();
+         if (isOpen) {
+             int c = actions.size();
+-            final float betweenPadding = xpadding / 2f;
+-            final float width = getItemWidth();
+-            float left = xpadding;
+-
++            final boolean round = actionLabelRegular();
++            measureActions(round);
++            final float width = actionRow.width();
++            int column = 0;
++            float caption = 0f;
+             for (int i = 0; i < c; i++) {
+                 Action action = actions.get(i);
+-                if (action.isDeleted) continue;
++                if (action.isDeleted || action.isDeleting) continue;
++                float left = actionRow.left(column++);
++                if (round) caption = Math.max(caption, measureCaption(action, width, true));
+                 if (action.key == KEY_CALL) {
+                     callAction.rect.set(left, top, left + width, top + targetHeight);
+-                    break;
+-                }
+-                left += width + betweenPadding;
+-            }
++                }
++            }
++            if (round) reserveActionDiameter(Math.min(width - 2 * dp(1), targetHeight - caption));
+ 
+             updateBounds(callAction);
+ 
+@@ -1006,6 +1028,7 @@
+         private RLottieDrawable drawableAnimated;
+         private Text text;
+         private float textScale = 1.0f;
++        private int captionWidth = -1;
+ 
+         public void setBounds(int l, int t, int r, int b) {
+             bounds.set(l, t, r, b);
+@@ -1026,6 +1049,7 @@
+ 
+         public void setText(CharSequence cs) {
+             cs = actionLabel(cs);
++            captionWidth = -1;
+             this.text = (actionLabelRegular() ? new Text(cs, 12) : new Text(cs, 11, AndroidUtilities.bold()))
+                 .multiline(3)
+                 .align(Layout.Alignment.ALIGN_CENTER);

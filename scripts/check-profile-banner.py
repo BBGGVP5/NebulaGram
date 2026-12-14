@@ -27,7 +27,14 @@ assert 'if (glassFactory != null && !hasCustomActionSurface(canvas))' in actions
 assert 'drawActionEmoji' not in actions, 'profile actions must retain native icon rendering'
 assert actions.index('if (hasCustomActionSurface(canvas)) {') < actions.index('int newAlpha = (int) (action.getAlpha() * alphaFraction1 * wasAlpha)')
 assert 'final int drawableSize = actionIconSize();' in actions
-assert 'top = dpf2(app.nebulagram.ui.NebulaProfileArt.iosProfile() ? 11 : 13);' in actions
+assert 'top = dpf2(round ? 7 : 13);' in actions and 'ypadding = dpf2(round ? 4 : 7);' in actions
+assert actions.count('measureActions(round);') == 2 and actions.count('float left = actionRow.left(column++);') == 2
+assert actions.count('reserveActionDiameter(Math.min(width - 2 * dp(1), targetHeight - caption))') == 2
+assert 'org.telegram.messenger.LocaleController.isRTL' in actions
+assert 'a.rect.contains(x, y)' in actions and 'info.setBoundsInParent(parentBounds)' in actions
+assert 'KEY_MORE' not in actions and 'KEY_EDIT_USERNAME' in actions and 'itemOptions.translate(x - dp(8)' in native
+assert 'captionWidth = -1;' in actions.split('public void setText(CharSequence cs)', 1)[1]
+measurement = actions.split('    private float measureCaption(', 1)[1].split('\n    }',1)[0]
 assert 'targetHeight + top + ypadding' in actions and 'action.rect.set(left, top, left + width, top + height)' in actions
 assert 'avatarImage.getImageReceiver().setFileLoadingPriority(FileLoader.PRIORITY_NORMAL_UP)' in native
 rest = native.split('final int previousHeader = getHeaderExtraHeight();', 1)[1].split('diffCallback.fillPositions(diffCallback.newPositionToItem)', 1)[0]
@@ -67,7 +74,7 @@ contracts = {
  protected void drawActionSurface(android.graphics.Canvas c,android.graphics.RectF r,int key,float radius,float alpha){}
  protected void drawActionIconBackground(android.graphics.Canvas c,android.graphics.Rect b,int key,int lines,float alpha){}
  protected float actionTextY(float y,int lines){return y;}protected float actionIconTop(float top,android.graphics.RectF r){return top;}
- protected int actionIconSize(){return 24;}
+ protected void reserveActionDiameter(float room){} protected int actionIconSize(){return 24;}
  protected CharSequence actionLabel(CharSequence t){return t;}protected boolean actionLabelRegular(){return false;}}""",
  'app/nebulagram/ui/NebulaAppearance.java': """package app.nebulagram.ui;public class NebulaAppearance {
  public static boolean style=true,banner=true;public static boolean profileStyle(){return style;}public static boolean profilePhotoBanner(){return banner;}
@@ -136,6 +143,18 @@ class ProfileCheck {
  static void check(boolean b,String why){if(!b)throw new AssertionError(why);}
  static void restored(ImageReceiver r){check(r.x==11&&r.y==12&&r.w==90&&r.h==100&&r.alpha==.7f,"receiver state leaked from banner drawing");
   check(java.util.Arrays.equals(r.radii,new int[]{9,8,7,6}),"avatar radius/base shape changed");}
+ static class Caption {
+  int lines,width,layouts;float height;
+  void setMaxWidth(int width){this.width=width;layouts++;}
+  int getLineCount(){return lines;}float getHeight(){return height;}
+ }
+ static class Action {
+  Caption text = new Caption(); int captionWidth=-1; float textScale;
+ }
+ static int targetHeight;
+ static int dp(float v){return AndroidUtilities.dp(v);}
+ static float measureCaption(""" + measurement + r"""
+ }
  static void roundButtons(){
   NebulaMessagePreferences.ios=true;
   int tested=0;
@@ -144,54 +163,59 @@ class ProfileCheck {
    int height=NebulaProfileArt.actionsHeight();
    check(height==AndroidUtilities.dp(98),"changed header height");
    NebulaProfileArt.Actions row=new NebulaProfileArt.Actions(null,height,null);
-   check(row.actionIconSize()==AndroidUtilities.dp(26),"round glyph size");
-   int ownHeight=NebulaProfileArt.actionsHeight(true);
-   check(ownHeight==AndroidUtilities.dp(106),"own buttons collide with music");
-   NebulaProfileArt.Actions own=new NebulaProfileArt.Actions(null,ownHeight,null);
-   own.mode=own.MODE_MY_PROFILE;
-   check(own.actionIconSize()==AndroidUtilities.dp(28),"own glyph width");
-   for(int width:new int[]{240,320,390,411,720})for(int count:new int[]{2,3}){
-    float w=AndroidUtilities.dp(width),gap=8*d,cellWidth=Math.min(76*d,(w-32*d-gap*(count-1))/count);
-    float start=(w-cellWidth*count-gap*(count-1))/2;
-    for(int i=0;i<count;i++){
-     RectF cell=new RectF();float x=start+i*(cellWidth+gap);
-     cell.set(x,11*d,x+cellWidth,ownHeight-7*d);
-     int size=own.actionIconSize();
-     float top=own.actionIconTop(0,cell),cx=x+cellWidth/2;
-     Rect b=new Rect();b.left=(int)(cx-size/2f);b.right=(int)(cx+size/2f);b.top=(int)top;b.bottom=(int)(top+size);
-     Canvas c=new Canvas();
-     own.drawActionIconBackground(c,b,i,1,1f);
-     check(c.r>=29*d-1&&c.r<=30*d+1&&Math.abs(c.x-cx)<=1,"self QR geometry");
-     check(c.x-c.r>=cell.left && c.x+c.r<=cell.right && c.y-c.r>=cell.top-.01f,"self clipped rim");
-     check(c.y+c.r<=own.actionTextY(-1,2)+.01f && own.actionTextY(-1,1)+16*d<=cell.bottom,"self clipped caption");
-     tested++;
-    }
-   }
-   for(int width:new int[]{320,360,390,460})for(int count:new int[]{3,4,5,6})for(int lines:new int[]{1,2,3}){
-    float cellWidth=(AndroidUtilities.dp(width)-32*d-8*d*(count-1))/count;
-    for(int i=0;i<count;i++){
-     RectF cell=new RectF();float x=16*d+i*(cellWidth+8*d);
-     cell.set(x,11*d,x+cellWidth,height-7*d);
-     int size=row.actionIconSize();
-     float top=row.actionIconTop(0,cell),cx=x+cellWidth/2;
-     Rect b=new Rect();b.left=(int)(cx-size/2f);b.right=(int)(cx+size/2f);b.top=(int)top;b.bottom=(int)(top+size);
-     Canvas c=new Canvas();
-     row.drawActionIconBackground(c,b,i,lines,1f);
-     check(c.ops.size()==2 && c.r>0 && Math.abs(c.x-cx)<=1,"circle/outline or anchor");
-     check(c.x-c.r>=cell.left && c.x+c.r<=cell.right && c.y-c.r>=cell.top-.01f,"clipped rim");
-     float label=row.actionTextY(-1,lines);
-     check(c.y+c.r<=label+.01f && Math.abs(label-(lines>1?63:67)*d)<1.01f,"caption moved or overlaid");
-     if(width==460 && count==4 && d==1.25f){
-      check(Math.abs(c.x-(83+136*i))<=1 && Math.abs(c.r*2-65)<=1,"channel profile at 575 px");
+    check(row.actionIconSize()==dp(30),"round glyph size");
+    int ownHeight=NebulaProfileArt.actionsHeight(true);
+    check(ownHeight==dp(106),"own buttons collide with music");
+    NebulaProfileArt.ActionRow slots=new NebulaProfileArt.ActionRow();
+    slots.measure(dp(320),0,16*d,true,false,false);
+    check(Float.isFinite(slots.width()) && Float.isFinite(slots.left(0)),"empty row");
+    for(int mode=0;mode<=6;mode++)for(boolean rtl:new boolean[]{false,true}){
+     boolean owner=mode==6;
+     row.mode=mode;
+     check(row.actionIconSize()==dp(owner?32:30),"glyph diameter");
+     int h=owner?ownHeight:height;
+     targetHeight=(int)(h-4*d-7*d);
+     for(int width:new int[]{240,320,360,390,411,460,720,844})for(int count:new int[]{2,3,4,5,6})for(int lines:new int[]{1,2,3}){
+      if(owner && count>3 || !owner && width<320)continue;
+      int w=dp(width);
+      slots.measure(w,count,16*d,true,owner,rtl);
+      float cellWidth=slots.width();
+      check(cellWidth>=dp(48) && targetHeight>=dp(48),"touch targets");
+      check(Math.abs(slots.left(0)+slots.left(count-1)+cellWidth-w)<.001f,"row centering");
+      if(owner)check(cellWidth<=dp(76),"compact owner's QR group");
+      Action a=new Action();a.text.lines=lines;a.text.height=dp(18+14*(lines-1));
+      float caption=measureCaption(a,cellWidth,true);
+      check(measureCaption(a,cellWidth,true)==caption && a.text.layouts==1,"caption reflowed at rest");
+      check(a.textScale>=.74f && a.text.width<cellWidth,"label readability");
+      row.reserveActionDiameter(Math.min(cellWidth-2*dp(1),targetHeight-caption));
+      for(int i=0;i<count;i++){
+       RectF cell=new RectF();float x=slots.left(i);
+       cell.set(x,7*d,x+cellWidth,h-4*d);
+       int size=row.actionIconSize();
+       float top=row.actionIconTop(0,cell),cx=x+cellWidth/2;
+       Rect b=new Rect();b.left=(int)(cx-size/2f);b.right=(int)(cx+size/2f);b.top=(int)top;b.bottom=(int)(top+size);
+       Canvas c=new Canvas();
+       row.drawActionIconBackground(c,b,i,lines,1f);
+       check(c.ops.size()==2 && c.r>0 && Math.abs(c.x-cx)<=1,"circle/outline or anchor");
+       check(c.x-c.r>=cell.left-.001f && c.x+c.r<=cell.right+.001f && c.y-c.r>=cell.top-.01f,"clipped rim");
+       check((int)cell.right-(int)cell.left>=dp(48) && (int)cell.bottom-(int)cell.top>=dp(48),"virtual node size");
+       if(i>0)check((slots.left(i)-slots.left(i-1))*(rtl?-1:1)>cellWidth,"direction or overlap");
+       float label=row.actionTextY(-1,lines);
+       check(c.y+c.r<=label+.01f && label+a.text.height*a.textScale<=cell.bottom+.01f,"caption clipping");
+       if(lines==1 && width>=320 && count<=4)
+         check(c.r*2>=dp(owner?66:60)-2.01f,"circle size unchanged");
+       if(width==460 && count==4 && d==1.25f && lines==1){
+        check(Math.abs(c.x-(83+136*(rtl?3-i:i)))<=1 && Math.abs(c.r*2-75)<=2,"channel profile at 575 px");
+       }
+       tested++;
+      }
      }
-     tested++;
     }
    }
-  }
   AndroidUtilities.density=1;NebulaMessagePreferences.ios=false;
   NebulaProfileArt.Actions normal=new NebulaProfileArt.Actions(null,74,null);
   check(normal.actionIconSize()==24 && normal.actionTextY(10,1)==10 && normal.actionIconTop(11,new RectF())==11,"native/Material controls changed");
-  System.out.println(tested+" round-action positions passed: density, clipping, row and caption bounds");
+  System.out.println(tested+" round-action positions passed: 7 modes, dense rows, RTL, touch, glyph and caption bounds");
  }
  public static void main(String[] args){
   roundButtons();
