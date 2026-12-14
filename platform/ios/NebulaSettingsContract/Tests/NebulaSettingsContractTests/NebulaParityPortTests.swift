@@ -82,6 +82,26 @@ final class NebulaSentFromTests: XCTestCase {
 }
 
 final class NebulaSelectionAndDustTests: XCTestCase {
+    func testComposerParticleScope() {
+        let suite = "ComposerParticles." + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let prefs = NebulaMessagePreferences(defaults: defaults)
+        XCTAssertTrue(prefs.showsTypingParticles(before: 0, after: 1))
+        XCTAssertTrue(prefs.showsTypingParticles(before: 1, after: 0))
+        for (old, new) in [(-1, 0), (1, 1), (0, 10), (6, 0), (Int.max, 0)] {
+            XCTAssertFalse(prefs.showsTypingParticles(before: old, after: new))
+        }
+        prefs.set("typing_sparks", false)
+        XCTAssertFalse(NebulaMessagePreferences(defaults: defaults).showsTypingParticles(before: 3, after: 4))
+        XCTAssertTrue(prefs.showsTypingParticles(before: 4, after: 3))
+        prefs.set("typing_dust", false)
+        XCTAssertFalse(NebulaMessagePreferences(defaults: defaults).showsTypingParticles(before: 4, after: 3))
+        XCTAssertTrue(prefs.enabled("delete_dust"))
+        prefs.set("typing_sparks", true)
+        XCTAssertTrue(prefs.showsTypingParticles(before: 0, after: 1))
+    }
+
     func testSelectLoadedLimitAndDustDefault() {
         XCTAssertEqual(NebulaSelectionPolicy.limit(unlimited: false), 100)
         let many = Array(0 ..< 250)

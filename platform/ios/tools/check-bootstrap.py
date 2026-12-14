@@ -497,11 +497,38 @@ def main():
         assert 'self.height = history ? 50.0 : 28.0' in search_list
         assert 'if self.isRecentHistory, let button' in search_header
         assert 'self.actionPill?.cornerRadius = pillHeight * 0.5' in search_header
+        assert 'pill.alpha = 0.0' in search_header and 'pill?.alpha = highlighted ? 1.0 : 0.0' in search_header
+        assert 'self.actionButton?.accessibilityTraits = [.button]' in search_header
+        assert 'self.actionButton?.accessibilityLabel = accessibilityLabel' in search_header
         assert 'let titleWidth = max(0.0, available - hitWidth - gap)' in search_header
         assert 'button.frame = CGRect(x: hitX, y: 0.0, width: hitWidth, height: size.height)' in search_header
         assert 'ItemListDisclosureItem(presentationData: controlData' in preferences
         assert preferences.count('ItemListSwitchItem(presentationData: controlData') >= 5
         print('OK: distinct recent-search action, full hit area and larger settings controls')
+        particles_path = media_root / 'ChatTextInputPanelNode/Sources/NebulaComposerParticles.swift'
+        particles = particles_path.read_text(encoding='utf-8')
+        assert 'node.isInputFirstResponder' in input_panel and 'self.currentCaretRect(in: host)' in input_panel
+        assert 'self.prepareNebulaEdit()' in input_panel.split('richTextInputNode.onTypingActivity =', 1)[1].split('richTextInputNode.inputHitTestSlop', 1)[0]
+        assert 'self.prepareNebulaEdit()' in input_panel.split('public func chatInputTextNode(shouldChangeTextIn', 1)[1].split('private final func unquoteParagraph', 1)[0]
+        assert 'input.isSecureTextEntry != true' in particles and 'input.markedTextRange == nil' in particles
+        assert '!UIAccessibility.isReduceMotionEnabled' in particles and 'editor.isDescendant(of: host)' in particles
+        assert 'self.bursts.count >= 3' in particles and 'self.nebulaComposerParticles.stop()' in input_panel
+        assert all(token not in particles for token in ('attributedText', 'insertText(', 'deleteBackward(', 'UserDefaults', 'snapshotView('))
+        message_controls = module_source('SettingsUI', 'NebulaMessageControlsController')
+        assert 'NebulaMessageControlsController(context: context, profile: index == 21)' in preferences
+        for key in ('typing_sparks', 'typing_dust', 'delete_dust'):
+            assert message_controls.count('"' + key + '"') >= 3, key
+        dust = (temp / 'submodules/TelegramUI/Sources/ChatHistoryListNode.swift').read_text(encoding='utf-8')
+        assert '!self.allowDustEffect || UIAccessibility.isReduceMotionEnabled' in dust and 'enabled("delete_dust")' in dust
+        style = module_source('SettingsUI', 'NebulaSettingsStyle')
+        assert 'controller.navigationItem.scrollEdgeAppearance = edge' in style
+        assert 'selection.layer.cornerRadius = rowRadius' in style and 'surface.radius = rowRadius' in style
+        assert 'avatarCornerFraction: self.nebulaAvatarFraction' in avatar and 'self.nebulaAvatarFraction' in anchor
+        attach = module_source('AttachmentUI', 'AttachmentController')
+        assert 'AttachmentContainer(presentationData: self.presentationData' in attach
+        for position in ('sourceButtonFrame', 'targetButtonFrame'):
+            assert f'attachmentButtonMorphContent(size: {position}.size, presentationData: self.presentationData)' in attach
+        print('OK: edit particles and dust guards, avatar geometry, settings surfaces and attachment theme')
         assert 'let isExpandInputEnabled = self.enableRichTextInput' in input_panel
         assert 'let isTallPanel = actualTextFieldFrame.height >= 70.0' in input_panel
         assert input_panel.count('if !NebulaSettingsStore.shared.hideSendAs, let sendAsPeers = interfaceState.sendAsPeers') == 3
@@ -729,6 +756,7 @@ public class ASDisplayNode: NSObject {
             # against UIKit early, including warnings-as-errors, before Bazel.
             zoom_slider = temp / 'submodules/TelegramUI/Components/VideoMessageCameraScreen/Sources/NebulaVideoZoomSlider.swift'
             subprocess.run(['swiftc', *ios_flags, '-typecheck', str(zoom_slider)], check=True)
+            subprocess.run(['swiftc', *ios_flags, '-typecheck', str(particles_path)], check=True)
             subprocess.run(['swiftc', *ios_flags, '-typecheck', '-I', str(temp),
                             str(settings_ui / 'NebulaActionGrid.swift')], check=True)
             subprocess.run(['swiftc', *ios_flags, '-typecheck',

@@ -1,0 +1,257 @@
+diff --git a/submodules/AttachmentUI/Sources/AttachmentController.swift b/submodules/AttachmentUI/Sources/AttachmentController.swift
+index f22e409..6ab69f1 100644
+--- a/submodules/AttachmentUI/Sources/AttachmentController.swift
++++ b/submodules/AttachmentUI/Sources/AttachmentController.swift
+@@ -1353,7 +1353,7 @@ public class AttachmentController: ViewController, MinimizableController {
+                         self.updateCornersHeldRounded(transition: .immediate)
+                         containerView.contentView.addSubnode(self.container)
+ 
+-                        let buttonIcon = controller.attachmentButtonMorphContent(size: sourceButtonFrame.size)
++                        let buttonIcon = controller.attachmentButtonMorphContent(size: sourceButtonFrame.size, presentationData: self.presentationData)
+                         buttonIcon.center = CGPoint(x: targetFrame.width * 0.5, y: targetFrame.height * 0.5)
+                         buttonIcon.transform = CGAffineTransformMakeScale(1.0 / sourceButtonScale, 1.0 / sourceButtonScale)
+                         localGlassView.contentView.addSubview(buttonIcon)
+@@ -1494,7 +1494,7 @@ public class AttachmentController: ViewController, MinimizableController {
+                     self.container.view.layer.animateAlpha(from: CGFloat(self.container.view.layer.presentation()?.opacity ?? 1.0), to: 0.0, duration: 0.12, removeOnCompletion: false)
+                     containerView.contentView.addSubnode(self.container)
+ 
+-                    let buttonIcon = controller.attachmentButtonMorphContent(size: targetButtonFrame.size)
++                    let buttonIcon = controller.attachmentButtonMorphContent(size: targetButtonFrame.size, presentationData: self.presentationData)
+                     buttonIcon.center = CGPoint(x: initialFrame.width * 0.5, y: initialFrame.height * 0.5)
+                     buttonIcon.transform = CGAffineTransformMakeScale(1.0 / targetButtonScale, 1.0 / targetButtonScale)
+                     localGlassView.contentView.addSubview(buttonIcon)
+@@ -2014,15 +2014,15 @@ public class AttachmentController: ViewController, MinimizableController {
+ }
+ 
+ extension AttachmentController {
+-    func attachmentButtonMorphContent(size: CGSize) -> UIView {
++    func attachmentButtonMorphContent(size: CGSize, presentationData: PresentationData) -> UIView {
+         if let snapshot = self.attachmentButtonContentSnapshot?() {
+             snapshot.bounds = CGRect(origin: .zero, size: size)
+             snapshot.clipsToBounds = true
+             snapshot.layer.cornerRadius = min(size.width, size.height) * 0.5
+             return snapshot
+         }
++        // The global theme may differ from this chat's theme on the first frame.
+         let buttonIcon = GlassBackgroundView.ContentImageView()
+-        let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }
+         buttonIcon.image = PresentationResourcesChat.chatInputPanelAttachmentButtonImage(presentationData.theme)
+         buttonIcon.tintColor = presentationData.theme.chat.inputPanel.panelControlColor
+         if let image = buttonIcon.image {
+diff --git a/submodules/ListSectionHeaderNode/Sources/ListSectionHeaderNode.swift b/submodules/ListSectionHeaderNode/Sources/ListSectionHeaderNode.swift
+index e6b5e20..20e1911 100644
+--- a/submodules/ListSectionHeaderNode/Sources/ListSectionHeaderNode.swift
++++ b/submodules/ListSectionHeaderNode/Sources/ListSectionHeaderNode.swift
+@@ -62,6 +62,7 @@ public final class ListSectionHeaderNode: ASDisplayNode {
+                     let pill = ASDisplayNode()
+                     pill.isUserInteractionEnabled = false
+                     pill.isAccessibilityElement = false
++                    pill.alpha = 0.0
+                     self.addSubnode(pill)
+                     self.actionPill = pill
+                 }
+@@ -76,8 +77,9 @@ public final class ListSectionHeaderNode: ASDisplayNode {
+                     actionButtonLabel.isUserInteractionEnabled = false
+                     actionButtonLabel.isAccessibilityElement = false
+                     actionButton.isAccessibilityElement = true
+-                    actionButton.highligthedChanged = { [weak actionButtonLabel] highlighted in
+-                        actionButtonLabel?.alpha = highlighted ? 0.5 : 1.0
++                    actionButton.highligthedChanged = { [weak actionButtonLabel, weak pill = self.actionPill] highlighted in
++                        pill?.alpha = highlighted ? 1.0 : 0.0
++                        actionButtonLabel?.alpha = highlighted ? 0.7 : 1.0
+                     }
+                 }
+                 actionButton.addTarget(self, action: #selector(self.actionButtonPressed), forControlEvents: .touchUpInside)
+diff --git a/submodules/TelegramUI/Components/Chat/ChatAvatarNavigationNode/Sources/ChatAvatarNavigationNode.swift b/submodules/TelegramUI/Components/Chat/ChatAvatarNavigationNode/Sources/ChatAvatarNavigationNode.swift
+index 798c5d8..e2ad195 100644
+--- a/submodules/TelegramUI/Components/Chat/ChatAvatarNavigationNode/Sources/ChatAvatarNavigationNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatAvatarNavigationNode/Sources/ChatAvatarNavigationNode.swift
+@@ -93,6 +93,15 @@ public final class ChatAvatarNavigationNode: ASDisplayNode {
+         self.view.isOpaque = false
+     }
+     
++    // AvatarNode already resolves the chosen shape, including forum exceptions.
++    // Read its live radius rather than forcing a second circle around the avatar.
++    private var nebulaAvatarFraction: CGFloat {
++        let content = self.avatarNode.contentNode
++        let side = min(content.bounds.width, content.bounds.height)
++        guard side > 0.0 else { return 0.5 }
++        return max(0.0, min(0.5, content.cornerRadius / side))
++    }
++
+     public func contextMenuAnchorView() -> UIView {
+         guard !self.avatarNode.isHidden else {
+             return self.containerNode.view
+@@ -106,7 +115,7 @@ public final class ChatAvatarNavigationNode: ASDisplayNode {
+             self.containerNode.view.insertSubview(anchor, at: 0)
+         }
+         anchor.frame = self.avatarNode.frame
+-        anchor.layer.cornerRadius = min(anchor.bounds.width, anchor.bounds.height) * 0.5
++        anchor.layer.cornerRadius = min(anchor.bounds.width, anchor.bounds.height) * self.nebulaAvatarFraction
+         return anchor
+     }
+ 
+@@ -344,7 +353,8 @@ public final class ChatAvatarNavigationNode: ASDisplayNode {
+                     colors: AvatarStoryIndicatorComponent.Colors(theme: theme),
+                     activeLineWidth: 1.0,
+                     inactiveLineWidth: 1.0,
+-                    counters: nil
++                    counters: nil,
++                    avatarCornerFraction: self.nebulaAvatarFraction
+                 )),
+                 environment: {},
+                 containerSize: self.avatarNode.bounds.insetBy(dx: 2.0, dy: 2.0).size
+@@ -421,8 +431,11 @@ public final class ChatAvatarNavigationNode: ASDisplayNode {
+         self.avatarVideoNode?.updateVisibility(isVisible)
+       
+         if let videoNode = self.avatarVideoNode {
+-            videoNode.updateLayout(size: self.avatarNode.frame.size, cornerRadius: self.avatarNode.frame.size.width / 2.0, transition: .immediate)
+-            videoNode.frame = self.avatarNode.bounds
++            // The video lives inside contentNode, whose live mask also follows shape changes.
++            let content = self.avatarNode.contentNode
++            let radius = content.clipsToBounds ? 0.0 : min(content.bounds.width, content.bounds.height) * self.nebulaAvatarFraction
++            videoNode.updateLayout(size: content.bounds.size, cornerRadius: radius, transition: .immediate)
++            videoNode.frame = content.bounds
+         }
+     }
+ }
+diff --git a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
+index e04152c..7443a88 100644
+--- a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
+@@ -221,8 +221,34 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+     private var textInputNodeLayout: (frame: CGRect, insets: UIEdgeInsets)?
+     
+     private let nebulaInputFrost = NebulaWinterEdge(color: .systemBlue)
++    private let nebulaComposerParticles = NebulaComposerParticles()
++    private var nebulaLastLength = 0
++    private var nebulaBeforeEdit: Int?
++
+     private func updateNebulaInputFrost() {
+-        self.nebulaInputFrost.setInputLength(self.richTextInputNode?.attributedText?.length ?? 0)
++        // Reuse the length already measured by frost; never store the draft.
++        self.nebulaLastLength = self.richTextInputNode?.attributedText?.length ?? 0
++        self.nebulaInputFrost.setInputLength(self.nebulaLastLength)
++    }
++
++    private func prepareNebulaEdit() {
++        self.nebulaBeforeEdit = nil
++        guard !self.updatingInputState, !self.ignoreInputStateUpdates, !self.ignoreChatInputTextNodeDidUpdateText,
++              self.dictationStorage?.isDictating != true, let node = self.richTextInputNode,
++              node.isInputFirstResponder, node.selectedRange.length == 0 else { return }
++        self.nebulaBeforeEdit = self.nebulaLastLength
++    }
++
++    private func showNebulaEdit(from before: Int) {
++        let host = self.textInputNodeClippingContainer
++        guard !self.updatingInputState, !self.sendingTextDisabled,
++              self.dictationStorage?.isDictating != true,
++              let node = self.richTextInputNode, node.isInputFirstResponder, node.selectedRange.length == 0,
++              let tint = self.presentationInterfaceState?.theme.chat.inputPanel.panelControlAccentColor,
++              NebulaMessagePreferences.shared.showsTypingParticles(before: before, after: self.nebulaLastLength),
++              self.nebulaComposerParticles.canRender(in: host, editor: node.inputView),
++              let rect = self.currentCaretRect(in: host) else { return }
++        self.nebulaComposerParticles.show(in: host, caret: rect, tint: tint, deleting: self.nebulaLastLength < before)
+     }
+     public let textInputBackgroundNode: ASImageNode
+     public var textInputBackgroundTapRecognizer: TouchDownGestureRecognizer?
+@@ -717,6 +743,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+     }
+     
+     public func updateInputTextState(_ state: ChatTextInputState) {
++        self.nebulaBeforeEdit = nil
+         defer { self.updateNebulaInputFrost() }
+         if self.ignoreInputStateUpdates {
+             return
+@@ -1520,7 +1547,11 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+         // Report "typing…" chat activity on a genuine text edit. The legacy backend gets this from
+         // `chatInputTextNode(shouldChangeTextIn:)`; the native editor never calls that delegate, so it fires
+         // this hook instead (and gates out caret moves / programmatic content sets — see the node).
+-        richTextInputNode.onTypingActivity = { [weak self] in self?.updateActivity() }
++        richTextInputNode.onTypingActivity = { [weak self, weak richTextInputNode] in
++            self?.updateActivity()
++            guard let self, let richTextInputNode, self.richTextInputNode === richTextInputNode else { return }
++            self.prepareNebulaEdit()
++        }
+         richTextInputNode.inputHitTestSlop = UIEdgeInsets(top: -5.0, left: -12.0, bottom: -5.0, right: -5.0)
+         richTextInputNode.keyboardAppearance = keyboardAppearance
+         richTextInputNode.inputTintColor = tintColor
+@@ -1528,6 +1559,8 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+         self.textInputNodeClippingContainer.addSubnode(richTextInputNode.asNode)
+         richTextInputNode.inputView.disablesInteractiveTransitionGestureRecognizer = true
+         richTextInputNode.inputIsUserInteractionEnabled = !self.sendingTextDisabled
++        self.nebulaComposerParticles.stop()
++        self.nebulaBeforeEdit = nil
+         self.richTextInputNode = richTextInputNode
+         richTextInputNode.emojiViewProvider = { [weak self] emoji in
+             return self?.emojiViewProvider?(emoji)
+@@ -4916,7 +4949,16 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+     }
+     
+     public func chatInputTextNodeDidUpdateText() {
+-        defer { self.updateNebulaInputFrost() }
++        // Both editors deliver this callback. Consume exactly one genuine user edit;
++        // state echoes, cursor changes and draft restores do not arm an animation.
++        let before = self.nebulaBeforeEdit
++        self.nebulaBeforeEdit = nil
++        defer {
++            self.updateNebulaInputFrost()
++            if let before, !self.ignoreChatInputTextNodeDidUpdateText {
++                self.showNebulaEdit(from: before)
++            }
++        }
+         if self.ignoreChatInputTextNodeDidUpdateText {
+             return
+         }
+@@ -5855,6 +5897,8 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+     }
+     
+     public func chatInputTextNodeDidBeginEditing() {
++        self.nebulaBeforeEdit = nil
++        self.updateNebulaInputFrost()
+         guard let interfaceInteraction = self.interfaceInteraction, let presentationInterfaceState = self.presentationInterfaceState else {
+             return
+         }
+@@ -5885,6 +5929,8 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+     
+     public var skipPresentationInterfaceStateUpdate = false
+     public func chatInputTextNodeDidFinishEditing() {
++        self.nebulaBeforeEdit = nil
++        self.nebulaComposerParticles.stop()
+         guard let richTextInputNode = self.richTextInputNode else {
+             return
+         }
+@@ -6424,6 +6470,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+     }
+     
+     public func chatInputTextNode(shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
++        self.nebulaBeforeEdit = nil
+         guard let richTextInputNode = self.richTextInputNode, let context = self.context else {
+             return false
+         }
+@@ -6478,6 +6525,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+             self.updateTextNodeText(animated: true)
+             return false
+         }
++        self.prepareNebulaEdit()
+         return true
+     }
+     
+diff --git a/submodules/TelegramUI/Sources/ChatHistoryListNode.swift b/submodules/TelegramUI/Sources/ChatHistoryListNode.swift
+index ec13b6d..0f67a6a 100644
+--- a/submodules/TelegramUI/Sources/ChatHistoryListNode.swift
++++ b/submodules/TelegramUI/Sources/ChatHistoryListNode.swift
+@@ -4663,8 +4663,11 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
+         self.currentDeleteAnimationCorrelationIds.formUnion(expiredMessageStableIds)
+         
+         var appliedDeleteAnimationCorrelationIds = Set<UInt32>()
+-        // NebulaGram: "Deleted messages turn to dust" can be switched off; the message then just disappears.
+-        if !self.currentDeleteAnimationCorrelationIds.isEmpty && self.allowDustEffect && NebulaMessagePreferences.shared.enabled("delete_dust") {
++        // Preserve Telegram's kill switch and fallback; never replay a skipped delete on a later update.
++        if !self.currentDeleteAnimationCorrelationIds.isEmpty && (!self.allowDustEffect || UIAccessibility.isReduceMotionEnabled || !NebulaMessagePreferences.shared.enabled("delete_dust")) {
++            self.currentDeleteAnimationCorrelationIds.removeAll()
++        }
++        if !self.currentDeleteAnimationCorrelationIds.isEmpty {
+             var foundItemNodes: [ChatMessageItemView] = []
+             self.forEachItemNode { itemNode in
+                 if let itemNode = itemNode as? ChatMessageItemView, let item = itemNode.item {
