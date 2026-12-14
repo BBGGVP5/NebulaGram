@@ -65,7 +65,7 @@ public final class NebulaDeleteEffect {
         switch (style) {
             case NONE: return NebulaText.text("Нет", "None");
             case DISSOLVE: return NebulaText.text("Растворение", "Dissolve");
-            case COLLAPSE: return NebulaText.text("Сжатие", "Collapse");
+            case COLLAPSE: return NebulaText.text("Схлопывание", "Collapse");
             default: return NebulaText.text("Пыль", "Dust");
         }
     }
