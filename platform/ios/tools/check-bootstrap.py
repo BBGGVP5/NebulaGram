@@ -286,7 +286,12 @@ def main():
         assert 'hideCounters, !store.hasLoadError)' in controller
         assert 'value: value, enabled: enabled' in controller
         assert 'ItemListSingleLineInputItem(' in controller and 'NebulaSettingsSearch.matches(query, in: title)' in controller
-        assert 'if case .footer = entry, failed || store.hasLoadError' in controller
+        settings_search = controller.index('        if searching {\n            let matches =')
+        save_warning = controller.index('        if failed || store.hasLoadError {', settings_search)
+        list_sort = controller.index('        entries.sort()', save_warning)
+        assert settings_search < save_warning < list_sort
+        assert 'entries[index] = .footer(footer + "\\n\\n" + warning)' in controller[save_warning:list_sort]
+        assert 'entries.append(.footer(warning))' in controller[save_warning:list_sort]
         assert 'case .search: return 19' in controller and 'case .empty: return 20' in controller
         assert 'ItemListDisclosureItem(' in controller
         check_onboarding(temp, tree, revision)
