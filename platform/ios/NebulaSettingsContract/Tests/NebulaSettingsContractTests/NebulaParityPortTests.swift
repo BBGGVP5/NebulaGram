@@ -82,6 +82,37 @@ final class NebulaSentFromTests: XCTestCase {
 }
 
 final class NebulaSelectionAndDustTests: XCTestCase {
+    func testMessageDeletionEffectMigratesBothLegacyStatesAndHonorsMotion() {
+        let suite = "DeletionEffect." + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let prefs = NebulaMessagePreferences(defaults: defaults)
+        XCTAssertEqual(prefs.deletionEffect, .dust)
+        defaults.set(false, forKey: "nebula.messages.delete_dust")
+        XCTAssertEqual(prefs.deletionEffect, .none)
+        XCTAssertNil(defaults.object(forKey: "nebula.messages.delete_effect"))
+        defaults.set(true, forKey: "nebula.messages.delete_dust")
+        XCTAssertEqual(prefs.deletionEffect, .dust)
+        XCTAssertEqual(NebulaMessagePreferences.DeletionEffect.allCases, [.none, .dust, .dissolve, .collapse])
+        for effect in NebulaMessagePreferences.DeletionEffect.allCases {
+            prefs.setDeletionEffect(effect)
+            let reloaded = NebulaMessagePreferences(defaults: defaults)
+            XCTAssertEqual(reloaded.deletionEffect, effect)
+            XCTAssertEqual(reloaded.enabled("delete_dust"), effect == .dust)
+            XCTAssertEqual(reloaded.resolvedDeletionEffect(reduceMotion: true, allowsDust: true), .none)
+            XCTAssertEqual(reloaded.resolvedDeletionEffect(reduceMotion: true, allowsDust: false), .none)
+            XCTAssertEqual(reloaded.resolvedDeletionEffect(reduceMotion: false, allowsDust: true), effect)
+            XCTAssertEqual(reloaded.resolvedDeletionEffect(reduceMotion: false, allowsDust: false), effect == .dust ? .none : effect)
+            XCTAssertTrue(reloaded.showsTypingParticles(before: 1, after: 0))
+        }
+        prefs.set("delete_dust", true)
+        XCTAssertEqual(prefs.deletionEffect, .dust)
+        prefs.set("delete_dust", false)
+        XCTAssertEqual(prefs.deletionEffect, .none)
+        defaults.set("unknown", forKey: "nebula.messages.delete_effect")
+        XCTAssertEqual(prefs.deletionEffect, .none)
+    }
+
     func testComposerParticleScope() {
         let suite = "ComposerParticles." + UUID().uuidString
         let defaults = UserDefaults(suiteName: suite)!

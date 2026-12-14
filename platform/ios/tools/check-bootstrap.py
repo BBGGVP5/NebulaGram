@@ -519,7 +519,19 @@ def main():
         for key in ('typing_sparks', 'typing_dust', 'delete_dust'):
             assert message_controls.count('"' + key + '"') >= 3, key
         dust = (temp / 'submodules/TelegramUI/Sources/ChatHistoryListNode.swift').read_text(encoding='utf-8')
-        assert '!self.allowDustEffect || UIAccessibility.isReduceMotionEnabled' in dust and 'enabled("delete_dust")' in dust
+        assert 'self.context.engine.messages.synchronouslyIsMessageDeletedInteractively(ids: testIds)' in dust
+        assert 'reduceMotion: UIAccessibility.isReduceMotionEnabled, allowsDust: self.allowDustEffect' in dust
+        assert 'effect == .dissolve || effect == .collapse' in dust and 'if effect != .dust' in dust
+        assert 'if keys[indexPath.row] == "delete_dust"' in message_controls and 'self.prefs.setDeletionEffect(effects[index])' in message_controls
+        live_exit = dust.split('if effect == .dissolve || effect == .collapse', 1)[1].split('if effect != .dust', 1)[0]
+        assert 'expiredMessageStableIds.contains(message.stableId)' in live_exit and 'existingStableIds.contains($0.0.stableId)' in live_exit
+        assert 'nebulaExits.append { [weak itemNode]' in live_exit and 'NebulaBubbleExit.play(on: itemNode.view' in live_exit
+        assert 'for play in nebulaExits { play() }' in dust and 'dustEffectLayer.addItem(' in dust
+        exit_path = temp / 'submodules/TelegramUI/Sources/NebulaBubbleExit.swift'
+        exit_view = exit_path.read_text(encoding='utf-8')
+        assert '!UIAccessibility.isReduceMotionEnabled' in exit_view and 'if collapsing {' in exit_view
+        assert 'CAKeyframeAnimation(keyPath: "opacity")' in exit_view and 'CABasicAnimation(keyPath: "transform")' in exit_view
+        assert all(token not in live_exit + exit_view for token in ('makeContentSnapshot(', 'snapshotView(', 'UIGraphics', 'imageView', 'URLSession', 'DispatchQueue', '.anchorPoint =', '.isHidden ='))
         style = module_source('SettingsUI', 'NebulaSettingsStyle')
         assert 'controller.navigationItem.scrollEdgeAppearance = edge' in style
         assert 'selection.layer.cornerRadius = rowRadius' in style and 'surface.radius = rowRadius' in style
@@ -757,6 +769,7 @@ public class ASDisplayNode: NSObject {
             zoom_slider = temp / 'submodules/TelegramUI/Components/VideoMessageCameraScreen/Sources/NebulaVideoZoomSlider.swift'
             subprocess.run(['swiftc', *ios_flags, '-typecheck', str(zoom_slider)], check=True)
             subprocess.run(['swiftc', *ios_flags, '-typecheck', str(particles_path)], check=True)
+            subprocess.run(['swiftc', *ios_flags, '-typecheck', str(exit_path)], check=True)
             subprocess.run(['swiftc', *ios_flags, '-typecheck', '-I', str(temp),
                             str(settings_ui / 'NebulaActionGrid.swift')], check=True)
             subprocess.run(['swiftc', *ios_flags, '-typecheck',
