@@ -1,0 +1,28 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
+@@ -97,6 +97,7 @@
+     private BlurredBackgroundDrawable glassDrawable;
+     private BlurredBackgroundDrawable glassDrawableBack;
+     private BlurredBackgroundDrawable glassDrawableMenu;
++    private app.nebulagram.ui.NebulaAvatarBackdrop nebulaAvatarBackdrop;
+     private BlurredBackgroundDrawable glassDrawableHomeLeading;
+     private final app.nebulagram.ui.NebulaSelectionGlass nebulaSelectionGlass = new app.nebulagram.ui.NebulaSelectionGlass();
+     private final android.graphics.Paint nebulaActionsPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+@@ -3112,6 +3113,16 @@
+             glassDrawableHomeLeading.setStrokeWidth(0f, 0f);
+             glassDrawableHomeLeading.draw(canvas);
+         }
++        // The menu material doubles as the avatar backing. Leave the photo and
++        // its story gesture intact; only match its four corners while it is used.
++        if (glassDrawableMenu != null && nebulaFloatingChatHeader && nebulaChatMenuHidden
++                && nebulaChatAvatarContainer != null && nebulaChatAvatarContainer.hasVisibleAvatar()) {
++            if (nebulaAvatarBackdrop == null) nebulaAvatarBackdrop = new app.nebulagram.ui.NebulaAvatarBackdrop();
++            nebulaAvatarBackdrop.apply(glassDrawableMenu, nebulaChatAvatarContainer.getAvatarImageView(), s);
++        } else if (nebulaAvatarBackdrop != null) {
++            if (glassDrawableMenu != null) glassDrawableMenu.setRadius(dp(23));
++            nebulaAvatarBackdrop = null;
++        }
+         final boolean nebulaPlainHeaderButtons = nebulaHomeLayout || (nebulaHomeGlass || isNebulaSharedHeaderGlass()) && !nebulaHomeTabsGlass
+                 || nebulaFloatingChatHeader || nebulaClassicSavedHeader || nebulaSavedMessagesHeader;
+         if (glassDrawableBack != null && nebulaHomeTabsGlass && actionModeFactor > 0f

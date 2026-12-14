@@ -17,9 +17,13 @@ final class NebulaPressGlass {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
     private final Matrix transform = new Matrix();
-    private final float margin = AndroidUtilities.dpf2(3f);
+    // Stable hit and focus masks use the same inset and corner as the settled lens.
+    static int insetPx() { return Math.round(AndroidUtilities.dpf2(3f)); }
+    static int radiusPx() { return NebulaShape.radius(18); }
+
+    private final float margin = insetPx();
     private final float hairline = Math.max(1f, AndroidUtilities.dpf2(.8f));
-    private final float corner = NebulaShape.radius(18);
+    private final float corner = radiusPx();
     private Shader refraction, rim;
     private int accent;
     private boolean dark;

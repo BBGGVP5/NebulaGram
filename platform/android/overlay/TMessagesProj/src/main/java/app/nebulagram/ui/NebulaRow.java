@@ -3,7 +3,9 @@ package app.nebulagram.ui;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.PorterDuff;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -49,6 +51,7 @@ public class NebulaRow extends FrameLayout {
     private ImageView chevronView;
     private NebulaSwitch toggle;
     private NebulaPressGlass pressGlass;
+    private Drawable selectionSurface;
     private float pressX = -1f, pressY = -1f;
 
     private View.OnLongClickListener featureLongClick, settingsLinkLongClick;
@@ -65,8 +68,7 @@ public class NebulaRow extends FrameLayout {
         super(context);
         theme = NebulaTheme.of(context);
 
-        setForeground(new RippleDrawable(
-                ColorStateList.valueOf(NebulaTheme.stateLayer(theme.primary(), 0.10f)), null, null));
+        setFeedback(theme.primary());
 
         icon = new ImageView(context);
         icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
@@ -127,6 +129,19 @@ public class NebulaRow extends FrameLayout {
         return animatedEmoji;
     }
 
+    private static Drawable feedbackShape(int color) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setCornerRadius(NebulaPressGlass.radiusPx());
+        shape.setColor(color);
+        return new InsetDrawable(shape, NebulaPressGlass.insetPx());
+    }
+
+    private void setFeedback(int accent) {
+        // An unmasked foreground ripple paints the whole rectangular row on long press.
+        setForeground(new RippleDrawable(ColorStateList.valueOf(NebulaTheme.stateLayer(accent, 0.10f)),
+                null, feedbackShape(android.graphics.Color.WHITE)));
+    }
+
     @Override public void drawableHotspotChanged(float x, float y) {
         super.drawableHotspotChanged(x, y);
         pressX = x;
@@ -155,6 +170,10 @@ public class NebulaRow extends FrameLayout {
     }
 
     @Override protected void dispatchDraw(android.graphics.Canvas canvas) {
+        if (selectionSurface != null && isSelected()) {
+            selectionSurface.setBounds(0, 0, getWidth(), getHeight());
+            selectionSurface.draw(canvas);
+        }
         if (pressGlass != null && pressGlass.draw(canvas, getWidth(), getHeight(), android.os.SystemClock.uptimeMillis())) {
             postInvalidateOnAnimation();
         }
@@ -184,8 +203,7 @@ public class NebulaRow extends FrameLayout {
     public void highlight() {
         if (highlightAnimation != null) highlightAnimation.cancel();
         if (normalForeground == null) normalForeground = getForeground();
-        GradientDrawable glow = new GradientDrawable();
-        glow.setColor(theme.primary()); glow.setCornerRadius(NebulaTheme.cornerSmall());
+        Drawable glow = feedbackShape(theme.primary());
         setForeground(glow);
         highlightAnimation = android.animation.ValueAnimator.ofFloat(0f, 1f);
         highlightAnimation.setDuration(1400);
@@ -358,8 +376,11 @@ public class NebulaRow extends FrameLayout {
 
     public NebulaRow selection(boolean selected) {
         setSelected(selected);
-        setBackgroundColor(selected ? androidx.core.graphics.ColorUtils.compositeColors(
-                NebulaTheme.stateLayer(theme.primary(), 0.18f), theme.surfaceContainer()) : 0);
+        // Draw selection beneath the labels instead of overwriting the card background.
+        if (selected && selectionSurface == null) {
+            selectionSurface = feedbackShape(NebulaTheme.stateLayer(theme.primary(), 0.18f));
+        }
+        invalidate();
         title.setTextColor(selected ? theme.primary() : theme.onSurface());
         return this;
     }
@@ -476,8 +497,7 @@ public class NebulaRow extends FrameLayout {
         if (chevronView != null) {
             chevronView.setColorFilter(mutedColor, PorterDuff.Mode.SRC_IN);
         }
-        setForeground(new RippleDrawable(
-                ColorStateList.valueOf(NebulaTheme.stateLayer(accentColor, 0.10f)), null, null));
+        setFeedback(accentColor);
         return this;
     }
 

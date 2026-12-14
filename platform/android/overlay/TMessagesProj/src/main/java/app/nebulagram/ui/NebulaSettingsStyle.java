@@ -164,7 +164,9 @@ public final class NebulaSettingsStyle {
 
     public static void applyPageBackground(View view) {
         if (view == null) return;
-        if (NebulaSectionGlass.enabled() && !(view instanceof NebulaSettingsLayout)) {
+        if (view instanceof NebulaSettingsLayout) {
+            ((NebulaSettingsLayout) view).refreshPageChrome();
+        } else if (NebulaSectionGlass.enabled()) {
             NebulaSectionGlass.applyNebulaBackdrop(view);
         } else {
             view.setBackgroundColor(basePageColor(view.getContext()));

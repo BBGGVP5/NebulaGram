@@ -238,7 +238,8 @@ public final class NebulaLanguageFragment extends BaseFragment
         mask.setColor(android.graphics.Color.WHITE);
         mask.setCornerRadius(AndroidUtilities.dp(14));
         row.setForeground(new RippleDrawable(ColorStateList.valueOf(
-                NebulaTheme.stateLayer(theme.onSurface(), 0.08f)), null, mask));
+                NebulaTheme.stateLayer(theme.onSurface(), 0.08f)), null, new InsetDrawable(mask,
+                        AndroidUtilities.dp(5), AndroidUtilities.dp(3), AndroidUtilities.dp(5), AndroidUtilities.dp(3))));
 
         LinearLayout labels = new LinearLayout(context);
         labels.setOrientation(LinearLayout.VERTICAL);

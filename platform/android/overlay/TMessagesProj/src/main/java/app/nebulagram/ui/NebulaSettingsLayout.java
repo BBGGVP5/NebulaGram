@@ -41,11 +41,11 @@ public final class NebulaSettingsLayout extends FrameLayout {
         this.bar = bar;
         this.body = body;
         scroll = findScroll(body);
-        overlayHeader = scroll != null && NebulaProfileGlass.supported();
+        // The page wash must continue behind the bar, even without hardware blur.
+        overlayHeader = scroll != null;
         initialTopPadding = scroll == null ? 0 : scroll.getPaddingTop();
         if (scroll != null) scroll.setClipToPadding(false);
-        if (overlayHeader) bar.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-        setBackgroundColor(NebulaSettingsStyle.basePageColor(context));
+        refreshPageChrome();
         setClipChildren(true);
         // Telegram must not add a second sibling bar or reserve its height twice.
         bar.setAddToContainer(false);
@@ -57,6 +57,11 @@ public final class NebulaSettingsLayout extends FrameLayout {
         if (back != null) {
             back.setBackground(NebulaSettingsStyle.headerCircleBackground(context));
         }
+    }
+
+    void refreshPageChrome() {
+        setBackgroundColor(NebulaSettingsStyle.basePageColor(getContext()));
+        if (overlayHeader) bar.setBackgroundColor(android.graphics.Color.TRANSPARENT);
     }
 
     /** The section page owns a full-size wrapper around its only scrolling child. */
@@ -92,14 +97,23 @@ public final class NebulaSettingsLayout extends FrameLayout {
         if (!overlayHeader) { super.dispatchDraw(canvas); return; }
         drawChild(canvas, body, getDrawingTime());
         int height = bar.getMeasuredHeight();
-        if (canvas.isHardwareAccelerated() && NebulaProfileGlass.supported()) {
-            if (backdrop == null) backdrop = new NebulaSettingsBackdrop(NebulaSettingsStyle.topPageColor(getContext()));
-            backdrop.draw(canvas, body, getWidth(), height);
-        } else {
-            fallbackPaint.setColor(NebulaSettingsStyle.topPageColor(getContext()) | 0xFF000000);
-            canvas.drawRect(0, 0, getWidth(), height, fallbackPaint);
+        if (bar.getVisibility() == VISIBLE && height > 0) {
+            // At rest the body already contains the correct pixels. A second tinted
+            // capture here created a black band even when nothing had scrolled under it.
+            int distance = scroll.getScrollY();
+            if (distance > 0 && getWidth() > 0) {
+                if (canvas.isHardwareAccelerated() && NebulaProfileGlass.supported()) {
+                    if (backdrop == null) backdrop = new NebulaSettingsBackdrop(NebulaSettingsStyle.topPageColor(getContext()));
+                    int ramp = Math.max(1, org.telegram.messenger.AndroidUtilities.dp(16));
+                    int alpha = Math.round(255f * Math.min(1f, distance / (float) ramp));
+                    backdrop.draw(canvas, body, getWidth(), height, alpha);
+                } else if (!NebulaSectionGlass.drawSettingsHeader(canvas, body, height)) {
+                    fallbackPaint.setColor(NebulaSettingsStyle.topPageColor(getContext()) | 0xFF000000);
+                    canvas.drawRect(0, 0, getWidth(), height, fallbackPaint);
+                }
+            }
+            drawChild(canvas, bar, getDrawingTime());
         }
-        drawChild(canvas, bar, getDrawingTime());
         for (int i = 0; i < getChildCount(); i++) {
             View child = getChildAt(i);
             if (child != body && child != bar && child.getVisibility() != GONE) {

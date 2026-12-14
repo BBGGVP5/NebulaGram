@@ -8,9 +8,12 @@ root = Path(__file__).resolve().parent.parent
 source = (Path(sys.argv[1]) / 'TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java').read_text(encoding='utf-8')
 start = source.index('        final boolean separateAvatar =')
 block = source[start:source.index('        if (blurredBackground', start)]
-plain_start = source.index('        final boolean nebulaPlainHeaderButtons =')
+plain_start = source.index('        if (glassDrawableMenu != null && nebulaFloatingChatHeader && nebulaChatMenuHidden')
+avatar = (root / 'platform/android/overlay/TMessagesProj/src/main/java/app/nebulagram/ui/NebulaAvatarBackdrop.java').read_text(encoding='utf-8')
+avatar = avatar[avatar.index('public final class NebulaAvatarBackdrop'):].replace('BlurredBackgroundDrawable', 'Draw').replace('BackupImageView', 'Avatar')
+avatar = avatar.replace('public final class NebulaAvatarBackdrop', 'static final class NebulaAvatarBackdrop')
 block = source[plain_start:source.index('        if (glassDrawableBack != null', plain_start)] + block
-block = block.replace('app.nebulagram.ui.NebulaChatStyle.', '')
+block = block.replace('app.nebulagram.ui.NebulaChatStyle.', '').replace('app.nebulagram.ui.NebulaAvatarBackdrop', 'NebulaAvatarBackdrop')
 selection_start = source.index('            if (actionModeFactor > 0f && actionMode != null')
 selection = source[selection_start:source.index('            glassDrawable.setBounds(left, t, right, b);', selection_start)]
 style = (root / 'platform/android/overlay/TMessagesProj/src/main/java/app/nebulagram/ui/NebulaChatStyle.java').read_text(encoding='utf-8')
@@ -20,11 +23,19 @@ java = r"""
 import java.util.*;
 class CapsuleCheck {
  static void check(boolean b){if(!b)throw new AssertionError();}
- static class Draw {int alpha,left,right;float strokeTop=1,strokeBottom=1;List<int[]> calls=new ArrayList<>();
+ AVATAR_BACKDROP
+ NebulaAvatarBackdrop nebulaAvatarBackdrop;
+ static class Draw {int changes;float[] corners;
+  void setRadius(float a){setRadius(a,a,a,a,false);}
+  void setRadius(float a,float b,float c,float d,boolean bottomZero){check(!bottomZero);corners=new float[]{a,b,c,d};changes++;}
+  int alpha,left,right;float strokeTop=1,strokeBottom=1;List<int[]> calls=new ArrayList<>();
   void setStrokeWidth(float t,float b){strokeTop=t;strokeBottom=b;}
   void setBounds(int l,int t,int r,int b){left=l;right=r;}void setAlpha(int a){alpha=a;}int getAlpha(){return alpha;}
   void draw(Object c){calls.add(new int[]{alpha,left,right});}}
- static class Avatar {boolean visible;boolean hasVisibleAvatar(){return visible;}float getAlpha(){return 1f;}}
+ static class Avatar {
+  int[] radii={21,21,21,21};int[] getRoundRadius(){return radii;}Avatar getAvatarImageView(){return this;}
+  int getMeasuredWidth(){return 40;}int getMeasuredHeight(){return 40;}
+  boolean visible;boolean hasVisibleAvatar(){return visible;}float getAlpha(){return 1f;}}
  static class Animated {float getFloatValue(){return .6f;}}
  static class View {static final int VISIBLE=0;int x,width=46,visibility=VISIBLE;float alpha=1f;
   View(int x){this.x=x;}int getVisibility(){return visibility;}int getWidth(){return width;}
@@ -100,10 +111,20 @@ class CapsuleCheck {
    if(frame==0 || mode==3)check(bounds[0]==52 && bounds[1]==288);
   }
   CapsuleCheck c=new CapsuleCheck();c.glassDrawableMenu=null;c.draw();
+  CapsuleCheck a=new CapsuleCheck();a.nebulaChatAvatarContainer.visible=true;
+  a.draw();check(Arrays.equals(a.glassDrawableMenu.corners,new float[]{24,24,24,24}));
+  a.nebulaChatAvatarContainer.radii=new int[]{11,11,11,11};a.draw();
+  check(Arrays.equals(a.glassDrawableMenu.corners,new float[]{15,15,15,15}));
+  int[] asymmetric=new int[]{0,6,9,14};a.nebulaChatAvatarContainer.radii=asymmetric;
+  a.draw();a.draw();check(a.glassDrawableMenu.changes==3);
+  check(Arrays.equals(a.glassDrawableMenu.corners,new float[]{4,10,13,18}));
+  check(Arrays.equals(asymmetric,new int[]{0,6,9,14}));
+  a.nebulaChatMenuHidden=false;a.draw();check(Arrays.equals(a.glassDrawableMenu.corners,new float[]{23,23,23,23}));
+  check(a.nebulaAvatarBackdrop==null);
   System.out.println(cases+" header button material and touch-bound cases passed");
  }
 }
-""".replace('ALPHA', alpha).replace('BLOCK', block).replace('SELECTION', selection).replace('app.nebulagram.ui.NebulaSelectionGlass.', 'NebulaSelectionGlass.')
+""".replace('AVATAR_BACKDROP', avatar).replace('ALPHA', alpha).replace('BLOCK', block).replace('SELECTION', selection).replace('app.nebulagram.ui.NebulaSelectionGlass.', 'NebulaSelectionGlass.')
 with tempfile.TemporaryDirectory(prefix='nebula-selection-') as folder:
     p = Path(folder) / 'CapsuleCheck.java'
     p.write_text(java, encoding='utf-8')

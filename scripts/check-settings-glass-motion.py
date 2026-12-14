@@ -11,6 +11,11 @@ assert 'super.setPressed(pressed)' in row and 'super.drawableHotspotChanged(x, y
 assert 'pressGlass = null;' in row.split('onDetachedFromWindow()', 1)[1]
 assert 'dispatchTouchEvent(' not in row and 'onInterceptTouchEvent(' not in row
 renderer = (UI/'NebulaPressGlass.java').read_text(encoding='utf-8')
+assert 'null, feedbackShape(android.graphics.Color.WHITE)' in row
+assert 'feedbackShape(theme.primary())' in row and 'selectionSurface = feedbackShape(' in row
+assert 'setBackgroundColor(selected ?' not in row
+assert 'NebulaPressGlass.radiusPx()' in row and 'NebulaPressGlass.insetPx()' in row
+assert 'margin = insetPx()' in renderer and 'corner = radiusPx()' in renderer
 frame = renderer.split('boolean draw(Canvas', 1)[1]
 assert all(x not in frame for x in ('new ', 'saveLayer(', 'getSharedPreferences(', 'NebulaShape.radius('))
 assert 'NebulaSectionGlass.applyNebulaBackdrop(view)' in (UI/'NebulaSettingsStyle.java').read_text(encoding='utf-8')

@@ -1241,9 +1241,6 @@ public class NebulaSectionFragment extends BaseFragment {
         styleSignature = NebulaSettingsStyle.signature(context);
         NebulaSettingsStyle.applyPageBackground(root);
         if (fragmentView != null) NebulaSettingsStyle.applyPageBackground(fragmentView);
-        if (!NebulaProfileGlass.supported()) {
-            actionBar.setBackgroundColor(NebulaSettingsStyle.topPageColor(context));
-        }
         actionBar.setTitleColor(theme.onSurface());
         actionBar.setItemsColor(theme.onSurface(), false);
         build(context, theme);

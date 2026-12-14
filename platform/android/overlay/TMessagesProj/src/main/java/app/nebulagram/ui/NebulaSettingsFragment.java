@@ -361,9 +361,6 @@ public class NebulaSettingsFragment extends BaseFragment {
         NebulaTheme theme = NebulaTheme.of(context);
         NebulaSettingsStyle.applyPageBackground(root);
         if (fragmentView != null) NebulaSettingsStyle.applyPageBackground(fragmentView);
-        if (!NebulaProfileGlass.supported()) {
-            actionBar.setBackgroundColor(NebulaSettingsStyle.topPageColor(context));
-        }
         actionBar.setTitleColor(theme.onSurface());
         actionBar.setItemsColor(theme.onSurface(), false);
         if (overflowMenu != null) overflowMenu.setBackground(NebulaSettingsStyle.headerCircleBackground(context));

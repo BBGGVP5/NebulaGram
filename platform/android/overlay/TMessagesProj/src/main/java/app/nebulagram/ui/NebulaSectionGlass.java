@@ -72,6 +72,17 @@ public final class NebulaSectionGlass {
         }
     }
 
+    /** Repaint the stationary page under a scrolled header when live blur is unavailable. */
+    static boolean drawSettingsHeader(Canvas canvas, View page, int height) {
+        Drawable wash = page.getBackground();
+        if (!(wash instanceof SettingsBackdrop)) return false;
+        int save = canvas.save();
+        canvas.clipRect(0, 0, page.getWidth(), height);
+        wash.draw(canvas);
+        canvas.restoreToCount(save);
+        return true;
+    }
+
     private static final class SettingsBackdrop extends Drawable {
         private final Theme.ResourcesProvider provider;
         private final NebulaTheme palette;

@@ -3,7 +3,10 @@ package app.nebulagram.ui;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.content.Context;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -95,12 +98,22 @@ public final class NebulaRecentHeader extends LinearLayout implements Theme.Colo
         setBackgroundColor(surface);
         title.setTextColor(foreground);
         clear.setTextColor(accent);
-        // The tint marks a distinct action; the actual hit target stays 48dp.
-        clear.setBackground(new InsetDrawable(Theme.createSimpleSelectorRoundRectDrawable(
-                dp(18), ColorUtils.blendARGB(opaque, accent, .12f),
-                ColorUtils.blendARGB(opaque, accent, .22f)), 0, dp(7), 0, dp(7)));
+        // Plain text at rest. Keep the 48dp target and a distinct non-touch focus state.
+        StateListDrawable feedback = new StateListDrawable();
+        feedback.addState(new int[]{android.R.attr.state_pressed}, clearFill(ColorUtils.blendARGB(opaque, accent, .22f)));
+        feedback.addState(new int[]{android.R.attr.state_focused}, clearFill(ColorUtils.blendARGB(opaque, accent, .18f)));
+        feedback.addState(new int[]{android.R.attr.state_hovered}, clearFill(ColorUtils.blendARGB(opaque, accent, .12f)));
+        feedback.addState(new int[0], clearFill(Color.TRANSPARENT));
+        clear.setBackground(new InsetDrawable(feedback, 0, dp(7), 0, dp(7)));
         clear.setPadding(dp(12), dp(7), dp(12), dp(7));
         invalidate();
+    }
+
+    private static GradientDrawable clearFill(int color) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setCornerRadius(dp(18));
+        shape.setColor(color);
+        return shape;
     }
 
     @Override

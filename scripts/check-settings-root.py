@@ -36,7 +36,7 @@ sources = {
  protected void onBoundsChange(android.graphics.Rect r){}}''',
     'app/nebulagram/ui/NebulaLens.java': '''package app.nebulagram.ui;public class NebulaLens {
  public static android.graphics.drawable.GradientDrawable control(int c,int dp){return new android.graphics.drawable.GradientDrawable();}}''',
-    'android/graphics/Canvas.java': 'package android.graphics; public class Canvas {public boolean isHardwareAccelerated(){return false;}public void drawRect(int l,int t,int r,int b,Paint p){}}',
+    'android/graphics/Canvas.java': 'package android.graphics; public class Canvas {public boolean hardware;public int tint,blurPasses,washPasses;public boolean isHardwareAccelerated(){return hardware;}public void drawRect(int l,int t,int r,int b,Paint p){}}',
     'android/graphics/Color.java': 'package android.graphics; public class Color {public static final int TRANSPARENT=0;}',
     'android/graphics/Paint.java': 'package android.graphics; public class Paint {public void setColor(int c){}}',
      'android/widget/ScrollView.java': 'package android.widget; public class ScrollView extends android.view.ViewGroup {public int sy;public boolean clipped=true;public void setClipToPadding(boolean b){clipped=b;}public int getScrollY(){return sy;}}',
@@ -51,14 +51,15 @@ sources = {
     'android/view/ViewTreeObserver.java':'package android.view;import java.util.*;public class ViewTreeObserver {public interface OnScrollChangedListener {void onScrollChanged();}public ArrayList<OnScrollChangedListener> list=new ArrayList<>();public void addOnScrollChangedListener(OnScrollChangedListener l){list.add(l);}public void removeOnScrollChangedListener(OnScrollChangedListener l){list.remove(l);}public boolean isAlive(){return true;}}',
 
     'app/nebulagram/ui/NebulaProfileGlass.java': 'package app.nebulagram.ui; public class NebulaProfileGlass {public static boolean glass; public static boolean supported(){return glass;}}',
-    'app/nebulagram/ui/NebulaSettingsBackdrop.java': 'package app.nebulagram.ui; public class NebulaSettingsBackdrop {public NebulaSettingsBackdrop(int c){}public void draw(android.graphics.Canvas c,android.view.View v,int w,int h){}}',
+    'app/nebulagram/ui/NebulaSettingsBackdrop.java': 'package app.nebulagram.ui; public class NebulaSettingsBackdrop {public NebulaSettingsBackdrop(int c){}public void draw(android.graphics.Canvas c,android.view.View v,int w,int h,int alpha){c.tint=alpha;c.blurPasses++;}}',
+    'app/nebulagram/ui/NebulaSectionGlass.java': 'package app.nebulagram.ui; public class NebulaSectionGlass {public static boolean drawSettingsHeader(android.graphics.Canvas c,android.view.View v,int h){c.washPasses++;return true;}}',
 
     'android/content/Context.java': 'package android.content; public class Context {}',
     'android/view/View.java': '''package android.view;
 public class View {
- public static final int GONE=8; public int visibility,w,h,left,top,right,bottom; public Object parent;
+ public static final int VISIBLE=0,GONE=8; public int visibility,w,h,left,top,right,bottom; public Object parent;
  public float alpha=1;public int getTop(){return top;}public void setAlpha(float v){alpha=v;}public final ViewTreeObserver observer=new ViewTreeObserver();public ViewTreeObserver getViewTreeObserver(){return observer;}protected void onAttachedToWindow(){}protected void onDetachedFromWindow(){}
- public int pl,pt,pr,pb;public android.content.Context getContext(){return new android.content.Context();}public int getWidth(){return w;}public int getPaddingTop(){return pt;}public int getPaddingBottom(){return pb;}public int getPaddingLeft(){return pl;}public int getPaddingRight(){return pr;}public void setPadding(int l,int t,int r,int b){pl=l;pt=t;pr=r;pb=b;}public void setBackgroundColor(int c){}public long getDrawingTime(){return 0;}public int getVisibility(){return visibility;} public Object getParent(){return parent;}
+ public int pl,pt,pr,pb;public android.content.Context getContext(){return new android.content.Context();}public int getWidth(){return w;}public int getPaddingTop(){return pt;}public int getPaddingBottom(){return pb;}public int getPaddingLeft(){return pl;}public int getPaddingRight(){return pr;}public void setPadding(int l,int t,int r,int b){pl=l;pt=t;pr=r;pb=b;}public int background=-1;public void setBackgroundColor(int c){background=c;}public long getDrawingTime(){return 0;}public int getVisibility(){return visibility;} public Object getParent(){return parent;}
  public final void measure(int w,int h){onMeasure(w,h);} protected void onMeasure(int w,int h){setMeasuredDimension(MeasureSpec.getSize(w),MeasureSpec.getSize(h));}
  protected void setMeasuredDimension(int w,int h){this.w=w;this.h=h;}
  public int getMeasuredWidth(){return w;} public int getMeasuredHeight(){return h;}
@@ -69,7 +70,7 @@ public class View {
 }''',
     'android/view/ViewGroup.java': '''package android.view; public class ViewGroup extends View {
  java.util.ArrayList<View> children=new java.util.ArrayList<>();public int getChildCount(){return children.size();}public View getChildAt(int n){return children.get(n);}
- protected void dispatchDraw(android.graphics.Canvas c){}protected boolean drawChild(android.graphics.Canvas c,View v,long time){return true;}public void removeView(View v){v.parent=null;children.remove(v);} public void addView(View v){if(v.parent!=null)throw new AssertionError();v.parent=this;children.add(v);}
+ public void render(android.graphics.Canvas c){dispatchDraw(c);}protected void dispatchDraw(android.graphics.Canvas c){}protected boolean drawChild(android.graphics.Canvas c,View v,long time){return true;}public void removeView(View v){v.parent=null;children.remove(v);} public void addView(View v){if(v.parent!=null)throw new AssertionError();v.parent=this;children.add(v);}
 }''',
     'android/widget/FrameLayout.java': '''package android.widget; public class FrameLayout extends android.view.ViewGroup {
  public FrameLayout(android.content.Context c){} public void setBackgroundColor(int c){} public void setClipChildren(boolean c){}
@@ -138,6 +139,24 @@ public class RootTest {
   root.measure(390,800);root.layout(0,0,390,800);
   if(bar.title.alpha!=1)throw new AssertionError("About title hidden at rest");
   scroll.sy=128;root.layout(0,0,390,800);if(bar.title.alpha!=1)throw new AssertionError("About title fades during scroll");
+  for(boolean hardware:new boolean[]{false,true})for(boolean blur:new boolean[]{false,true}){
+   app.nebulagram.ui.NebulaProfileGlass.glass=blur;
+   bar=new ActionBar();scroll=new android.widget.ScrollView();
+   android.view.ViewGroup view=(android.view.ViewGroup)NebulaSettingsLayout.wrap(new android.content.Context(),bar,scroll);
+   view.measure(390,800);view.layout(0,0,390,800);
+   if(bar.background!=0 || scroll.pt!=80)throw new AssertionError("solid bar over page wash or wrong inset");
+   android.graphics.Canvas c=new android.graphics.Canvas();c.hardware=hardware;
+   for(int y:new int[]{-1,0,1,8,16,130,0}){
+    scroll.sy=y;c.blurPasses=c.washPasses=0;view.render(c);
+    if(y<=0){if(c.blurPasses+c.washPasses!=0)throw new AssertionError("double tint at rest");}
+    else if(blur&&hardware){
+     if(c.blurPasses!=1 || c.washPasses!=0 || c.tint!=Math.round(255*Math.min(1f,y/16f)))throw new AssertionError("scroll blur ramp");
+    }else if(c.washPasses!=1 || c.blurPasses!=0)throw new AssertionError("missing fallback wash");
+   }
+   bar.visibility=View.GONE;scroll.sy=48;view.render(c);
+   if(c.blurPasses+c.washPasses!=0)throw new AssertionError("hidden bar draws a veil");
+  }
+  System.out.println("OK: seamless header at rest, overlay ramp, low-power and hidden bar");
   System.out.println("OK: nested glass scroll and large-to-small title collapse");
   System.out.println("OK: actual settings-root geometry, 36 size/bar combinations, hidden bar and opt-in setting links");
  }

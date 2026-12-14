@@ -25,11 +25,12 @@ final class NebulaSettingsBackdrop {
             .setBackgroundColor((r,dark)->tint)
             .setStrokeColorTop(0,0).setStrokeColorBottom(0,0).setStrokeWidth(0,0).setShadowColor(0,0).build());
     }
-    void draw(Canvas canvas,View body,int width,int height){
+    void draw(Canvas canvas,View body,int width,int height,int alpha){
         int next=NebulaSettingsStyle.headerBackdropTint(body.getContext());
         if(next!=tint){tint=next;drawable.updateColors();}
         source.setBlur(AndroidUtilities.dpf2(NebulaGlass.blur()));
         Canvas recording=source.beginRecording(width,height);body.draw(recording);source.endRecording();
-        drawable.setRadius(0);drawable.setIntensity(0);drawable.setBounds(0,0,width,height);drawable.draw(canvas);
+        drawable.setRadius(0);drawable.setIntensity(0);drawable.setBounds(0,0,width,height);
+        drawable.setAlpha(alpha);drawable.draw(canvas);
     }
 }

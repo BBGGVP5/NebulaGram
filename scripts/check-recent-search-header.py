@@ -16,7 +16,8 @@ for term in (
     "setAccessibilityHeading(title, true)", "Button.class.getName()", "setPadding(dp(16), 0, dp(16)",
     "rtl ? Gravity.RIGHT : Gravity.LEFT", "clear.setGravity(Gravity.CENTER)",
     "buttonParams.leftMargin = rtl ? 0 : dp(16)", "buttonParams.rightMargin = rtl ? dp(16) : 0",
-    "new InsetDrawable", "ColorUtils.blendARGB(opaque, accent, .12f)",
+    "new InsetDrawable(feedback,", "clearFill(Color.TRANSPARENT)",
+    "android.R.attr.state_pressed", "android.R.attr.state_focused", "android.R.attr.state_hovered",
     "actionIndex = rtl ? 0 : 1", "addView(clear, actionIndex)",
     "LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)", "clear.setMaxWidth(cap)",
     "setEllipsize(TextUtils.TruncateAt.END)", "LocaleController.isRTL", "R.string.Recent",
@@ -25,6 +26,8 @@ for term in (
 ):
     assert term in view, term
 assert "key_graySection" not in view and "canvas.drawRect" not in view
+assert "setStroke(" not in view and "new int[0], clearFill(Color.TRANSPARENT)" in view
+assert view.index("android.R.attr.state_focused") < view.index("new int[0], clearFill")
 assert adapter.count("new app.nebulagram.ui.NebulaRecentHeader(mContext)") == 1
 assert "type != VIEW_TYPE_RECENT_HEADER" in adapter
 assert "R.string.Recent)" not in adapter
