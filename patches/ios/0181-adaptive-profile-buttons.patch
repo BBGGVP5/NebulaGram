@@ -1,0 +1,123 @@
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderButtonNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderButtonNode.swift
+index 3204b90..9d0d37e 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderButtonNode.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderButtonNode.swift
+@@ -296,10 +296,10 @@ final class PeerInfoHeaderButtonNode: HighlightableButtonNode {
+         self.accessibilityLabel = text
+         let titleSize = self.textNode.updateLayout(CGSize(width: usesGlass ? max(1.0, size.width - 8.0) : 120.0, height: .greatestFiniteMagnitude))
+ 
+-        let contentY = size.height * 0.5 * (1.0 - fraction)
+         let contentScale = fraction + 0.001 * (1.0 - fraction)
++        let contentY = size.height * 0.5 * (1.0 - (usesGlass ? contentScale : fraction))
+         let titleY = size.height - titleSize.height - (usesGlass ? 7.0 : 9.0)
+-        let diameter = max(0.0, min(48.0, min(size.width - 6.0, titleY - 3.0)))
++        let diameter = NebulaPeerActionGeometry.circle(slot: size.width, titleY: titleY)
+         let iconY = usesGlass ? (diameter - iconSize.height) / 2.0 : 1.0
+         transition.updateFrame(node: self.containerNode, frame: CGRect(origin: .zero, size: size))
+         transition.updateFrame(node: self.contentNode, frame: CGRect(origin: CGPoint(x: 0.0, y: contentY), size: size))
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
+index 8ff9b6c..16816f0 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
+@@ -110,9 +110,17 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+     private let chatLocation: ChatLocation
+     
+     private(set) var isAvatarExpanded: Bool
++    private var nebulaActionRowHeight: CGFloat {
++        return NebulaSettingsStore.shared.profileStyle ? NebulaPeerActionGeometry.glassHeight : NebulaPeerActionGeometry.legacyHeight
++    }
++
+     /// The title and buttons laid on the expanded photo's lower part.
+     var expandedAvatarBottomHeight: CGFloat {
+-        return (self.isSettings || self.isMyProfile) ? 60.0 : 98.0
++        if self.isSettings || self.isMyProfile {
++            return 60.0
++        }
++        // Keep the photo, title and scrollable space below it stable while peer data loads.
++        return 98.0 + self.nebulaActionRowHeight - NebulaPeerActionGeometry.legacyHeight
+     }
+     private var nebulaAvatarTransitionGeneration = 0
+     var skipCollapseCompletion = false
+@@ -753,8 +761,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+         if NebulaSettingsStore.shared.profileStyle, case .user? = peer {
+             buttonKeys.removeAll(where: { $0 == .more })
+         }
+-        let actionRowHeight: CGFloat = NebulaSettingsStore.shared.profileStyle ? 72.0 : 58.0
+-        let extraActionHeight = buttonKeys.isEmpty ? 0.0 : actionRowHeight - 58.0
++        let actionRowHeight = self.nebulaActionRowHeight
++        let extraActionHeight = buttonKeys.isEmpty ? 0.0 : actionRowHeight - NebulaPeerActionGeometry.legacyHeight
++        let expandedActionInset = (self.isSettings || self.isMyProfile) ? 0.0 : actionRowHeight - NebulaPeerActionGeometry.legacyHeight
+         
+         let backgroundCoverSubject: PeerInfoCoverComponent.Subject?
+         var backgroundCoverAnimateIn = false
+@@ -1894,7 +1903,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+         
+         var bottomShadowHeight: CGFloat = 88.0
+         if !self.isSettings && !self.isMyProfile {
+-            bottomShadowHeight += 100.0
++            bottomShadowHeight += 100.0 + expandedActionInset
+         }
+         let bottomShadowFrame = CGRect(origin: CGPoint(x: 0.0, y: expandedAvatarHeight - bottomShadowHeight), size: CGSize(width: width, height: bottomShadowHeight))
+         transition.updateFrame(node: self.avatarListNode.listContainerNode.bottomShadowNode, frame: bottomShadowFrame, beginWithCurrentState: true)
+@@ -1911,7 +1920,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+             let minTitleSize = CGSize(width: titleSize.width * expandedTitleScale, height: titleSize.height * expandedTitleScale)
+             var minTitleFrame = CGRect(origin: CGPoint(x: 16.0 + stripLeft, y: expandedAvatarHeight - bottomInset - 58.0 - UIScreenPixel + (subtitleSize.height.isZero ? 10.0 : 0.0)), size: minTitleSize)
+             if !self.isSettings && !self.isMyProfile {
+-                minTitleFrame.origin.y -= 83.0
++                minTitleFrame.origin.y -= 83.0 + expandedActionInset
+             }
+ 
+             titleFrame = CGRect(origin: CGPoint(x: minTitleFrame.midX - titleSize.width / 2.0, y: minTitleFrame.midY - titleSize.height / 2.0), size: titleSize)
+@@ -2209,7 +2218,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+             self.avatarListNode.containerNode.view.mask = nil
+         }
+         
+-        self.avatarListNode.listContainerNode.setByYouBottomInset = bottomInset + ((self.isSettings || self.isMyProfile) ? 0.0 : 83.0)
++        self.avatarListNode.listContainerNode.setByYouBottomInset = bottomInset + ((self.isSettings || self.isMyProfile) ? 0.0 : 83.0 + expandedActionInset)
+         self.avatarListNode.listContainerNode.update(size: expandedAvatarListSize, peer: peer, isExpanded: self.isAvatarExpanded, transition: transition)
+         if self.avatarListNode.listContainerNode.isCollapsing && !self.ignoreCollapse {
+             self.avatarListNode.avatarContainerNode.canAttachVideo = false
+@@ -2364,7 +2373,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+         let innerContentOffset = max(0.0, contentOffset - 140.0)
+         let backgroundTransitionFraction: CGFloat = 1.0 - max(0.0, min(1.0, innerContentOffset / 30.0))
+         
+-        let innerButtonsTransitionStepDistance: CGFloat = 58.0
++        let innerButtonsTransitionStepDistance = NebulaPeerActionGeometry.legacyHeight + extraActionHeight
+         let innerButtonsTransitionStepInset: CGFloat = 28.0
+         let innerButtonsTransitionDistance: CGFloat = navigationHeight + panelWithAvatarHeight - innerButtonsTransitionStepDistance - innerButtonsTransitionStepInset
+         let innerButtonsContentOffset = max(0.0, contentOffset - innerButtonsTransitionDistance)
+@@ -2375,7 +2384,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+         let buttonSpacing: CGFloat = 8.0
+         let buttonSideInset = max(16.0, containerInset)
+         
+-        let actionButtonWidth = (width - stripLeft - stripRight - buttonSideInset * 2.0 + buttonSpacing) / CGFloat(actionButtonKeys.count) - buttonSpacing
++        let actionButtonWidth = (width - stripLeft - stripRight - buttonSideInset * 2.0 + buttonSpacing) / CGFloat(max(1, actionButtonKeys.count)) - buttonSpacing
+         let actionButtonSize = CGSize(width: actionButtonWidth, height: 40.0)
+         var actionButtonRightOrigin = CGPoint(x: width - stripRight - buttonSideInset, y: backgroundHeight - 16.0 - actionButtonSize.height)
+         
+@@ -2431,9 +2440,13 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+             }
+         }
+         
+-        let buttonWidth = (width - stripLeft - stripRight - buttonSideInset * 2.0 + buttonSpacing) / CGFloat(buttonKeys.count) - buttonSpacing
+-        let buttonSize = CGSize(width: buttonWidth, height: actionRowHeight)
+-        var buttonRightOrigin = CGPoint(x: width - stripRight - buttonSideInset, y: backgroundHeight - bottomInset - 16.0 - buttonSize.height)
++        let row = NebulaPeerActionGeometry(
++            width: width - stripLeft - stripRight, count: buttonKeys.count, margin: buttonSideInset,
++            safe: max(sideInsets.navigationLeft - stripLeft, sideInsets.navigationRight - stripRight),
++            glass: extraActionHeight > 0.0
++        )
++        let buttonSize = CGSize(width: row.slot, height: actionRowHeight)
++        var buttonRightOrigin = CGPoint(x: width - stripRight - row.inset, y: backgroundHeight - bottomInset - 16.0 - buttonSize.height)
+         if !actionButtonKeys.isEmpty {
+             buttonRightOrigin.y += actionButtonSize.height + 24.0
+         }
+@@ -2544,7 +2557,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+             } else {
+                 transition.updateAlpha(node: buttonNode.containerNode, alpha: 1.0)
+             }
+-            buttonRightOrigin.x -= buttonSize.width + buttonSpacing
++            buttonRightOrigin.x -= buttonSize.width + row.gap
+         }
+         
+         for key in self.buttonNodes.keys {

@@ -123,11 +123,21 @@ def main():
         assert 'tintColor: .init(kind: .custom(style: .default, color: backgroundColor))' in profile_actions
         assert 'self.key == .message' not in profile_actions
         assert 'UIBezierPath(roundedRect: backgroundFrame, cornerRadius: radius)' in profile_actions
-        assert 'min(48.0, min(size.width - 6.0, titleY - 3.0))' in profile_actions
+        assert 'NebulaPeerActionGeometry.circle(slot: size.width, titleY: titleY)' in profile_actions
+        assert 'self.accessibilityLabel = text' in profile_actions and 'self.accessibilityTraits = .button' in profile_actions
+        row_path = temp / 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/NebulaPeerActionGeometry.swift'
+        row_geometry = row_path.read_text(encoding='utf-8')
+        assert 'diameter: CGFloat = 54.0' in row_geometry and 'glassHeight: CGFloat = 80.0' in row_geometry
+        assert 'min(slot - 2.0, titleY - 3.0)' in row_geometry
         profile_header = (temp / 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift').read_text(encoding='utf-8')
         profile_screen = (temp / 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift').read_text(encoding='utf-8')
         profile_menu = (temp / 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenPerformButtonAction.swift').read_text(encoding='utf-8')
-        assert 'NebulaSettingsStore.shared.profileStyle ? 72.0 : 58.0' in profile_header
+        assert 'NebulaSettingsStore.shared.profileStyle ? NebulaPeerActionGeometry.glassHeight : NebulaPeerActionGeometry.legacyHeight' in profile_header
+        assert 'return 98.0 + self.nebulaActionRowHeight - NebulaPeerActionGeometry.legacyHeight' in profile_header
+        assert 'minTitleFrame.origin.y -= 83.0 + expandedActionInset' in profile_header
+        assert 'width: width - stripLeft - stripRight, count: buttonKeys.count' in profile_header
+        assert 'CGSize(width: row.slot, height: actionRowHeight)' in profile_header
+        assert 'buttonRightOrigin.x -= buttonSize.width + row.gap' in profile_header
         assert 'panelWithAvatarHeight += extraActionHeight' in profile_header
         assert 'bottomHeight: !buttonKeys.isEmpty ? 23.0 + actionRowHeight' in profile_header
         assert 'buttonKeys.removeAll(where: { $0 == .more })' in profile_header
@@ -654,10 +664,28 @@ precondition(NebulaSettingsSearch.matches("", in: "Anything"))
 precondition(!NebulaSettingsSearch.matches("glass contacts", in: "Contacts in bottom bar"))
 precondition(!NebulaSettingsSearch.matches("Несуществующий параметр", in: "Папки чатов"))
 print("OK: embedded catalog and Bazel-side Foundation store compiled and ran")
+for width: CGFloat in [320, 350, 375, 390, 430, 568, 812, 1024] {
+    let margin = max(16, floor((width - 674) / 2))
+    let safe: CGFloat = width >= 568 ? 59 : 0
+    for count in 0...5 {
+        let row = NebulaPeerActionGeometry(width: width, count: count, margin: margin, safe: safe, glass: true)
+        precondition(row.slot.isFinite && row.slot >= 44 && row.inset >= safe)
+        if count == 0 { continue }
+        let total = 2 * row.inset + CGFloat(count) * row.slot + CGFloat(count - 1) * row.gap
+        precondition(abs(total - width) < 0.001)
+        let titleY = NebulaPeerActionGeometry.glassHeight - 16 - 7
+        precondition(NebulaPeerActionGeometry.circle(slot: row.slot, titleY: titleY) == 54)
+        let plain = NebulaPeerActionGeometry(width: width, count: count, margin: margin, safe: safe, glass: false)
+        precondition(plain.gap == 8 && plain.inset == margin && NebulaPeerActionGeometry.legacyHeight == 58)
+    }
+}
+let narrow = NebulaPeerActionGeometry(width: 320 - 58, count: 5, margin: 16, safe: 0, glass: true)
+precondition(narrow.slot >= 44 && NebulaPeerActionGeometry.circle(slot: narrow.slot, titleY: 57) >= 44)
+print("OK: 54pt peer actions, narrow/landscape fit and rectangular fallback")
 '''.replace('__CATALOG_COUNT__', str(len(json.loads((ROOT / 'shared/settings/catalog.json').read_text(encoding='utf-8'))['settings']))), encoding='utf-8')
             executable = temp / 'smoke'
             search = temp / 'submodules/SettingsUI/Sources/NebulaSettingsSearch.swift'
-            subprocess.run(['swiftc', '-swift-version', '5', '-warnings-as-errors', *map(str, contract), str(search), str(main_file), '-o', str(executable)], check=True)
+            subprocess.run(['swiftc', '-swift-version', '5', '-warnings-as-errors', *map(str, contract), str(search), str(row_path), str(main_file), '-o', str(executable)], check=True)
             subprocess.run([str(executable)], check=True)
             # Real SDK typecheck for the UIKit-only transfer adapter. This is not
             # a mock of Telegram, nor a full SettingsUI/Telegram application build.
