@@ -26,6 +26,7 @@ for term in (
 ):
     assert term in view, term
 assert "key_graySection" not in view and "canvas.drawRect" not in view
+assert view.index("clear.setMinHeight(dp(48))") > view.index("label.setSingleLine(true)"), "setSingleLine resets minHeight"
 assert "setStroke(" not in view and "new int[0], clearFill(Color.TRANSPARENT)" in view
 assert view.index("android.R.attr.state_focused") < view.index("new int[0], clearFill")
 assert adapter.count("new app.nebulagram.ui.NebulaRecentHeader(mContext)") == 1

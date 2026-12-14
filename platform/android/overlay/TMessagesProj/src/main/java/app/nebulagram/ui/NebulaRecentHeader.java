@@ -47,7 +47,6 @@ public final class NebulaRecentHeader extends LinearLayout implements Theme.Colo
             }
         };
         clear.setMinWidth(dp(48));
-        clear.setMinHeight(dp(48));
         clear.setFocusable(true);
         addView(clear, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
 
@@ -56,6 +55,9 @@ public final class NebulaRecentHeader extends LinearLayout implements Theme.Colo
             label.setSingleLine(true);
             label.setEllipsize(TextUtils.TruncateAt.END);
         }
+        // setSingleLine() changes TextView's minimum back to one line. Set the
+        // physical hit target last; otherwise a 14sp action measures only ~31dp.
+        clear.setMinHeight(dp(48));
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         clear.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         clear.setTypeface(AndroidUtilities.bold());
