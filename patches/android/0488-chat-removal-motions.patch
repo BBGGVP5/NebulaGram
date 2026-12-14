@@ -1,0 +1,96 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/recyclerview/ChatListItemAnimator.java b/TMessagesProj/src/main/java/org/telegram/ui/recyclerview/ChatListItemAnimator.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/recyclerview/ChatListItemAnimator.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/recyclerview/ChatListItemAnimator.java
+@@ -124,15 +124,9 @@
+ 
+     long alphaEnterDelay;
+ 
+-    private void runAlphaEnterTransition() {
+-        boolean removalsPending = !mPendingRemovals.isEmpty();
+-        boolean movesPending = !mPendingMoves.isEmpty();
+-        boolean changesPending = !mPendingChanges.isEmpty();
+-        boolean additionsPending = !mPendingAdditions.isEmpty();
+-        if (!removalsPending && !movesPending && !additionsPending && !changesPending) {
+-            // nothing to animate
+-            return;
+-        }
++    // A simultaneous incoming message uses a different enter transition. Both
++    // routes must consume the marked removal exactly once, including album dust.
++    private boolean removeChatRows(boolean fromBottom) {
+         // First, remove stuff
+         boolean hadThanos = false;
+         final boolean supportsThanos = getThanosEffectContainer != null && supportsThanosEffectContainer != null && supportsThanosEffectContainer.run();
+@@ -183,16 +177,52 @@
+         int dustBudget = 4;
+         for (RecyclerView.ViewHolder holder : mPendingRemovals) {
+             final boolean requested = toBeSnapped.remove(holder);
++            if (requested && animateNebulaRemoval(holder)) continue;
+             final boolean thanos = requested && supportsThanos;
+             if (requested && !supportsThanos && dustBudget > 0 && holder.itemView instanceof ChatMessageCell
+                     && app.nebulagram.ui.NebulaDeleteEffect.fallback((ChatMessageCell) holder.itemView)) {
+                 dustBudget--;
+             }
+-            animateRemoveImpl(holder, thanos);
++            if (fromBottom && !requested) animateRemoveImpl(holder);
++            else animateRemoveImpl(holder, thanos);
+             if (thanos) {
+                 hadThanos = true;
+             }
+         }
++        return hadThanos;
++    }
++
++    private boolean animateNebulaRemoval(final RecyclerView.ViewHolder holder) {
++        if (!(holder.itemView instanceof ChatMessageCell)) return false;
++        final Animator exit = app.nebulagram.ui.NebulaDeleteMotion.forCell((ChatMessageCell) holder.itemView);
++        if (exit == null) return false;
++        mRemoveAnimations.add(holder);
++        dispatchRemoveStarting(holder);
++        exit.addListener(new AnimatorListenerAdapter() {
++            @Override public void onAnimationEnd(Animator animation) {
++                if (animators.get(holder) == animation) animators.remove(holder);
++                if (mRemoveAnimations.remove(holder)) {
++                    dispatchRemoveFinished(holder);
++                    dispatchFinishedWhenDone();
++                }
++            }
++        });
++        animators.put(holder, exit);
++        exit.start();
++        recyclerListView.stopScroll();
++        return true;
++    }
++
++    private void runAlphaEnterTransition() {
++        boolean removalsPending = !mPendingRemovals.isEmpty();
++        boolean movesPending = !mPendingMoves.isEmpty();
++        boolean changesPending = !mPendingChanges.isEmpty();
++        boolean additionsPending = !mPendingAdditions.isEmpty();
++        if (!removalsPending && !movesPending && !additionsPending && !changesPending) {
++            // nothing to animate
++            return;
++        }
++        final boolean hadThanos = removalsPending && removeChatRows(false);
+         final boolean finalThanos = hadThanos;
+         mPendingRemovals.clear();
+         // Next, move stuff
+@@ -278,9 +308,7 @@
+             addedItemsHeight += mPendingAdditions.get(i).itemView.getHeight();
+         }
+ 
+-        for (RecyclerView.ViewHolder holder : mPendingRemovals) {
+-            animateRemoveImpl(holder);
+-        }
++        if (removalsPending) removeChatRows(true);
+         mPendingRemovals.clear();
+         if (movesPending) {
+             final ArrayList<MoveInfo> moves = new ArrayList<>();
+@@ -1743,7 +1771,7 @@
+ 
+     private final ArrayList<RecyclerView.ViewHolder> toBeSnapped = new ArrayList<>();
+     public void prepareThanos(RecyclerView.ViewHolder viewHolder) {
+-        if (viewHolder == null) return;
++        if (viewHolder == null || toBeSnapped.contains(viewHolder)) return;
+         toBeSnapped.add(viewHolder);
+         if (viewHolder.itemView instanceof ChatMessageCell) {
+             MessageObject msg = ((ChatMessageCell) viewHolder.itemView).getMessageObject();

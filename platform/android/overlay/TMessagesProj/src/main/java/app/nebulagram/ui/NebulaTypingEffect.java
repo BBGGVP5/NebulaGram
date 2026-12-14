@@ -193,7 +193,7 @@ public final class NebulaTypingEffect extends Drawable implements ViewTreeObserv
         trail = p.getBoolean("typing_trail", true);
         int duration = Math.max(80, Math.min(600, p.getInt("typing_duration", 260)));
         int color = NebulaTheme.of(field.getContext()).primary();
-        if (deleting ? p.getBoolean("typing_dust", true) : p.getBoolean("typing_sparks", false)) {
+        if (deleting ? p.getBoolean("typing_dust", true) : p.getBoolean("typing_sparks", true)) {
             // A second key cancels the previous letter, not its particles.
             int slot = nextBurst;
             nextBurst = (nextBurst + 1) % bursts.length;
@@ -358,7 +358,7 @@ public final class NebulaTypingEffect extends Drawable implements ViewTreeObserv
         card.add(master);
         NebulaFormUi.group(column, text("Анимация текста", "Text animation"), card);
         if (NebulaShapeProgress.reducedMotion()) column.addView(NebulaFormUi.note(c,
-                text("Анимации временно отключены в режиме уменьшения движения", "Animations are paused while motion is reduced")));
+                text("Эффекты приостановлены: проверьте системные анимации, энергосбережение и качество стекла.", "Effects are paused. Check system animations, power saving and glass quality.")));
         details.setVisibility(master.isChecked() ? View.VISIBLE : View.GONE);
         column.addView(details, new LinearLayout.LayoutParams(-1, -2));
         column = details;
@@ -376,7 +376,7 @@ public final class NebulaTypingEffect extends Drawable implements ViewTreeObserv
         toggle(card, "typing_drop", text("Въезд сверху", "Slide from above"), true);
         toggle(card, "typing_grow", text("Рост из точки", "Grow from a point"), false);
         toggle(card, "typing_rotate", text("Доворот", "Rotate into place"), false);
-        toggle(card, "typing_sparks", text("Частицы при вводе", "Particles while typing"), false);
+        toggle(card, "typing_sparks", text("Частицы при вводе", "Particles while typing"), true);
         NebulaFormUi.group(column, text("Появление", "Appearance"), card);
         card = new NebulaCard(c);
         toggle(card, "typing_fade", text("Плавное исчезновение", "Fade on deletion"), true);

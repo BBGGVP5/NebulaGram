@@ -150,22 +150,24 @@ public final class NebulaFeatureControls {
         card.add(new NebulaRow(parent.getContext()).title(text("Действия свайпа", "Swipe actions"))
             .subtitle(text("Ответ, копирование, перевод и инструменты; настройте порядок", "Reply, copy, translation and tools; set their order"), false)
             .trailing(NebulaRow.TRAIL_CHEVRON).withClick(v -> host.presentFragment(new NebulaSwipeSettingsFragment())));
-        String[] effects = {text("Нет", "None"), text("Пыль", "Dust")};
+        NebulaDeletePreview preview = new NebulaDeletePreview(parent.getContext());
         NebulaRow deletion = new NebulaRow(parent.getContext()).title(text("Эффект удаления", "Deletion effect"))
                 .subtitle(NebulaDeleteEffect.title(), true).trailing(NebulaRow.TRAIL_CHEVRON);
         deletion.withClick(v -> host.showDialog(new NebulaDialog.Builder(parent.getContext())
                 .setTitle(text("Эффект удаления", "Deletion effect"))
                 .setSelectedIndex(NebulaDeleteEffect.style())
-                .setItems(effects, (dialog, which) -> {
+                .setItems(NebulaDeleteEffect.options(), (dialog, which) -> {
                     NebulaDeleteEffect.setStyle(which);
                     deletion.subtitle(NebulaDeleteEffect.title(), true);
+                    preview.refresh(true);
                 }).create()));
         card.add(deletion);
+        card.add(preview);
         NebulaPeerSelections.savedRow(host, card);
         add(parent, card);
-        parent.addView(NebulaFormUi.note(parent.getContext(), text(
-                "При удалении сообщение рассыпается в пыль. Если графический эффект недоступен, появятся лёгкие частицы. В режиме уменьшения движения анимация отключена.",
-                "Deleted messages dissolve into dust. Lightweight particles are used when the GPU effect is unavailable. Reduced motion disables the animation.")));
+        if (NebulaShapeProgress.reducedMotion()) parent.addView(NebulaFormUi.note(parent.getContext(), text(
+                "Эффекты приостановлены: проверьте системные анимации, энергосбережение и качество стекла.",
+                "Effects are paused. Check system animations, power saving and glass quality.")));
         stickerSize(parent);
     }
 

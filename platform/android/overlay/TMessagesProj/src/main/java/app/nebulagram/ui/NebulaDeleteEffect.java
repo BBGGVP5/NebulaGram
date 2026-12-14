@@ -6,7 +6,7 @@ import android.view.View;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.ui.Cells.ChatMessageCell;
 
-/** Prefer Telegram's GPU dissolve; the lightweight fallback never samples message content. */
+/** Stable preferences; only the original dust option requests the native GPU path. */
 public final class NebulaDeleteEffect {
     private static final String PREFS = "nebulagram";
     private static final String KEY = "delete_effect";
@@ -15,25 +15,31 @@ public final class NebulaDeleteEffect {
     public static final int NONE = 0;
     /** Рассыпается в пыль. */
     public static final int DUST = 1;
+    public static final int DISSOLVE = 2;
+    public static final int COLLAPSE = 3;
 
     private NebulaDeleteEffect() { }
 
+    static int normalize(int value) {
+        return value >= NONE && value <= COLLAPSE ? value : DUST;
+    }
+
     public static int style() {
-        return prefs().getInt(KEY, DUST) == NONE ? NONE : DUST;
+        return normalize(prefs().getInt(KEY, DUST));
     }
 
     public static void setStyle(int value) {
-        prefs().edit().putInt(KEY, value == NONE ? NONE : DUST).apply();
+        prefs().edit().putInt(KEY, normalize(value)).apply();
     }
 
     public static boolean enabled() {
-        return style() == DUST && !NebulaShapeProgress.reducedMotion();
+        return style() != NONE && !NebulaShapeProgress.reducedMotion();
     }
 
     public static boolean dust(boolean liteModeAllows) {
         if (NebulaShapeProgress.reducedMotion()) return false;
         switch (style()) {
-            case NONE: return false;
+            case NONE: case DISSOLVE: case COLLAPSE: return false;
             case DUST: return true;
             default: return liteModeAllows;
         }
@@ -41,7 +47,7 @@ public final class NebulaDeleteEffect {
 
     /** Called only for a removed holder Telegram marked for dissolve, not generic list changes. */
     public static boolean fallback(ChatMessageCell cell) {
-        if (!enabled() || !(cell.getParent() instanceof View) || !cell.isShown() || !cell.isAttachedToWindow()) return false;
+        if (style() != DUST || !enabled() || !(cell.getParent() instanceof View) || !cell.isShown() || !cell.isAttachedToWindow()) return false;
         View list = (View) cell.getParent();
         float x = cell.getX() - list.getScrollX();
         float y = cell.getY() - list.getScrollY();
@@ -53,9 +59,19 @@ public final class NebulaDeleteEffect {
         return new NebulaParticleBurst(list).bubble(left, top, right, bottom, NebulaTheme.of(cell.getContext()).primary());
     }
 
-    public static String title() {
-        return style() == NONE ? NebulaText.text("Нет", "None")
-                : NebulaText.text("Пыль", "Dust");
+    public static String title() { return label(style()); }
+
+    static String label(int style) {
+        switch (style) {
+            case NONE: return NebulaText.text("Нет", "None");
+            case DISSOLVE: return NebulaText.text("Растворение", "Dissolve");
+            case COLLAPSE: return NebulaText.text("Сжатие", "Collapse");
+            default: return NebulaText.text("Пыль", "Dust");
+        }
+    }
+
+    static String[] options() {
+        return new String[]{label(NONE), label(DUST), label(DISSOLVE), label(COLLAPSE)};
     }
 
     private static SharedPreferences prefs() {
