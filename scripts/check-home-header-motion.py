@@ -27,6 +27,9 @@ leading=bar[start:bar.index('        final boolean nebulaPlainHeaderButtons',sta
 layer_line=next(line.strip() for line in method(stories,'protected void dispatchDraw(Canvas canvas)').splitlines()
                 if 'final boolean needSaveLayer =' in line)
 java='''import java.util.*;import app.nebulagram.ui.NebulaHomeTitleGeometry;
+import app.nebulagram.ui.NebulaAvatarBackdrop;
+import org.telegram.ui.Components.BackupImageView;
+import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 class HomeMotionCheck {
  static final int VISIBLE=0,EXPANDED_STATE=0,TRANSITION_STATE=1,COLLAPSED_STATE=2;
  static class MathUtils {static float clamp(float p,float min,float max){return Math.max(min,Math.min(max,p));}}
@@ -47,7 +50,18 @@ class HomeMotionCheck {
   int getTop(){return 30;}int getRight(){return 76;}int getBottom(){return 74;}float getAlpha(){return alpha;}}
  static class Material {float top=1,bottom=1;int alpha,draws;void setStrokeWidth(float t,float b){top=t;bottom=b;}
   void setBounds(int l,int t,int r,int b){}void setAlpha(int a){alpha=a;}void draw(Object c){draws++;}}
+ static class AvatarContainer {
+  final BackupImageView image=new BackupImageView();
+  boolean hasVisibleAvatar(){return true;}
+  BackupImageView getAvatarImageView(){return image;}
+ }
  static class Bar {boolean nebulaHomeTabsGlass=true,nebulaHomeLayout=true;Material glassDrawableHomeLeading=new Material();
+  boolean nebulaFloatingChatHeader,nebulaChatMenuHidden;
+  AvatarContainer nebulaChatAvatarContainer=new AvatarContainer();
+  BlurredBackgroundDrawable glassDrawableMenu=new BlurredBackgroundDrawable();
+  NebulaAvatarBackdrop nebulaAvatarBackdrop;
+  int dp(int value){return value;}
+  final int s=dp(46);
   View nebulaHomeLeadingView=new View();Object canvas=new Object();void draw(){
 ''' + leading + '''
  }}
@@ -96,6 +110,17 @@ class HomeMotionCheck {
    edit.draw();check(edit.glassDrawableHomeLeading.draws==0,"Home Edit retains a separate material background");
   }
   edit.nebulaHomeLeadingView.visibility=8;int before=edit.glassDrawableHomeLeading.draws;edit.draw();check(before==edit.glassDrawableHomeLeading.draws,"Hidden Edit still draws");
+  check(edit.glassDrawableMenu.changes==0 && edit.nebulaAvatarBackdrop==null,"Home draws a chat-only backdrop");
+  Bar returning=new Bar();
+  returning.nebulaHomeTabsGlass=returning.nebulaHomeLayout=false;
+  returning.nebulaFloatingChatHeader=returning.nebulaChatMenuHidden=true;
+  returning.draw();returning.draw();
+  check(returning.glassDrawableMenu.changes==1 && returning.glassDrawableMenu.radius==14,"Avatar glass not applied or rebuilt on every frame");
+  returning.nebulaHomeTabsGlass=returning.nebulaHomeLayout=true;
+  returning.nebulaFloatingChatHeader=returning.nebulaChatMenuHidden=false;
+  returning.draw();returning.draw();
+  check(returning.glassDrawableMenu.changes==2 && returning.glassDrawableMenu.radius==23 && returning.nebulaAvatarBackdrop==null,"Returning home retained the avatar shape");
+  check(returning.glassDrawableHomeLeading.draws==0,"Returning home painted an Edit backdrop");
   int poses=0;
   for(float density:new float[]{1,1.5f,2,2.625f,3.5f})for(int screen:new int[]{320,360,393,448,600,900})
   for(int actions=2;actions<=5;actions++)for(int count=0;count<=3;count++)for(int text:new int[]{60,96,160,260}) {
@@ -164,7 +189,25 @@ class HomeMotionCheck {
 }'''
 with tempfile.TemporaryDirectory(prefix='nebula-home-motion-') as directory:
     work=Path(directory);file=work/'HomeMotionCheck.java';file.write_text(java,encoding='utf-8')
-    subprocess.run(['javac','-encoding','UTF-8','-d',str(work),str(ui/'NebulaHomeTitleGeometry.java'),str(file)],check=True)
+    # Compile the real avatar helper with only its Android-facing dependencies doubled.
+    image=work/'BackupImageView.java'
+    image.write_text('''package org.telegram.ui.Components;
+public class BackupImageView {
+ public int getMeasuredWidth(){return 40;}public int getMeasuredHeight(){return 40;}
+ public int[] getRoundRadius(){return new int[]{11,11,11,11};}
+}''',encoding='utf-8')
+    material=work/'BlurredBackgroundDrawable.java'
+    material.write_text('''package org.telegram.ui.Components.blur3.drawable;
+public class BlurredBackgroundDrawable {
+ public int changes;public float radius;
+ public BlurredBackgroundDrawable setRadius(float value){changes++;radius=value;return this;}
+ public void setRadius(float tl,float tr,float br,float bl,boolean bottomZero){
+  if(bottomZero || tl!=tr || tl!=br || tl!=bl)throw new AssertionError("Unexpected asymmetric glass");
+  setRadius(tl);
+ }
+}''',encoding='utf-8')
+    subprocess.run(['javac','-encoding','UTF-8','-d',str(work),str(ui/'NebulaHomeTitleGeometry.java'),
+                    str(ui/'NebulaAvatarBackdrop.java'),str(image),str(material),str(file)],check=True)
     subprocess.run(['java','-cp',str(work),'HomeMotionCheck'],check=True)
 
 draw=method(stories,'protected void dispatchDraw(Canvas canvas)')
