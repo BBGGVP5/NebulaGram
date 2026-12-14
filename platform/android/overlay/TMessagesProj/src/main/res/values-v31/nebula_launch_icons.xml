@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Keep these style names stable. Android stores them for future starts,
+         including launches through notifications rather than the launcher alias. -->
+    <style name="NebulaSplashBlue" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/nebula_launcher_blue</item>
+    </style>
+    <style name="NebulaSplashNewyear" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/nebula_launcher_newyear</item>
+    </style>
+    <style name="NebulaSplashOcean" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/nebula_launcher_ocean</item>
+    </style>
+    <style name="NebulaSplashAurora" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/nebula_launcher_aurora</item>
+    </style>
+    <style name="NebulaSplashSunset" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/nebula_launcher_sunset</item>
+    </style>
+    <style name="NebulaSplashGraphite" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/nebula_launcher_graphite</item>
+    </style>
+    <style name="NebulaSplashPearl" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/nebula_launcher_pearl</item>
+    </style>
+    <style name="NebulaSplashInk" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/nebula_launcher_ink</item>
+    </style>
+    <style name="NebulaSplashPaper" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/nebula_launcher_paper</item>
+    </style>
+    <style name="NebulaSplashMint" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/nebula_launcher_mint</item>
+    </style>
+    <style name="NebulaSplashLavender" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/nebula_launcher_lavender</item>
+    </style>
+    <style name="NebulaSplashTangerine" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/nebula_launcher_tangerine</item>
+    </style>
+    <style name="NebulaSplashRose" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/nebula_launcher_rose</item>
+    </style>
+    <style name="NebulaSplashOrbit" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/nebula_launcher_orbit</item>
+    </style>
+    <style name="NebulaSplashBlueprint" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/nebula_launcher_blueprint</item>
+    </style>
+    <style name="NebulaSplashNova" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/nebula_launcher_nova</item>
+    </style>
+    <style name="NebulaSplashMonogram" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/nebula_launcher_monogram</item>
+    </style>
+    <style name="NebulaSplashSnowfall" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/nebula_launcher_snowfall</item>
+    </style>
+</resources>

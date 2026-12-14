@@ -141,6 +141,7 @@ public final class NebulaIconPickerFragment extends BaseFragment {
             Toast.makeText(view.getContext(), text("Не удалось сменить иконку", "Could not change the icon"), Toast.LENGTH_SHORT).show();
             return;
         }
+        NebulaLaunchSplash.apply(getParentActivity(), icons[selected]);
         applied = selected;
         view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
         Toast.makeText(view.getContext(), text("Иконка приложения обновлена", "App icon updated"), Toast.LENGTH_SHORT).show();

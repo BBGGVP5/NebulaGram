@@ -1,0 +1,24 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+@@ -477,6 +477,9 @@
+         frameLayout.setClipToPadding(false);
+         frameLayout.setClipChildren(false);
+         setContentView(frameLayout);
++        if (Build.VERSION.SDK_INT >= 31) {
++            frameLayout.post(() -> app.nebulagram.ui.NebulaLaunchSplash.restore(this));
++        }
+         rootAnimatedInsetsListener = new WindowAnimatedInsetsProvider(frameLayout);
+         PipCoordinator.getInstance().onActivityCreate(this, createActivityVisibilityController(false));
+ 
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/AppIconsSelectorCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/AppIconsSelectorCell.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/AppIconsSelectorCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/AppIconsSelectorCell.java
+@@ -135,6 +135,7 @@
+             linearLayoutManager.startSmoothScroll(smoothScroller);
+ 
+             LauncherIconController.setIcon(icon);
++            app.nebulagram.ui.NebulaLaunchSplash.apply(fragment.getParentActivity(), icon);
+             holderView.setSelected(true, true);
+ 
+             for (int i = 0; i < getChildCount(); i++) {

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Override Telegram's API 31 style too. Before the first selection, let
+         Android load the starting activity's icon, including pre-upgrade aliases. -->
+    <style name="Theme.TMessages.Start" parent="NebulaLaunchBase">
+        <item name="android:windowSplashScreenAnimatedIcon">@null</item>
+        <item name="android:windowSplashScreenBehavior">icon_preferred</item>
+    </style>
+</resources>
