@@ -1,0 +1,58 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+@@ -20521,7 +20521,7 @@
+                     }
+                 }
+                 if (filter.includesDialog(getAccountInstance(), dialogId, d)) {
+-                    if (canAddToForward(d)) {
++                    if (canAddToForward(d, filter)) {
+                         dialogsForward.add(d);
+                     }
+                     dialogs.add(d);
+@@ -20556,7 +20556,17 @@
+     }
+ 
+     public boolean canAddToForward(TLRPC.Dialog d) {
+-        if (d == null) {
++        return canAddToForward(d, null);
++    }
++
++    // A folder may explicitly show a community member collapsed on Home.
++    // Test the list preference only for collapsed rows; sending rights still apply.
++    private boolean visibleForwardMember(DialogFilter folder, long id) {
++        return folder != null && folder.alwaysShow.contains(id) && !folder.neverShow.contains(id);
++    }
++
++    private boolean canAddToForward(TLRPC.Dialog d, DialogFilter folder) {
++        if (d == null || (folder != null && folder.locked)) {
+             return false;
+         }
+         if (DialogObject.isEncryptedDialog(d.id)) {
+@@ -20566,7 +20576,7 @@
+         if (DialogObject.isChannel(d)) {
+             TLRPC.Chat chat = getChat(-d.id);
+ 
+-            if (ChatObject.isChatCollapsedInCommunity(currentAccount, chat)) {
++            if (ChatObject.isChatCollapsedInCommunity(currentAccount, chat) && !visibleForwardMember(folder, d.id)) {
+                 canAddToForward = false;
+             } else if (chat != null && chat.megagroup) {
+                 canAddToForward = !chat.gigagroup || ChatObject.hasAdminRights(chat);
+@@ -20575,7 +20585,7 @@
+             }
+         } else if (d.id > 0) {
+             TLRPC.User user = getUser(d.id);
+-            if (ChatObject.isUserCollapsedInCommunity(currentAccount, user)) {
++            if (ChatObject.isUserCollapsedInCommunity(currentAccount, user) && !visibleForwardMember(folder, d.id)) {
+                 canAddToForward = false;
+             }
+         }
+@@ -20760,7 +20770,7 @@
+                         }
+                         final boolean kept = hidesRead && isKeptInUnreadList(d, dialogId);
+                         if (sortingDialogFilter.includesDialog(getAccountInstance(), dialogId, d, kept)) {
+-                            if (canAddToForward(d)) {
++                            if (canAddToForward(d, sortingDialogFilter)) {
+                                 dialogsForward.add(d);
+                             }
+                             // the "Show Unread" mode drops read dialogs at the end, once the community lists are built

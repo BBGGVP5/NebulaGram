@@ -279,7 +279,8 @@ public class NebulaMenuFragment extends BaseFragment {
     }
 
     private LinearLayout.LayoutParams quickTileParams(boolean marginStart) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        // Keep all three tiles as tall as the longest localized two-line label.
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
         if (marginStart) params.setMarginStart(AndroidUtilities.dp(8));
         return params;
     }
@@ -305,10 +306,10 @@ public class NebulaMenuFragment extends BaseFragment {
 
         TextView label = new TextView(context);
         label.setText(title);
-        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
         label.setTypeface(AndroidUtilities.bold());
         label.setTextColor(theme.onSurface());
-        label.setSingleLine(true);
+        label.setMaxLines(2);
         label.setEllipsize(android.text.TextUtils.TruncateAt.END);
         label.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(

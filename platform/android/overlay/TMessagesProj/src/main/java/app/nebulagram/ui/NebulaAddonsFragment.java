@@ -74,13 +74,13 @@ public final class NebulaAddonsFragment extends BaseFragment {
                     Theme.getColor(Theme.key_listSelector, palette), Theme.RIPPLE_MASK_ALL));
             row.setButtonTintList(colors);
             row.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, palette));
-            row.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            row.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
             row.setAllCaps(false);
             row.setSingleLine(false);
             row.setEllipsize(null);
             row.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
             row.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-            row.setMinHeight(AndroidUtilities.dp(52));
+            row.setMinHeight(AndroidUtilities.dp(60));
             row.setPaddingRelative(gap, gap, 0, gap);
             row.setText(agents[i]);
             group.addView(row, new RadioGroup.LayoutParams(

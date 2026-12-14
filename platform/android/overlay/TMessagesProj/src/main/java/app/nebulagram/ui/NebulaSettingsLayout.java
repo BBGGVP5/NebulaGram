@@ -55,12 +55,7 @@ public final class NebulaSettingsLayout extends FrameLayout {
         addView(bar);
         android.widget.ImageView back = bar.getBackButton();
         if (back != null) {
-            android.graphics.drawable.GradientDrawable circle = new android.graphics.drawable.GradientDrawable();
-            circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-            circle.setColor(NebulaSettingsStyle.cardFillColor(context));
-            android.graphics.drawable.RippleDrawable ripple = new android.graphics.drawable.RippleDrawable(
-                    android.content.res.ColorStateList.valueOf(NebulaTheme.stateLayer(NebulaTheme.of(context).onSurface(), .12f)), circle, null);
-            back.setBackground(new android.graphics.drawable.InsetDrawable(ripple, org.telegram.messenger.AndroidUtilities.dp(7)));
+            back.setBackground(NebulaSettingsStyle.headerCircleBackground(context));
         }
     }
 

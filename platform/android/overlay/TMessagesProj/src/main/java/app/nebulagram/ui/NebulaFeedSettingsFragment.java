@@ -128,7 +128,7 @@ public final class NebulaFeedSettingsFragment extends BaseFragment {
         Row(Context context, RecyclerView.ViewHolder holder) {
             super(context);
             setGravity(Gravity.CENTER_VERTICAL);
-            setMinimumHeight(AndroidUtilities.dp(60));
+            setMinimumHeight(AndroidUtilities.dp(66));
             setPadding(AndroidUtilities.dp(8), 0, AndroidUtilities.dp(8), 0);
             setBackground(org.telegram.ui.ActionBar.Theme.getSelectorDrawable(false));
             handle.setImageResource(R.drawable.list_reorder);
@@ -146,11 +146,11 @@ public final class NebulaFeedSettingsFragment extends BaseFragment {
             LinearLayout titles = new LinearLayout(context);
             titles.setOrientation(VERTICAL);
             titles.setPadding(AndroidUtilities.dp(10), 0, 0, 0);
-            title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
             title.setTextColor(theme.onSurface());
             title.setSingleLine();
             title.setEllipsize(TextUtils.TruncateAt.END);
-            subtitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             subtitle.setTextColor(theme.onSurfaceVariant());
             titles.addView(title);
             titles.addView(subtitle);

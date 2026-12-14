@@ -20,7 +20,7 @@ public final class NebulaSettingsTransfer {
     public static final int EXPORT = 9710, IMPORT = 9711, REPORT = 9712, RESTART = 9713, RESET = 9714;
     NebulaSettingsTransfer() { }
     public static ActionBarMenuItem menu(BaseFragment f) {
-        ActionBarMenuItem menu = f.getActionBar().createMenu().addItem(9700, R.drawable.ic_ab_other);
+        ActionBarMenuItem menu = f.getActionBar().createMenu().addItemWithWidth(9700, R.drawable.ic_ab_other, AndroidUtilities.dp(54));
         menu.setBackground(NebulaSettingsStyle.headerCircleBackground(menu.getContext()));
         f.getActionBar().setMenuRise(AndroidUtilities.dp(4));
         menu.setSubMenuOverlayProvider(f::getSimpleMenuOverlay);

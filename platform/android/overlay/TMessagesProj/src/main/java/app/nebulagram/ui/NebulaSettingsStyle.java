@@ -90,8 +90,12 @@ public final class NebulaSettingsStyle {
         circle.setShape(GradientDrawable.OVAL);
         int diameter = AndroidUtilities.dp(40);
         int margin = AndroidUtilities.dp(4);
-        return new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(rippleColor), circle, null) {
+        android.graphics.drawable.RippleDrawable ripple = new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(rippleColor), circle, null);
+        // RippleDrawable also reads getBounds() when rebuilding its mask. Insetting
+        // only its onBoundsChange argument still lets it fill the rectangular slot.
+        // Set real child bounds, keeping the whole 54dp action target clickable.
+        return new android.graphics.drawable.InsetDrawable(ripple, 0) {
             @Override protected void onBoundsChange(android.graphics.Rect bounds) {
                 int side = Math.min(diameter, Math.max(0, Math.min(bounds.width() - margin * 2, bounds.height() - margin * 2)));
                 int cx = bounds.centerX();

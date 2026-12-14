@@ -366,6 +366,8 @@ public class NebulaSettingsFragment extends BaseFragment {
         }
         actionBar.setTitleColor(theme.onSurface());
         actionBar.setItemsColor(theme.onSurface(), false);
+        if (overflowMenu != null) overflowMenu.setBackground(NebulaSettingsStyle.headerCircleBackground(context));
+        if (actionBar.getBackButton() != null) actionBar.getBackButton().setBackground(NebulaSettingsStyle.headerCircleBackground(context));
         build(context);
     }
 

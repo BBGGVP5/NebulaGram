@@ -111,13 +111,17 @@ public final class NebulaMenuStyle {
         if (!dark || !enabled() || Color.alpha(themedGray) != 255) return themedGray;
         // Dark themes may already supply a graphite or tinted grey. Only lift the near-black end.
         int peak = Math.max(Color.red(themedGray), Math.max(Color.green(themedGray), Color.blue(themedGray)));
-        float lift = Math.max(0f, 1f - peak / 32f);
-        return ColorUtils.blendARGB(themedGray, 0xff293446, .32f * lift) | 0xff000000;
+        // Pure black under a blur reads as a cutout. Keep a graphite floor on
+        // OLED themes; ease it out by #303030 so custom palettes stay intact.
+        if (peak >= 48) return themedGray;
+        float lift = 1f - peak / 48f;
+        return ColorUtils.blendARGB(themedGray, 0xff596676, .34f * lift) | 0xff000000;
     }
     /** Large modal surfaces need stronger separation than a small popup menu. */
     public static BlurredBackgroundProvider sheetProvider(Theme.ResourcesProvider provider) {
         return new Material(provider)
-                .setBackgroundColor((r, dark) -> Theme.multAlpha(Theme.getColor(Theme.key_dialogBackground, r),
+                .setBackgroundColor((r, dark) -> Theme.multAlpha(
+                        attachmentBase(Theme.getColor(Theme.key_dialogBackground, r), dark),
                         Math.max(dark ? .64f : .73f, opacity())))
                 .setStrokeColorTop(0x30ffffff, 0x30ffffff)
                 .setStrokeColorBottom(0x12000000, 0x14ffffff)

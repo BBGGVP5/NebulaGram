@@ -33,7 +33,9 @@ sort = method(controller, 'public void sortDialogs(LongSparseArray<TLRPC.Chat> c
 a = sort.index('if (canAddToForward(d) && d.folder_id == 0)')
 b = sort.index('ArrayList<MessageObject> messageObjects = dialogMessage.get(d.id);', a)
 assert b < sort.index('if (maxDate < dialogsLoadedTillDate)')
-assert 'sortingDialogFilter.includesDialog(' in sort and 'if (canAddToForward(d))' in sort[:a]
+assert 'sortingDialogFilter.includesDialog(' in sort and 'if (canAddToForward(d, sortingDialogFilter))' in sort[:a]
+update = method(controller, 'public void updateFilterDialogs(DialogFilter filter)')
+assert update.index('filter.includesDialog(') < update.index('if (canAddToForward(d, filter))') < update.index('dialogsForward.add(d);')
 assert sort.index('dialogsForward.addAll(nebulaArchivedForward);') < sort.index('if (!selfAdded)')
 flags = controller[controller.index('public static int DIALOG_FILTER_FLAG_CONTACTS'):controller.index('public static class DialogFilter {')]
 
@@ -200,7 +202,21 @@ class ForwardFixture {
         assert f.includesDialog(account,-8,mc.getDialog(-8),false) && !mc.canAddToForward(mc.getDialog(-8));
         assert mc.forward(List.of(mc.getDialog(-7),mc.getDialog(-8),new TLRPC.Dialog(-9,0),
             mc.getDialog(16),new TLRPC.Dialog(10,0),new TLRPC.Dialog(-12,1))).equals(List.of(10L,16L,-7L));
-        System.out.println("Forward picker: native projection, cache hydration, account isolation, two folder slots, pagination and denied peers passed");
+        // The same collapsed community has two writable children and a read-only
+        // channel. Only the explicit folder shows writable children, never Home.
+        TLRPC.Dialog group=new TLRPC.Dialog(-12,1), channel=new TLRPC.Dialog(-13,0);
+        f.alwaysShow.addAll(List.of(-12L,-13L,-9L));
+        mc.getChat(13).collapsed=mc.getChat(8).collapsed=mc.getChat(9).collapsed=true;
+        mc.getChat(13).admin=mc.getChat(13).canPost=true;
+        assert f.includesDialog(account,group.id,group,false) && mc.canAddToForward(group,f);
+        assert f.includesDialog(account,channel.id,channel,false) && mc.canAddToForward(channel,f);
+        assert !mc.canAddToForward(group) && !mc.canAddToForward(channel);
+        assert !mc.canAddToForward(group,new MessagesController.DialogFilter());
+        assert !mc.canAddToForward(mc.getDialog(-8),f) && !mc.canAddToForward(new TLRPC.Dialog(-9,0),f);
+        mc.getChat(13).canPost=false; assert !mc.canAddToForward(channel,f);
+        f.locked=true; assert !mc.canAddToForward(group,f); f.locked=false;
+        f.neverShow.add(group.id); assert !f.includesDialog(account,group.id,group,false) && !mc.canAddToForward(group,f);
+        System.out.println("Forward picker: explicit community members, native projection, cache hydration, account isolation, two folder slots, pagination and denied peers passed");
     }
     public static void main(String[] args){new ForwardFixture().test();}
 }
@@ -208,7 +224,9 @@ class ForwardFixture {
 for marker, part in (
     ('FLAGS', flags),
     ('INCLUDES', method(controller, 'public boolean includesDialog(AccountInstance accountInstance, long dialogId, TLRPC.Dialog d, boolean ignoreRead)')),
-    ('ELIGIBLE', method(controller, 'public boolean canAddToForward(')),
+    ('ELIGIBLE', method(controller, 'public boolean canAddToForward(') + '\n' +
+                 method(controller, 'private boolean visibleForwardMember(') + '\n' +
+                 method(controller, 'private boolean canAddToForward(TLRPC.Dialog d, DialogFilter folder)')),
     ('PROJECT', sort[a:b]),
     ('LOAD_IDS', method(storage, 'public void loadForwardFolderDialogs(')),
     ('PAGE_FILTER', method(activity, 'private MessagesController.DialogFilter getPageFilter(')),

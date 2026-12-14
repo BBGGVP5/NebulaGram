@@ -15,9 +15,27 @@ for route in routes:
     assert f'NebulaSettingsLayout.wrap({context}, actionBar,' in source, route
 assert 'new NebulaSettingsHero' not in (UI / 'NebulaSettingsFragment.java').read_text(encoding='utf-8')
 assert 'setAllCaps(false)' in (UI / 'NebulaCard.java').read_text(encoding='utf-8')
-assert 'COMPLEX_UNIT_SP, 16' in (UI / 'NebulaRow.java').read_text(encoding='utf-8')
+row = (UI / 'NebulaRow.java').read_text(encoding='utf-8')
+assert 'settingsLandingSize();' in row[row.index('public NebulaRow(@NonNull Context context)'):row.index('private void indent(')]
+assert 'COMPLEX_UNIT_SP, 17' in row and 'COMPLEX_UNIT_SP, 14' in row
+assert 'dp(34)' not in row and 'indentDp(50)' not in row
+assert row[row.index('public NebulaRow subtitle('):row.index('public NebulaRow themeAccent(')].count('updateRowHeight();') == 2
 
+header_style = (UI/'NebulaSettingsStyle.java').read_text(encoding='utf-8')
+header_start = header_style.index('public static android.graphics.drawable.Drawable headerCircleBackground(')
+header_method = header_style[header_start:header_style.index('\n    }',header_start)+6]
+assert 'addItemWithWidth(9700, R.drawable.ic_ab_other, AndroidUtilities.dp(54))' in (UI/'NebulaSettingsTransfer.java').read_text(encoding='utf-8')
+assert 'back.setBackground(NebulaSettingsStyle.headerCircleBackground(' in (UI/'NebulaSettingsLayout.java').read_text(encoding='utf-8')
 sources = {
+    'android/graphics/Rect.java': '''package android.graphics;public class Rect {
+ public int left,top,right,bottom;public Rect(int l,int t,int r,int b){left=l;top=t;right=r;bottom=b;}
+ public int width(){return right-left;}public int height(){return bottom-top;}
+ public int centerX(){return (left+right)/2;}public int centerY(){return (top+bottom)/2;}}''',
+    'android/graphics/drawable/Drawable.java': '''package android.graphics.drawable; public class Drawable {
+ public android.graphics.Rect bounds; public void setBounds(android.graphics.Rect r){bounds=r;onBoundsChange(r);}
+ protected void onBoundsChange(android.graphics.Rect r){}}''',
+    'app/nebulagram/ui/NebulaLens.java': '''package app.nebulagram.ui;public class NebulaLens {
+ public static android.graphics.drawable.GradientDrawable control(int c,int dp){return new android.graphics.drawable.GradientDrawable();}}''',
     'android/graphics/Canvas.java': 'package android.graphics; public class Canvas {public boolean isHardwareAccelerated(){return false;}public void drawRect(int l,int t,int r,int b,Paint p){}}',
     'android/graphics/Color.java': 'package android.graphics; public class Color {public static final int TRANSPARENT=0;}',
     'android/graphics/Paint.java': 'package android.graphics; public class Paint {public void setColor(int c){}}',
@@ -26,8 +44,8 @@ sources = {
     'android/widget/TextView.java':'package android.widget;public class TextView extends android.view.View {}',
     'android/content/res/ColorStateList.java':'package android.content.res;public class ColorStateList {public static ColorStateList valueOf(int c){return new ColorStateList();}}',
     'android/graphics/drawable/GradientDrawable.java':'package android.graphics.drawable;public class GradientDrawable {public static final int OVAL=1;public void setShape(int s){}public void setColor(int c){}}',
-    'android/graphics/drawable/RippleDrawable.java':'package android.graphics.drawable;public class RippleDrawable {public RippleDrawable(Object c,Object d,Object m){}}',
-    'android/graphics/drawable/InsetDrawable.java':'package android.graphics.drawable;public class InsetDrawable {public InsetDrawable(Object d,int n){}}',
+    'android/graphics/drawable/RippleDrawable.java':'package android.graphics.drawable;public class RippleDrawable extends Drawable {public RippleDrawable(Object c,Object d,Object m){}}',
+    'android/graphics/drawable/InsetDrawable.java':'package android.graphics.drawable;public class InsetDrawable extends Drawable {public Drawable child;public InsetDrawable(Drawable d,int n){child=d;}protected void onBoundsChange(android.graphics.Rect r){child.setBounds(r);}}',
     'org/telegram/messenger/AndroidUtilities.java':'package org.telegram.messenger;public class AndroidUtilities {public static int dp(int n){return n;}}',
     'app/nebulagram/ui/NebulaSettingsHero.java':'package app.nebulagram.ui;public class NebulaSettingsHero extends android.view.View {public int titleScrollAnchor(){return 140;}}',
     'android/view/ViewTreeObserver.java':'package android.view;import java.util.*;public class ViewTreeObserver {public interface OnScrollChangedListener {void onScrollChanged();}public ArrayList<OnScrollChangedListener> list=new ArrayList<>();public void addOnScrollChangedListener(OnScrollChangedListener l){list.add(l);}public void removeOnScrollChangedListener(OnScrollChangedListener l){list.remove(l);}public boolean isAlive(){return true;}}',
@@ -64,7 +82,10 @@ public class View {
     'app/nebulagram/ui/NebulaTheme.java': '''package app.nebulagram.ui; public class NebulaTheme {
  public static NebulaTheme of(android.content.Context c){return new NebulaTheme();} public int surface(){return 0;}public int opaqueSurface(){return 0;}public int surfaceContainer(){return 0;}public int onSurface(){return 0;}public static int stateLayer(int c,float a){return 0;}
 }''',
-    'app/nebulagram/ui/NebulaSettingsStyle.java': '''package app.nebulagram.ui; public class NebulaSettingsStyle {
+    'app/nebulagram/ui/NebulaSettingsStyle.java': '''package app.nebulagram.ui;
+ import android.content.Context; import android.graphics.drawable.GradientDrawable; import org.telegram.messenger.AndroidUtilities;
+ public class NebulaSettingsStyle {
+ ''' + header_method + '''
  public static int basePageColor(android.content.Context c){return 0;} public static int topPageColor(android.content.Context c){return 0;} public static int cardFillColor(android.content.Context c){return 0;}
 }''',
     'app/nebulagram/ui/NebulaSettingsLinks.java': '''package app.nebulagram.ui; public class NebulaSettingsLinks {
@@ -75,6 +96,14 @@ public class View {
 import app.nebulagram.ui.NebulaSettingsLinks;
 public class RootTest {
  public static void main(String[] a){
+  android.graphics.drawable.InsetDrawable circle=(android.graphics.drawable.InsetDrawable)
+   app.nebulagram.ui.NebulaSettingsStyle.headerCircleBackground(new android.content.Context());
+  for(int w:new int[]{48,54,56}) for(int h:new int[]{40,48,56,64}) {
+   android.graphics.Rect box=new android.graphics.Rect(7,3,7+w,3+h);
+   circle.setBounds(box); android.graphics.Rect actual=circle.child.bounds;
+   if(actual.width()!=Math.min(40,h-8) || actual.width()!=actual.height() ||
+    actual.centerX()!=box.centerX() || actual.centerY()!=box.centerY())throw new AssertionError("overflow button stretched");
+  }
   ActionBar bar=new ActionBar(); View body=new View(); View root=NebulaSettingsLayout.wrap(new android.content.Context(),bar,body);
   if(bar.external)throw new AssertionError("duplicate native bar");
   for(int height:new int[]{0,40,320,800})for(int width:new int[]{240,390,840})for(int barHeight:new int[]{56,80,100}){

@@ -132,6 +132,7 @@ assert chrome.index('if (hole == null)') < chrome.index('surface.drawAttachmentB
 assert 'm.containerHeight + dp(45), dp(CORNER_DP) * m.round, m.backgroundColor' in chrome
 tray_draw=method(surface,'public boolean drawAttachmentBody(')
 tray_base=method(menu,'public static int attachmentBase(')
+assert 'attachmentBase(Theme.getColor(Theme.key_dialogBackground, r), dark)' in method(menu, 'public static BlurredBackgroundProvider sheetProvider(')
 assert route.index('trackSection(view)') < route.index('hasNebulaSheetGlass()')
 detach=method(surface,'@Override public void onViewDetachedFromWindow(View view)').replace('@Override ','')
 pool='''import java.util.*;
@@ -185,8 +186,12 @@ class SectionPoolCheck {
  View list=new View();list.x=50;list.y=90;Canvas c=new Canvas();RectF r=new RectF(12,18,300,180);
  check(!h.drawSection(list,c,r,16,8,1));check(h.onPreDraw());check(list.invalidations==1);check(h.ready&&h.root.draws==1&&!h.source.recording);
  int dark=NebulaMenuStyle.attachmentBase(0xff000000,true),light=0xffeeeeee;
- check(Color.red(dark)>0&&Color.blue(dark)>Color.red(dark)&&Color.alpha(dark)==255);
- for(int i=0;i<32;i++)check(Color.alpha(NebulaMenuStyle.attachmentBase(0xff000000|i*0x010101,true))==255);
+ check(Color.red(dark)>=30&&Color.blue(dark)>Color.red(dark)&&Color.alpha(dark)==255);
+ for(int i=0;i<=48;i++){
+  int color=NebulaMenuStyle.attachmentBase(0xff000000|i*0x010101,true);
+  check(Color.alpha(color)==255&&Color.red(color)>=30&&Color.blue(color)>=38);
+ }
+ check(NebulaMenuStyle.attachmentBase(0x70000000,true)==0x70000000);
  check(NebulaMenuStyle.attachmentBase(light,false)==light&&NebulaMenuStyle.attachmentBase(0xff203040,true)==0xff203040);
  check(h.drawAttachmentBody(c,8,325,392,845,12,dark));BlurredBackgroundDrawable tray=h.tray;
  check(tray.x==20&&tray.y==20&&tray.left==8&&tray.top==325&&tray.right==392&&tray.bottom==845&&tray.r1==12);

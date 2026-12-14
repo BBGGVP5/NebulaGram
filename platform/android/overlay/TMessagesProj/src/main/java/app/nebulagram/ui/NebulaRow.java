@@ -43,6 +43,7 @@ public class NebulaRow extends FrameLayout {
     private android.widget.RadioButton radio;
     private TextView badge;
     private boolean valueMode;
+    private boolean compactRow;
     private boolean artworkLeading;
     private int customText, customMuted, customAccent;
     private ImageView chevronView;
@@ -64,9 +65,6 @@ public class NebulaRow extends FrameLayout {
         super(context);
         theme = NebulaTheme.of(context);
 
-        setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(13),
-                AndroidUtilities.dp(16), AndroidUtilities.dp(13));
-        setMinimumHeight(AndroidUtilities.dp(58));
         setForeground(new RippleDrawable(
                 ColorStateList.valueOf(NebulaTheme.stateLayer(theme.primary(), 0.10f)), null, null));
 
@@ -82,7 +80,7 @@ public class NebulaRow extends FrameLayout {
         icon.setVisibility(GONE);
         icon.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
 
-        LayoutParams iconParams = new LayoutParams(AndroidUtilities.dp(32), AndroidUtilities.dp(32));
+        LayoutParams iconParams = new LayoutParams(AndroidUtilities.dp(36), AndroidUtilities.dp(36));
         iconParams.gravity = Gravity.CENTER_VERTICAL | Gravity.START;
         addView(icon, iconParams);
 
@@ -90,14 +88,12 @@ public class NebulaRow extends FrameLayout {
         text.setOrientation(LinearLayout.VERTICAL);
 
         title = new TextView(context);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         title.setTextColor(theme.onSurface());
         title.setTypeface(android.graphics.Typeface.DEFAULT);
         text.addView(title, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         subtitle = new TextView(context);
-        subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         subtitle.setTextColor(theme.onSurfaceVariant());
         subtitle.setLineSpacing(AndroidUtilities.dp(1), 1f);
         subtitle.setVisibility(GONE);
@@ -110,11 +106,13 @@ public class NebulaRow extends FrameLayout {
         textParams.setMarginStart(0);
         textParams.setMarginEnd(AndroidUtilities.dp(36));
         addView(text, textParams);
+        // Nested screens and runtime-created rows must use the hub scale too.
+        settingsLandingSize();
     }
 
     /** Отступ текста под значок — только когда значок действительно есть. */
     private void indent(boolean leading) {
-        indentDp(leading ? 48 : 0);
+        indentDp(leading ? (compactRow ? 41 : 48) : 0);
     }
 
     private void indentDp(int dp) {
@@ -178,7 +176,7 @@ public class NebulaRow extends FrameLayout {
 
     /** Leading divider inset in dp matching the text start of this row. */
     public int dividerInsetDp() {
-        return hasLeadingIcon() ? 66 : 16;
+        return (compactRow ? 14 : 15) + (hasLeadingIcon() ? (compactRow ? 41 : 48) : 0);
     }
 
     private android.animation.ValueAnimator highlightAnimation;
@@ -238,7 +236,7 @@ public class NebulaRow extends FrameLayout {
             indent(false);
         } else {
             LayoutParams ip = (LayoutParams) icon.getLayoutParams();
-            int size = AndroidUtilities.dp(34);
+            int size = AndroidUtilities.dp(compactRow ? 29 : 36);
             if (ip.width != size || ip.height != size) {
                 ip.width = size;
                 ip.height = size;
@@ -250,7 +248,7 @@ public class NebulaRow extends FrameLayout {
             icon.setColorFilter(theme.onSurfaceVariant(), PorterDuff.Mode.SRC_IN);
             icon.setBackground(null);
             NebulaSettingsStyle.styleRowIcon(icon, resource);
-            indentDp(50);
+            indent(true);
         }
         return this;
     }
@@ -267,7 +265,7 @@ public class NebulaRow extends FrameLayout {
         }
         artworkLeading = true;
         LayoutParams ip = (LayoutParams) icon.getLayoutParams();
-        int size = AndroidUtilities.dp(34);
+        int size = AndroidUtilities.dp(compactRow ? 29 : 36);
         if (ip.width != size || ip.height != size) {
             ip.width = size;
             ip.height = size;
@@ -279,7 +277,7 @@ public class NebulaRow extends FrameLayout {
         icon.clearColorFilter();
         icon.setBackground(null);
         icon.setPadding(0, 0, 0, 0);
-        indentDp(50);
+        indent(true);
         return this;
     }
 
@@ -337,7 +335,7 @@ public class NebulaRow extends FrameLayout {
     public NebulaRow badge(CharSequence value, int color) {
         if (badge == null) {
             badge = new TextView(getContext());
-            badge.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+            badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             badge.setTypeface(AndroidUtilities.bold());
             badge.setSingleLine();
             badge.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -372,7 +370,7 @@ public class NebulaRow extends FrameLayout {
         valueMode = true;
         badge.setBackground(null);
         badge.setPadding(0, 0, 0, 0);
-        badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         badge.setGravity(Gravity.END);
         LayoutParams params = (LayoutParams) badge.getLayoutParams();
         params.setMarginEnd(AndroidUtilities.dp(28));
@@ -392,6 +390,7 @@ public class NebulaRow extends FrameLayout {
             measureChildWithMargins(badge, widthMeasureSpec, 0, heightMeasureSpec, 0);
             LayoutParams params = (LayoutParams) text.getLayoutParams();
             params.setMarginEnd(badge.getMeasuredWidth() + AndroidUtilities.dp(valueMode ? 40 : 12));
+            params.resolveLayoutDirection(getLayoutDirection());
         }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
     }
@@ -412,44 +411,52 @@ public class NebulaRow extends FrameLayout {
         return this;
     }
 
-    /**
-     * The line under the title. In this schema a row's current value and its
-     * explanation share that line: the value comes first and takes the accent
-     * colour, so a screen can be read by scanning the coloured words.
-     */
     /** Consistent type and tap targets for Nebula settings, including nested pages. */
+    private void updateRowHeight() {
+        if (compactRow) setMinimumHeight(AndroidUtilities.dp(48));
+        else setMinimumHeight(AndroidUtilities.dp(subtitle.getVisibility() == VISIBLE ? 66 : 60));
+    }
+
     public NebulaRow settingsLandingSize() {
-        setMinimumHeight(AndroidUtilities.dp(subtitle.getVisibility() == VISIBLE ? 66 : 60));
+        compactRow = false;
+        updateRowHeight();
         setPaddingRelative(AndroidUtilities.dp(15), AndroidUtilities.dp(10),
                 AndroidUtilities.dp(15), AndroidUtilities.dp(10));
         LayoutParams size = (LayoutParams) icon.getLayoutParams();
         size.width = size.height = AndroidUtilities.dp(36);
         icon.setLayoutParams(size);
-        if (icon.getVisibility() == VISIBLE) indentDp(48);
+        indent(hasLeadingIcon());
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         return this;
     }
 
     public NebulaRow compact() {
-        setMinimumHeight(AndroidUtilities.dp(48));
+        compactRow = true;
+        updateRowHeight();
         setPaddingRelative(AndroidUtilities.dp(14), AndroidUtilities.dp(7), AndroidUtilities.dp(14), AndroidUtilities.dp(7));
         LayoutParams size = (LayoutParams) icon.getLayoutParams();
         size.width = size.height = AndroidUtilities.dp(29);
         icon.setLayoutParams(size);
-        if (icon.getVisibility() == VISIBLE) indentDp(41);
+        indent(hasLeadingIcon());
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         return this;
     }
 
+    /**
+     * The line under the title. In this schema a row's current value and its
+     * explanation share that line: the value comes first and takes the accent
+     * colour, so a screen can be read by scanning the coloured words.
+     */
     public NebulaRow subtitle(CharSequence value, boolean isValue) {
         if (value == null || value.length() == 0) {
             subtitle.setVisibility(GONE);
-            setMinimumHeight(AndroidUtilities.dp(58));
+            updateRowHeight();
             return this;
         }
         subtitle.setVisibility(VISIBLE);
-        setMinimumHeight(AndroidUtilities.dp(64));
+        updateRowHeight();
         subtitle.setText(value);
         int accent = customAccent != 0 ? customAccent : theme.primary();
         int muted = customMuted != 0 ? customMuted : theme.onSurfaceVariant();
