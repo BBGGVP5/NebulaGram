@@ -1,0 +1,128 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
+@@ -1563,9 +1563,16 @@
+     }
+ 
+     private boolean usesNebulaTray(AttachAlertLayout layout) {
+-        // The gallery paints its own grid between the photos. Never switch its material on overscroll.
+-        return layout.usesSimpleHeader() && layout != photoLayout && layout != photoPreviewLayout
+-                && !(layout instanceof ChatAttachAlertBotWebViewLayout);
++        return layout != null && layout.usesSimpleHeader() && !layout.hasCustomBackground()
++                && layout != photoPreviewLayout && !(layout instanceof ChatAttachAlertBotWebViewLayout);
++    }
++
++    // Decide the backing before the first capture becomes ready, not after a tab switch.
++    // The grid's opaque gap fill and the sheet's shared glass are mutually exclusive.
++    private boolean wantsNebulaTray() {
++        return !forceDarkTheme && !inBubbleMode && nebulaSheetSurface != null
++                && app.nebulagram.ui.NebulaMenuStyle.enabled()
++                && usesNebulaTray(currentAttachLayout) && (nextAttachLayout == null || usesNebulaTray(nextAttachLayout));
+     }
+ 
+     private int attachItemSize = dp(85);
+@@ -2123,8 +2130,7 @@
+                         drawDim(canvas, m.columnLeft, -m.windowHeight, m.columnRight, m.containerHeight + dp(45));
+                     }
+                     final float handle = 1f - halfShown;
+-                    final boolean useTray = !forceDarkTheme && !inBubbleMode && hasNebulaSheetGlass()
+-                            && usesNebulaTray(currentAttachLayout) && (nextAttachLayout == null || usesNebulaTray(nextAttachLayout));
++                    final boolean useTray = wantsNebulaTray() && hasNebulaSheetGlass();
+                     sheetChrome.drawBehind(canvas, sheetMetrics, getMeasuredWidth(), handle, getThemedColor(Theme.key_sheet_scrollUp),
+                             getSheetBackgroundHole(), useTray ? nebulaSheetSurface : null);
+                 }
+@@ -4444,8 +4450,10 @@
+             actionBar.updateColors();
+             actionBar.invalidate();
+             updateSimpleHeaderColors();
+-            onCurrentLayoutAnimatorChanged();
+-        }
++        }
++        // A reused paperclip can still have the previous surface's tint, even if the
++        // selected tab did not change. Synchronize before the very first traversal.
++        onCurrentLayoutAnimatorChanged();
+     }
+ 
+     public static final int EDITMEDIA_TYPE_ANY = -1;
+@@ -7598,7 +7606,8 @@
+         final AttachSheetMetrics m = sheetMetrics;
+         final ChatAttachAlertPhotoLayout layout = photoLayout;
+         final RecyclerListView grid = layout != null ? layout.gridView : null;
+-        boolean active = layout != null && grid != null && !inBubbleMode && m.backgroundOpaque && currentAttachLayout == layout
++        boolean active = layout != null && grid != null && !inBubbleMode && !wantsNebulaTray()
++            && m.backgroundOpaque && currentAttachLayout == layout
+             && nextAttachLayout == null && !m.switching && layout.canGridDrawBackground()
+             && layout.getVisibility() == View.VISIBLE && layout.getAlpha() == 1f && layout.getTranslationX() == 0
+             && layout.getScaleX() == 1f && layout.getScaleY() == 1f
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -28526,9 +28526,12 @@
+                             messagesSearchAdapter.notifyDataSetChanged();
+                         }
+                         removedIndexes.add(chatAdapter.messagesStartRow + index);
+-                        if (thanos && !sent && !obj.scheduledSent && removed != null && removed.messageOwner != null && removed.messageOwner.send_state == MessageObject.MESSAGE_SEND_STATE_SENT && currentTime - removed.messageOwner.date >= (currentChat != null || currentUser != null && currentUser.bot ? 2 : 0)) {
++                        if (thanos && !sent && !obj.scheduledSent && removed != null && removed.messageOwner != null
++                                && removed.messageOwner.send_state == MessageObject.MESSAGE_SEND_STATE_SENT
++                                && (removed.isOutOwner() || currentTime - removed.messageOwner.date >= (currentChat != null || currentUser != null && currentUser.bot ? 2 : 0))
++                                && app.nebulagram.ui.NebulaDeleteEffect.enabled()) {
+                             thanosMessagesIndexes.add(chatAdapter.messagesStartRow + index);
+-                            removed.deletedByThanos = LiteMode.isEnabled(LiteMode.FLAG_CHAT_THANOS);
++                            removed.deletedByThanos = true;
+                         }
+                     }
+                     if (removed.getGroupId() != 0) {
+@@ -41226,7 +41229,8 @@
+             } else if (chatListView.getItemAnimator() != chatListItemAnimator) {
+                 chatListView.setItemAnimator(chatListItemAnimator);
+             }
+-            if (thanos && chatListItemAnimator != null && chatListView.getItemAnimator() == chatListItemAnimator) {
++            if (thanos && app.nebulagram.ui.NebulaDeleteEffect.enabled()
++                    && chatListItemAnimator != null && chatListView.getItemAnimator() == chatListItemAnimator) {
+                 chatListItemAnimator.prepareThanos(chatListView.findViewHolderForAdapterPosition(position));
+             }
+             updateRowsInternal();
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/recyclerview/ChatListItemAnimator.java b/TMessagesProj/src/main/java/org/telegram/ui/recyclerview/ChatListItemAnimator.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/recyclerview/ChatListItemAnimator.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/recyclerview/ChatListItemAnimator.java
+@@ -180,8 +180,14 @@
+                 }
+             }
+         }
++        int dustBudget = 4;
+         for (RecyclerView.ViewHolder holder : mPendingRemovals) {
+-            boolean thanos = toBeSnapped.remove(holder) && supportsThanos;
++            final boolean requested = toBeSnapped.remove(holder);
++            final boolean thanos = requested && supportsThanos;
++            if (requested && !supportsThanos && dustBudget > 0 && holder.itemView instanceof ChatMessageCell
++                    && app.nebulagram.ui.NebulaDeleteEffect.fallback((ChatMessageCell) holder.itemView)) {
++                dustBudget--;
++            }
+             animateRemoveImpl(holder, thanos);
+             if (thanos) {
+                 hadThanos = true;
+@@ -1562,8 +1568,8 @@
+         }
+         final View view = holder.itemView;
+         mRemoveAnimations.add(holder);
+-        if (thanos && getThanosEffectContainer != null) {
+-            ThanosEffect thanosEffect = getThanosEffectContainer.run();
++        final ThanosEffect thanosEffect = thanos && getThanosEffectContainer != null ? getThanosEffectContainer.run() : null;
++        if (thanosEffect != null) {
+             dispatchRemoveStarting(holder);
+             thanosEffect.animate(view, () -> {
+                 view.setVisibility(View.VISIBLE);
+@@ -1604,8 +1610,12 @@
+         if (BuildVars.LOGS_ENABLED) {
+             FileLog.d("animate remove group impl with thanos");
+         }
++        ThanosEffect thanosEffect = getThanosEffectContainer.run();
++        if (thanosEffect == null) {
++            for (RecyclerView.ViewHolder holder : holders) animateRemoveImpl(holder, false);
++            return;
++        }
+         mRemoveAnimations.addAll(holders);
+-        ThanosEffect thanosEffect = getThanosEffectContainer.run();
+         for (int i = 0; i < holders.size(); ++i) {
+             dispatchRemoveStarting(holders.get(i));
+         }

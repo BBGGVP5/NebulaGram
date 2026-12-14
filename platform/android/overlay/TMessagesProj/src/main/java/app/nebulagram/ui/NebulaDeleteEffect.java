@@ -2,20 +2,11 @@ package app.nebulagram.ui;
 
 import android.content.SharedPreferences;
 
+import android.view.View;
 import org.telegram.messenger.ApplicationLoader;
+import org.telegram.ui.Cells.ChatMessageCell;
 
-/**
- * Как исчезает удалённое сообщение: просто пропадает или рассыпается в пыль.
- *
- * <p>Само распыление у Telegram уже есть — писать его не нужно. Оно закрыто
- * флагом экономии энергии {@code LiteMode.FLAG_CHAT_THANOS}, который живёт в
- * чужом экране и выключается заодно с десятком других анимаций.
- *
- * <p>Поэтому «Пыль» отменяет только этот флаг, а не проверку устройства:
- * эффект считается на GPU, и на железе, которое его не тянет, включать нечего.
- * «Нет» работает в обе стороны и гасит эффект, даже когда Telegram его
- * разрешает.
- */
+/** Prefer Telegram's GPU dissolve; the lightweight fallback never samples message content. */
 public final class NebulaDeleteEffect {
     private static final String PREFS = "nebulagram";
     private static final String KEY = "delete_effect";
@@ -35,17 +26,31 @@ public final class NebulaDeleteEffect {
         prefs().edit().putInt(KEY, value == NONE ? NONE : DUST).apply();
     }
 
-    /**
-     * Решение вместо флага экономии энергии.
-     *
-     * @param liteModeAllows что сказал бы Telegram сам по себе
-     */
+    public static boolean enabled() {
+        return style() == DUST && !NebulaShapeProgress.reducedMotion();
+    }
+
     public static boolean dust(boolean liteModeAllows) {
+        if (NebulaShapeProgress.reducedMotion()) return false;
         switch (style()) {
             case NONE: return false;
             case DUST: return true;
             default: return liteModeAllows;
         }
+    }
+
+    /** Called only for a removed holder Telegram marked for dissolve, not generic list changes. */
+    public static boolean fallback(ChatMessageCell cell) {
+        if (!enabled() || !(cell.getParent() instanceof View) || !cell.isShown() || !cell.isAttachedToWindow()) return false;
+        View list = (View) cell.getParent();
+        float x = cell.getX() - list.getScrollX();
+        float y = cell.getY() - list.getScrollY();
+        float left = Math.max(0, x + cell.getBackgroundDrawableLeft());
+        float top = Math.max(0, y + cell.getBackgroundDrawableTop());
+        float right = Math.min(list.getWidth(), x + cell.getBackgroundDrawableRight());
+        float bottom = Math.min(list.getHeight(), y + cell.getBackgroundDrawableBottom());
+        if (left >= right || top >= bottom) return false;
+        return new NebulaParticleBurst(list).bubble(left, top, right, bottom, NebulaTheme.of(cell.getContext()).primary());
     }
 
     public static String title() {

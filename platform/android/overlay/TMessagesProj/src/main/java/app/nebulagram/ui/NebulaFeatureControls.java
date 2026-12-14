@@ -164,8 +164,8 @@ public final class NebulaFeatureControls {
         NebulaPeerSelections.savedRow(host, card);
         add(parent, card);
         parent.addView(NebulaFormUi.note(parent.getContext(), text(
-                "«Пыль» отменяет флаг экономии энергии Telegram, который гасит распыление заодно с другими анимациями. Проверка устройства остаётся: эффект считается на видеоускорителе и включается только там, где он есть.",
-                "Dust overrides Telegram's power-saving flag, which turns the effect off along with other animations. The device check stays: the effect runs on the GPU and only appears where that is available.")));
+                "При удалении сообщение рассыпается в пыль. Если графический эффект недоступен, появятся лёгкие частицы. В режиме уменьшения движения анимация отключена.",
+                "Deleted messages dissolve into dust. Lightweight particles are used when the GPU effect is unavailable. Reduced motion disables the animation.")));
         stickerSize(parent);
     }
 
