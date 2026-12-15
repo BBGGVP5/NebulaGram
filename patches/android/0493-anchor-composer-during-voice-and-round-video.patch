@@ -1,0 +1,365 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+@@ -1958,7 +1958,7 @@
+                 }
+             }
+ 
+-            final int cx = getMeasuredWidth() - AndroidUtilities.dp2(26);
++            final int cx = getMeasuredWidth() - (nebulaComposerStyle.isActive() ? dp(7) + dp(44) / 2 : AndroidUtilities.dp2(26));
+             float moveProgress = 1.0f - yAdd / dp(57);
+             final float multilinTooltipOffset = getMeasuredHeight() - dp(194);
+ 
+@@ -2113,6 +2113,18 @@
+             );
+             if (dy > maxTranslationDy) {
+                 dy = maxTranslationDy;
++            }
++            // The lock and its real touch bounds follow the animated reply header in
++            // voice AND round video, even before a live transcript exists.
++            if (nebulaComposerStyle.isActive() && topView != null) {
++                final float replyHeight = topView.getMeasuredHeight() * getTopViewEnterProgress();
++                if (replyHeight > 0) {
++                    final float limit = getMeasuredHeight() - dp(46) - replyHeight - dp(6);
++                    final float lift = Math.max(0, lockY + dy + lockSize - limit);
++                    lockY -= lift;
++                    lockMiddleY -= lift;
++                    lockTopY -= lift;
++                }
+             }
+             float s = (1f - hidePause) * controlsScale * (1f - exitProgress2) * slideToCancelLockProgress;
+             canvas.scale(s, s, cx, lockMiddleY + dy);
+@@ -3380,7 +3392,14 @@
+                 return;
+             }
+             if (vtDustMode) { // [VOICE-TRASH]
+-                drawRecordCancelDust(canvas, this);
++                if (nebulaComposerStyle.isActive()) {
++                    final int save = canvas.save();
++                    canvas.clipRect(dp(7), drawingCy - dp(22), getWidth() - dp(7), drawingCy + dp(22));
++                    drawRecordCancelDust(canvas, this);
++                    canvas.restoreToCount(save);
++                } else {
++                    drawRecordCancelDust(canvas, this);
++                }
+                 lastUpdateTime = System.currentTimeMillis();
+                 return;
+             }
+@@ -3388,7 +3407,8 @@
+ //            if (tooltipLayout != null && tooltipLayout.getLineCount() > 1) {
+ //                multilinTooltipOffset = tooltipLayout.getHeight() - tooltipLayout.getLineBottom(0);
+ //            }
+-            int cx = getMeasuredWidth() - AndroidUtilities.dp2(26);
++            final boolean split = nebulaComposerStyle.isActive();
++            int cx = getMeasuredWidth() - (split ? dp(7) + dp(44) / 2 : AndroidUtilities.dp2(26));
+             int cy = (int) (dp(170) + multilinTooltipOffset);
+ //            float yAdd = 0;
+ //            if (lockAnimatedTranslation != 10000) {
+@@ -3431,8 +3451,12 @@
+             } else {
+                 slideToCancelScale = (0.7f + slideToCancelProgress * 0.3f);
+             }
+-            float radius = (circleRadius + circleRadiusAmplitude * amplitude) * sc * slideToCancelScale;
+-
++            // The native 41..71dp disk extends past the screen and covers the reply dismiss
++            // button. Pulse inside the mic/send slot instead, for both voice and round video.
++            float radius = (split ? dpf2(19) + dpf2(2) * clamp01(amplitude)
++                    : circleRadius + circleRadiusAmplitude * amplitude) * sc * slideToCancelScale;
++
++            if (split) radius = Math.min(dpf2(22), radius);
+             final float dropBaseRadius = radius; // [DICTATION] drop effect starts from the live circle
+             progressToSeekbarStep3 = 0f;
+             float progressToSeekbarStep1 = 0f;
+@@ -3588,11 +3612,13 @@
+                     float enter = CubicBezierInterpolator.EASE_OUT.getInterpolation(wavesEnterAnimation) * (1f - liveHoldK);
+                     int waveSave = canvas.save();
+                     float s = dictWaveK * scale * (1f - progressToSeekbarStep1) * slideToCancelProgress1 * enter * (BlobDrawable.SCALE_BIG_MIN + 1.4f * bigWaveDrawable.amplitude);
++                    if (split) s = Math.min(s, dpf2(24) / Math.max(1f, bigWaveDrawable.maxRadius));
+                     canvas.scale(s, s, cx + slideDelta, cy);
+                     bigWaveDrawable.draw(cx + slideDelta, cy, canvas, bigWaveDrawable.paint);
+                     canvas.restoreToCount(waveSave);
+                     s = dictWaveK * scale * (1f - progressToSeekbarStep1) * slideToCancelProgress1 * enter * (BlobDrawable.SCALE_SMALL_MIN + 1.4f * tinyWaveDrawable.amplitude);
+                     waveSave = canvas.save();
++                    if (split) s = Math.min(s, dpf2(24) / Math.max(1f, tinyWaveDrawable.maxRadius));
+                     canvas.scale(s, s, cx + slideDelta, cy);
+                     tinyWaveDrawable.draw(cx + slideDelta, cy, canvas, tinyWaveDrawable.paint);
+                     canvas.restoreToCount(waveSave);
+@@ -3603,6 +3629,7 @@
+                 radius = Math.max(radius, dp(19));
+             }
+ 
++            if (split) radius = Math.min(dpf2(22), radius);
+             if (!voiceEnterTransitionInProgress) {
+                 paint.setAlpha((int) (paintAlpha * circleAlpha));
+                 if (scale == 1f) {
+@@ -10359,12 +10386,21 @@
+                 @Override public boolean isVoicePaused() {
+                     return MediaController.getInstance().isRecordingPaused() || audioToSend != null;
+                 }
++                private final int[] a = new int[2], b = new int[2];
++                @Override public boolean fixedFieldFrame() { return nebulaComposerStyle.isActive(); }
+                 @Override public boolean getFieldFrame(android.graphics.RectF out, boolean paused) {
+                     if (sizeNotifierLayout == null || getWidth() <= 0) return false;
+-                    final int[] a = new int[2], b = new int[2];
+                     ChatActivityEnterView.this.getLocationInWindow(a);
+                     sizeNotifierLayout.getLocationInWindow(b);
+                     final float x = a[0] - b[0], y = a[1] - b[1];
++                    if (fixedFieldFrame()) {
++                        // Reserve both 36dp controls and the two 8dp gaps from the first
++                        // frame. Don't follow an animated hit rect or widen on pause.
++                        final int reserve = dp(44) / 2 + dp(18) + dp(8) + dp(36) + dp(8);
++                        final float bottom = y + getHeight() - Math.max(dp(44), getIslandTotalHeight(false)) - dp(8);
++                        out.set(x, 0, x + getWidth() - reserve, bottom);
++                        return out.width() > dp(80);
++                    }
+                     if (paused) {
+                         // user 11-14: paused, the field takes the composer's full width (as the preview row below: the
+                         // bin's left edge … the send button's right edge); the mic rises above it, beside Enhance
+@@ -19855,8 +19891,10 @@
+         if (audioTimelineView != null) {
+             MarginLayoutParams timelineParams = (MarginLayoutParams) audioTimelineView.getLayoutParams();
+             int margin = dp(nebulaRecordingIslands ? 60 : DEFAULT_HEIGHT);
+-            if (timelineParams.leftMargin != margin) {
++            int end = dp(nebulaRecordingIslands ? 12 : 4);
++            if (timelineParams.leftMargin != margin || timelineParams.rightMargin != end) {
+                 timelineParams.leftMargin = margin;
++                timelineParams.rightMargin = end;
+                 audioTimelineView.forceLayout();
+             }
+         }
+@@ -19926,7 +19964,9 @@
+         }
+         updateBotCommandsMenuContainerTopPadding();
+         updateFieldRight(lastAttachVisible);
+-        nebulaComposerStyle.prepare(this, messageEditText, MeasureSpec.getSize(widthMeasureSpec), nebulaSupported);
++        // Hide editing-only controls as before; recording still occupies the same three columns.
++        boolean keepComposerRails = nebulaRecordingIslands && (richDraftPreview == null || richDraftPreview.getVisibility() != VISIBLE);
++        nebulaComposerStyle.prepare(this, messageEditText, MeasureSpec.getSize(widthMeasureSpec), nebulaSupported || keepComposerRails);
+         // Editing can expose AI for a single line: reserve a separate row above the paperclip.
+         textFieldContainer.setMinimumHeight(app.nebulagram.ui.NebulaComposerSlots.accessoryHeight(
+                 nebulaComposerStyle.isActive(), shownAiButton, dp(DEFAULT_HEIGHT), dp(4)));
+@@ -21213,6 +21253,11 @@
+         invalidate();
+     }
+ 
++    /** Visible editor row only, not the reply/forward header or formatting toolbar. */
++    public int getNebulaInputRowHeight() {
++        return Math.max(dp(44), Math.round(animatorInputFieldHeight.getFactor()));
++    }
++
+     private void checkUi_TopViewVisibility() {
+         final float visibility = animatorTopViewVisibility.getFloatValue();
+ 
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/chat/ChatInputViewsContainer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/chat/ChatInputViewsContainer.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/chat/ChatInputViewsContainer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/chat/ChatInputViewsContainer.java
+@@ -306,21 +306,24 @@
+ 
+         blurredBackgroundDrawable.setBounds(tmpRect);
+         if (drawInputBackground) {
++            Rect effectBounds = blurredBackgroundDrawable.getPaddedBounds();
+             if (nebulaSearchBackground != null && nebulaSearchView.getVisibility() == VISIBLE
+                     && nebulaSearchView.getAlpha() > 0) {
+                 nebulaSearchBackground.setBounds(tmpRect);
+                 nebulaSearchBackground.draw(canvas);
+             } else if (nebulaComposerStyle == null || !nebulaComposerStyle.draw(canvas, blurredBackgroundDrawable, this)) {
+                 blurredBackgroundDrawable.draw(canvas);
++            } else {
++                effectBounds = nebulaComposerStyle.effectBounds(effectBounds);
+             }
+             if (dictationDrawer != null) { // [DICTATION] glow above the island's glass, under its content
+-                dictationDrawer.draw(canvas, blurredBackgroundDrawable.getPaddedBounds());
++                dictationDrawer.draw(canvas, effectBounds);
+             }
+             if (voiceRimDrawer != null) { // [VOICE-RIM-WAVES] the same slot: above the glass, under the content
+-                voiceRimDrawer.draw(canvas, blurredBackgroundDrawable.getPaddedBounds());
++                voiceRimDrawer.draw(canvas, effectBounds);
+             }
+             if (aiGlowDrawer != null) { // [AI-ALWAYS]
+-                aiGlowDrawer.draw(canvas, blurredBackgroundDrawable.getPaddedBounds());
++                aiGlowDrawer.draw(canvas, effectBounds);
+             }
+         }
+ 
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatReplyContainer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatReplyContainer.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatReplyContainer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatReplyContainer.java
+@@ -47,20 +47,6 @@
+ 
+     public Layout current() {
+         return layouts[0];
+-    }
+-
+-    public boolean setRecordingContentInset(int inset) {
+-        boolean changed = false;
+-        for (Layout layout : layouts) {
+-            if (layout.getPaddingLeft() == inset) continue;
+-            // Keep the outside reply arrow in place while moving the content inside the card.
+-            layout.setClipToPadding(inset == 0);
+-            layout.setPadding(inset, 0, 0, 0);
+-            layout.icon.setTranslationX(-inset);
+-            layout.forceLayout();
+-            changed = true;
+-        }
+-        return changed;
+     }
+ 
+     public void switchLayouts() {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/VoiceLive/VoiceFieldOverlay.java b/TMessagesProj/src/main/java/org/telegram/ui/VoiceLive/VoiceFieldOverlay.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/VoiceLive/VoiceFieldOverlay.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/VoiceLive/VoiceFieldOverlay.java
+@@ -55,6 +55,7 @@
+     public interface Delegate {
+         /** the field's frame in this view's coordinates: left / right / bottom (top is ours); false = not placeable now */
+         boolean getFieldFrame(RectF out, boolean paused);
++        default boolean fixedFieldFrame() { return false; }
+         /** [VOICE-FIELD-EDIT] while the text is edited in place: the edit view's content height, else -1 */
+         default float getEditContentHeight() { return -1; }
+         /** [VOICE-FIELD-EDIT] the text area of the field this frame (the edit view goes there) */
+@@ -728,9 +729,10 @@
+ 
+         // ---- geometry
+         final boolean editingNow0 = delegate.getEditContentHeight() >= 0;
+-        final float padTarget = dp(16) + (paused && (editingNow0 || !shownText.isEmpty()) ? SEND_IN + 2 * SEND_R + dp(8) - dp(16) : 0);
++        final boolean fixed = delegate.fixedFieldFrame();
++        final float padTarget = fixed || paused && (editingNow0 || !shownText.isEmpty()) ? SEND_IN + 2 * SEND_R + dp(8) : dp(16);
+         if (delegate.getFieldFrame(frame, paused)) {
+-            if (!haveFrame) {
++            if (!haveFrame || fixed) {
+                 curL = wToL = frame.left;
+                 curR = wToR = frame.right;
+                 curB = frame.bottom;
+@@ -804,14 +806,17 @@
+             emptyBaseA = android.graphics.Color.alpha(emptyPaint.getColor());
+             emptyLayout = build(org.telegram.messenger.LocaleController.getString(org.telegram.messenger.R.string.SpeechToTextNoText), emptyPaint);
+         }
+-        final float lineH = hintLayout.getHeight();
+-        maxTextH = lineH * MAX_LINES;
+-        final float padV = Math.max(dp(5), (dp(38) - lineH) / 2f);
++        // Measure the first line, not a possibly wrapped localized placeholder.
++        // The transcript keeps its full layout and existing manual/automatic scrolling.
++        final float lineH = fixed ? hintLayout.getLineBottom(0) : hintLayout.getHeight();
++        maxTextH = fixed ? lineH : lineH * MAX_LINES;
++        final float padV = Math.max(dp(5), ((fixed ? dp(44) : dp(38)) - lineH) / 2f);
+         final float editH = delegate.getEditContentHeight();
+         final float textH = editH >= 0 ? Math.max(lineH, editH) : layout != null ? layout.getHeight() : lineH;
+-        final float visibleH = Math.min(textH, lineH * MAX_LINES);
+-        final float targetH = Math.max(dp(38), visibleH + padV * 2);
+-        if (!haveFrame || hTo < 0) {
++        final float visibleH = Math.min(textH, maxTextH);
++        // Normal text: 44dp. Only larger accessibility type can require a taller row.
++        final float targetH = fixed ? lineH + 2 * padV : Math.max(dp(38), visibleH + padV * 2);
++        if (fixed || !haveFrame || hTo < 0) {
+             curH = hFrom = hTo = targetH;
+             pendH = -1;
+         } else if (Math.abs(targetH - hTo) > .5f) {
+@@ -884,15 +889,17 @@
+         }
+         canvas.save();
+         final float sc = (.94f + .06f * ev) * (1f - .015f * pressField);
+-        if (shown) {
+-            canvas.translate(0, dp(10) * (1f - ev));
+-            canvas.scale(sc, sc, field.left + dp(24), field.bottom);
+-        } else {
+-            // leaving: it folds down into the bar (height first), slightly narrower — quick, no lingering ghost
+-            canvas.scale(.92f + .08f * ev, .35f + .65f * ev, field.centerX(), field.bottom);
+-        }
+-
+-        // 1. glass
++        // The fixed layout fades in place: moving the glass alone would detach
++        // it from the editable child and cover the top of the reply.
++        if (!fixed) {
++            if (shown) {
++                canvas.translate(0, dp(10) * (1f - ev));
++                canvas.scale(sc, sc, field.left + dp(24), field.bottom);
++            } else {
++                canvas.scale(.92f + .08f * ev, .35f + .65f * ev, field.centerX(), field.bottom);
++            }
++        }
++
+         if (fieldGlass != null) {
+             if (Math.abs(fieldGlassRad - rad) > .5f) {
+                 fieldGlassRad = rad;
+@@ -975,7 +982,7 @@
+             final float outA = alpha * (1f - crossK * 2f);
+             if (outA > .005f) {
+                 final int oldSave = canvas.saveLayerAlpha(field.left, field.top, field.right, field.bottom, (int) (255 * outA), Canvas.ALL_SAVE_FLAG);
+-                canvas.translate(tx, field.top + padV - Math.max(0, oldLayout.getHeight() - lineH * MAX_LINES));
++                canvas.translate(tx, field.top + padV - Math.max(0, oldLayout.getHeight() - maxTextH));
+                 textPaint.setAlpha(255);
+                 oldLayout.draw(canvas);
+                 canvas.restoreToCount(oldSave);
+@@ -1143,7 +1150,11 @@
+         canvas.restore();
+ 
+         // 5. paused: "✦ Enhance" above the field (a liquid drop growing out of the field's corner, as the dictation's)
+-        if (pausedT > 0f) delegate.onMicLine(field.top - dp(8) - dp(18), pe);
++        if (fixed) {
++            // Lift the real Aa and pause controls above the dismiss button on a reply.
++            final float target = field.top - dp(8) - dp(18);
++            delegate.onMicLine(field.centerY() + (target - field.centerY()) * pe, 1f);
++        } else if (pausedT > 0f) delegate.onMicLine(field.top - dp(8) - dp(18), pe);
+         else delegate.onMicLine(Float.NaN, 0);
+         // [VF-MIC-LEAVE] user 11-25: on a delete / cancel from pause the "1" / mic pills dropped to their home line at once
+         // (over a multi-line field: a long fall) — they stay on the line and fade with the field's fold
+@@ -1452,7 +1463,15 @@
+         canvas.restore();
+         // (🌐 English ⌃)
+         final float left = gearRect.right + dp(8);
+-        final float langRight = left + langWidth(); // Send's anchor: langRect itself is emptied below once paused
++        // Reserve room for collapse and send before drawing the language selector.
++        // On narrow layouts keep the send action as its icon, not clipped text.
++        final String sendLabel = org.telegram.messenger.LocaleController.getString(R.string.Send);
++        final float sendWidth = dp(12) + dp(22) + dp(8) + labelPaint.measureText(sendLabel) + dp(16);
++        final float available = getWidth() - dp(8) - dp(32) - dp(6) - left;
++        final boolean compactSend = delegate.fixedFieldFrame() && available < dp(96) + dp(8) + sendWidth;
++        final float sendSpace = (!paused && hasText || sendTextT > .01f) ? dp(8) + (compactSend ? dp(36) : sendWidth) : 0f;
++        final float langRight = left + (delegate.fixedFieldFrame()
++                ? Math.min(langWidth(), Math.max(dp(56), available - sendSpace)) : langWidth()); // Send's anchor: langRect itself is emptied below once paused
+         langRect.set(left, bottom - h, langRight, bottom);
+         // [SEND-PILL-PLACE] user 11-25: Send's place from the language pill's own geometry, even while that pill is still
+         // hidden (on resume it rose at ⚙ and jumped right as the language pill came in)
+@@ -1488,11 +1507,11 @@
+         // (💬 Send): listening with some text — the text goes as a message right away
+         sendTextT = approach(sendTextT, !paused && hasText ? 1f : 0f, dt, .06f); // user 11-25: a little quicker
+         if (sendTextT > .01f) {
+-            final String send = org.telegram.messenger.LocaleController.getString(R.string.Send);
++            final String send = compactSend ? "" : sendLabel;
+             // anchored to the pill's place, not langRect: emptied mid-pause, it threw the still fading Send to the
+             // screen's left edge, over ⚙ (both flickered); and Send leaves with the language pill, not after it
+             final float sl = sendAfter + dp(8);
+-            sendTextRect.set(sl, bottom - h, sl + dp(12) + dp(22) + dp(8) + labelPaint.measureText(send) + dp(16), bottom);
++            sendTextRect.set(sl, bottom - h, sl + (compactSend ? dp(36) : sendWidth), bottom);
+             if (sendTextGlass == null) sendTextGlass = delegate.createGlass(this);
+             final float se = sendTextT * sendTextT * (3 - 2 * sendTextT), sa = a * sendTextT * lv;
+             canvas.save();
+@@ -1502,7 +1521,7 @@
+             if (sendTextIcon == null) sendTextIcon = getContext().getResources().getDrawable(R.drawable.voice_field_send_text).mutate();
+             sendTextIcon.setColorFilter(new PorterDuffColorFilter(fg, PorterDuff.Mode.SRC_IN));
+             sendTextIcon.setAlpha((int) (255 * sa));
+-            final int ix = (int) (sendTextRect.left + dp(12)), iy = (int) (sendTextRect.centerY() - dp(11));
++            final int ix = (int) (sendTextRect.left + dp(compactSend ? 7 : 12)), iy = (int) (sendTextRect.centerY() - dp(11));
+             sendTextIcon.setBounds(ix, iy, ix + dp(22), iy + dp(22));
+             sendTextIcon.draw(canvas);
+             final int la = labelPaint.getAlpha();
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/VoiceLive/VoiceLiveController.java b/TMessagesProj/src/main/java/org/telegram/ui/VoiceLive/VoiceLiveController.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/VoiceLive/VoiceLiveController.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/VoiceLive/VoiceLiveController.java
+@@ -87,6 +87,7 @@
+         default boolean isVoicePaused() { return false; }
+         /** the field's frame in the root's coordinates: left / right / bottom; false = not placeable now */
+         default boolean getFieldFrame(android.graphics.RectF out, boolean paused) { return false; }
++        default boolean fixedFieldFrame() { return false; }
+         /** the composer island's glass for a view of the root */
+         default org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable createGlass(View owner) { return null; }
+         /** [VOICE-FIELD-COVER] a menu / dialog / sheet is over the chat */
+@@ -513,7 +514,8 @@
+         if (fieldOverlay == null) {
+             fieldOverlay = new VoiceFieldOverlay(context, host.getResourcesProvider(), new VoiceFieldOverlay.Delegate() {
+                 private final int[] a = new int[2], b = new int[2];
+-                @Override public boolean getFieldFrame(android.graphics.RectF out, boolean paused) {
++                @Override public boolean fixedFieldFrame() { return host.fixedFieldFrame(); }
++            @Override public boolean getFieldFrame(android.graphics.RectF out, boolean paused) {
+                     if (fieldOverlay == null || !host.getFieldFrame(out, paused)) return false;
+                     fieldOverlay.getLocationInWindow(a);
+                     root.getLocationInWindow(b);

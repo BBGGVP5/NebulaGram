@@ -68,6 +68,7 @@ public int getVisibility(){return visibility;} public void setVisibility(int v){
 public static class MarginLayoutParams {public int width,height,leftMargin,rightMargin,topMargin;} public void addView(View v){v.parent=this;}
 }''',
 'android/widget/FrameLayout.java': 'package android.widget; public class FrameLayout extends android.view.ViewGroup {public static class LayoutParams extends MarginLayoutParams {public int gravity=3;}}',
+'org/telegram/ui/Components/ChatReplyContainer.java': 'package org.telegram.ui.Components; public class ChatReplyContainer extends android.widget.FrameLayout {}',
 'android/widget/EditText.java': 'package android.widget; public class EditText extends android.view.View {}',
 'android/widget/ImageView.java': 'package android.widget; public class ImageView extends android.view.View {public ImageView(android.content.Context c){super(c);}}',
 'org/telegram/messenger/AndroidUtilities.java': 'package org.telegram.messenger; public class AndroidUtilities {public static android.graphics.RectF rectTmp=new android.graphics.RectF();public static float density=1; public static int dp(float v){return (int)Math.ceil(v*density);}}',
@@ -81,6 +82,8 @@ public static class MarginLayoutParams {public int width,height,leftMargin,right
 'org/telegram/ui/Components/ChatActivityEnterView.java': '''package org.telegram.ui.Components;
 import android.graphics.Canvas;import org.telegram.messenger.AndroidUtilities;import org.telegram.messenger.Utilities;import static org.telegram.messenger.AndroidUtilities.dp;
 public class ChatActivityEnterView extends android.widget.FrameLayout {
+ public int rowHeight;
+ public int getNebulaInputRowHeight(){return rowHeight;}
  public android.view.View attachButton;public app.nebulagram.ui.NebulaComposerStyle nebulaComposerStyle;
  static class Editor extends android.widget.EditText {boolean scrolling;public boolean canScrollVertically(int direction){return scrolling;}}
  public Editor messageEditText=new Editor();
@@ -174,7 +177,8 @@ View emoji=add(parent,new View(),0,parent.getHeight()-d,d,parent.getHeight());
 View ai=add(field,new View(),0,dp(1),d,dp(1)+d);View expand=add(field,new View(),field.getWidth()-d,dp(1),field.getWidth(),dp(1)+d);
 for(View button:new View[]{ai,expand}){((FrameLayout.LayoutParams)button.getLayoutParams()).topMargin=dp(1);button.setVisibility(height==140?View.VISIBLE:View.GONE);button.setAlpha(.5f);button.setScaleX(.8f);button.setScaleY(.8f);button.setTranslationY(dp(12));}
 FrameLayout top=add(host,new FrameLayout(),0,0,host.getWidth(),dp(48));
-View preview=add(top,new View(),0,0,host.getWidth()-dp(52),dp(48)); View close=add(top,new View(),host.getWidth()-d,0,host.getWidth(),dp(46));
+host.rowHeight=field.getHeight();
+org.telegram.ui.Components.ChatReplyContainer preview=add(top,new org.telegram.ui.Components.ChatReplyContainer(),0,0,host.getWidth()-dp(52),dp(48)); View close=add(top,new View(),host.getWidth()-d,0,host.getWidth(),dp(46));
 top.setVisibility(height==92?View.VISIBLE:View.GONE);style.setPreview(preview,close);
 View editRow=add(top,new View(),0,0,host.getWidth()-dp(48),dp(48));
 FrameLayout.LayoutParams editParams=(FrameLayout.LayoutParams)editRow.getLayoutParams();editParams.width=-1;editParams.rightMargin=dp(48);style.setEditPreview(editRow);
@@ -206,9 +210,11 @@ check(left.left==margin&&right.right==w-margin,"parent/host offset mismatch");
 check(pill.left-left.right==dp(6)&&right.left-pill.right==dp(6),"island gap mismatch");
 check(pill.top==dp(500)&&pill.bottom==dp(500)+h,"IME or multiline/forward height lost");
 check(rim.count==1 && rim.opacity==255 && rim.bounds.left==pill.left && rim.bounds.right==pill.right
-    && rim.bounds.top==pill.top && rim.bounds.bottom==pill.bottom,"frost must follow only the central glass");
+    && rim.bounds.top==pill.bottom-host.rowHeight && rim.bounds.bottom==pill.bottom,"frost must follow the editor, not the reply or side controls");
 check(bg.getBounds().left==original.left&&bg.getBounds().bottom==original.bottom,"blur bounds not restored");
-// Recording and preview still split when ordinary composer support is disabled.
+// Voice, round video and recorded previews keep the editor and reply columns.
+int editLeft=params.leftMargin, editRight=params.rightMargin;
+FrameLayout.LayoutParams replyParams=(FrameLayout.LayoutParams)preview.getLayoutParams();
 View recordingPanel=add(host,new View(),0,0,host.getWidth(),d);
 View recordedPanel=add(host,new View(),0,0,host.getWidth(),d);
 for(boolean previewMode:new boolean[]{false,true}) {
@@ -223,15 +229,22 @@ for(boolean previewMode:new boolean[]{false,true}) {
  check(attach.getAlpha()==0,"restoring native icons must not reveal paperclip during delete fade");
  check(!host.drawMessageEditText(new Canvas(),()->{editorDraws[0]++;return true;})&&editorDraws[0]==0,"editor stays hidden through the delete fade");
  recordingPanel.setAlpha(1);
- style.restoreInsets();style.prepare(host,editor,host.getWidth(),false);
+ style.restoreInsets();style.prepare(host,editor,host.getWidth(),true);
+ check(params.leftMargin==editLeft&&params.rightMargin==editRight,"editor moved during recording");
+ check(replyParams.leftMargin==dp(50)&&replyParams.rightMargin==dp(50),"reply reflowed during recording");
+ check(((FrameLayout.LayoutParams)close.getLayoutParams()).width==d,"dismiss target changed during recording");
  bg.nodes.clear();bg.surfaces.clear();check(style.draw(new Canvas(),bg,root),"recording falls back to joined pill");
- check(bg.surfaces.size()==2&&bg.nodes.get(0)!=bg.nodes.get(1),"recording nodes must be distinct");
+ check(bg.surfaces.size()==(height==92?4:3)&&new java.util.HashSet<>(bg.nodes).size()==bg.nodes.size(),"recording nodes must be distinct");
 check(rim.count==1,"frost leaked over recording or audio preview");
  Rect circle=bg.surfaces.get(0),main=bg.surfaces.get(1);
  check(circle.width()==d&&circle.height()==d,"dot/delete material must be circular");
  check(circle.left==left.left,"recording/delete circle must stay at the normal attachment position");
  check(main.left==pill.left,"main capsule must not shift when deleting or cancelling recording");
- check(main.left-circle.right==dp(6)&&main.right==w-margin,"recording gap and capsule endpoint");
+ check(main.left-circle.right==dp(6)&&main.right==pill.right,"recording must not grow onto send");
+ Rect send=bg.surfaces.get(2),effect=style.effectBounds(bg.getPaddedBounds());
+ check(send.left==right.left&&send.right==right.right&&send.bottom==right.bottom,"recording action moved");
+ check(effect.left==pill.left&&effect.right==pill.right&&effect.top==pill.bottom-host.rowHeight&&effect.bottom==pill.bottom,"glow crossed reply or action");
+ if(height==92)check(bg.surfaces.get(3).width()==dp(32),"recording hid the reply close surface");
  check(circle.bottom==dp(500)+h&&main.top==dp(500),"recording IME translation");
 }
 recordingPanel.setVisibility(View.GONE);recordedPanel.setVisibility(View.GONE);
@@ -241,6 +254,7 @@ host.setEditorScrolling(true);Canvas editorCanvas=new Canvas();
 check(host.drawMessageEditText(editorCanvas,()->{editorDraws[0]++;return true;})&&editorDraws[0]==2&&editorCanvas.layers==1,"normal multiline gradient rendering must remain native");host.setEditorScrolling(false);
 check(attach.getAlpha()==1&&attach.dispatchTouchEvent(new android.view.MotionEvent()),"attachment must restore after recording/preview ends");
 style.setRecordingPanels(recordingPanel,recordedPanel,false);
+style.restoreInsets();style.prepare(host,editor,host.getWidth(),false);
 recordingPanel.setVisibility(View.VISIBLE);
 check(host.drawMessageEditText(new Canvas(),()->{editorDraws[0]++;return true;})&&editorDraws[0]==3,"unsupported recording contexts retain the native editor");
 style.setRecordingPanels(recordingPanel,recordedPanel,true);NebulaAppearance.enabled=false;

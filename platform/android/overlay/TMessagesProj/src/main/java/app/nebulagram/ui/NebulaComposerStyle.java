@@ -43,7 +43,7 @@ public final class NebulaComposerStyle {
     private void drawFieldRim(Canvas canvas, View parent, BlurredBackgroundDrawable field) {
         if (fieldRim == null || !fieldVisible || pullProgress > 0f || !visiblePanel(measuredEditor)
                 || visiblePanel(recordPanel) || visiblePanel(recordedPanel)) return;
-        fieldRim.paint(canvas, parent, field.getPaddedBounds(), field.getAlpha());
+        fieldRim.paint(canvas, parent, effectBounds(field.getPaddedBounds()), field.getAlpha());
     }
 
     /** Same animator as the native unread-topic/channel hint, including cancellation. */
@@ -52,6 +52,13 @@ public final class NebulaComposerStyle {
     }
 
     private final Rect padded = new Rect();
+    private final Rect inputRow = new Rect();
+
+    /** Valid for the current draw only. The caller must not edit either rectangle. */
+    public Rect effectBounds(Rect fallback) {
+        return inputRow.isEmpty() ? fallback : inputRow;
+    }
+
     private final BlurredBackgroundDrawable[] surfaces = new BlurredBackgroundDrawable[6];
 
     public boolean isActive() { return active; }
@@ -129,13 +136,11 @@ public final class NebulaComposerStyle {
         }
         if (replyPreview != null) {
             ViewGroup.MarginLayoutParams preview = (ViewGroup.MarginLayoutParams) replyPreview.getLayoutParams();
-            boolean recordingReply = ownsRecordingIsland();
-            int left = active && !recordingReply ? AndroidUtilities.dp(50) : 0;
+            // Both native preview layouts keep the same icon, thumbnail, text and dismiss slots.
+            // Switching a panel's alpha must not force a relayout or a second ellipsis pass.
+            int left = active ? AndroidUtilities.dp(50) : 0;
             int right = AndroidUtilities.dp(active ? 50 : 52);
-            // The recording island starts at 50dp but the native media starts at 52dp.
-            // Add 10dp inside this mode only, including the no-thumbnail text row.
-            boolean insetChanged = replyPreview.setRecordingContentInset(recordingReply ? AndroidUtilities.dp(10) : 0);
-            if (preview.leftMargin != left || preview.rightMargin != right || insetChanged) {
+            if (preview.leftMargin != left || preview.rightMargin != right) {
                 preview.leftMargin = left;
                 preview.rightMargin = right;
                 forceMeasure(replyPreview);
@@ -246,14 +251,15 @@ public final class NebulaComposerStyle {
     }
 
     public boolean draw(Canvas canvas, BlurredBackgroundDrawable background, View drawingParent) {
+        inputRow.set(0, 0, 0, 0);
         if (host == null || host.getVisibility() != View.VISIBLE || surfaces[0] == null) return false;
         padded.set(background.getPaddedBounds());
         // Ниже два случая, когда трёхчастную раскладку посчитать нельзя. Раньше
         // они отвечали «нарисовано», ничего не нарисовав: остров не рисовался
         // тоже, и полоса оставалась вовсе без подложки. Отдаём её острову.
         if (padded.isEmpty() || pullProgress >= 1f) return false;
-        if (recordingSupported && NebulaAppearance.iosComposer() && drawRecording(canvas, background, drawingParent)) return true;
-        if (!active) {
+        final boolean recording = ownsRecordingIsland();
+        if (!active && !recording) {
             if (fieldRim == null || !fieldVisible || pullProgress > 0f) return false;
             background.draw(canvas);
             drawFieldRim(canvas, drawingParent, background);
@@ -274,18 +280,22 @@ public final class NebulaComposerStyle {
         int capAlpha = Math.round(background.getAlpha() * Math.max(0f, 1f - 2f * pullProgress));
         surfaces[0].setAlpha(capAlpha);
         surfaces[2].setAlpha(capAlpha);
-        if (capAlpha > 0 && attachment != null && attachment.getVisibility() == View.VISIBLE) {
+        if (capAlpha > 0 && (recording || attachment != null && attachment.getVisibility() == View.VISIBLE)) {
             surface(canvas, surfaces[0], left, padded.bottom - diameter, left + diameter, padded.bottom, padding);
         }
         editorLeft -= Math.round((editorLeft - padded.left) * expand);
         editorRight += Math.round((padded.right - editorRight) * expand);
         // Вариант «Кнопки» — та же раскладка, но поле остаётся без подложки:
         // стекло держат только кружки по краям.
-        if (NebulaComposer.fieldSurface() || pullProgress > 0f) {
-            if (!NebulaComposer.fieldSurface()) {
+        if (recording || NebulaComposer.fieldSurface() || pullProgress > 0f) {
+            if (!recording && !NebulaComposer.fieldSurface()) {
                 surfaces[1].setAlpha(Math.round(background.getAlpha() * pullProgress));
             }
             surface(canvas, surfaces[1], editorLeft, padded.top, editorRight, padded.bottom, padding);
+            // The centre glass can include a reply. Frost and the microphone glow belong
+            // to the editor only; use the very same animated height as Telegram's top view.
+            inputRow.set(editorLeft, Math.max(padded.top, padded.bottom - host.getNebulaInputRowHeight()),
+                    editorRight, padded.bottom);
             drawFieldRim(canvas, drawingParent, surfaces[1]);
         } else {
             surfaces[1].setAlpha(0);
@@ -294,27 +304,10 @@ public final class NebulaComposerStyle {
             surface(canvas, surfaces[2], right - diameter, padded.bottom - diameter, right, padded.bottom, padding);
         }
         smallButtonSurface(canvas, surfaces[3], drawingParent, replyClose, padding);
-        smallButtonSurface(canvas, surfaces[4], drawingParent, aiButton, padding);
-        smallButtonSurface(canvas, surfaces[5], drawingParent, expandButton, padding);
-        return true;
-    }
-
-    private boolean drawRecording(Canvas canvas, BlurredBackgroundDrawable background, View drawingParent) {
-        if (!visiblePanel(recordPanel) && !visiblePanel(recordedPanel)) return false;
-        int diameter = Math.min(AndroidUtilities.dp(44), padded.height());
-        int left = Math.max(padded.left, Math.round(position(host, drawingParent, true)));
-        int right = Math.min(padded.right, Math.round(position(host, drawingParent, true)) + host.getWidth());
-        // Recording, preview deletion and the paperclip share the same island.
-        // Keeping its origin fixed also keeps the input capsule fixed on cancellation.
-        int circleLeft = left;
-        int mainLeft = circleLeft + diameter + AndroidUtilities.dp(6);
-        if (right <= mainLeft || diameter <= 0) return false;
-        int padding = AndroidUtilities.dp(7);
-        surfaces[0].setAlpha(background.getAlpha());
-        surfaces[1].setAlpha(background.getAlpha());
-        surface(canvas, surfaces[0], circleLeft, padded.bottom - diameter,
-                circleLeft + diameter, padded.bottom, padding);
-        surface(canvas, surfaces[1], mainLeft, padded.top, right, padded.bottom, padding);
+        if (!recording) {
+            smallButtonSurface(canvas, surfaces[4], drawingParent, aiButton, padding);
+            smallButtonSurface(canvas, surfaces[5], drawingParent, expandButton, padding);
+        }
         return true;
     }
 
