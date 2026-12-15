@@ -1,0 +1,24 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatReplyContainer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatReplyContainer.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatReplyContainer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatReplyContainer.java
+@@ -47,6 +47,20 @@
+ 
+     public Layout current() {
+         return layouts[0];
++    }
++
++    public boolean setRecordingContentInset(int inset) {
++        boolean changed = false;
++        for (Layout layout : layouts) {
++            if (layout.getPaddingLeft() == inset) continue;
++            // Keep the outside reply arrow in place while moving the content inside the card.
++            layout.setClipToPadding(inset == 0);
++            layout.setPadding(inset, 0, 0, 0);
++            layout.icon.setTranslationX(-inset);
++            layout.forceLayout();
++            changed = true;
++        }
++        return changed;
+     }
+ 
+     public void switchLayouts() {

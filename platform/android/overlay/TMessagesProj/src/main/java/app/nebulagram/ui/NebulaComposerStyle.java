@@ -10,6 +10,7 @@ import android.widget.FrameLayout;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.ui.Components.ChatActivityEnterView;
+import org.telegram.ui.Components.ChatReplyContainer;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider;
@@ -23,7 +24,8 @@ public final class NebulaComposerStyle {
     private int measuredLeft = -1, measuredRight = -1;
     private View editPreview;
     private boolean editPreviewInset;
-    private View attachment, replyPreview, replyClose, aiButton, expandButton, botMenu;
+    private View attachment, replyClose, aiButton, expandButton, botMenu;
+    private ChatReplyContainer replyPreview;
     private View recordPanel, recordedPanel;
     private boolean recordingSupported;
     private float pullProgress;
@@ -79,7 +81,7 @@ public final class NebulaComposerStyle {
         if (attachment instanceof NebulaAttachmentButton) ((NebulaAttachmentButton) attachment).refreshStyle();
     }
 
-    public void setPreview(View replyPreview, View replyClose) {
+    public void setPreview(ChatReplyContainer replyPreview, View replyClose) {
         this.replyPreview = replyPreview;
         this.replyClose = replyClose;
     }
@@ -127,9 +129,13 @@ public final class NebulaComposerStyle {
         }
         if (replyPreview != null) {
             ViewGroup.MarginLayoutParams preview = (ViewGroup.MarginLayoutParams) replyPreview.getLayoutParams();
-            int left = active ? AndroidUtilities.dp(50) : 0;
+            boolean recordingReply = ownsRecordingIsland();
+            int left = active && !recordingReply ? AndroidUtilities.dp(50) : 0;
             int right = AndroidUtilities.dp(active ? 50 : 52);
-            if (preview.leftMargin != left || preview.rightMargin != right) {
+            // The recording island starts at 50dp but the native media starts at 52dp.
+            // Add 10dp inside this mode only, including the no-thumbnail text row.
+            boolean insetChanged = replyPreview.setRecordingContentInset(recordingReply ? AndroidUtilities.dp(10) : 0);
+            if (preview.leftMargin != left || preview.rightMargin != right || insetChanged) {
                 preview.leftMargin = left;
                 preview.rightMargin = right;
                 forceMeasure(replyPreview);
