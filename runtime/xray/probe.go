@@ -12,18 +12,15 @@ import (
 	"time"
 
 	"github.com/nebulagram/nebulagram/core/model"
-	"github.com/xtls/xray-core/app/proxyman"
+	"github.com/xtls/xray-core/app/outbound"
 	"github.com/xtls/xray-core/common"
+	"github.com/xtls/xray-core/common/buf"
 	xnet "github.com/xtls/xray-core/common/net"
 	"github.com/xtls/xray-core/common/net/cnc"
-	"github.com/xtls/xray-core/common/serial"
+	"github.com/xtls/xray-core/common/pipe"
 	"github.com/xtls/xray-core/common/session"
 	xcore "github.com/xtls/xray-core/core"
-	"github.com/xtls/xray-core/features/outbound"
-	"github.com/xtls/xray-core/features/stats"
 	"github.com/xtls/xray-core/infra/conf"
-	"github.com/xtls/xray-core/transport"
-	"github.com/xtls/xray-core/transport/pipe"
 )
 
 // One coordinator covers every factory instance: Xray's DNS/system dialer are
@@ -132,26 +129,6 @@ func (lease *probeLease) release() {
 	<-runtimeOwner.slot
 }
 
-// Obtain an instance context through the public CreateObject API rather than
-// forging Xray's private context key or using go:linkname.
-type probeContextConfig struct{}
-
-func init() {
-	common.Must(common.RegisterConfig((*probeContextConfig)(nil), func(ctx context.Context, _ interface{}) (interface{}, error) { return ctx, nil }))
-}
-
-type probeContext struct {
-	context.Context
-	values context.Context
-}
-
-func (c probeContext) Value(key any) any {
-	if value := c.Context.Value(key); value != nil {
-		return value
-	}
-	return c.values.Value(key)
-}
-
 // Nimbo measures raw GET-to-headers latency through exactly this server. A
 // private handler borrows the live core but is NEVER registered in its outbound
 // manager: live balancers cannot select it and the manager's tag cache is not
@@ -213,17 +190,6 @@ func Nimbo(ctx context.Context, server model.Server, target string, timeout time
 	if err != nil {
 		return -1, errors.New("NIMBO_CONFIG")
 	}
-	// Validate the original mux config, then substitute an owned, cancellable
-	// worker. Pinned upstream ClientManager has no Close and creates workers
-	// on context.Background(), so using it would outlive our runtime lease.
-	senderRaw, err := config.SenderSettings.GetInstance()
-	if err != nil {
-		return -1, errors.New("NIMBO_CONFIG")
-	}
-	sender := senderRaw.(*proxyman.SenderConfig)
-	muxConfig := sender.MultiplexSettings
-	sender.MultiplexSettings = nil
-	config.SenderSettings = serial.ToTypedMessage(sender)
 	lease, err := borrowProbe(ctx, cancel)
 	if err != nil {
 		return -1, err
@@ -232,37 +198,20 @@ func Nimbo(ctx context.Context, server model.Server, target string, timeout time
 	if ctx.Err() != nil {
 		return -1, ctx.Err()
 	}
-	// Handler construction may register counters under its unique tag. Remove
-	// only those counters, after dispatch/handler cleanup; active counters remain.
-	if sm, ok := lease.server.GetFeature(stats.ManagerType()).(stats.Manager); ok {
-		defer func() {
-			_ = sm.UnregisterCounter("outbound>>>" + tag + ">>>traffic>>>uplink")
-			_ = sm.UnregisterCounter("outbound>>>" + tag + ">>>traffic>>>downlink")
-		}()
-	}
-	raw, err := xcore.CreateObject(lease.server, config)
+	ctx = session.ContextWithRunningCheck(ctx, lease.server.IsRunning)
+	physical := newProbeDials(ctx)
+	defer physical.close()
+	stopDials := context.AfterFunc(ctx, physical.interrupt)
+	defer stopDials()
+	handler, err := newProbeHandler(ctx, lease.server, config, physical)
 	if err != nil {
-		return -1, errors.New("NIMBO_HANDLER")
-	}
-	handler, ok := raw.(outbound.Handler)
-	if !ok {
 		return -1, errors.New("NIMBO_HANDLER")
 	}
 	defer handler.Close()
 	if err := handler.Start(); err != nil {
 		return -1, errors.New("NIMBO_HANDLER")
 	}
-	values, err := xcore.CreateObject(lease.server, &probeContextConfig{})
-	if err != nil {
-		return -1, errors.New("NIMBO_CONTEXT")
-	}
-	ctx = probeContext{Context: ctx, values: values.(context.Context)}
-	if muxConfig != nil && muxConfig.Enabled && muxConfig.Concurrency >= 0 {
-		owned := &probeMux{Handler: handler, ctx: ctx, strategy: sender.TargetStrategy, concurrency: muxConfig.Concurrency}
-		defer owned.Close()
-		handler = owned
-	}
-	return requestThroughHandler(ctx, handler, target, tag)
+	return requestThroughHandler(ctx, handler, physical, target, tag)
 }
 
 type probeConnections struct {
@@ -282,11 +231,11 @@ func (p *probeConnections) close() {
 	p.connections = nil
 }
 
-func requestThroughHandler(ctx context.Context, handler outbound.Handler, target, tag string) (int, error) {
+func requestThroughHandler(ctx context.Context, handler outbound.Handler, physical *probeDials, target, tag string) (int, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	connections := &probeConnections{}
-	defer func() { cancel(); connections.close(); connections.workers.Wait() }()
+	defer func() { cancel(); connections.close(); physical.interrupt(); connections.workers.Wait() }()
 	stop := context.AfterFunc(ctx, connections.close)
 	defer stop()
 	tr := &http.Transport{DisableKeepAlives: true, MaxResponseHeaderBytes: 32 * 1024,
@@ -312,15 +261,15 @@ func requestThroughHandler(ctx context.Context, handler outbound.Handler, target
 			connections.workers.Add(1)
 			go func() {
 				defer connections.workers.Done()
-				// Mux Dispatch transfers ownership and returns before the HTTP
-				// stream finishes. Interrupt only on panic, not a normal return.
+				// Native multiplex may finish writing asynchronously; interrupt
+				// only on panic, not a normal return.
 				defer func() {
 					if recover() != nil {
 						common.Interrupt(upReader)
 						common.Interrupt(downWriter)
 					}
 				}()
-				handler.Dispatch(streamCtx, &transport.Link{Reader: upReader, Writer: downWriter})
+				handler.Dispatch(streamCtx, &buf.Link{Reader: upReader, Writer: downWriter})
 			}()
 			return conn, nil
 		}}

@@ -6,12 +6,13 @@ require (
 	// The sibling modules are not published; every build resolves them locally so
 	// the repository stays self-contained.
 	github.com/nebulagram/nebulagram/core v0.0.0
-	// Last revision with the shared Mux client used by the cancellable probe.
-	github.com/xtls/xray-core v1.260327.1-0.20261124130050-15b2499d34a7
+	// Pinned native VLESS/VMess multiplex and embedding APIs.
+	github.com/xtls/xray-core v1.260327.1-0.20261211233457-ea4ba94dc7e6
+	google.golang.org/protobuf v1.36.12
 )
 
 require (
-	github.com/apernet/quic-go v0.63.1-0.20261004180939-a10df75c260c // indirect
+	github.com/apernet/quic-go v0.65.1-0.20261109005002-2895f039137a // indirect
 	github.com/ghodss/yaml v1.0.1-0.20220118164431-d8423dcdf344 // indirect
 	github.com/google/btree v1.1.3 // indirect
 	github.com/google/uuid v1.6.0 // indirect
@@ -57,7 +58,6 @@ require (
 	golang.zx2c4.com/wireguard/windows v1.1.1 // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261012220534-4341edf3f941 // indirect
 	google.golang.org/grpc v1.85.0 // indirect
-	google.golang.org/protobuf v1.36.12 // indirect
 	gopkg.in/yaml.v2 v2.4.0 // indirect
 	layeh.com/gopher-luar v1.0.11 // indirect
 	lukechampine.com/blake3 v1.5.3 // indirect
