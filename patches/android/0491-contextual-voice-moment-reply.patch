@@ -86,7 +86,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMe
 +                if (nebulaStampSeconds >= 0) {
 +                    int index = options.indexOf(OPTION_REPLY) + 1;
 +                    items.add(index, app.nebulagram.ui.NebulaMediaReply.replyLabel(nebulaStampSeconds));
-+                    icons.add(index, R.drawable.msg_reply);
++                    icons.add(index, R.drawable.menu_reply);
 +                    options.add(index, NEBULA_REPLY_AT_MOMENT);
 +                }
                  final int[] nebulaActionRow = app.nebulagram.ui.NebulaMessageMenuSplit.row(options,

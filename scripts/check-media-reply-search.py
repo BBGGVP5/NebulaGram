@@ -65,10 +65,13 @@ def verify_android_tree(root):
            'case OPTION_REPLY: {', 'showFieldPanelForReply(selectedObject);',
            'selectedObject == nebulaStampSource && nebulaCanReplyAtMoment(nebulaStampSource)',
            'nebulaStampCell.nebulaSelectedVoiceMoment(nebulaStampSource) == nebulaStampSeconds',
-           'replyingMessageObject == nebulaStampSource', 'R.drawable.msg_reply',
+           'replyingMessageObject == nebulaStampSource',
            'return nebulaCanUseMessage(message) && !message.scheduled && message.isSent()',
            '!message.messageOwner.noforwards && !isPeerNoForwards()',
            'message.currentAccount == currentAccount', 'message.getDialogId() == dialog_id')
+    moment_row = activity.split('if (nebulaStampSeconds >= 0) {', 1)[1].split('}', 1)[0]
+    expect(moment_row, 'icons.add(index, R.drawable.menu_reply);', 'options.add(index, NEBULA_REPLY_AT_MOMENT);')
+    assert (root / 'TMessagesProj/src/main/res/drawable/menu_reply.xml').is_file(), 'Pinned reply drawable does not exist'
     expect(cell, 'source == currentMessageObject && source == nebulaMomentSource',
            'if (currentMessageObject != messageObject) {\n                nebulaMomentSource = null;',
            'NebulaPlaybackStamp.fromSeek(', 'public void onSeekBarDrag(float progress)')
