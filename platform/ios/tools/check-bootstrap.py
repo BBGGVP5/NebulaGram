@@ -631,6 +631,16 @@ def main():
         assert 'self.dismiss(animated: false) { if let index { action(index) } }' in camera_picker
         assert 'choices.distribution = .fillEqually' in camera_picker and 'layer.borderWidth' not in camera_picker
         print('OK: inline recording camera card retains facing, native input anchor, dimming and cancellation', flush=True)
+
+        composer_frost = (media_root / 'ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift').read_text(encoding='utf-8')
+        frost_alpha = 'transition.updateAlpha(layer: self.nebulaInputFrost.layer, alpha: isRecording ? 0.0 : audioRecordingItemsAlpha)'
+        assert composer_frost.count(frost_alpha) == 1
+        assert 'self.nebulaInputFrost.alpha =' not in composer_frost
+        assert re.search(r'if interfaceState\.interfaceState\.mediaDraftState != nil \{\s+audioRecordingItemsAlpha = 0\.0', composer_frost)
+        assert re.search(r'if let mediaRecordingState \{\s+audioRecordingItemsAlpha = 0\.0', composer_frost)
+        assert 'self.nebulaInputFrost.inputCornerRadius = nebulaFieldRadius' in composer_frost
+        print('OK: composer frost follows native text-field visibility through recording and draft preview', flush=True)
+
         draft_preview = (temp / 'submodules/TelegramUI/Components/Chat/ChatRecordingPreviewInputPanelNode/Sources/ChatRecordingPreviewInputPanelNode.swift').read_text(encoding='utf-8')
         check_draft_voice(draft_preview, temp, args.swift)
         ai_root = (temp / 'submodules/TelegramUI/Sources/TelegramRootController.swift').read_text(encoding='utf-8')

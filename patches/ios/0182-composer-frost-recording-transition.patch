@@ -1,0 +1,20 @@
+diff --git a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
+--- a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
+@@ -2268,7 +2268,6 @@
+         
+         let displayBotStartButton = chatDisplaysBotStartButton(interfaceState)
+         
+-        self.nebulaInputFrost.alpha = isRecording ? 0 : 1
+         self.updateNebulaInputFrost()
+         let inputHasActualText = !isRecording && !(self.richTextInputNode?.inputContentIsEmpty ?? true)
+         // While dictating the field is a text field with its send button, before any word has come in too.
+@@ -3846,6 +3845,8 @@
+         
+         transition.updateFrame(layer: self.textInputBackgroundNode.layer, frame: textInputContainerBackgroundFrame)
+         transition.updateAlpha(node: self.textInputBackgroundNode, alpha: audioRecordingItemsAlpha)
++        // Frost belongs to the text field, not the outgoing recording or its draft preview.
++        transition.updateAlpha(layer: self.nebulaInputFrost.layer, alpha: isRecording ? 0.0 : audioRecordingItemsAlpha)
+         
+         self.updateAgentToolbar(isAgentLayout: isAgentLayout, isCollapsed: isAgentCollapsed, containerSize: textInputContainerBackgroundFrame.size, interfaceState: interfaceState, glassTintColor: defaultGlassTintColor, isEnabled: isMediaEnabled && !isRecording, alpha: (isRecording ? 0.0 : 1.0) * audioRecordingItemsAlpha, transition: transition)
+         
