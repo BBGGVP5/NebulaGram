@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       universal_run_id:
-        description: 'GitHub run ID of a manual universal build on main (android.yml)'
+        description: 'GitHub run ID of a manual universal build on android/composer-runtime-577ef53d (android.yml)'
         type: string
         required: true
 
@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   release:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/ci/android-pack-577ef53d'
     runs-on: ubuntu-latest
     timeout-minutes: 190
     env:
@@ -53,10 +53,10 @@ jobs:
           assert job['id'] == int(os.environ['UNIVERSAL_RUN_ID'])
           assert job['head_repository']['full_name'] == os.environ['GITHUB_REPOSITORY']
           assert job['path'] == '.github/workflows/android.yml'
-          assert job['head_branch'] == 'main' and job['event'] == 'workflow_dispatch'
+          assert job['head_branch'] == 'android/composer-runtime-577ef53d' and job['event'] == 'workflow_dispatch'
           assert job['conclusion'] in (None, 'success')
           sha = job['head_sha']
-          assert re.fullmatch('[a-f0-9]{40}', sha)
+          assert sha == '577ef53de6abfa2e9f0c4e42430b533e1e3ea6af' and job['id'] == 49643358315
           if sha != os.environ['GITHUB_SHA']:
               # The initial installation can follow a universal already in flight.
               # Never combine binaries across application or build-script changes.
