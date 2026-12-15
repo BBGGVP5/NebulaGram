@@ -16,9 +16,9 @@ stubs = {
     'android/graphics/Rect.java': 'package android.graphics;public class Rect {public int left,top,right,bottom;}',
     'android/view/View.java': '''package android.view;public class View {public static final int VISIBLE=0;public int visibility,width=48;public float x,alpha=1,translationX;public boolean hardware=true;
      public android.graphics.RenderEffect effect;public boolean isHardwareAccelerated(){return hardware;}public void setRenderEffect(android.graphics.RenderEffect e){effect=e;}
-     public int getVisibility(){return visibility;}public int getWidth(){return width;}public float getX(){return x;}public float getAlpha(){return alpha;}
+     public int getVisibility(){return visibility;}public int getWidth(){return width;}public int getLeft(){return (int)x;}public float getX(){return x+translationX;}public float getAlpha(){return alpha;}
      public void setAlpha(float a){alpha=a;}public void setTranslationX(float tx){translationX=tx;}}''',
-    'org/telegram/messenger/AndroidUtilities.java': 'package org.telegram.messenger;public class AndroidUtilities {public static float density=1;public static int dp(float v){return Math.round(v*density);}public static float dpf2(float v){return v*density;}}',
+    'org/telegram/messenger/AndroidUtilities.java': 'package org.telegram.messenger;public class AndroidUtilities {public static float density=1;public static int dp(float v){return (int)Math.ceil(v*density);}public static float dpf2(float v){return v*density;}}',
     'org/telegram/messenger/LiteMode.java': 'package org.telegram.messenger;public class LiteMode {public static int FLAG_CHAT_BLUR=1;public static boolean enabled=true;public static boolean isEnabled(int n){return enabled;}}',
     'app/nebulagram/ui/NebulaMenuStyle.java': 'package app.nebulagram.ui;public class NebulaMenuStyle {public static boolean enabled=true;public static boolean animated(){return enabled;}}',
     'app/nebulagram/ui/NebulaGlass.java': 'package app.nebulagram.ui;public class NebulaGlass {public static boolean reduced;public static boolean reduced(){return reduced;}}',
@@ -26,11 +26,11 @@ stubs = {
     'org/telegram/ui/ActionBar/ActionBarMenu.java': '''package org.telegram.ui.ActionBar;public class ActionBarMenu extends android.view.View {
      public java.util.ArrayList<android.view.View> children=new java.util.ArrayList<>();public int getChildCount(){return children.size();}public android.view.View getChildAt(int i){return children.get(i);}}''',
     'org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java': '''package org.telegram.ui.Components.blur3.drawable;public class BlurredBackgroundDrawable {
-     public int left,top,right,bottom,alpha;public java.util.ArrayList<int[]> draws=new java.util.ArrayList<>();
+     public int left,top,right,bottom,alpha,padding;public float radius;public java.util.ArrayList<int[]> draws=new java.util.ArrayList<>();
      public void setBounds(int l,int t,int r,int b){left=l;top=t;right=r;bottom=b;}public void setAlpha(int a){alpha=a;}public int getAlpha(){return alpha;}
      public float ox,oy; public void setSourceOffset(float x,float y){ox=x;oy=y;}public float getSourceOffsetX(){return ox;}public float getSourceOffsetY(){return oy;}
-     public BlurredBackgroundDrawable setColorProvider(Object p){return this;}public BlurredBackgroundDrawable setRadius(float r){return this;}
-     public BlurredBackgroundDrawable setPadding(int p){return this;}
+     public BlurredBackgroundDrawable setColorProvider(Object p){return this;}public BlurredBackgroundDrawable setRadius(float r){radius=r;return this;}
+     public BlurredBackgroundDrawable setPadding(int p){padding=p;return this;}
      public void updateColors(){}
      public void draw(android.graphics.Canvas c){c.nodes.add(this);}}''',
     'org/telegram/ui/Components/blur3/drawable/color/BlurredBackgroundColorProvider.java': 'package org.telegram.ui.Components.blur3.drawable.color;public class BlurredBackgroundColorProvider {}',
@@ -52,32 +52,64 @@ stubs = {
       android.os.Build.VERSION.SDK_INT=23;creations=RenderEffect.created;NebulaMenuFocus.apply(view,12);NebulaMenuFocus.clear(view);
       check(RenderEffect.created==creations,"old API never instantiates GPU effects");android.os.Build.VERSION.SDK_INT=31;
       int cases=0;
-      for(float density:new float[]{1,1.5f,2.75f})for(int count=0;count<=6;count++)for(int flags=0;flags<8;flags++)for(int frame=0;frame<=100;frame++){
-       AndroidUtilities.density=density;ActionBarMenu menu=new ActionBarMenu();menu.x=AndroidUtilities.dp(-10);
-       View title=new View();title.x=AndroidUtilities.dp(85);menu.children.add(title);
-       int width=AndroidUtilities.dp(393),first=width,last=0,visible=0;
-       for(int i=0;i<count;i++){ActionBarMenuItem item=new ActionBarMenuItem();item.width=AndroidUtilities.dp(48);item.x=AndroidUtilities.dp(403-count*48+i*48);
+      for(float density:new float[]{1,1.3125f,1.5f,2.75f})for(int count=0;count<=6;count++)for(int flags=0;flags<8;flags++)
+       for(int layout=0;layout<3;layout++){
+       AndroidUtilities.density=density;ActionBarMenu menu=new ActionBarMenu();menu.translationX=-AndroidUtilities.dp(10);
+       int width=menu.width=layout==0&&density==1.3125f?575:AndroidUtilities.dp(layout==1?320:layout==0?393:640),first=width,last=0,visible=0;
+       int pad=AndroidUtilities.dp(6),diameter=AndroidUtilities.dp(46)+2*pad,margin=AndroidUtilities.dp(5);
+       int top=AndroidUtilities.dp(62),bottom=top+diameter;
+       View title=new View();title.x=AndroidUtilities.dp(52)-menu.getX();menu.children.add(title);
+       int cursor=width;
+       for(int i=0;i<count;i++){
+        ActionBarMenuItem item=new ActionBarMenuItem();item.width=AndroidUtilities.dp(layout==2&&i==0?44:48);
         if(i==0){item.visibility=(flags&1)!=0?8:0;item.alpha=(flags&2)!=0?0:1;if((flags&4)!=0)item.width=0;}
-        menu.children.add(item);if(item.visibility==0&&item.alpha>0&&item.width>0){visible++;int l=Math.round(menu.x+item.x);first=Math.min(first,l);last=Math.max(last,l+item.width);}
+        item.x=cursor+margin-item.width;
+        if(item.visibility==0&&item.width>0)cursor-=item.width-2*margin;
+        if(layout==1)menu.children.add(1,item);else menu.children.add(item);
+        if(item.visibility==0&&item.alpha>0&&item.width>0){
+         visible++;int l=Math.round(menu.getX()+item.getX());first=Math.min(first,l);last=Math.max(last,l+item.width);}
        }
+       title.width=Math.max(0,cursor-AndroidUtilities.dp(4)-(int)title.x);
        int counterRight=NebulaSelectionGlass.counterRight(menu,width);
-       check(counterRight==(visible>0?first-AndroidUtilities.dp(4):width),"title surface stops before first visible action");
-       BlurredBackgroundDrawable material=new BlurredBackgroundDrawable();material.setSourceOffset(31,47);float factor=frame/100f;
+       check(visible>0?counterRight<width:counterRight==width,"hidden controls reserve no title space");
+       check(NebulaSelectionGlass.counterRight(menu,counterRight-3)==counterRight-3,"obey a tighter animated title bound");
+       BlurredBackgroundDrawable material=new BlurredBackgroundDrawable();material.setSourceOffset(31,47);
        NebulaSelectionGlass selection=new NebulaSelectionGlass();
        org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory factory=new org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory();
        selection.setup(factory,null);Canvas canvas=new Canvas();
-       selection.drawActions(canvas,menu,material,width,0,AndroidUtilities.dp(60),factor);
-       check(canvas.nodes.size()==(visible>0?1:0),"one shared capsule for visible actions");
-       for(BlurredBackgroundDrawable draw:canvas.nodes){
-        check(draw!=material,"group GPU node must not alias the native touch union");
-        check(draw.left==first&&draw.right==last,"group spans exactly the visible actions");
-        check(draw.top==0&&draw.bottom==AndroidUtilities.dp(60),"group aligns with the selection header");
-        check(draw.alpha==Math.round(255*factor),"material follows selection transition");
-        check(draw.ox==31&&draw.oy==47,"same backdrop alignment as the header");}
-       int allocated=factory.created;canvas.nodes.clear();
-       selection.drawActions(canvas,menu,material,width,0,AndroidUtilities.dp(60),factor);
-       check(factory.created==allocated,"no material allocation on subsequent frames");
-       check(material.left==(visible>0?first:0)&&material.right==(visible>0?last:0),"native touch union retained after grouped draw");cases++;
+       for(int frame=0;frame<=100;frame++){
+        float factor=frame/100f;canvas.nodes.clear();
+        material.setAlpha(frame<100?255:0);
+        if(frame<100)material.setBounds(11,10,101,110);
+        selection.drawActions(canvas,menu,material,width,top,bottom,factor);
+        check(canvas.nodes.size()==(visible>0?1:0),"one shared capsule for visible actions");
+        for(BlurredBackgroundDrawable draw:canvas.nodes){
+         check(draw!=material,"group GPU node must not alias the native touch union");
+         check(draw.left>=0&&draw.right<=width&&draw.left<=first&&draw.right>=last,"glass covers action slots without edge bleed");
+         check(draw.padding==pad&&draw.radius==AndroidUtilities.dp(23),"same padding and radius as Close");
+         check(draw.left+draw.padding-(counterRight-pad)==pad,"same gutter between both sides of the counter");
+         if(visible==1){
+          check(draw.right-draw.left==draw.bottom-draw.top,"single Forward is round, not a narrow oval");
+          if(flags==0&&layout!=2)check(Math.abs(draw.right-width)<=1,"edge inset matches Close");
+          check(Math.abs((draw.left+draw.right)-(first+last))<=2*AndroidUtilities.dp(3),"glass centred on native icon");
+         }
+         check(draw.top==top&&draw.bottom==bottom,"group aligns with the selection header");
+         check(draw.alpha==Math.round(255*factor),"material follows selection transition");
+         check(draw.ox==31&&draw.oy==47,"same backdrop alignment as the header");
+         check(selection.contains(first,top)&&selection.contains(last-1,bottom-1),"native first and last hit areas intact");
+         check(!selection.contains(first-1,top)&&!selection.contains(last,top),"padding never steals neighbouring taps");
+        }
+        check(factory.created==(visible>0?1:0),"no material allocation on subsequent frames");
+        if(frame<100)check(material.left==11&&material.right==101,"never resize a live avatar node");
+        else check(material.left==(visible>0?first:0)&&material.right==(visible>0?last:0),"native touch union retained after grouped draw");
+        Rect capsule=new Rect();capsule.left=AndroidUtilities.dp(52);capsule.right=counterRight+Math.round((1-factor)*12);
+        NebulaSelectionGlass.alignCounter(menu,capsule,width,factor);
+        if(frame==0)check(title.translationX==0&&title.alpha==1,"native counter reset");
+        else check(menu.getX()+title.getX()+title.width/2f==(capsule.left+capsule.right)/2f,"counter follows the capsule without drift");
+        cases++;
+       }
+       menu.children.clear();canvas.nodes.clear();selection.drawActions(canvas,menu,material,width,top,bottom,1);
+       check(canvas.nodes.isEmpty()&&!selection.contains(first,top),"no stale selection after all actions disappear");
       }
       NebulaMenuBubble.Frame bubble=new NebulaMenuBubble.Frame(),captured=new NebulaMenuBubble.Frame();
       for(float w:new float[]{64,240,600})for(float h:new float[]{64,400,900})for(int corner=0;corner<4;corner++){

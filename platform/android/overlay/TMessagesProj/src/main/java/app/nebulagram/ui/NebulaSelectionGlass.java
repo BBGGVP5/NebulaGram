@@ -36,22 +36,36 @@ public final class NebulaSelectionGlass {
         View counter = menu.getChildAt(0);
         if (counter instanceof ActionBarMenuItem) return;
         if (factor > 0f) {
-            int targetRight = counterRight(menu, fallbackRight);
-            float targetCenter = (AndroidUtilities.dp(52) + Math.max(AndroidUtilities.dp(52), targetRight)) / 2f;
-            counter.setTranslationX((capsule.left + capsule.right) / 2f - targetCenter);
+            // The weighted counter also moves when the set of actions changes. Use its
+            // actual layout position, not last frame's translation or a guessed margin.
+            float nativeCenter = menu.getX() + counter.getLeft() + counter.getWidth() / 2f;
+            counter.setTranslationX((capsule.left + capsule.right) / 2f - nativeCenter);
             counter.setAlpha(Math.max(0f, Math.min(1f, (factor - 0.30f) / 0.55f)));
         } else {
             counter.setTranslationX(0f);
             counter.setAlpha(1f);
         }
     }
+
+    // Chat actions have 44/48dp touch slots and negative layout margins. Passing
+    // those slots straight to the padded drawable shrinks Forward to a 36x46dp
+    // oval. Match the back glass (46dp + both 6dp pads) about each icon centre.
+    private static int glassLeft(ActionBarMenu menu, View child, int diameter, int width) {
+        int left = Math.round(menu.getX() + child.getX() + (child.getWidth() - diameter) / 2f);
+        return Math.max(0, Math.min(left, width - diameter));
+    }
+
     public static int counterRight(ActionBarMenu menu, int fallback) {
+        int padding = AndroidUtilities.dp(6);
+        int diameter = AndroidUtilities.dp(46) + 2 * padding;
         int edge = fallback;
         for (int i = 0; i < menu.getChildCount(); i++) {
             View child = menu.getChildAt(i);
             if (!(child instanceof ActionBarMenuItem) || child.getVisibility() != View.VISIBLE
                     || child.getAlpha() <= 0f || child.getWidth() == 0) continue;
-            edge = Math.min(edge, Math.round(menu.getX() + child.getX()) - AndroidUtilities.dp(4));
+            // Both drawables inset by padding. Overlap only their empty margins
+            // to leave a single 6dp gap, the same as between Close and the title.
+            edge = Math.min(edge, glassLeft(menu, child, diameter, menu.getWidth()) + padding);
         }
         return edge;
     }
@@ -60,12 +74,17 @@ public final class NebulaSelectionGlass {
         if (material == null || factory == null) return;
         if (owner != menu) { actions = null; owner = menu; }
         int first = width, last = 0;
+        int leftCap = width, rightCap = 0;
+        final int diameter = bottom - top;
         for (int i = 0; i < menu.getChildCount(); i++) {
             View child = menu.getChildAt(i);
             if (!(child instanceof ActionBarMenuItem) || child.getVisibility() != View.VISIBLE
                     || child.getAlpha() <= 0f || child.getWidth() == 0) continue;
             int left = Math.round(menu.getX() + child.getX()), right = left + child.getWidth();
             first = Math.min(first, left); last = Math.max(last, right);
+            int cap = glassLeft(menu, child, diameter, width);
+            leftCap = Math.min(leftCap, cap);
+            rightCap = Math.max(rightCap, cap + diameter);
         }
         if (first < last) {
             if (actions == null) {
@@ -74,7 +93,7 @@ public final class NebulaSelectionGlass {
                         .setPadding(AndroidUtilities.dp(6));
             }
             actions.setSourceOffset(material.getSourceOffsetX(), material.getSourceOffsetY());
-            actions.setBounds(first, top, last, bottom);
+            actions.setBounds(leftCap, top, rightCap, bottom);
             actions.setAlpha(Math.round(255 * factor));
             actions.draw(canvas);
             touchLeft = first; touchTop = top; touchRight = last; touchBottom = bottom;
