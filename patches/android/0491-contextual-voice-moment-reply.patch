@@ -1,0 +1,172 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -571,7 +571,6 @@
+     private boolean showTapForForwardingOptionsHit;
+     private Runnable tapForForwardingOptionsHitRunnable;
+     private ImageView replyCloseImageView;
+-    private ImageView nebulaTimecodeButton;
+     private MentionsContainerView mentionContainer;
+     private AnimatorSet mentionListAnimation;
+     public ChatAttachAlert chatAttachAlert;
+@@ -8542,15 +8541,6 @@
+         }
+ 
+         replyLayout = new ChatReplyContainer(context, themeDelegate);
+-        nebulaTimecodeButton = new ImageView(context);
+-        nebulaTimecodeButton.setScaleType(ImageView.ScaleType.CENTER);
+-        nebulaTimecodeButton.setImageResource(R.drawable.nebula_reply_timecode);
+-        nebulaTimecodeButton.setContentDescription(app.nebulagram.ui.NebulaMediaReply.label());
+-        ThemeBind.colorFilter(nebulaTimecodeButton, Theme.key_glass_defaultIcon, getResourceProvider(), PorterDuff.Mode.MULTIPLY);
+-        ThemeBind.selectorBackground(nebulaTimecodeButton, Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector), 1, AndroidUtilities.dp(19)), null, ThemeBind.of(Theme.key_listSelector), getResourceProvider());
+-        nebulaTimecodeButton.setVisibility(View.GONE);
+-        nebulaTimecodeButton.setOnClickListener(v -> nebulaInsertTimecode());
+-        replyLayout.addView(nebulaTimecodeButton, LayoutHelper.createFrame(44, 46, Gravity.RIGHT | Gravity.CENTER_VERTICAL));
+         chatActivityEnterTopView.addReplyView(replyLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.NO_GRAVITY, 0, 0, 52, 0));
+ 
+         boolean[] byButtonPress = new boolean[1];
+@@ -12357,31 +12347,6 @@
+         }
+     }
+ 
+-    private boolean nebulaCanStamp(MessageObject source) {
+-        return fieldPanelShown == 2 && source != null && replyingMessageObject == source
+-                && source.messageOwner != null && source.currentAccount == currentAccount
+-                && source.getId() > 0 && source.getDialogId() == dialog_id && !DialogObject.isEncryptedDialog(dialog_id)
+-                && !source.scheduled && !source.isEphemeral() && !source.isSecretMedia()
+-                && !source.isVoiceOnce() && !source.isRoundOnce()
+-                && (source.isVideo() || source.isMusic() || source.isVoice() || source.isRoundVideo())
+-                && source.getDuration() > 0 && chatActivityEnterView != null
+-                && !chatActivityEnterView.isNebulaForwardEditing() && editingMessageObject == null;
+-    }
+-
+-    private void nebulaInsertTimecode() {
+-        final MessageObject source = replyingMessageObject;
+-        if (getParentActivity() == null || !nebulaCanStamp(source)) return;
+-        MessageObject playing = getMediaController().getPlayingMessageObject();
+-        int position = playing != null && playing.currentAccount == currentAccount
+-                && playing.getDialogId() == dialog_id && playing.getId() == source.getId()
+-                ? playing.audioProgressSec : source.audioProgressSec;
+-        showDialog(app.nebulagram.ui.NebulaMediaReply.prompt(getParentActivity(), source.getDuration(), position, value -> {
+-            if (getParentActivity() != null && nebulaCanStamp(source) && value < source.getDuration()) {
+-                app.nebulagram.ui.NebulaMediaReply.insert(chatActivityEnterView.getEditField(), value);
+-            }
+-        }));
+-    }
+-
+     private void searchUserMessages(TLRPC.User user, TLRPC.Chat chat) {
+         searchingUserMessages = user;
+         searchingChatMessages = chat;
+@@ -16875,16 +16840,12 @@
+                 replyImageView.setVisibility(View.VISIBLE);
+                 layoutParams1.leftMargin = layoutParams2.leftMargin = layoutParams3.leftMargin = AndroidUtilities.dp(96);
+             }
+-            boolean showStamp = nebulaCanStamp(replyingMessageObject);
+-            nebulaTimecodeButton.setVisibility(showStamp ? View.VISIBLE : View.GONE);
+-            layoutParams1.rightMargin = layoutParams2.rightMargin = layoutParams3.rightMargin = showStamp ? AndroidUtilities.dp(44) : 0;
+             replyNameTextView.setLayoutParams(layoutParams1);
+             replyObjectTextView.setLayoutParams(layoutParams2);
+             replyObjectHintTextView.setLayoutParams(layoutParams3);
+             chatActivityEnterView.showTopView(true, openKeyboard);
+         } else {
+             fieldPanelShown = 0;
+-            if (nebulaTimecodeButton != null) nebulaTimecodeButton.setVisibility(View.GONE);
+             if (replyingMessageObject == null && messagePreviewParams == null && foundWebPage == null && editingMessageObject == null && !chatActivityEnterView.isTopViewVisible() && topicsTabs == null) {
+                 messagePreviewParams = null;
+                 return;
+@@ -34180,6 +34141,17 @@
+                 icons.add(index, R.drawable.msg_select);
+                 options.add(index, NEBULA_SELECT_TEXT);
+             }
++                final MessageObject nebulaStampSource = selectedObject;
++                final ChatMessageCell nebulaStampCell = v instanceof ChatMessageCell ? (ChatMessageCell) v : null;
++                final int nebulaStampSeconds = nebulaStampCell != null && options.contains(OPTION_REPLY)
++                        && nebulaCanReplyAtMoment(nebulaStampSource)
++                        ? nebulaStampCell.nebulaSelectedVoiceMoment(nebulaStampSource) : -1;
++                if (nebulaStampSeconds >= 0) {
++                    int index = options.indexOf(OPTION_REPLY) + 1;
++                    items.add(index, app.nebulagram.ui.NebulaMediaReply.replyLabel(nebulaStampSeconds));
++                    icons.add(index, R.drawable.msg_reply);
++                    options.add(index, NEBULA_REPLY_AT_MOMENT);
++                }
+                 final int[] nebulaActionRow = app.nebulagram.ui.NebulaMessageMenuSplit.row(options,
+                         app.nebulagram.ui.NebulaMessageMenuSplit.enabled());
+                 scrimPopupWindowItems = new ActionBarMenuSubItem[items.size()];
+@@ -34247,6 +34219,17 @@
+                     final int i = a;
+                     cell.setOnClickListener(v1 -> {
+                         if (selectedObject == null || i >= options.size()) {
++                            return;
++                        }
++                        if (options.get(i) == NEBULA_REPLY_AT_MOMENT) {
++                            if (selectedObject == nebulaStampSource && nebulaCanReplyAtMoment(nebulaStampSource)
++                                    && nebulaStampCell.nebulaSelectedVoiceMoment(nebulaStampSource) == nebulaStampSeconds) {
++                                closeMenu();
++                                showFieldPanelForReply(nebulaStampSource);
++                                if (replyingMessageObject == nebulaStampSource) {
++                                    app.nebulagram.ui.NebulaMediaReply.insert(chatActivityEnterView.getEditField(), nebulaStampSeconds);
++                                }
++                            }
+                             return;
+                         }
+                         processSelectedOption(options.get(i));
+@@ -35825,6 +35808,21 @@
+ 
+     private static final int NEBULA_REPLY_PRIVATE = 0x4e5052;
+     private static final int NEBULA_SELECT_TEXT = 0x4e5354;
++
++    private static final int NEBULA_REPLY_AT_MOMENT = 0x4e5453;
++
++    private boolean nebulaCanReplyAtMoment(MessageObject message) {
++        return nebulaCanUseMessage(message) && !message.scheduled && message.isSent()
++                && (message.isVoice() || message.isRoundVideo())
++                && app.nebulagram.ui.NebulaMessageMenuSettings.visible(OPTION_REPLY)
++                && getParentActivity() != null && chatActivityEnterView != null
++                && chatActivityEnterView.getEditField() != null && editingMessageObject == null
++                && !chatActivityEnterView.isNebulaForwardEditing()
++                && (currentChat == null || (!(ChatObject.isNotInChat(currentChat)
++                        && !ChatObject.isMonoForum(currentChat) && !isThreadChat())
++                        && !(ChatObject.isChannel(currentChat) && !ChatObject.canPost(currentChat)
++                        && !currentChat.megagroup) && ChatObject.canSendMessages(currentChat)));
++    }
+ 
+     private boolean nebulaCanUseMessage(MessageObject message) {
+         return message != null && message.messageOwner != null && currentEncryptedChat == null
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+@@ -6423,6 +6423,10 @@
+             pinnedTop = topNear;
+             if (currentMessageObject != null && currentMessageObject != messageObject && currentMessageObject.richLayout != null) {
+                 currentMessageObject.richLayout.detach(this);
++            }
++            if (currentMessageObject != messageObject) {
++                nebulaMomentSource = null;
++                nebulaMomentSeconds = -1;
+             }
+             currentMessageObject = messageObject;
+             currentMessagesGroup = groupedMessages;
+@@ -11258,10 +11262,23 @@
+         return currentMessageObject != null && currentMessageObject.isVoiceOnce();
+     }
+ 
++    private MessageObject nebulaMomentSource;
++    private int nebulaMomentSeconds = -1;
++
++    public int nebulaSelectedVoiceMoment(MessageObject source) {
++        return source != null && source == currentMessageObject && source == nebulaMomentSource
++                && nebulaMomentSeconds < source.getDuration() ? nebulaMomentSeconds : -1;
++    }
++
+     @Override
+     public void onSeekBarDrag(float progress) {
+         if (currentMessageObject == null) {
+             return;
++        }
++        if (currentMessageObject.isVoice() || currentMessageObject.isRoundVideo()) {
++            nebulaMomentSource = currentMessageObject;
++            nebulaMomentSeconds = app.nebulagram.ui.NebulaPlaybackStamp.fromSeek(
++                    currentMessageObject.getDuration(), progress);
+         }
+         currentMessageObject.audioProgress = progress;
+         MediaController.getInstance().seekToProgress(currentMessageObject, progress);

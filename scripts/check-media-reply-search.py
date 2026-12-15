@@ -58,8 +58,22 @@ def verify_android_tree(root):
                'req.from_id = MessagesController.getInputPeer(user)',
                'req.from_id = MessagesController.getInputPeer(chat)', 'req.top_msg_id', 'req.flags |= 1')
     expect(read(src / 'messenger/MessageObject.java'), 'replyMsg.isRoundVideo()', '"audio?" + seconds', '"video?" + seconds')
-    expect(read(src / 'ui/ChatActivity.java'), 'nebulaCanStamp(source)', 'mediaController.seekToProgress',
-           'openPhotoViewerForMessage(cell, messageObject)', 'nebulaSearchFilters.bindAuthorPicker')
+    activity = read(src / 'ui/ChatActivity.java')
+    cell = read(src / 'ui/Cells/ChatMessageCell.java')
+    expect(activity, 'mediaController.seekToProgress', 'openPhotoViewerForMessage(cell, messageObject)',
+           'nebulaSearchFilters.bindAuthorPicker', 'options.contains(OPTION_REPLY)',
+           'case OPTION_REPLY: {', 'showFieldPanelForReply(selectedObject);',
+           'selectedObject == nebulaStampSource && nebulaCanReplyAtMoment(nebulaStampSource)',
+           'nebulaStampCell.nebulaSelectedVoiceMoment(nebulaStampSource) == nebulaStampSeconds',
+           'replyingMessageObject == nebulaStampSource', 'R.drawable.msg_reply',
+           'return nebulaCanUseMessage(message) && !message.scheduled && message.isSent()',
+           '!message.messageOwner.noforwards && !isPeerNoForwards()',
+           'message.currentAccount == currentAccount', 'message.getDialogId() == dialog_id')
+    expect(cell, 'source == currentMessageObject && source == nebulaMomentSource',
+           'if (currentMessageObject != messageObject) {\n                nebulaMomentSource = null;',
+           'NebulaPlaybackStamp.fromSeek(', 'public void onSeekBarDrag(float progress)')
+    assert all(removed not in activity for removed in ('nebulaTimecodeButton', 'nebulaInsertTimecode', 'nebulaCanStamp('))
+    print('Contextual voice moment, protected native reply, recycled cell isolation and regular Reply: OK')
     print('Android pinned reply routing and both messages.search paths: OK')
 
 
@@ -85,7 +99,15 @@ public class StampCheck {
     static void test(String raw, double duration, int expected) {
         if (NebulaPlaybackStamp.parse(raw, duration) != expected) throw new AssertionError(raw);
     }
+    static void seek(double duration, float progress, int expected) {
+        if (NebulaPlaybackStamp.fromSeek(duration, progress) != expected) throw new AssertionError(duration + ":" + progress);
+    }
     public static void main(String[] args) {
+        seek(60.0, 0f, 0); seek(60.0, .5f, 30); seek(60.0, 1f, 59);
+        seek(60.5, 1f, 60); seek(0.3, 1f, 0); seek(360000.0, 1f, 359999);
+        seek(360001.0, 1f, -1); seek(60.0, Float.NaN, -1); seek(60.0, Float.POSITIVE_INFINITY, -1);
+        seek(60.0, -.2f, -1); seek(60.0, 1.1f, -1);
+        seek(0, .5f, -1); seek(Double.NaN, .5f, -1); seek(Double.POSITIVE_INFINITY, .5f, -1);
         test("0:00", 1, 0); test("75", 76, 75); test("1:15", 76, 75); test("1:02:03", 4000, 3723);
         test("99:59:59", 360000, 359999); test("2:00", 120, -1); test("0", 0, -1);
         for (String invalid : new String[]{"", ":", "01:60", "1:2:03", "1:60:00", "-1", "3.14", "360000", "10:00:00:00", "999999999999999"}) {

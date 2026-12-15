@@ -23,6 +23,12 @@ public final class NebulaPlaybackStamp {
         return seconds < duration && seconds < 360000 ? seconds : -1;
     }
 
+    public static int fromSeek(double duration, float progress) {
+        if (!(duration > 0) || Double.isInfinite(duration) || !(progress >= 0f && progress <= 1f)) return -1;
+        double seconds = Math.min(Math.floor(duration * progress), Math.ceil(duration) - 1);
+        return seconds >= 0 && seconds < 360000 ? (int) seconds : -1;
+    }
+
     public static String format(int seconds) {
         return seconds < 3600
                 ? String.format(Locale.US, "%d:%02d", seconds / 60, seconds % 60)
