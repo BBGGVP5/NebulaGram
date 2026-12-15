@@ -1,6 +1,6 @@
 module github.com/nebulagram/nebulagram/runtime/xray
 
-go 1.27.2
+go 1.27.5
 
 require (
 	// The sibling modules are not published; every build resolves them locally so

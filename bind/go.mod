@@ -1,6 +1,6 @@
 module github.com/nebulagram/nebulagram/bind
 
-go 1.27.2
+go 1.27.5
 
 require (
 	github.com/nebulagram/nebulagram/core v0.0.0
