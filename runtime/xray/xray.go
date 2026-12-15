@@ -8,12 +8,13 @@ package xray
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"sync"
 
+	"github.com/xtls/xray-core/app/stats"
 	xraycore "github.com/xtls/xray-core/core"
-	"github.com/xtls/xray-core/features/stats"
 	"github.com/xtls/xray-core/infra/conf/serial"
 
 	"github.com/nebulagram/nebulagram/core/model"
@@ -39,7 +40,7 @@ func Register() {
 type instance struct {
 	mu      sync.Mutex
 	server  *xraycore.Instance
-	manager stats.Manager
+	manager *stats.Instance
 }
 
 // Start parses the generated JSON config and brings the server up. Starting an
@@ -60,11 +61,16 @@ func (i *instance) Start(config []byte) error {
 		return errors.New("xray: empty configuration")
 	}
 
-	parsed, err := serial.LoadJSONConfig(bytes.NewReader(config))
+	normalized, err := normalizeXrayConfig(config)
+	if err != nil {
+		return fmt.Errorf("xray: cannot adapt configuration: %w", err)
+	}
+	parsed, err := serial.LoadJSONConfig(bytes.NewReader(normalized))
 	if err != nil {
 		return fmt.Errorf("xray: cannot parse configuration: %w", err)
 	}
-	server, err := xraycore.New(parsed)
+	capture := &statsCapture{}
+	server, err := xraycore.NewWithContext(context.WithValue(context.Background(), statsCaptureKey{}, capture), parsed)
 	if err != nil {
 		return fmt.Errorf("xray: cannot create instance: %w", err)
 	}
@@ -77,9 +83,7 @@ func (i *instance) Start(config []byte) error {
 	runtimeOwner.active = i
 	// Statistics are optional: a config built without them still runs, the
 	// traffic counters simply stay at zero.
-	if manager, ok := server.GetFeature(stats.ManagerType()).(stats.Manager); ok {
-		i.manager = manager
-	}
+	i.manager = capture.take()
 	return nil
 }
 
@@ -120,7 +124,7 @@ func (i *instance) Stats() (uplink, downlink int64, err error) {
 	return counterValue(i.manager, uplinkCounter), counterValue(i.manager, downlinkCounter), nil
 }
 
-func counterValue(manager stats.Manager, name string) int64 {
+func counterValue(manager *stats.Instance, name string) int64 {
 	counter := manager.GetCounter(name)
 	if counter == nil {
 		return 0

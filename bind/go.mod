@@ -5,12 +5,12 @@ go 1.27.5
 require (
 	github.com/nebulagram/nebulagram/core v0.0.0
 	github.com/nebulagram/nebulagram/runtime/xray v0.0.0
-	github.com/xtls/xray-core v1.260327.1-0.20261124130050-15b2499d34a7
+	github.com/xtls/xray-core v1.260327.1-0.20261211233457-ea4ba94dc7e6
 	golang.org/x/mobile v0.0.0-20261011034528-197770444867
 )
 
 require (
-	github.com/apernet/quic-go v0.63.1-0.20261004180939-a10df75c260c // indirect
+	github.com/apernet/quic-go v0.65.1-0.20261109005002-2895f039137a // indirect
 	github.com/ghodss/yaml v1.0.1-0.20220118164431-d8423dcdf344 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/gorilla/websocket v1.5.3 // indirect

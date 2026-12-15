@@ -63,8 +63,15 @@ func probeOutbound(s model.Server, tag string) (*conf.OutboundDetourConfig, erro
 	if len(selected) != 1 {
 		return nil, errors.New("NIMBO_AMBIGUOUS_ROUTE")
 	}
+	normalized, err := normalizeXrayOutbound(selected[0])
+	if errors.Is(err, errLegacyMuxProtocol) || errors.Is(err, errLegacyMuxUDP) {
+		return nil, errors.New("NIMBO_UNSUPPORTED_MUX")
+	}
+	if err != nil {
+		return nil, errors.New("NIMBO_CONFIG")
+	}
 	var out conf.OutboundDetourConfig
-	if json.Unmarshal(selected[0], &out) != nil {
+	if json.Unmarshal(normalized, &out) != nil {
 		return nil, errors.New("NIMBO_CONFIG")
 	}
 	switch out.Protocol {
@@ -87,9 +94,13 @@ func unsafeProbeFields(value any) bool {
 	case map[string]any:
 		for key, child := range v {
 			switch strings.ToLower(key) {
-			case "dialerproxy", "certificatefile", "keyfile", "masterkeylog", "secretslog":
+			case "dialerproxy", "certificatefile", "keyfile", "masterkeylog", "secretslog", "reverse":
 				if child != nil && child != "" {
 					return true
+				}
+			case "testpre":
+				if child != nil && child != float64(0) {
+					return true // native pre-dialing may outlive a one-shot probe
 				}
 			}
 			if unsafeProbeFields(child) {

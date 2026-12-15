@@ -20,7 +20,6 @@ import (
 	"time"
 
 	"github.com/nebulagram/nebulagram/core/model"
-	"github.com/xtls/xray-core/features/outbound"
 )
 
 // The remote proxy is deliberately NOT another Xray core in this process.
@@ -73,7 +72,7 @@ func TestNimboPrivateHandlersTwoNodesAndActivePreserved(t *testing.T) {
 	}
 	defer active.Stop()
 	original := active.server
-	manager := original.GetFeature(outbound.ManagerType()).(outbound.Manager)
+	manager := original.OutboundManager()
 	handler := manager.GetDefaultHandler()
 	done := make(chan struct{})
 	var wg sync.WaitGroup
@@ -85,7 +84,7 @@ func TestNimboPrivateHandlersTwoNodesAndActivePreserved(t *testing.T) {
 			case <-done:
 				return
 			default:
-				manager.(outbound.HandlerSelector).Select([]string{""})
+				manager.Select([]string{""})
 				_, _, _ = active.Stats()
 			}
 		}
@@ -213,7 +212,7 @@ func TestNimboConfigFidelityAndFailClosed(t *testing.T) {
 	if doc["sendThrough"] != "127.0.0.1" || doc["tag"] != "private" {
 		t.Fatalf("bind/tag changed: %s", encoded)
 	}
-	if out.StreamSetting == nil || out.MuxSettings == nil || !out.MuxSettings.Enabled {
+	if out.StreamSetting == nil || out.LegacyMux != nil || out.Settings == nil || !strings.Contains(string(*out.Settings), `"maxInnerConns":4`) {
 		t.Fatal("transport/mux lost")
 	}
 	for _, raw := range []string{`{"outbounds":[{"protocol":"freedom"}]}`, `{"outbounds":[{"protocol":"http"},{"protocol":"socks"}]}`, `{"outbounds":[{"protocol":"http","proxySettings":{"tag":"proxy"}}]}`, `{"outbounds":[{"protocol":"http","streamSettings":{"sockopt":{"dialerProxy":"proxy"}}}]}`} {
@@ -237,7 +236,7 @@ func TestNimboNeverInterruptsActiveProxyTraffic(t *testing.T) {
 	address := listener.Addr().String()
 	_, port, _ := net.SplitHostPort(address)
 	listener.Close()
-	config := fmt.Sprintf(`{"log":{"loglevel":"none"},"inbounds":[{"listen":"127.0.0.1","port":%s,"protocol":"http","settings":{}}],"outbounds":%s}`, port, doc["outbounds"])
+	config := fmt.Sprintf(`{"log":{"loglevel":"none"},"stats":{},"policy":{"system":{"statsOutboundUplink":true,"statsOutboundDownlink":true}},"inbounds":[{"listen":"127.0.0.1","port":%s,"protocol":"http","settings":{}}],"outbounds":%s}`, port, strings.Replace(string(doc["outbounds"]), `"node"`, `"proxy"`, 1))
 	active := &instance{}
 	if err := active.Start([]byte(config)); err != nil {
 		t.Fatal(err)
@@ -283,6 +282,9 @@ func TestNimboNeverInterruptsActiveProxyTraffic(t *testing.T) {
 		t.Fatal("cancel did not clean up")
 	}
 	request()
+	if up, down, err := active.Stats(); err != nil || up <= 0 || down <= 0 {
+		t.Fatalf("live counters not preserved: %d %d %v", up, down, err)
+	}
 	if active.server != original || activeGets.Load() != 3 || probeGets.Load() != 1 {
 		t.Fatalf("active affected: active=%d probe=%d", activeGets.Load(), probeGets.Load())
 	}
@@ -306,6 +308,11 @@ func TestRemoteXrayHelper(t *testing.T) {
 
 func remoteVLESS(t *testing.T, target string) model.Server {
 	t.Helper()
+	return remoteVLESSOn(t, target, model.Server{}, "{}")
+}
+
+func remoteVLESSOn(t *testing.T, target string, node model.Server, stream string) model.Server {
+	t.Helper()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -313,7 +320,7 @@ func remoteVLESS(t *testing.T, target string) model.Server {
 	port := listener.Addr().(*net.TCPAddr).Port
 	listener.Close()
 	const uuid = "00000000-0000-0000-0000-000000000001"
-	config := fmt.Sprintf(`{"log":{"loglevel":"none"},"inbounds":[{"listen":"127.0.0.1","port":%d,"protocol":"vless","settings":{"clients":[{"id":%q}],"decryption":"none"}}],"outbounds":[{"protocol":"freedom","settings":{"redirect":%q,"finalRules":[{"action":"allow","ip":["127.0.0.1/32"]}]}}]}`, port, uuid, target)
+	config := fmt.Sprintf(`{"log":{"loglevel":"none"},"inbounds":[{"listen":"127.0.0.1","port":%d,"protocol":"vless","settings":{"clients":[{"id":%q}],"decryption":"none"},"streamSettings":%s}],"outbounds":[{"protocol":"freedom","settings":{"redirect":%q,"finalRules":[{"action":"allow","ip":["127.0.0.1/32"]}]}}]}`, port, uuid, stream, target)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestRemoteXrayHelper$")
 	cmd.Env = append(os.Environ(), "NEBULALINK_TEST_REMOTE_CONFIG="+config)
@@ -350,7 +357,8 @@ func remoteVLESS(t *testing.T, target string) model.Server {
 	if !ready {
 		t.Fatal("remote did not start")
 	}
-	return model.Server{ID: strconv.Itoa(port), Protocol: model.VLESS, Address: "127.0.0.1", Port: port, UUID: uuid}
+	node.ID, node.Protocol, node.Address, node.Port, node.UUID = strconv.Itoa(port), model.VLESS, "127.0.0.1", port, uuid
+	return node
 }
 
 func TestNimboRealVLESSRemoteProcessesAndMux(t *testing.T) {
@@ -395,6 +403,33 @@ func TestNimboRealVLESSRemoteProcessesAndMux(t *testing.T) {
 	}
 	if gets[0].Load() != 2 || gets[1].Load() != 2 {
 		t.Fatalf("wrong distinct remote route: %d %d", gets[0].Load(), gets[1].Load())
+	}
+}
+
+func TestNimboRealNativeHTTPTransports(t *testing.T) {
+	for _, spec := range []struct {
+		node   model.Server
+		stream string
+	}{
+		{model.Server{Network: "ws", Path: "/probe"}, `{"network":"ws","wsSettings":{"path":"/probe"}}`},
+		{model.Server{Network: "grpc", ServiceName: "probe"}, `{"network":"grpc","grpcSettings":{"serviceName":"probe"}}`},
+		{model.Server{Network: "xhttp", Path: "/probe", Mode: "packet-up"}, `{"network":"xhttp","xhttpSettings":{"path":"/probe","mode":"packet-up"}}`},
+	} {
+		t.Run(spec.node.Network, func(t *testing.T) {
+			var hits atomic.Int32
+			target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				hits.Add(1)
+				w.WriteHeader(204)
+			}))
+			t.Cleanup(target.Close)
+			node := remoteVLESSOn(t, strings.TrimPrefix(target.URL, "http://"), spec.node, spec.stream)
+			// A .invalid target makes a wrong direct route fail even when the
+			// local target fixture would happily answer.
+			ms, err := Nimbo(context.Background(), node, "http://target.invalid/check", 4*time.Second)
+			if err != nil || ms < 0 || hits.Load() != 1 {
+				t.Fatalf("local native transport failed: %d %v (%d GETs)", ms, err, hits.Load())
+			}
+		})
 	}
 }
 
