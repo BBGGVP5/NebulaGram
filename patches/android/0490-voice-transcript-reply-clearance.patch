@@ -1,0 +1,38 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+@@ -10364,14 +10364,23 @@
+                     final int[] a = new int[2], b = new int[2];
+                     ChatActivityEnterView.this.getLocationInWindow(a);
+                     sizeNotifierLayout.getLocationInWindow(b);
+-                    final float x = a[0] - b[0], y = a[1] - b[1];
++                    final float x = a[0] - b[0];
++                    float fieldBottom = a[1] - b[1];
++                    // The reply/quote strip is translated independently of the composer. During
++                    // recording and preview the transcript is a root overlay, not a child of that
++                    // strip; leave room for its glow above the strip instead of painting on the
++                    // thumbnail, close icon or text as the strip enters/leaves.
++                    if (topView != null && topView.isShown() && topView.getHeight() > 0) {
++                        topView.getLocationInWindow(a);
++                        fieldBottom = Math.min(fieldBottom, a[1] - b[1] - dp(8));
++                    }
+                     if (paused) {
+                         // user 11-14: paused, the field takes the composer's full width (as the preview row below: the
+                         // bin's left edge … the send button's right edge); the mic rises above it, beside Enhance
+                         // user 11-14: exactly the preview row's visible island = this view's own bounds (it's laid out inset
+                         // already: 21 … 1059 of 1080 px on the device; an extra inset made the field narrower)
+                         final float inset = 0;
+-                        out.set(x + inset, 0, x + getWidth() - inset, y); // user 11-14: 2 dp closer still
++                        out.set(x + inset, 0, x + getWidth() - inset, fieldBottom);
+                         return out.width() > dp(80);
+                     }
+                     float right = x + getWidth() - dp(64);
+@@ -10388,7 +10397,7 @@
+                     }
+                     // user 11-14: 6 dp closer to the recording / audio island; the left edge = the composer's from the start
+                     // (as when paused), so a pause only widens it to the right
+-                    out.set(x, 0, right, y);
++                    out.set(x, 0, right, fieldBottom);
+                     return out.width() > dp(80);
+                 }
+                 @Override public org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable createGlass(View owner) {
