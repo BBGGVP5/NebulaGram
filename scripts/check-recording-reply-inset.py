@@ -35,10 +35,11 @@ assert 'setRecordingContentInset' not in reply and 'setRecordingContentInset' no
 assert 'int editorRight = right - diameter - gap;' in style
 prepare = body(style, 'if (replyPreview != null)')
 lock = body(entry, 'if (nebulaComposerStyle.isActive() && topView != null)')
-radius = entry[entry.index('float radius = (split ?'):entry.index('final float dropBaseRadius = radius;')]
+radius = entry[entry.index('final float maxSplitRadius ='):entry.index('final float dropBaseRadius = radius;')]
 assert 'animatorInputFieldHeight.getFactor()' in body(entry, 'public int getNebulaInputRowHeight()')
 assert 'drawRecordCancelDust' in body(entry, 'if (vtDustMode)')
-assert 'if (split) radius = Math.min(dpf2(22), radius);' in radius
+assert 'if (split) radius = Math.min(maxSplitRadius, radius);' in radius
+assert 'clamp01(getTopViewEnterProgress())' in entry
 program = r'''
 public class RecordingReplyCheck {
  static class AndroidUtilities {
@@ -77,8 +78,13 @@ public class RecordingReplyCheck {
   check(Math.abs(lockMiddleY-lockY-lockSize/2)<.01f&&Math.abs(lockTopY-lockY-dp(8))<.01f,"lock glyph drift");
   boolean split=active;
   float circleRadius=dpf2(41),circleRadiusAmplitude=dp(30),amplitude=k,sc=1,slideToCancelScale=1;
+  float bubbleProgress=split?1-k:0;
   CIRCLE_BLOCK
-  if(active)check(radius<=dpf2(22),"mic/send overflow");
+  if(active) {
+   check(radius<=dpf2(22)+dpf2(5)*(1-k),"mic/send overflow");
+   if(k==0)check(radius>=dpf2(25),"missing active recording bubble");
+   if(k==1)check(radius<=dpf2(22),"reply controls are not protected");
+  }
   else check(radius==circleRadius+circleRadiusAmplitude*k,"native radius changed");
  }
  static void check(boolean b,String why){if(!b)throw new AssertionError(why);}
