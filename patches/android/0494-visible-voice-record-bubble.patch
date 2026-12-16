@@ -1,0 +1,61 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+@@ -3409,7 +3409,13 @@
+ //            }
+             final boolean split = nebulaComposerStyle.isActive();
+             int cx = getMeasuredWidth() - (split ? dp(7) + dp(44) / 2 : AndroidUtilities.dp2(26));
+-            int cy = (int) (dp(170) + multilinTooltipOffset);
++            // Preserve a recognizable active bubble, not just the input-sized send chip.
++            // Expand only into free space: a visible/moving reply keeps the compact disk.
++            // Ease it back to the original centre for the preview/send/cancel hand-off.
++            final float replyProgress = topView != null ? clamp01(getTopViewEnterProgress()) : 0f;
++            final float bubbleProgress = split ? (1f - replyProgress) * clamp01(scale * 2f)
++                    * clamp01(slideToCancelProgress) * (1f - clamp01(Math.max(transformToSeekbar, exitTransition))) : 0f;
++            int cy = (int) (dp(170) + multilinTooltipOffset) - Math.round(dpf2(7) * bubbleProgress);
+ //            float yAdd = 0;
+ //            if (lockAnimatedTranslation != 10000) {
+ //                yAdd = Math.max(0, (int) (startTranslation - lockAnimatedTranslation));
+@@ -3451,12 +3457,13 @@
+             } else {
+                 slideToCancelScale = (0.7f + slideToCancelProgress * 0.3f);
+             }
+-            // The native 41..71dp disk extends past the screen and covers the reply dismiss
+-            // button. Pulse inside the mic/send slot instead, for both voice and round video.
+-            float radius = (split ? dpf2(19) + dpf2(2) * clamp01(amplitude)
++            // The native oversized disk would obscure the reply controls and clip at the edge.
++            final float maxSplitRadius = dpf2(22) + dpf2(5) * bubbleProgress;
++            final float maxSplitWave = dpf2(24) + dpf2(3) * bubbleProgress;
++            float radius = (split ? dpf2(19) + dpf2(6) * bubbleProgress + dpf2(2) * clamp01(amplitude)
+                     : circleRadius + circleRadiusAmplitude * amplitude) * sc * slideToCancelScale;
+ 
+-            if (split) radius = Math.min(dpf2(22), radius);
++            if (split) radius = Math.min(maxSplitRadius, radius);
+             final float dropBaseRadius = radius; // [DICTATION] drop effect starts from the live circle
+             progressToSeekbarStep3 = 0f;
+             float progressToSeekbarStep1 = 0f;
+@@ -3612,13 +3619,13 @@
+                     float enter = CubicBezierInterpolator.EASE_OUT.getInterpolation(wavesEnterAnimation) * (1f - liveHoldK);
+                     int waveSave = canvas.save();
+                     float s = dictWaveK * scale * (1f - progressToSeekbarStep1) * slideToCancelProgress1 * enter * (BlobDrawable.SCALE_BIG_MIN + 1.4f * bigWaveDrawable.amplitude);
+-                    if (split) s = Math.min(s, dpf2(24) / Math.max(1f, bigWaveDrawable.maxRadius));
++                    if (split) s = Math.min(s, maxSplitWave / Math.max(1f, bigWaveDrawable.maxRadius));
+                     canvas.scale(s, s, cx + slideDelta, cy);
+                     bigWaveDrawable.draw(cx + slideDelta, cy, canvas, bigWaveDrawable.paint);
+                     canvas.restoreToCount(waveSave);
+                     s = dictWaveK * scale * (1f - progressToSeekbarStep1) * slideToCancelProgress1 * enter * (BlobDrawable.SCALE_SMALL_MIN + 1.4f * tinyWaveDrawable.amplitude);
+                     waveSave = canvas.save();
+-                    if (split) s = Math.min(s, dpf2(24) / Math.max(1f, tinyWaveDrawable.maxRadius));
++                    if (split) s = Math.min(s, maxSplitWave / Math.max(1f, tinyWaveDrawable.maxRadius));
+                     canvas.scale(s, s, cx + slideDelta, cy);
+                     tinyWaveDrawable.draw(cx + slideDelta, cy, canvas, tinyWaveDrawable.paint);
+                     canvas.restoreToCount(waveSave);
+@@ -3629,7 +3636,7 @@
+                 radius = Math.max(radius, dp(19));
+             }
+ 
+-            if (split) radius = Math.min(dpf2(22), radius);
++            if (split) radius = Math.min(maxSplitRadius, radius);
+             if (!voiceEnterTransitionInProgress) {
+                 paint.setAlpha((int) (paintAlpha * circleAlpha));
+                 if (scale == 1f) {
