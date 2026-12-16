@@ -14,6 +14,8 @@ final class NebulaActionGrid: UIView {
             button.titleLabel?.numberOfLines = 2
             button.titleLabel?.textAlignment = .center
             button.layer.cornerRadius = 18
+            button.layer.cornerCurve = .continuous
+            button.layer.masksToBounds = true
             addSubview(button)
         }
         height = heightAnchor.constraint(equalToConstant: 200)

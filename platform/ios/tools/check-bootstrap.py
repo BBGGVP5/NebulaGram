@@ -123,11 +123,21 @@ def main():
         assert 'tintColor: .init(kind: .custom(style: .default, color: backgroundColor))' in profile_actions
         assert 'self.key == .message' not in profile_actions
         assert 'UIBezierPath(roundedRect: backgroundFrame, cornerRadius: radius)' in profile_actions
-        assert 'min(48.0, min(size.width - 6.0, titleY - 3.0))' in profile_actions
+        assert 'NebulaPeerActionGeometry.circle(slot: size.width, titleY: titleY)' in profile_actions
+        assert 'self.accessibilityLabel = text' in profile_actions and 'self.accessibilityTraits = .button' in profile_actions
+        row_path = temp / 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/NebulaPeerActionGeometry.swift'
+        row_geometry = row_path.read_text(encoding='utf-8')
+        assert 'diameter: CGFloat = 54.0' in row_geometry and 'glassHeight: CGFloat = 80.0' in row_geometry
+        assert 'min(slot - 2.0, titleY - 3.0)' in row_geometry
         profile_header = (temp / 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift').read_text(encoding='utf-8')
         profile_screen = (temp / 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift').read_text(encoding='utf-8')
         profile_menu = (temp / 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenPerformButtonAction.swift').read_text(encoding='utf-8')
-        assert 'NebulaSettingsStore.shared.profileStyle ? 72.0 : 58.0' in profile_header
+        assert 'NebulaSettingsStore.shared.profileStyle ? NebulaPeerActionGeometry.glassHeight : NebulaPeerActionGeometry.legacyHeight' in profile_header
+        assert 'return 98.0 + self.nebulaActionRowHeight - NebulaPeerActionGeometry.legacyHeight' in profile_header
+        assert 'minTitleFrame.origin.y -= 83.0 + expandedActionInset' in profile_header
+        assert 'width: width - stripLeft - stripRight, count: buttonKeys.count' in profile_header
+        assert 'CGSize(width: row.slot, height: actionRowHeight)' in profile_header
+        assert 'buttonRightOrigin.x -= buttonSize.width + row.gap' in profile_header
         assert 'panelWithAvatarHeight += extraActionHeight' in profile_header
         assert 'bottomHeight: !buttonKeys.isEmpty ? 23.0 + actionRowHeight' in profile_header
         assert 'buttonKeys.removeAll(where: { $0 == .more })' in profile_header
@@ -497,11 +507,50 @@ def main():
         assert 'self.height = history ? 50.0 : 28.0' in search_list
         assert 'if self.isRecentHistory, let button' in search_header
         assert 'self.actionPill?.cornerRadius = pillHeight * 0.5' in search_header
+        assert 'pill.alpha = 0.0' in search_header and 'pill?.alpha = highlighted ? 1.0 : 0.0' in search_header
+        assert 'self.actionButton?.accessibilityTraits = [.button]' in search_header
+        assert 'self.actionButton?.accessibilityLabel = accessibilityLabel' in search_header
         assert 'let titleWidth = max(0.0, available - hitWidth - gap)' in search_header
         assert 'button.frame = CGRect(x: hitX, y: 0.0, width: hitWidth, height: size.height)' in search_header
         assert 'ItemListDisclosureItem(presentationData: controlData' in preferences
         assert preferences.count('ItemListSwitchItem(presentationData: controlData') >= 5
         print('OK: distinct recent-search action, full hit area and larger settings controls')
+        particles_path = media_root / 'ChatTextInputPanelNode/Sources/NebulaComposerParticles.swift'
+        particles = particles_path.read_text(encoding='utf-8')
+        assert 'node.isInputFirstResponder' in input_panel and 'self.currentCaretRect(in: host)' in input_panel
+        assert 'self.prepareNebulaEdit()' in input_panel.split('richTextInputNode.onTypingActivity =', 1)[1].split('richTextInputNode.inputHitTestSlop', 1)[0]
+        assert 'self.prepareNebulaEdit()' in input_panel.split('public func chatInputTextNode(shouldChangeTextIn', 1)[1].split('private final func unquoteParagraph', 1)[0]
+        assert 'input.isSecureTextEntry != true' in particles and 'input.markedTextRange == nil' in particles
+        assert '!UIAccessibility.isReduceMotionEnabled' in particles and 'editor.isDescendant(of: host)' in particles
+        assert 'self.bursts.count >= 3' in particles and 'self.nebulaComposerParticles.stop()' in input_panel
+        assert all(token not in particles for token in ('attributedText', 'insertText(', 'deleteBackward(', 'UserDefaults', 'snapshotView('))
+        message_controls = module_source('SettingsUI', 'NebulaMessageControlsController')
+        assert 'NebulaMessageControlsController(context: context, profile: index == 21)' in preferences
+        for key in ('typing_sparks', 'typing_dust', 'delete_dust'):
+            assert message_controls.count('"' + key + '"') >= 3, key
+        dust = (temp / 'submodules/TelegramUI/Sources/ChatHistoryListNode.swift').read_text(encoding='utf-8')
+        assert 'self.context.engine.messages.synchronouslyIsMessageDeletedInteractively(ids: testIds)' in dust
+        assert 'reduceMotion: UIAccessibility.isReduceMotionEnabled, allowsDust: self.allowDustEffect' in dust
+        assert 'effect == .dissolve || effect == .collapse' in dust and 'if effect != .dust' in dust
+        assert 'if keys[indexPath.row] == "delete_dust"' in message_controls and 'self.prefs.setDeletionEffect(effects[index])' in message_controls
+        live_exit = dust.split('if effect == .dissolve || effect == .collapse', 1)[1].split('if effect != .dust', 1)[0]
+        assert 'expiredMessageStableIds.contains(message.stableId)' in live_exit and 'existingStableIds.contains($0.0.stableId)' in live_exit
+        assert 'nebulaExits.append { [weak itemNode]' in live_exit and 'NebulaBubbleExit.play(on: itemNode.view' in live_exit
+        assert 'for play in nebulaExits { play() }' in dust and 'dustEffectLayer.addItem(' in dust
+        exit_path = temp / 'submodules/TelegramUI/Sources/NebulaBubbleExit.swift'
+        exit_view = exit_path.read_text(encoding='utf-8')
+        assert '!UIAccessibility.isReduceMotionEnabled' in exit_view and 'if collapsing {' in exit_view
+        assert 'CAKeyframeAnimation(keyPath: "opacity")' in exit_view and 'CABasicAnimation(keyPath: "transform")' in exit_view
+        assert all(token not in live_exit + exit_view for token in ('makeContentSnapshot(', 'snapshotView(', 'UIGraphics', 'imageView', 'URLSession', 'DispatchQueue', '.anchorPoint =', '.isHidden ='))
+        style = module_source('SettingsUI', 'NebulaSettingsStyle')
+        assert 'controller.navigationItem.scrollEdgeAppearance = edge' in style
+        assert 'selection.layer.cornerRadius = rowRadius' in style and 'surface.radius = rowRadius' in style
+        assert 'avatarCornerFraction: self.nebulaAvatarFraction' in avatar and 'self.nebulaAvatarFraction' in anchor
+        attach = module_source('AttachmentUI', 'AttachmentController')
+        assert 'AttachmentContainer(presentationData: self.presentationData' in attach
+        for position in ('sourceButtonFrame', 'targetButtonFrame'):
+            assert f'attachmentButtonMorphContent(size: {position}.size, presentationData: self.presentationData)' in attach
+        print('OK: edit particles and dust guards, avatar geometry, settings surfaces and attachment theme')
         assert 'let isExpandInputEnabled = self.enableRichTextInput' in input_panel
         assert 'let isTallPanel = actualTextFieldFrame.height >= 70.0' in input_panel
         assert input_panel.count('if !NebulaSettingsStore.shared.hideSendAs, let sendAsPeers = interfaceState.sendAsPeers') == 3
@@ -582,6 +631,16 @@ def main():
         assert 'self.dismiss(animated: false) { if let index { action(index) } }' in camera_picker
         assert 'choices.distribution = .fillEqually' in camera_picker and 'layer.borderWidth' not in camera_picker
         print('OK: inline recording camera card retains facing, native input anchor, dimming and cancellation', flush=True)
+
+        composer_frost = (media_root / 'ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift').read_text(encoding='utf-8')
+        frost_alpha = 'transition.updateAlpha(layer: self.nebulaInputFrost.layer, alpha: isRecording ? 0.0 : audioRecordingItemsAlpha)'
+        assert composer_frost.count(frost_alpha) == 1
+        assert 'self.nebulaInputFrost.alpha =' not in composer_frost
+        assert re.search(r'if interfaceState\.interfaceState\.mediaDraftState != nil \{\s+audioRecordingItemsAlpha = 0\.0', composer_frost)
+        assert re.search(r'if let mediaRecordingState \{\s+audioRecordingItemsAlpha = 0\.0', composer_frost)
+        assert 'self.nebulaInputFrost.inputCornerRadius = nebulaFieldRadius' in composer_frost
+        print('OK: composer frost follows native text-field visibility through recording and draft preview', flush=True)
+
         draft_preview = (temp / 'submodules/TelegramUI/Components/Chat/ChatRecordingPreviewInputPanelNode/Sources/ChatRecordingPreviewInputPanelNode.swift').read_text(encoding='utf-8')
         check_draft_voice(draft_preview, temp, args.swift)
         ai_root = (temp / 'submodules/TelegramUI/Sources/TelegramRootController.swift').read_text(encoding='utf-8')
@@ -615,10 +674,28 @@ precondition(NebulaSettingsSearch.matches("", in: "Anything"))
 precondition(!NebulaSettingsSearch.matches("glass contacts", in: "Contacts in bottom bar"))
 precondition(!NebulaSettingsSearch.matches("Несуществующий параметр", in: "Папки чатов"))
 print("OK: embedded catalog and Bazel-side Foundation store compiled and ran")
+for width: CGFloat in [320, 350, 375, 390, 430, 568, 812, 1024] {
+    let margin = max(16, floor((width - 674) / 2))
+    let safe: CGFloat = width >= 568 ? 59 : 0
+    for count in 0...5 {
+        let row = NebulaPeerActionGeometry(width: width, count: count, margin: margin, safe: safe, glass: true)
+        precondition(row.slot.isFinite && row.slot >= 44 && row.inset >= safe)
+        if count == 0 { continue }
+        let total = 2 * row.inset + CGFloat(count) * row.slot + CGFloat(count - 1) * row.gap
+        precondition(abs(total - width) < 0.001)
+        let titleY = NebulaPeerActionGeometry.glassHeight - 16 - 7
+        precondition(NebulaPeerActionGeometry.circle(slot: row.slot, titleY: titleY) == 54)
+        let plain = NebulaPeerActionGeometry(width: width, count: count, margin: margin, safe: safe, glass: false)
+        precondition(plain.gap == 8 && plain.inset == margin && NebulaPeerActionGeometry.legacyHeight == 58)
+    }
+}
+let narrow = NebulaPeerActionGeometry(width: 320 - 58, count: 5, margin: 16, safe: 0, glass: true)
+precondition(narrow.slot >= 44 && NebulaPeerActionGeometry.circle(slot: narrow.slot, titleY: 57) >= 44)
+print("OK: 54pt peer actions, narrow/landscape fit and rectangular fallback")
 '''.replace('__CATALOG_COUNT__', str(len(json.loads((ROOT / 'shared/settings/catalog.json').read_text(encoding='utf-8'))['settings']))), encoding='utf-8')
             executable = temp / 'smoke'
             search = temp / 'submodules/SettingsUI/Sources/NebulaSettingsSearch.swift'
-            subprocess.run(['swiftc', '-swift-version', '5', '-warnings-as-errors', *map(str, contract), str(search), str(main_file), '-o', str(executable)], check=True)
+            subprocess.run(['swiftc', '-swift-version', '5', '-warnings-as-errors', *map(str, contract), str(search), str(row_path), str(main_file), '-o', str(executable)], check=True)
             subprocess.run([str(executable)], check=True)
             # Real SDK typecheck for the UIKit-only transfer adapter. This is not
             # a mock of Telegram, nor a full SettingsUI/Telegram application build.
@@ -729,6 +806,8 @@ public class ASDisplayNode: NSObject {
             # against UIKit early, including warnings-as-errors, before Bazel.
             zoom_slider = temp / 'submodules/TelegramUI/Components/VideoMessageCameraScreen/Sources/NebulaVideoZoomSlider.swift'
             subprocess.run(['swiftc', *ios_flags, '-typecheck', str(zoom_slider)], check=True)
+            subprocess.run(['swiftc', *ios_flags, '-typecheck', str(particles_path)], check=True)
+            subprocess.run(['swiftc', *ios_flags, '-typecheck', str(exit_path)], check=True)
             subprocess.run(['swiftc', *ios_flags, '-typecheck', '-I', str(temp),
                             str(settings_ui / 'NebulaActionGrid.swift')], check=True)
             subprocess.run(['swiftc', *ios_flags, '-typecheck',

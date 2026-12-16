@@ -28,9 +28,17 @@ public enum NebulaSettingsStyle {
             appearance.backgroundColor = theme.list.blocksBackgroundColor.withAlphaComponent(1)
         }
         appearance.titleTextAttributes = [.foregroundColor: theme.list.itemPrimaryTextColor]
+        // At the scroll edge match the actual list pixel-for-pixel. A second blur
+        // over empty inset space was tinting the title strip even before scrolling.
+        let edge = UINavigationBarAppearance()
+        edge.configureWithOpaqueBackground()
+        edge.backgroundColor = theme.list.blocksBackgroundColor.withAlphaComponent(1)
+        edge.shadowColor = .clear
+        edge.titleTextAttributes = appearance.titleTextAttributes
         controller.navigationItem.standardAppearance = appearance
-        controller.navigationItem.scrollEdgeAppearance = appearance
+        controller.navigationItem.scrollEdgeAppearance = edge
         controller.navigationItem.compactAppearance = appearance
+        if #available(iOS 15.0, *) { controller.navigationItem.compactScrollEdgeAppearance = edge }
         controller.navigationController?.navigationBar.tintColor = theme.list.itemAccentColor
         if let search = controller.navigationItem.searchController?.searchBar {
             search.overrideUserInterfaceStyle = theme.overallDarkAppearance ? .dark : .light
@@ -183,10 +191,12 @@ public enum NebulaSettingsStyle {
 
     static func finish(_ cell: UITableViewCell, theme: PresentationTheme? = nil) {
         let glass = usesGlass
+        let rowRadius: CGFloat = 14
         let fill = theme?.list.itemBlocksBackgroundColor ?? .secondarySystemGroupedBackground
         if glass {
             let surface = (cell.backgroundView as? NebulaSettingsGlass) ?? NebulaSettingsGlass(frame: .zero)
             surface.tint = fill
+            surface.radius = rowRadius
             surface.dark = theme?.overallDarkAppearance ?? (cell.traitCollection.userInterfaceStyle == .dark)
             surface.setNeedsLayout()
             cell.backgroundView = surface
@@ -204,10 +214,12 @@ public enum NebulaSettingsStyle {
                 toggle.tintColor = theme.list.itemSwitchColors.frameColor
                 toggle.thumbTintColor = theme.list.itemSwitchColors.handleColor
             }
-            let selection = UIView()
-            selection.backgroundColor = theme.list.itemAccentColor.withAlphaComponent(0.12)
-            cell.selectedBackgroundView = selection
         }
+        // Only mask the state layer. Never clip a title, an accessory or the 44 pt hit area.
+        let selection = cell.selectedBackgroundView as? NebulaSettingsSelection ?? NebulaSettingsSelection(frame: .zero)
+        selection.layer.cornerRadius = rowRadius
+        selection.backgroundColor = (theme?.list.itemAccentColor ?? .systemBlue).withAlphaComponent(0.12)
+        cell.selectedBackgroundView = selection
         cell.textLabel?.font = .preferredFont(forTextStyle: .body)
         cell.textLabel?.adjustsFontForContentSizeCategory = true
         cell.textLabel?.numberOfLines = 0
@@ -217,6 +229,18 @@ public enum NebulaSettingsStyle {
         if cell.accessoryView is NebulaSwitchControl { cell.imageView?.image = nil }
         cell.separatorInset = UIEdgeInsets(top: 0, left: cell.imageView?.image == nil ? 16 : 64, bottom: 0, right: 16)
     }
+}
+
+private final class NebulaSettingsSelection: UIView {
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        isAccessibilityElement = false
+        layer.cornerCurve = .continuous
+        layer.masksToBounds = true
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 }
 
 private final class NebulaSettingsGlass: UIView {

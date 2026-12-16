@@ -1,0 +1,93 @@
+diff --git a/submodules/TelegramUI/Sources/ChatHistoryListNode.swift b/submodules/TelegramUI/Sources/ChatHistoryListNode.swift
+index 0f67a6a..0ca68fe 100644
+--- a/submodules/TelegramUI/Sources/ChatHistoryListNode.swift
++++ b/submodules/TelegramUI/Sources/ChatHistoryListNode.swift
+@@ -1256,7 +1256,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
+                 if let itemNode = itemNode as? ChatMessageItemView, let item = itemNode.item {
+                     for (message, _) in item.content {
+                         if self.currentAppliedDeleteAnimationCorrelationIds.contains(message.stableId) {
+-                            return 0.8
++                            return self.currentAppliedDeleteAnimationDuration
+                         }
+                     }
+                 }
+@@ -4582,8 +4582,8 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
+         }
+         
+         var expiredMessageStableIds = Set<UInt32>()
++        var existingStableIds = Set<UInt32>()
+         if let previousHistoryView = self.historyView, transition.options.contains(.AnimateInsertion) {
+-            var existingStableIds = Set<UInt32>()
+             for entry in transition.historyView.filteredEntries {
+                 switch entry {
+                 case let .MessageEntry(message, _, _, _, _, _):
+@@ -4663,9 +4663,42 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
+         self.currentDeleteAnimationCorrelationIds.formUnion(expiredMessageStableIds)
+         
+         var appliedDeleteAnimationCorrelationIds = Set<UInt32>()
+-        // Preserve Telegram's kill switch and fallback; never replay a skipped delete on a later update.
+-        if !self.currentDeleteAnimationCorrelationIds.isEmpty && (!self.allowDustEffect || UIAccessibility.isReduceMotionEnabled || !NebulaMessagePreferences.shared.enabled("delete_dust")) {
+-            self.currentDeleteAnimationCorrelationIds.removeAll()
++        // Use the same confirmed deletion ledger as Telegram dust. Only animate an
++        // outgoing item; moving a history window or editing an album must not erase a survivor.
++        var nebulaExits: [() -> Void] = []
++        if !self.currentDeleteAnimationCorrelationIds.isEmpty {
++            let effect = NebulaMessagePreferences.shared.resolvedDeletionEffect(
++                reduceMotion: UIAccessibility.isReduceMotionEnabled, allowsDust: self.allowDustEffect)
++            if effect == .dissolve || effect == .collapse {
++                let collapsing = effect == .collapse
++                if case .InteractiveChanges = transition.reason,
++                   transition.options.contains(.AnimateInsertion), !transition.deleteItems.isEmpty,
++                   let previous = self.historyView, previous.id == transition.historyView.id {
++                    self.forEachItemNode { node in
++                        guard let itemNode = node as? ChatMessageItemView, let item = itemNode.item,
++                              itemNode.isNodeLoaded, !itemNode.isHidden, itemNode.view.window != nil,
++                              (itemNode as? ChatMessageBubbleItemNode)?.isServiceLikeMessage() != true,
++                              !item.content.contains(where: { existingStableIds.contains($0.0.stableId) }) else { return }
++                        let frame = itemNode.contentFrame()
++                        guard !frame.isEmpty else { return }
++                        for (message, _) in item.content where expiredMessageStableIds.contains(message.stableId) {
++                            let stableId = message.stableId
++                            appliedDeleteAnimationCorrelationIds.insert(stableId)
++                            // CoreList reparents the live host on commit. Wait for that handoff,
++                            // without delaying the transaction or owning the message or its view.
++                            nebulaExits.append { [weak itemNode] in
++                                guard let itemNode, itemNode.isNodeLoaded, let current = itemNode.item,
++                                      current.content.contains(where: { $0.0.stableId == stableId }) else { return }
++                                NebulaBubbleExit.play(on: itemNode.view, contentFrame: frame, collapsing: collapsing)
++                            }
++                            break
++                        }
++                    }
++                }
++            }
++            if effect != .dust {
++                self.currentDeleteAnimationCorrelationIds.removeAll()
++            }
+         }
+         if !self.currentDeleteAnimationCorrelationIds.isEmpty {
+             var foundItemNodes: [ChatMessageItemView] = []
+@@ -4725,6 +4758,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
+             }
+         }
+         
++        self.currentAppliedDeleteAnimationDuration = nebulaExits.isEmpty ? 0.8 : NebulaBubbleExit.listDuration
+         self.currentAppliedDeleteAnimationCorrelationIds = appliedDeleteAnimationCorrelationIds
+         
+         let animated = transition.options.contains(.AnimateInsertion)
+@@ -4807,6 +4841,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
+         let completion: (Bool, ListViewDisplayedItemRange) -> Void = { [weak self] wasTransformed, visibleRange in
+             if let strongSelf = self {
+                 strongSelf.currentAppliedDeleteAnimationCorrelationIds.removeAll()
++                for play in nebulaExits { play() }
+                 
+                 // Where the chat opened and what holds it there (#249: a chat opened with empty space under its newest
+                 // messages). The list logs a gap a strict hold opens later on as "ChatScrollHold: gap".
+@@ -5946,6 +5981,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
+     func setCurrentDeleteAnimationCorrelationIds(_ value: Set<UInt32>) {
+         self.currentDeleteAnimationCorrelationIds = value
+     }
++    private var currentAppliedDeleteAnimationDuration: Double = 0.8
+     private var currentAppliedDeleteAnimationCorrelationIds = Set<UInt32>()
+ 
+     var animationCorrelationMessagesFound: (([Int64: ChatMessageItemView]) -> Void)?
