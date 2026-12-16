@@ -33,7 +33,17 @@ diff --git a/submodules/TelegramUI/Sources/OverlayAudioPlayerControlsNode.swift 
      private let backgroundNode: ASImageNode
      
      let albumArtNode: TransformImageNode
-@@ -609,6 +610,14 @@
+@@ -482,7 +483,8 @@
+             
+             if let (_, valueOrLoading, _) = value, case let .state(value) = valueOrLoading, let source = value.item.playbackData?.source {
+                 switch source {
+-                case let .telegramFile(_, isCopyProtected, _):
++                case let .telegramFile(activeReference, isCopyProtected, _):
++                    strongSelf.currentFileReference = activeReference
+                     strongSelf.shareNode.isHidden = isCopyProtected || forceCopyProtected
+                 }
+             }
+@@ -609,6 +611,14 @@
          super.didLoad()
          
          self.albumArtNode.view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(self.albumArtTap(_:))))
@@ -48,7 +58,7 @@ diff --git a/submodules/TelegramUI/Sources/OverlayAudioPlayerControlsNode.swift 
          
          let backwardLongPressGestureRecognizer = UILongPressGestureRecognizer(target: self, action: #selector(self.seekBackwardLongPress(_:)))
          backwardLongPressGestureRecognizer.minimumPressDuration = 0.3
-@@ -987,6 +996,7 @@
+@@ -987,6 +997,7 @@
          transition.updateFrame(node: self.rateButton, frame: CGRect(origin: CGPoint(x: width - sideInset - rightInset - rateRightOffset - 38.0, y: scrubberVerticalOrigin + 10.0 + rightLabelVerticalOffset - 6.0 + UIScreenPixel), size: CGSize(width: 24.0, height: 44.0)))
          
          transition.updateFrame(node: self.backgroundNode, frame: CGRect(origin: CGPoint(x: 0.0, y: -8.0), size: CGSize(width: width, height: finalPanelHeight + 8.0)))
@@ -56,14 +66,43 @@ diff --git a/submodules/TelegramUI/Sources/OverlayAudioPlayerControlsNode.swift 
          
          let buttonSize = CGSize(width: 64.0, height: 64.0)
          let buttonsWidth = min(width - leftInset - rightInset - sideButtonsInset * 2.0, 320.0)
-@@ -1308,6 +1318,27 @@
+@@ -1308,6 +1319,56 @@
          }
      }
      
 +    @objc private func nebulaTogglePlayer(_ sender: UILongPressGestureRecognizer) {
 +        guard sender.state == .began else { return }
-+        UserDefaults.standard.set(self.nebulaLight.opacity > 0, forKey: "nebulaPlayerPlain")
-+        self.nebulaUpdatePlayer()
++        guard var host = self.view.window?.rootViewController else { return }
++        while let modal = host.presentedViewController { host = modal }
++        let ru = self.presentationData.strings.baseLanguageCode.hasPrefix("ru")
++        let menu = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
++        if let file = self.currentFileReference, !self.shareNode.isHidden, self.currentPlaybackStatus != nil {
++            menu.addAction(UIAlertAction(title: ru ? "Студия · создать клип" : "Studio · create clip", style: .default) { [weak self, weak host] _ in
++                guard let self, let host, !self.shareNode.isHidden, self.currentFileReference?.media.fileId == file.media.fileId else { return }
++                guard let path = self.engine.resources.completedResourcePath(id: EngineMediaResource.Id(file.media.resource.id)) else {
++                    let alert = UIAlertController(title: ru ? "Сначала скачайте трек" : "Download the track first", message: nil, preferredStyle: .alert)
++                    alert.addAction(UIAlertAction(title: "OK", style: .default))
++                    host.present(alert, animated: true)
++                    return
++                }
++                self.control?(.playback(.pause))
++                let studio = NebulaLyricStudio(path: path, russian: ru) { [weak self] in
++                    guard let self, !self.shareNode.isHidden, self.currentPlaybackStatus != nil else { return false }
++                    return self.currentFileReference?.media.fileId == file.media.fileId
++                }
++                host.present(studio, animated: true)
++            })
++        }
++        let plain = self.nebulaLight.opacity > 0
++        let label = plain ? (ru ? "Обычный плеер" : "Classic player") : (ru ? "Сияние" : "Glow")
++        menu.addAction(UIAlertAction(title: label, style: .default) { [weak self] _ in
++            UserDefaults.standard.set(plain, forKey: "nebulaPlayerPlain")
++            self?.nebulaUpdatePlayer()
++        })
++        menu.addAction(UIAlertAction(title: ru ? "Отмена" : "Cancel", style: .cancel))
++        menu.popoverPresentationController?.sourceView = self.albumArtNode.view
++        menu.popoverPresentationController?.sourceRect = self.albumArtNode.bounds
++        host.present(menu, animated: true)
 +    }
 +
 +    private func nebulaUpdatePlayer() {
