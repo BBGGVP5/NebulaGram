@@ -1,0 +1,104 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+@@ -1958,7 +1958,7 @@
+                 }
+             }
+ 
+-            final int cx = getMeasuredWidth() - (nebulaComposerStyle.isActive() ? dp(7) + dp(44) / 2 : AndroidUtilities.dp2(26));
++            final int cx = recordingControlCenter(getMeasuredWidth(), recordingReplyProtection());
+             float moveProgress = 1.0f - yAdd / dp(57);
+             final float multilinTooltipOffset = getMeasuredHeight() - dp(194);
+ 
+@@ -3392,7 +3392,7 @@
+                 return;
+             }
+             if (vtDustMode) { // [VOICE-TRASH]
+-                if (nebulaComposerStyle.isActive()) {
++                if (recordingReplyProtection() > 0f) {
+                     final int save = canvas.save();
+                     canvas.clipRect(dp(7), drawingCy - dp(22), getWidth() - dp(7), drawingCy + dp(22));
+                     drawRecordCancelDust(canvas, this);
+@@ -3407,15 +3407,9 @@
+ //            if (tooltipLayout != null && tooltipLayout.getLineCount() > 1) {
+ //                multilinTooltipOffset = tooltipLayout.getHeight() - tooltipLayout.getLineBottom(0);
+ //            }
+-            final boolean split = nebulaComposerStyle.isActive();
+-            int cx = getMeasuredWidth() - (split ? dp(7) + dp(44) / 2 : AndroidUtilities.dp2(26));
+-            // Preserve a recognizable active bubble, not just the input-sized send chip.
+-            // Expand only into free space: a visible/moving reply keeps the compact disk.
+-            // Ease it back to the original centre for the preview/send/cancel hand-off.
+-            final float replyProgress = topView != null ? clamp01(getTopViewEnterProgress()) : 0f;
+-            final float bubbleProgress = split ? (1f - replyProgress) * clamp01(scale * 2f)
+-                    * clamp01(slideToCancelProgress) * (1f - clamp01(Math.max(transformToSeekbar, exitTransition))) : 0f;
+-            int cy = (int) (dp(170) + multilinTooltipOffset) - Math.round(dpf2(7) * bubbleProgress);
++            final float replyProtection = recordingReplyProtection();
++            int cx = recordingControlCenter(getMeasuredWidth(), replyProtection);
++            int cy = (int) (dp(170) + multilinTooltipOffset);
+ //            float yAdd = 0;
+ //            if (lockAnimatedTranslation != 10000) {
+ //                yAdd = Math.max(0, (int) (startTranslation - lockAnimatedTranslation));
+@@ -3457,13 +3451,12 @@
+             } else {
+                 slideToCancelScale = (0.7f + slideToCancelProgress * 0.3f);
+             }
+-            // The native oversized disk would obscure the reply controls and clip at the edge.
+-            final float maxSplitRadius = dpf2(22) + dpf2(5) * bubbleProgress;
+-            final float maxSplitWave = dpf2(24) + dpf2(3) * bubbleProgress;
+-            float radius = (split ? dpf2(19) + dpf2(6) * bubbleProgress + dpf2(2) * clamp01(amplitude)
+-                    : circleRadius + circleRadiusAmplitude * amplitude) * sc * slideToCancelScale;
+-
+-            if (split) radius = Math.min(maxSplitRadius, radius);
++            // Keep the Telegram amplitude curve and transition; contain it only over a reply.
++            float radius = (circleRadius + circleRadiusAmplitude * amplitude) * sc * slideToCancelScale;
++            if (replyProtection > 0f) {
++                final float compact = (dpf2(19) + dpf2(2) * clamp01(amplitude)) * sc * slideToCancelScale;
++                radius = lerp(radius, Math.min(dpf2(22), compact), replyProtection);
++            }
+             final float dropBaseRadius = radius; // [DICTATION] drop effect starts from the live circle
+             progressToSeekbarStep3 = 0f;
+             float progressToSeekbarStep1 = 0f;
+@@ -3619,13 +3612,13 @@
+                     float enter = CubicBezierInterpolator.EASE_OUT.getInterpolation(wavesEnterAnimation) * (1f - liveHoldK);
+                     int waveSave = canvas.save();
+                     float s = dictWaveK * scale * (1f - progressToSeekbarStep1) * slideToCancelProgress1 * enter * (BlobDrawable.SCALE_BIG_MIN + 1.4f * bigWaveDrawable.amplitude);
+-                    if (split) s = Math.min(s, maxSplitWave / Math.max(1f, bigWaveDrawable.maxRadius));
++                    if (replyProtection > 0f) s = lerp(s, Math.min(s, dpf2(24) / Math.max(1f, bigWaveDrawable.maxRadius)), replyProtection);
+                     canvas.scale(s, s, cx + slideDelta, cy);
+                     bigWaveDrawable.draw(cx + slideDelta, cy, canvas, bigWaveDrawable.paint);
+                     canvas.restoreToCount(waveSave);
+                     s = dictWaveK * scale * (1f - progressToSeekbarStep1) * slideToCancelProgress1 * enter * (BlobDrawable.SCALE_SMALL_MIN + 1.4f * tinyWaveDrawable.amplitude);
+                     waveSave = canvas.save();
+-                    if (split) s = Math.min(s, maxSplitWave / Math.max(1f, tinyWaveDrawable.maxRadius));
++                    if (replyProtection > 0f) s = lerp(s, Math.min(s, dpf2(24) / Math.max(1f, tinyWaveDrawable.maxRadius)), replyProtection);
+                     canvas.scale(s, s, cx + slideDelta, cy);
+                     tinyWaveDrawable.draw(cx + slideDelta, cy, canvas, tinyWaveDrawable.paint);
+                     canvas.restoreToCount(waveSave);
+@@ -3636,7 +3629,7 @@
+                 radius = Math.max(radius, dp(19));
+             }
+ 
+-            if (split) radius = Math.min(maxSplitRadius, radius);
++            if (replyProtection > 0f) radius = Math.min(radius, lerp(radius, dpf2(22), replyProtection));
+             if (!voiceEnterTransitionInProgress) {
+                 paint.setAlpha((int) (paintAlpha * circleAlpha));
+                 if (scale == 1f) {
+@@ -7349,6 +7342,18 @@
+         messageEditTextContainer.addView(botWebViewButton, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.BOTTOM));
+     }
+ 
++    /** Keep native recording rendering unless it would cover a visible reply/forward. */
++    private float recordingReplyProtection() {
++        return nebulaComposerStyle.isActive() && topView != null
++                ? Math.max(0f, Math.min(1f, getTopViewEnterProgress())) : 0f;
++    }
++
++    private int recordingControlCenter(int width, float replyProtection) {
++        final int nativeInset = AndroidUtilities.dp2(26);
++        final int replyInset = dp(7) + dp(44) / 2;
++        return width - Math.round(lerp(nativeInset, replyInset, replyProtection));
++    }
++
+     private void createRecordCircle() {
+         createControlsView();
+         if (recordCircle != null) {

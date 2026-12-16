@@ -35,11 +35,11 @@ assert 'setRecordingContentInset' not in reply and 'setRecordingContentInset' no
 assert 'int editorRight = right - diameter - gap;' in style
 prepare = body(style, 'if (replyPreview != null)')
 lock = body(entry, 'if (nebulaComposerStyle.isActive() && topView != null)')
-radius = entry[entry.index('final float maxSplitRadius ='):entry.index('final float dropBaseRadius = radius;')]
+radius = entry[entry.index('float radius = (circleRadius + circleRadiusAmplitude * amplitude)'):entry.index('final float dropBaseRadius = radius;')]
 assert 'animatorInputFieldHeight.getFactor()' in body(entry, 'public int getNebulaInputRowHeight()')
 assert 'drawRecordCancelDust' in body(entry, 'if (vtDustMode)')
-assert 'if (split) radius = Math.min(maxSplitRadius, radius);' in radius
-assert 'clamp01(getTopViewEnterProgress())' in entry
+assert 'if (replyProtection > 0f)' in radius
+assert 'recordingReplyProtection()' in entry
 program = r'''
 public class RecordingReplyCheck {
  static class AndroidUtilities {
@@ -61,6 +61,7 @@ public class RecordingReplyCheck {
  static int dp(int d){return AndroidUtilities.dp(d);}
  static float dpf2(float d){return (float)(d*AndroidUtilities.density);}
  static float clamp01(float a){return Math.max(0,Math.min(1,a));}
+ static float lerp(float a,float b,float t){return a+(b-a)*t;}
  final RecordingReplyCheck nebulaComposerStyle=this;
  static class Header { int getMeasuredHeight(){return dp(46);} }
  final Header topView=new Header();
@@ -78,14 +79,10 @@ public class RecordingReplyCheck {
   check(Math.abs(lockMiddleY-lockY-lockSize/2)<.01f&&Math.abs(lockTopY-lockY-dp(8))<.01f,"lock glyph drift");
   boolean split=active;
   float circleRadius=dpf2(41),circleRadiusAmplitude=dp(30),amplitude=k,sc=1,slideToCancelScale=1;
-  float bubbleProgress=split?1-k:0;
+  float replyProtection=split?k:0;
   CIRCLE_BLOCK
-  if(active) {
-   check(radius<=dpf2(22)+dpf2(5)*(1-k),"mic/send overflow");
-   if(k==0)check(radius>=dpf2(25),"missing active recording bubble");
-   if(k==1)check(radius<=dpf2(22),"reply controls are not protected");
-  }
-  else check(radius==circleRadius+circleRadiusAmplitude*k,"native radius changed");
+  if(active&&k==1)check(radius<=dpf2(22),"reply controls are not protected");
+  if(!active||k==0)check(radius==circleRadius+circleRadiusAmplitude*k,"native radius changed");
  }
  static void check(boolean b,String why){if(!b)throw new AssertionError(why);}
  public static void main(String[] args) {
