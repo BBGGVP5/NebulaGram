@@ -1,86 +1,14 @@
-diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
---- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-+++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-@@ -8789,6 +8789,7 @@
-     private void setupHeaderGlass() {
-         final BaseFragmentSimpleGlass glass = getBaseSimpleGlass();
-         buttonsGlass = new ProfileButtonsGlass(glassEngine, glass);
-+        buttonsGlass.setStableSettingsHeader(isSettings());
-         if (newDesign) {
-             // the buttons over the colours are of the cards' colour: the same bitmap
-             buttonsGlass.setColoredSource(backdrop.getSectionsSource());
-diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileButtonsGlass.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileButtonsGlass.java
---- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileButtonsGlass.java
-+++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileButtonsGlass.java
-@@ -105,6 +105,14 @@
-     private float photoProgress;
-     private float simpleProgress;
-     private float coloredProgress;
-+    private boolean stableSettingsHeader;
-+
-+    public void setStableSettingsHeader(boolean enabled) {
-+        if (stableSettingsHeader != enabled) {
-+            stableSettingsHeader = enabled;
-+            invalidate();
-+        }
-+    }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
+@@ -277,6 +277,10 @@
+             }
+         });
+         simpleActionBar.setBackground(null);
++        // Keep the QR/Search/More controls on the themed glass material, without
++        // sampling the avatar and animated sections below them every frame.
++        // The menu and header fade still use the normal frosted capture.
++        simpleActionBar.setButtonsGlass(getBaseSimpleGlass().factoryColor);
  
-     public ProfileButtonsGlass(@NonNull GlassEngine engine, @NonNull BaseFragmentSimpleGlass simpleGlass) {
-         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-@@ -317,15 +325,23 @@
-             return new BlurredBackgroundDrawable(this);
-         }
- 
-+        private boolean stableHeader() {
-+            return stableSettingsHeader && simpleSource != null;
-+        }
-+
-         @Override
-         public void draw(@NonNull Canvas canvas, float left, float top, float right, float bottom) {
-             final float simple = simpleSource != null ? simpleProgress : 0f;
-+            final boolean stable = stableHeader();
-             if (simple < 1f) {
-                 // the photo ignores the blur setting: the button color over the photo is a blot (white in the light theme)
-                 final boolean photo = photoSource != null && canvas.isHardwareAccelerated();
--                if (photo) {
-+                if (photo && (!stable || photoProgress > 0f)) {
-+                    final boolean fadePhoto = stable && photoProgress < 1f;
-+                    if (fadePhoto) canvas.saveLayerAlpha(left, top, right, bottom, Math.round(255 * photoProgress));
-                     photoSource.draw(canvas, left, top, right, bottom);
--                } else if (photoProgress > 0) {
-+                    if (fadePhoto) canvas.restore();
-+                } else if (!photo && photoProgress > 0) {
-                     dimPaint.setColor(Theme.multAlpha(0xFF000000, (1f - PHOTO_BRIGHTNESS) * photoProgress));
-                     canvas.drawRect(left, top, right, bottom, dimPaint);
-                 }
-@@ -390,7 +406,13 @@
-         public void drawDownsampled(@NonNull Canvas canvas, @NonNull RectF boundsRelativeRoot, int targetDownsample, float targetOriginX, float targetOriginY) {
-             final float simple = simpleSource != null ? simpleProgress : 0f;
-             if (simple < 1f) {
--                photoDownsampled().drawDownsampled(canvas, boundsRelativeRoot, targetDownsample, targetOriginX, targetOriginY);
-+                final boolean stable = stableHeader();
-+                if (!stable || photoProgress > 0f) {
-+                    final boolean fadePhoto = stable && photoProgress < 1f;
-+                    if (fadePhoto) canvas.saveLayerAlpha(null, Math.round(255 * photoProgress));
-+                    photoDownsampled().drawDownsampled(canvas, boundsRelativeRoot, targetDownsample, targetOriginX, targetOriginY);
-+                    if (fadePhoto) canvas.restore();
-+                }
-                 final float fill = 1f - photoProgress;
-                 if (fill > 0) {
-                     canvas.save();
-@@ -417,7 +439,14 @@
-          * beyond its bounds by outset.
-          */
-         private void drawFill(Canvas canvas, float left, float top, float right, float bottom, float alpha, float outset) {
--            if (hasColorById && coloredSource != null) {
-+            if (stableHeader()) {
-+                // Screen capture is not a backdrop for the idle Settings toolbar:
-+                // each capture can see a different transient tint. Use the existing
-+                // profile button tint inside the same glass shape instead.
-+                fillPaint.setShader(null);
-+                fillPaint.setColor(Theme.multAlpha(buttonColor, alpha));
-+                canvas.drawRect(left - outset, top - outset, right + outset, bottom + outset, fillPaint);
-+            } else if (hasColorById && coloredSource != null) {
-                 final float l = left - outset, t = top - outset, r = right + outset, b = bottom + outset;
-                 if (alpha < 1f) {
-                     canvas.saveLayerAlpha(l, t, r, b, (int) (0xFF * alpha));
+         final SimpleActionBarMenu menu = simpleActionBar.createMenu();
+         if (!hasMainTabs) {
