@@ -84,14 +84,24 @@ public final class NebulaGlassSettings {
             final int flags = blurFlag | (android.os.Build.VERSION.SDK_INT >= 33 ? glassFlag : 0);
             boolean active = org.telegram.messenger.LiteMode.isEnabledSetting(blurFlag)
                     && (android.os.Build.VERSION.SDK_INT < 33 || org.telegram.messenger.LiteMode.isEnabledSetting(glassFlag));
-            card.add(NebulaExtras.toggle(c, R.drawable.msg_customize, NebulaText.text("Стекло Telegram", "Telegram glass"),
-                    NebulaText.text("Размытие и преломление на панелях и кнопках", "Blur and refraction on controls"),
-                    active, value -> {
-                        org.telegram.messenger.LiteMode.toggleFlag(flags, value);
-                        org.telegram.utils.glass.GlassEngine.getCurrentGlassSettings();
-                        NebulaGlassRuntime.invalidateWindows();
-                        preview.invalidate();
-                    }));
+            NebulaGlassEnableWave wave = new NebulaGlassEnableWave(parent);
+            NebulaRow glassControl = new NebulaRow(c).icon(R.drawable.msg_customize)
+                    .title(NebulaText.text("Стекло Telegram", "Telegram glass"))
+                    .subtitle(NebulaText.text("Размытие и преломление на панелях и кнопках", "Blur and refraction on controls"), false)
+                    .trailing(NebulaRow.TRAIL_SWITCH).checked(active);
+            glassControl.withClick(view -> {
+                boolean wasEnabled = glassControl.isChecked();
+                boolean value = glassControl.toggleChecked();
+                org.telegram.messenger.LiteMode.toggleFlag(flags, value);
+                org.telegram.utils.glass.GlassEngine.getCurrentGlassSettings();
+                NebulaGlassRuntime.invalidateWindows();
+                preview.invalidate();
+                boolean available = android.os.Build.VERSION.SDK_INT >= 33
+                        && org.telegram.messenger.LiteMode.isEnabled(blurFlag)
+                        && org.telegram.messenger.LiteMode.isEnabled(glassFlag);
+                wave.onToggle(glassControl.switchTrackView(), !wasEnabled && value, available);
+            });
+            card.add(glassControl);
         }
         parent.addView(NebulaCard.header(c, NebulaText.text("Стиль и движение", "Style and motion")));
         parent.addView(card);

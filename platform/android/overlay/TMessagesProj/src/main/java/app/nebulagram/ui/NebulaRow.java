@@ -557,6 +557,9 @@ public class NebulaRow extends FrameLayout {
         return this;
     }
 
+    /** Real track view for a settings-local transition; never used as a touch target. */
+    View switchTrackView() { return toggle; }
+
     /** Sets the switch state without firing a listener. */
     public NebulaRow checked(boolean value) {
         if (toggle != null) {
