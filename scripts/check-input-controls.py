@@ -132,7 +132,12 @@ assert chrome.index('if (hole == null)') < chrome.index('surface.drawAttachmentB
 assert 'm.containerHeight + dp(45), dp(CORNER_DP) * m.round, m.backgroundColor' in chrome
 tray_draw=method(surface,'public boolean drawAttachmentBody(')
 tray_base=method(menu,'public static int attachmentBase(')
-assert 'attachmentBase(Theme.getColor(Theme.key_dialogBackground, r), dark)' in method(menu, 'public static BlurredBackgroundProvider sheetProvider(')
+sheet_default = method(menu, 'public static BlurredBackgroundProvider sheetProvider(Theme.ResourcesProvider provider)')
+assert 'return sheetProvider(provider, false);' in sheet_default
+sheet_material = method(menu, 'static BlurredBackgroundProvider sheetProvider(Theme.ResourcesProvider provider, boolean readableModal)')
+assert 'attachmentBase(Theme.getColor(Theme.key_dialogBackground, r), dark)' in sheet_material
+assert 'readableModal ? (dark ? .88f : .91f) : (dark ? .64f : .73f)' in sheet_material
+assert 'opacity()' in sheet_material
 assert route.index('trackSection(view)') < route.index('hasNebulaSheetGlass()')
 detach=method(surface,'@Override public void onViewDetachedFromWindow(View view)').replace('@Override ','')
 pool='''import java.util.*;
