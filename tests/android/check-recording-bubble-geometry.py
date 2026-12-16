@@ -3,7 +3,7 @@ from pathlib import Path
 import math
 
 root = Path(__file__).resolve().parents[2]
-patch = (root / "patches/android/0494-visible-voice-record-bubble.patch").read_text(encoding="utf-8")
+patch = (root / "patches/android/0495-visible-voice-record-bubble.patch").read_text(encoding="utf-8")
 assert "clamp01(getTopViewEnterProgress())" in patch
 assert "Math.max(transformToSeekbar, exitTransition)" in patch
 assert "Math.round(dpf2(7) * bubbleProgress)" in patch

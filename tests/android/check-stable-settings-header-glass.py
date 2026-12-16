@@ -35,4 +35,3 @@ for settings in (False, True):
                 assert values == [255] * 1025
             checks += len(values)
 print(f'Settings-only sampler contract; {checks} synthetic progress checks.')
-
