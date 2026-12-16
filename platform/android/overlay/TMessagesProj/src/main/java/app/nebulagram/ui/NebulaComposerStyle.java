@@ -33,17 +33,50 @@ public final class NebulaComposerStyle {
     // Draw once, immediately above the glass and below the native controls.
     // The edit-text container also contains the paperclip and is not a capsule.
     interface FieldRim {
-        void paint(Canvas canvas, View parent, Rect bounds, int alpha);
+        void paint(Canvas canvas, View parent, Rect bounds, int alpha, float joinedTop);
+    }
+    interface ReplyRim {
+        void paint(Canvas canvas, View parent, Rect bounds, int alpha, int visibleHeight);
     }
     private FieldRim fieldRim;
+    private ReplyRim replyRim;
+    private final Rect replyGlass = new Rect();
     private boolean fieldVisible;
 
     void setFieldRim(FieldRim rim) { fieldRim = rim; }
+    void setReplyRim(ReplyRim rim) { replyRim = rim; }
 
-    private void drawFieldRim(Canvas canvas, View parent, BlurredBackgroundDrawable field) {
+    private void drawFieldRim(Canvas canvas, View parent, BlurredBackgroundDrawable field, float joinedTop) {
         if (fieldRim == null || !fieldVisible || pullProgress > 0f || !visiblePanel(measuredEditor)
                 || visiblePanel(recordPanel) || visiblePanel(recordedPanel)) return;
-        fieldRim.paint(canvas, parent, effectBounds(field.getPaddedBounds()), field.getAlpha());
+        fieldRim.paint(canvas, parent, effectBounds(field.getPaddedBounds()), field.getAlpha(), joinedTop);
+    }
+
+    private float drawReplyRim(Canvas canvas, View parent, BlurredBackgroundDrawable field,
+                               int left, int right) {
+        if (replyRim == null || !fieldVisible || pullProgress > 0f || field.getAlpha() <= 0) return 0f;
+        final View preview = visiblePreview(replyPreview, parent) ? replyPreview
+                : visiblePreview(editPreview, parent) && editPreview.getWidth() > AndroidUtilities.dp(96) ? editPreview : null;
+        final int top = padded.top;
+        final int split = inputRow.top;
+        if (preview == null || split <= top) return 0f;
+        final int previewTop = Math.round(position(preview, parent, false));
+        // Follow the native preview's translated position, not its fully expanded target.
+        final int visibleHeight = Math.min(split, previewTop + preview.getHeight()) - Math.max(top, previewTop);
+        if (visibleHeight < AndroidUtilities.dp(3) || previewTop > top + AndroidUtilities.dp(12)) return 0f;
+        float joined = Math.min(1f, visibleHeight / (float) AndroidUtilities.dp(23));
+        replyGlass.set(left, top, right, padded.bottom);
+        replyRim.paint(canvas, parent, replyGlass, Math.round(field.getAlpha() * joined), split - top);
+        return joined;
+    }
+
+    private static boolean visiblePreview(View preview, View parent) {
+        if (preview == null || preview.getWidth() <= 0 || preview.getHeight() <= 0) return false;
+        for (View v = preview; v != parent; ) {
+            if (v.getVisibility() != View.VISIBLE || v.getAlpha() <= 0f || !(v.getParent() instanceof View)) return false;
+            v = (View) v.getParent();
+        }
+        return true;
     }
 
     /** Same animator as the native unread-topic/channel hint, including cancellation. */
@@ -262,7 +295,11 @@ public final class NebulaComposerStyle {
         if (!active && !recording) {
             if (fieldRim == null || !fieldVisible || pullProgress > 0f) return false;
             background.draw(canvas);
-            drawFieldRim(canvas, drawingParent, background);
+            inputRow.set(padded.left, Math.max(padded.top, padded.bottom - host.getNebulaInputRowHeight()),
+                    padded.right, padded.bottom);
+            final float joined = drawReplyRim(canvas, drawingParent, background, padded.left, padded.right);
+            if (joined == 0f) inputRow.setEmpty(); // Retain Telegram's original classic input effect bounds.
+            drawFieldRim(canvas, drawingParent, background, joined);
             return true;
         }
         int padding = AndroidUtilities.dp(7);
@@ -292,11 +329,12 @@ public final class NebulaComposerStyle {
                 surfaces[1].setAlpha(Math.round(background.getAlpha() * pullProgress));
             }
             surface(canvas, surfaces[1], editorLeft, padded.top, editorRight, padded.bottom, padding);
-            // The centre glass can include a reply. Frost and the microphone glow belong
-            // to the editor only; use the very same animated height as Telegram's top view.
+            // Input/microphone effects keep the native row height. Reply rime follows
+            // the top outline of the entire shared surface, not a second phantom capsule.
             inputRow.set(editorLeft, Math.max(padded.top, padded.bottom - host.getNebulaInputRowHeight()),
                     editorRight, padded.bottom);
-            drawFieldRim(canvas, drawingParent, surfaces[1]);
+            final float joined = drawReplyRim(canvas, drawingParent, surfaces[1], editorLeft, editorRight);
+            drawFieldRim(canvas, drawingParent, surfaces[1], joined);
         } else {
             surfaces[1].setAlpha(0);
         }

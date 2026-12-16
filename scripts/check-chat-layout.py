@@ -6,10 +6,11 @@ device rasterization, input-method, or gesture test.
 """
 from pathlib import Path
 import subprocess
+import sys
 
 root = Path(__file__).resolve().parent.parent
 work = root / 'build/chat-fixes/composer-check'
-native_tree = root / 'build/android-validation'
+native_tree = Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'build/android-validation'
 if not native_tree.exists():
     native_tree = root / 'vendor/telegram-android'
 native = (native_tree / 'TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java').read_text(encoding='utf-8')
@@ -41,7 +42,7 @@ stubs = {
 'android/graphics/Rect.java': '''package android.graphics; public class Rect {
 public int left,top,right,bottom; public Rect(){} public Rect(Rect r){set(r);} public Rect(int l,int t,int r,int b){set(l,t,r,b);}
 public void set(Rect r){set(r.left,r.top,r.right,r.bottom);} public void set(int l,int t,int r,int b){left=l;top=t;right=r;bottom=b;}
-public int width(){return right-left;} public int height(){return bottom-top;} public boolean isEmpty(){return width()<=0||height()<=0;}
+public void setEmpty(){set(0,0,0,0);} public int width(){return right-left;} public int height(){return bottom-top;} public boolean isEmpty(){return width()<=0||height()<=0;}
 }''',
 'android/graphics/drawable/Drawable.java': '''package android.graphics.drawable; import android.graphics.*; public abstract class Drawable {
 Rect bounds=new Rect(); public Rect getBounds(){return bounds;} public void setBounds(Rect r){bounds.set(r);}
@@ -119,13 +120,21 @@ public void setBounds(Rect r){bounds.set(r);} public void setBounds(int l,int t,
 'app/nebulagram/ui/FieldRimProbe.java': '''package app.nebulagram.ui;
 import android.graphics.Rect;
 public final class FieldRimProbe {
-    public Rect bounds;
-    public int count, opacity;
+    public Rect bounds, replyBounds;
+    public int count, opacity, replyCount, replyOpacity, replyHeight;
+    public float joined;
     public FieldRimProbe(NebulaComposerStyle style) {
-        style.setFieldRim((canvas, parent, rect, alpha) -> {
+        style.setFieldRim((canvas, parent, rect, alpha, joinedTop) -> {
             count++;
             bounds = new Rect(rect);
             opacity = alpha;
+            joined = joinedTop;
+        });
+        style.setReplyRim((canvas, parent, rect, alpha, visibleHeight) -> {
+            replyCount++;
+            replyBounds = new Rect(rect);
+            replyOpacity = alpha;
+            replyHeight = visibleHeight;
         });
     }
 }''',
@@ -211,6 +220,17 @@ check(pill.left-left.right==dp(6)&&right.left-pill.right==dp(6),"island gap mism
 check(pill.top==dp(500)&&pill.bottom==dp(500)+h,"IME or multiline/forward height lost");
 check(rim.count==1 && rim.opacity==255 && rim.bounds.left==pill.left && rim.bounds.right==pill.right
     && rim.bounds.top==pill.bottom-host.rowHeight && rim.bounds.bottom==pill.bottom,"frost must follow the editor, not the reply or side controls");
+boolean hasReply=height==92;
+check(rim.replyCount==(hasReply?1:0) && rim.joined==(hasReply?1f:0f),"only a visible native reply may join the upper rim");
+if(hasReply) {
+ check(rim.replyBounds.left==pill.left&&rim.replyBounds.right==pill.right&&rim.replyBounds.top==pill.top
+       &&rim.replyBounds.bottom==pill.bottom&&rim.replyHeight==h-host.rowHeight&&rim.replyOpacity==255,
+       "reply frost must use the shared glass, not the close capsule or a second seam");
+ preview.setAlpha(0f); editRow.setAlpha(0f);
+ style.draw(new Canvas(),bg,root);
+ check(rim.joined==0f&&rim.replyCount==1,"transparent previews cannot leave ghost frost");
+ preview.setAlpha(1f);editRow.setAlpha(1f);rim.count=1;
+}
 check(bg.getBounds().left==original.left&&bg.getBounds().bottom==original.bottom,"blur bounds not restored");
 // Voice, round video and recorded previews keep the editor and reply columns.
 int editLeft=params.leftMargin, editRight=params.rightMargin;
@@ -235,7 +255,8 @@ for(boolean previewMode:new boolean[]{false,true}) {
  check(((FrameLayout.LayoutParams)close.getLayoutParams()).width==d,"dismiss target changed during recording");
  bg.nodes.clear();bg.surfaces.clear();check(style.draw(new Canvas(),bg,root),"recording falls back to joined pill");
  check(bg.surfaces.size()==(height==92?4:3)&&new java.util.HashSet<>(bg.nodes).size()==bg.nodes.size(),"recording nodes must be distinct");
-check(rim.count==1,"frost leaked over recording or audio preview");
+check(rim.count==1,"field frost leaked over recording or audio preview");
+ check(rim.replyCount==(height==92?(previewMode?3:2):0),"visible reply rim is independent of the recorder");
  Rect circle=bg.surfaces.get(0),main=bg.surfaces.get(1);
  check(circle.width()==d&&circle.height()==d,"dot/delete material must be circular");
  check(circle.left==left.left,"recording/delete circle must stay at the normal attachment position");
