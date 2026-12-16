@@ -39,4 +39,3 @@ if len(sys.argv) > 1:
     assert 'extends BottomSheetWithRecyclerListView' in deletion
     assert 'actionButton.setOnClickListener(e -> proceed())' in deletion
 print('Modal blur routing and fallback guards; 512 synthetic light/dark contrast checks.')
-
