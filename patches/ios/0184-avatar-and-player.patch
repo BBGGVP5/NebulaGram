@@ -1,0 +1,86 @@
+diff --git a/submodules/TelegramUI/Sources/ChatController.swift b/submodules/TelegramUI/Sources/ChatController.swift
+--- a/submodules/TelegramUI/Sources/ChatController.swift
++++ b/submodules/TelegramUI/Sources/ChatController.swift
+@@ -2133,6 +2133,9 @@
+                     self?.openStories(peerId: peer.id, avatarHeaderNode: avatarHeaderNode, avatarNode: nil)
+                     return
+                 } else {
++                    if let origin = avatarHeaderNode as? ChatMessageAvatarHeaderNodeImpl {
++                        NebulaProfileOrigin.capture(peer.id.toInt64(), view: origin.view)
++                    }
+                     expandAvatar = true
+                 }
+             }
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
+@@ -7419,6 +7419,7 @@
+         self.validLayout = (layout, navigationHeight)
+         
+         self.controllerNode.containerLayoutUpdated(layout: layout, navigationHeight: navigationHeight, transition: transition)
++        if !self.isSettings { NebulaProfileOrigin.reveal(self.peerId.toInt64(), in: self.controllerNode.view) }
+     }
+     
+     override public func tabBarItemHasDoubleTapAction() -> Bool {
+diff --git a/submodules/TelegramUI/Sources/OverlayAudioPlayerControlsNode.swift b/submodules/TelegramUI/Sources/OverlayAudioPlayerControlsNode.swift
+--- a/submodules/TelegramUI/Sources/OverlayAudioPlayerControlsNode.swift
++++ b/submodules/TelegramUI/Sources/OverlayAudioPlayerControlsNode.swift
+@@ -145,6 +145,7 @@
+     private let chatLocation: ChatLocation
+     private let source: ChatHistoryListSource
+     
++    private let nebulaLight = CAGradientLayer()
+     private let backgroundNode: ASImageNode
+     
+     let albumArtNode: TransformImageNode
+@@ -609,6 +610,14 @@
+         super.didLoad()
+         
+         self.albumArtNode.view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(self.albumArtTap(_:))))
++        self.albumArtNode.view.addGestureRecognizer(UILongPressGestureRecognizer(target: self, action: #selector(self.nebulaTogglePlayer(_:))))
++        self.nebulaLight.colors = [UIColor(red: 0.38, green: 0.55, blue: 1, alpha: 0.28).cgColor, UIColor.clear.cgColor, UIColor(red: 0.89, green: 0.31, blue: 0.68, alpha: 0.19).cgColor]
++        self.nebulaLight.startPoint = CGPoint(x: 0.1, y: 0)
++        self.nebulaLight.endPoint = CGPoint(x: 0.86, y: 1)
++        self.nebulaLight.cornerRadius = 18
++        self.nebulaLight.frame = self.backgroundNode.bounds
++        self.backgroundNode.layer.addSublayer(self.nebulaLight)
++        self.nebulaUpdatePlayer()
+         
+         let backwardLongPressGestureRecognizer = UILongPressGestureRecognizer(target: self, action: #selector(self.seekBackwardLongPress(_:)))
+         backwardLongPressGestureRecognizer.minimumPressDuration = 0.3
+@@ -987,6 +996,7 @@
+         transition.updateFrame(node: self.rateButton, frame: CGRect(origin: CGPoint(x: width - sideInset - rightInset - rateRightOffset - 38.0, y: scrubberVerticalOrigin + 10.0 + rightLabelVerticalOffset - 6.0 + UIScreenPixel), size: CGSize(width: 24.0, height: 44.0)))
+         
+         transition.updateFrame(node: self.backgroundNode, frame: CGRect(origin: CGPoint(x: 0.0, y: -8.0), size: CGSize(width: width, height: finalPanelHeight + 8.0)))
++        self.nebulaLight.frame = CGRect(x: 0, y: 8, width: width, height: finalPanelHeight)
+         
+         let buttonSize = CGSize(width: 64.0, height: 64.0)
+         let buttonsWidth = min(width - leftInset - rightInset - sideButtonsInset * 2.0, 320.0)
+@@ -1308,6 +1318,27 @@
+         }
+     }
+     
++    @objc private func nebulaTogglePlayer(_ sender: UILongPressGestureRecognizer) {
++        guard sender.state == .began else { return }
++        UserDefaults.standard.set(self.nebulaLight.opacity > 0, forKey: "nebulaPlayerPlain")
++        self.nebulaUpdatePlayer()
++    }
++
++    private func nebulaUpdatePlayer() {
++        let plain = UserDefaults.standard.bool(forKey: "nebulaPlayerPlain")
++        self.nebulaLight.opacity = plain ? 0 : 1
++        self.nebulaLight.removeAnimation(forKey: "light")
++        if !plain && !UIAccessibility.isReduceMotionEnabled && !ProcessInfo.processInfo.isLowPowerModeEnabled {
++            let motion = CABasicAnimation(keyPath: "startPoint")
++            motion.fromValue = CGPoint(x: 0, y: 0.14)
++            motion.toValue = CGPoint(x: 0.82, y: 0.0)
++            motion.duration = 7
++            motion.autoreverses = true
++            motion.repeatCount = .infinity
++            self.nebulaLight.add(motion, forKey: "light")
++        }
++    }
++
+     @objc func albumArtTap(_ recognizer: UITapGestureRecognizer) {
+         if case .ended = recognizer.state {
+             if let supernode = self.supernode {

@@ -176,6 +176,10 @@ public final class NebulaProfileStyle {
         }
     }
 
+    public static boolean glassMenu() {
+        return NebulaAppearance.profileStyle() && NebulaSectionGlass.enabled();
+    }
+
     public static void sections(RecyclerListView list, Theme.ResourcesProvider provider) {
         if (list == null) return;
         final boolean enabled = NebulaAppearance.profileStyle();

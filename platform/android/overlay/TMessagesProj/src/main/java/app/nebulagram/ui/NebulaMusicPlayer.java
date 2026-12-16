@@ -53,7 +53,7 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
     private final TextView title, author, time, duration, lyricsButton, returnButton;
     private final NebulaWaveSeekBar seekBar;
     private final ImageView play;
-    private final PlayPauseDrawable playIcon = new PlayPauseDrawable(NebulaMediaPreferences.playerStyle() == NebulaMediaPreferences.STYLE_APPLE ? 44 : 30);
+    private final PlayPauseDrawable playIcon = new PlayPauseDrawable(NebulaMediaPreferences.playerStyle() == NebulaMediaPreferences.STYLE_EXPRESSIVE ? 30 : 44);
     private final GradientDrawable playShape = new GradientDrawable(), prevShape = new GradientDrawable(), nextShape = new GradientDrawable();
     private final RLottieImageView prev, next;
     private int top = BASE_TOP, bottom = BASE_BOTTOM, accent = 0xffe8def8, onAccent = 0xff1d192b;
@@ -64,7 +64,9 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
     private boolean showingLyrics, playlist, released;
     private int lastSecond = -1;
     /** Вид Apple Music: размытая обложка фоном, тонкие шкалы, кнопки без подложек. */
-    private final boolean apple = NebulaMediaPreferences.playerStyle() == NebulaMediaPreferences.STYLE_APPLE;
+    private ImageView studioCover;
+    private final boolean studio = NebulaMediaPreferences.playerStyle() == NebulaMediaPreferences.STYLE_LYRICS;
+    private final boolean apple = studio || NebulaMediaPreferences.playerStyle() == NebulaMediaPreferences.STYLE_APPLE;
     private final int backgroundMode = NebulaMediaPreferences.playerBackground();
     private final boolean live = backgroundMode == 1;
     private final NebulaAppleBackdrop backdrop = new NebulaAppleBackdrop();
@@ -134,6 +136,7 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
             @Override public void getOutline(View view, android.graphics.Outline outline) { outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), AndroidUtilities.dp(14)); }
         }); }
         cover.getImageReceiver().setDelegate((receiver, set, thumb, memCache) -> {
+            if (studioCover != null) studioCover.setImageBitmap(set ? receiver.getBitmap() : null);
             if (set) { tint(receiver.getBitmap()); if (live) backdrop.setCover(receiver.getBitmap()); }
         });
         stage.addView(cover, new FrameLayout.LayoutParams(AndroidUtilities.dp(280), AndroidUtilities.dp(280), Gravity.CENTER));
@@ -148,9 +151,9 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
         stage.addView(lyricsView, new FrameLayout.LayoutParams(-1, -1));
         content.addView(stage, LayoutHelper.createLinear(-1, 0, 1f, 0, 8, 0, 8));
 
-        title = text(context, apple ? 22 : 24, true);
+        title = text(context, studio ? 18 : apple ? 22 : 24, true);
         title.setSingleLine(true); title.setEllipsize(TextUtils.TruncateAt.MARQUEE); title.setMarqueeRepeatLimit(-1); title.setSelected(true);
-        author = text(context, apple ? 20 : 16, false);
+        author = text(context, studio ? 15 : apple ? 20 : 16, false);
         author.setSingleLine(true); author.setEllipsize(TextUtils.TruncateAt.END); author.setAlpha(apple ? 0.6f : 0.72f);
         if (apple) {
             // Название и исполнитель слева, круглая «…» справа — как в Apple Music.
@@ -158,12 +161,28 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
             LinearLayout names = new LinearLayout(context); names.setOrientation(LinearLayout.VERTICAL);
             names.addView(title, LayoutHelper.createLinear(-1, -2));
             names.addView(author, LayoutHelper.createLinear(-1, -2, 0, 1, 0, 0));
-            info.addView(names, LayoutHelper.createFrame(-1, -2, Gravity.CENTER_VERTICAL, 0, 0, 48, 0));
+            info.addView(names, LayoutHelper.createFrame(-1, -2, Gravity.CENTER_VERTICAL, studio ? 58 : 0, 0, studio ? 88 : 48, 0));
+            if (studio) {
+                studioCover = new ImageView(context);
+                studioCover.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                studioCover.setBackground(round(0x33ffffff, 9));
+                studioCover.setClipToOutline(true);
+                studioCover.setOnClickListener(v -> toggleLyrics());
+                studioCover.setContentDescription(NebulaText.text("Обложка и текст", "Artwork and lyrics"));
+                info.addView(studioCover, LayoutHelper.createFrame(46, 46, Gravity.LEFT | Gravity.CENTER_VERTICAL));
+                TextView clip = text(context, 24, false);
+                clip.setText("+");
+                clip.setGravity(Gravity.CENTER);
+                clip.setBackground(round(0x26ffffff, 18));
+                clip.setContentDescription(NebulaText.text("Создать клип", "Create clip"));
+                clip.setOnClickListener(v -> NebulaSongClip.open(context, track, lyricsView.clipSource(), cover.getImageReceiver().getBitmap()));
+                info.addView(clip, LayoutHelper.createFrame(36, 36, Gravity.RIGHT | Gravity.CENTER_VERTICAL, 0, 0, 42, 0));
+            }
             ImageView dots = icon(context, R.drawable.ic_ab_other, NebulaText.text("Ещё", "More"));
             dots.setBackground(round(0x26ffffff, 16));
             dots.setOnClickListener(options);
             info.addView(dots, LayoutHelper.createFrame(32, 32, Gravity.RIGHT | Gravity.CENTER_VERTICAL));
-            content.addView(info, LayoutHelper.createLinear(-1, -2, 0, 16, 0, 14));
+            content.addView(info, studio ? 1 : content.getChildCount(), LayoutHelper.createLinear(-1, -2, 0, studio ? 4 : 16, 0, 14));
         } else {
             content.addView(title, LayoutHelper.createLinear(-1, -2, 0, 8, 0, 0));
             content.addView(author, LayoutHelper.createLinear(-1, -2, 0, 2, 0, 8));
@@ -228,7 +247,7 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
                 for (String layer : new String[]{"Triangle 3", "Triangle 4", "Rectangle 4"}) view.setLayerColor(layer, 0xffffffff);
         }
         content.addView(controls, LayoutHelper.createLinear(-1, 88, 0, 0, 0, apple ? 8 : 16));
-        if (apple) {
+        if (apple && !studio) {
             // Громкость системы, как в Apple Music: тонкая шкала между значками.
             LinearLayout volumeRow = new LinearLayout(context);
             volumeRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -423,6 +442,7 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
         track = current; trackKey = key;
         loadCover(current, artist, name, length);
         loadLyrics(artist, name, length);
+        if (studio && !showingLyrics) toggleLyrics();
     }
 
     private void progress() {
@@ -473,7 +493,15 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
     }
 
     private void loadLyrics(String artist, String name, int length) {
-        lyricsButton.setVisibility(NebulaMediaPreferences.lyrics() ? VISIBLE : GONE);
+        lyricsButton.setVisibility(studio || NebulaMediaPreferences.lyrics() ? VISIBLE : GONE);
+        if (studio && !NebulaMediaPreferences.lyrics()) {
+            AudioInfo embedded = MediaController.getInstance().getAudioInfo();
+            NebulaLrc local = NebulaLyricsSources.fromFile(embedded == null ? null : embedded.getLyrics(), true);
+            lyricsView.setRich(true, false);
+            lyricsView.setLyrics(local, local == null ? NebulaText.text("В треке нет текста. Поиск можно включить в настройках музыки.", "No embedded lyrics. Enable lookup in Music settings.") : null);
+            progress();
+            return;
+        }
         if (!NebulaMediaPreferences.lyrics()) { if (showingLyrics) toggleLyrics(); return; }
         lyricsView.setRich(NebulaMediaPreferences.wordSync(), NebulaMediaPreferences.transliteration());
         lyricsView.setLyrics(null, NebulaText.text("Ищем текст…", "Looking for lyrics…"));

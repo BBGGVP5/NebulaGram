@@ -37,6 +37,7 @@ public final class NebulaLyricsView extends View {
     private final OverScroller scroller;
     private final GestureDetector gestures;
     private NebulaLrc lyrics;
+    NebulaLrc clipSource() { return lyrics; }
     private CharSequence message;
     private int current = -1, layoutWidth = -1, contentHeight, color = 0xffffffff;
     private float scroll, emphasis[] = new float[0];

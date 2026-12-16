@@ -7,7 +7,6 @@ import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
 import android.graphics.PixelFormat;
-import android.graphics.RadialGradient;
 import android.graphics.Shader;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -40,6 +39,11 @@ public final class NebulaSectionGlass {
     private long startedAt = -1;
     private int accent;
     private final NebulaLens highlights = new NebulaLens();
+    private final int[] location = new int[2];
+    private final android.graphics.Matrix specularTransform = new android.graphics.Matrix();
+    private final Shader specular = new LinearGradient(0f,0f,1f,0f,
+            new int[] {0x00ffffff,0x04ffffff,0x1fffffff,0x06c1e4ff,0x00ffffff},
+            new float[] {0f,.26f,.48f,.64f,1f}, Shader.TileMode.CLAMP);
 
     public NebulaSectionGlass(View owner) {
         this.owner = owner;
@@ -59,9 +63,7 @@ public final class NebulaSectionGlass {
         return true;
     }
 
-    /** Own settings use translucent, untextured cards over a single stationary light field.
-     * Moving the list therefore changes what shines through without copying the list or
-     * creating one blur texture per row. Never sample text, icons or other controls. */
+    /** Keep the theme's surface intact. All highlights are clipped to their controls. */
     static void applyNebulaBackdrop(View page) {
         NebulaTheme palette = NebulaTheme.of(page.getContext());
         Drawable old = page.getBackground();
@@ -87,8 +89,7 @@ public final class NebulaSectionGlass {
         private final Theme.ResourcesProvider provider;
         private final NebulaTheme palette;
         private final Paint wash = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint base = new Paint();
-        private int accent, page, width, height;
+
 
         SettingsBackdrop(Theme.ResourcesProvider provider, NebulaTheme palette) {
             this.provider = provider;
@@ -101,33 +102,11 @@ public final class NebulaSectionGlass {
         }
 
         @Override public void draw(Canvas canvas) {
-            int w = getBounds().width(), h = getBounds().height();
-            if (w <= 0 || h <= 0) return;
             int color = (palette != null ? palette.surface()
                     : Theme.getColor(Theme.key_windowBackgroundGray, provider)) | Color.BLACK;
-            boolean glass = enabled();
-            if (!glass || wash.getAlpha() < 255 || wash.getColorFilter() != null) {
-                base.setColor(color);
-                canvas.drawRect(getBounds(), base);
-                if (!glass) return;
-            }
-            int tint = accent();
-            if (width != w || height != h || page != color || accent != tint) {
-                width = w; height = h; page = color; accent = tint;
-                if (palette != null) {
-                    // A cool reflection at the far end, with an untinted middle for long pages.
-                    boolean dark = palette.isDark();
-                    wash.setShader(new LinearGradient(0, 0, w * .8f, h,
-                            new int[]{ColorUtils.blendARGB(color, tint, dark ? .18f : .105f),
-                                    color, ColorUtils.blendARGB(color, tint, dark ? .105f : .058f)},
-                            new float[]{0f, .55f, 1f}, Shader.TileMode.CLAMP));
-                } else {
-                    boolean dark = provider != null ? provider.isDark() : Theme.isCurrentThemeDark();
-                    wash.setShader(new RadialGradient(w * .18f, h * .08f, Math.max(w, h * .83f),
-                            ColorUtils.blendARGB(color, tint, dark ? .16f : .10f), color,
-                            Shader.TileMode.CLAMP));
-                }
-            }
+            int alpha = wash.getAlpha();
+            wash.setColor(color);
+            wash.setAlpha(alpha);
             canvas.drawRect(getBounds(), wash);
         }
 
@@ -152,10 +131,10 @@ public final class NebulaSectionGlass {
                 && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR) && owner.getWidth() > 0 && owner.getHeight() > 0
                 && owner.getHeight() <= 2 * owner.getResources().getDisplayMetrics().heightPixels;
         float progress = 1f;
-        if (live) {
+        if (!reduced && owner.isAttachedToWindow()) {
             long now = SystemClock.uptimeMillis();
             if (startedAt < 0) startedAt = now;
-            float t = Math.min(1f, (now - startedAt) / 160f);
+            float t = Math.min(1f, (now - startedAt) / 420f);
             progress = t * t * (3f - 2f * t);
             if (progress < 1f && owner.isShown()) owner.postInvalidateOnAnimation();
         } else if (reduced) {
@@ -164,7 +143,7 @@ public final class NebulaSectionGlass {
         }
 
         int tint = sectionTint(page, surface, dark);
-        float opacity = NebulaGlass.custom() ? Math.max(.32f, NebulaGlass.opacity()) : dark ? .73f : .86f;
+        float opacity = NebulaGlass.custom() ? Math.max(.32f, NebulaGlass.opacity()) : dark ? .55f : .76f;
         if (reduced) opacity = Math.max(opacity, .88f);
         boolean painted = false;
         if (live) {
@@ -187,9 +166,25 @@ public final class NebulaSectionGlass {
             canvas.drawPath(path, paint);
         }
         if (top > 0f || bottom > 0f) {
-            float shift = owner.getHeight() == 0 ? 0 : bounds.centerY() / owner.getHeight() - .5f;
+            owner.getLocationInWindow(location);
+            float shift = (location[1] + bounds.centerY()) / Math.max(1f,owner.getRootView().getHeight()) - .5f;
+            if (!reduced && NebulaGlass.highlights()) {
+                float band = bounds.width() * .93f;
+                float center = bounds.left + bounds.width() * (.4f + .62f * shift - (1f - progress) * 1.15f);
+                specularTransform.setScale(band, band);
+                specularTransform.postRotate(28f);
+                specularTransform.postTranslate(center - band*.44f, bounds.centerY() - band*.235f);
+                specular.setLocalMatrix(specularTransform);
+                paint.setStyle(Paint.Style.FILL);
+                paint.setShader(specular);
+                paint.setAlpha(Math.round(alpha * (dark ? 185f : 235f)));
+                canvas.drawPath(path,paint);
+                paint.setShader(null);
+                paint.setAlpha(255);
+            }
             highlights.draw(canvas, path, bounds, dark, alpha, shift + (1f - progress) * .32f,
-                    false, !reduced && (owner instanceof NebulaCard || backdrop instanceof SettingsBackdrop));
+                    false, !reduced && (owner instanceof NebulaCard || backdrop instanceof SettingsBackdrop
+                            || backdrop instanceof NebulaProfileStyle.PageBackground || backdrop instanceof NebulaProfileStyle.SectionsPage));
         }
     }
 

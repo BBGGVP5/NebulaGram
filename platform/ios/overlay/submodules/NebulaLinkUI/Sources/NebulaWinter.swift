@@ -3,6 +3,15 @@ import UIKit
 /// The pre-existing snow flag retains its value; frost has a separate local preference.
 public enum NebulaWinter {
     public static let snowKey = "nebula.chat.snowflakes"
+    public static let weatherKey = "nebula.chat.weather"
+    public static var weather: Int {
+        guard snow else { return 0 }
+        return max(1, min(4, UserDefaults.standard.integer(forKey: weatherKey)))
+    }
+    public static func setWeather(_ index: Int) {
+        UserDefaults.standard.set(index, forKey: weatherKey)
+        set(snow: index != 0)
+    }
     public static let frostKey = "nebula.ui.edgeFrost"
     static let changed = Notification.Name("NebulaWinter.Changed")
     public static var snow: Bool { UserDefaults.standard.bool(forKey: snowKey) }
@@ -49,13 +58,69 @@ public final class NebulaWinterSnow: CAEmitterLayer {
     }
     private func apply(active: Bool) {
         guard active && NebulaWinter.snow else {
+            removeAnimation(forKey: "nebula.storm")
             birthRate = 0
             emitterCells = nil
             isHidden = true
             return
         }
-        if emitterCells != nil && !isHidden { return }
         isHidden = false
+        let mode = NebulaWinter.weather
+        backgroundColor = nil
+        removeAnimation(forKey: "nebula.storm")
+        if mode == 4 {
+            let fog = CAEmitterCell()
+            let size = CGSize(width: 240, height: 132)
+            let image = UIGraphicsImageRenderer(size: size).image { renderer in
+                let cg = renderer.cgContext
+                cg.scaleBy(x: 1, y: 0.55)
+                if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [UIColor.white.withAlphaComponent(0.11).cgColor, UIColor.white.withAlphaComponent(0).cgColor] as CFArray, locations: [0,1]) {
+                    cg.drawRadialGradient(gradient, startCenter: CGPoint(x: 120,y: 120), startRadius: 0, endCenter: CGPoint(x: 120,y: 120), endRadius: 120, options: [])
+                }
+            }
+            fog.contents = image.cgImage
+            fog.contentsScale = image.scale
+            fog.scale = 1.65
+            fog.lifetime = sample ? 5 : 17
+            fog.birthRate = 1.2
+            fog.emissionLongitude = .pi / 2
+            fog.emissionRange = 0.36
+            fog.velocity = 55
+            emitterCells = [fog]
+            birthRate = 1
+            return
+        }
+        if mode == 2 || mode == 3 {
+            let image = UIGraphicsImageRenderer(size: CGSize(width: 3, height: 20)).image { renderer in
+                let cg = renderer.cgContext
+                cg.setStrokeColor(UIColor.white.withAlphaComponent(0.54).cgColor)
+                cg.setLineWidth(1)
+                cg.move(to: CGPoint(x: 2,y: 0))
+                cg.addLine(to: CGPoint(x: 0.5,y: 20))
+                cg.strokePath()
+            }
+            let rain = CAEmitterCell()
+            rain.contents = image.cgImage
+            rain.contentsScale = image.scale
+            rain.lifetime = sample ? 0.7 : 2.4
+            rain.birthRate = sample ? 58 : 78
+            rain.velocity = sample ? 350 : 670
+            rain.velocityRange = 140
+            rain.emissionLongitude = .pi / 2 + 0.075
+            rain.scale = 0.78
+            rain.scaleRange = 0.28
+            emitterCells = [rain]
+            birthRate = 1
+            if mode == 3 {
+                let glow = CAKeyframeAnimation(keyPath: "backgroundColor")
+                glow.values = [UIColor.clear.cgColor, UIColor.white.withAlphaComponent(0.13).cgColor, UIColor.clear.cgColor, UIColor.clear.cgColor]
+                glow.keyTimes = [0,0.015,0.08,1]
+                glow.duration = 7.8
+                glow.repeatCount = .infinity
+                add(glow, forKey: "nebula.storm")
+            }
+            return
+        }
         let image = UIGraphicsImageRenderer(size: CGSize(width: 6, height: 6)).image { _ in
             (sample ? UIColor(red: 0.39, green: 0.69, blue: 0.94, alpha: 0.86) : UIColor.white.withAlphaComponent(0.75)).setFill()
             UIBezierPath(ovalIn: CGRect(x: 1, y: 1, width: 4, height: 4)).fill()

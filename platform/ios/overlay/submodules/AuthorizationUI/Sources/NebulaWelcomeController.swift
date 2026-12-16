@@ -83,7 +83,7 @@ final class NebulaWelcomeController: UIViewController {
     }
     private func updateCopy() {
         let copy = NebulaAuthCopy(selectedLanguage)
-        let titleText = copy.tourTitle(page)
+        let titleText = page == 0 ? (copy.russian ? "Добро пожаловать в NebulaGram" : "Welcome to NebulaGram") : copy.tourTitle(page)
         let title = NSMutableAttributedString(string: titleText)
         let brand = page == 4 ? "NebulaLink" : "NebulaGram"
         let range = (titleText as NSString).range(of: brand)
@@ -92,10 +92,12 @@ final class NebulaWelcomeController: UIViewController {
         subtitleLabel.text = copy.tourSubtitle(page)
         languageButton.setTitle(copy.russian ? "Язык · Русский / English" : "Language · English / Русский", for: .normal)
         languageButton.tintColor = accent
-        skipButton.setTitle(copy.skip, for: .normal)
+        skipButton.setTitle(page == 0 ? (copy.russian ? "Войти" : "Sign in") : copy.skip, for: .normal)
+        skipButton.backgroundColor = page == 0 ? accent.withAlphaComponent(0.16) : .clear
+        skipButton.layer.cornerRadius = 22
         previousButton.setTitle(copy.russian ? "Назад" : "Back", for: .normal)
         languageButton.isHidden = page != 0
-        skipButton.isHidden = page == 0 || page == 4
+        skipButton.isHidden = page == 4
         previousButton.isHidden = page == 0
         backdrop.setPage(page)
         progress.currentPage = page
@@ -172,7 +174,7 @@ final class NebulaWelcomeController: UIViewController {
         let top = view.safeAreaInsets.top + 6
         let bottom = bounds.height - view.safeAreaInsets.bottom - 6
         let secondaryY = bottom - 44
-        languageButton.frame = CGRect(x: contentX, y: secondaryY, width: width, height: 44)
+        languageButton.frame = CGRect(x: contentX, y: secondaryY, width: max(1, (width - 8) / 2), height: 44)
         let half = max(1, (width - 8) / 2)
         previousButton.frame = CGRect(x: contentX, y: secondaryY, width: page == 4 ? width : half, height: 44)
         skipButton.frame = CGRect(x: contentX + half + 8, y: secondaryY, width: half, height: 44)

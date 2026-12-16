@@ -13,15 +13,18 @@ public final class NebulaMediaFeaturesFragment extends BaseFragment {
         LinearLayout column = NebulaFormUi.column(c);
 
         NebulaCard player = new NebulaCard(c);
-        player.add(toggle(c, t("Плеер Material 3 Expressive", "Material 3 Expressive player"),
+        NebulaRow enabledPlayer = toggle(c, t("Плеер NebulaGram", "NebulaGram player"),
             t("Большая обложка, цвета из обложки, волновая шкала", "Large cover, colours from the artwork, wavy seek bar"),
-            "expressive_player", NebulaMediaPreferences.expressivePlayer()));
-        String[] styles = {"Material 3 Expressive", "Apple Music"};
+            "expressive_player", NebulaMediaPreferences.expressivePlayer());
+        player.add(enabledPlayer);
+        String[] styles = {"Material 3 Expressive", "Apple Music", t("Студия · текст и клипы", "Studio · lyrics and clips")};
         NebulaRow style = new NebulaRow(c).title(t("Вид плеера", "Player style"))
-            .value(styles[Math.max(0, Math.min(1, NebulaMediaPreferences.playerStyle()))]).trailing(NebulaRow.TRAIL_CHEVRON);
+            .value(styles[Math.max(0, Math.min(2, NebulaMediaPreferences.playerStyle()))]).trailing(NebulaRow.TRAIL_CHEVRON);
         style.setOnClickListener(v -> new NebulaDialog.Builder(c).setTitle(t("Вид плеера", "Player style"))
             .setSelectedIndex(NebulaMediaPreferences.playerStyle()).setItems(styles, (d, which) -> {
                 NebulaMediaPreferences.setPlayerStyle(which); style.value(styles[which]);
+                NebulaMediaPreferences.set("expressive_player", true);
+                enabledPlayer.checked(true);
             }).show());
         player.add(style);
         player.add(choice(c, t("Фон плеера", "Player background"), "player_background",

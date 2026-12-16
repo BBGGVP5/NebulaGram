@@ -1,0 +1,117 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -42471,7 +42471,7 @@
+                 didPressInstantButton(cell, 10);
+                 return;
+             }
+-            openProfile(user, ChatObject.isForum(currentChat) || isThreadChat());
++            openProfile(user, ChatObject.isForum(currentChat) || isThreadChat(), asForward ? null : cell);
+         }
+ 
+         @Override
+@@ -42671,6 +42671,10 @@
+         }
+ 
+         private void openProfile(TLRPC.User user, boolean expandPhoto) {
++            openProfile(user, expandPhoto, null);
++        }
++
++        private void openProfile(TLRPC.User user, boolean expandPhoto, ChatMessageCell origin) {
+             if (user != null) {
+                 if (user.id == UserObject.VERIFY) return;
+                 if (user.photo == null || user.photo instanceof TLRPC.TL_userProfilePhotoEmpty) {
+@@ -42695,6 +42699,9 @@
+                 args.putBoolean("expandPhoto", expandPhoto);
+                 ProfileActivity fragment = new ProfileActivity(args);
+                 fragment.setPlayProfileAnimation(currentUser != null && currentUser.id == user.id ? 1 : 0);
++                if (origin != null && !expandPhoto && (currentUser == null || currentUser.id != user.id)) {
++                    fragment.nebulaOrigin = app.nebulagram.ui.NebulaProfileTransition.from(origin, origin.getAvatarImage());
++                }
+                 AndroidUtilities.setAdjustResizeToNothing(getParentActivity(), classGuid);
+                 presentFragment(fragment);
+             }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -514,6 +514,7 @@
+     private boolean openAnimationInProgress;
+     private boolean transitionAnimationInProress;
+     private boolean recreateMenuAfterAnimation;
++    public app.nebulagram.ui.NebulaProfileTransition nebulaOrigin;
+     private int playProfileAnimation;
+     private boolean needTimerImage;
+     private boolean needStarImage;
+@@ -2805,6 +2806,7 @@
+ 
+     @Override
+     public void onFragmentDestroy() {
++        if (nebulaOrigin != null) nebulaOrigin.release();
+         super.onFragmentDestroy();
+         if (sharedMediaLayout != null) {
+             sharedMediaLayout.onDestroy();
+@@ -8003,7 +8005,7 @@
+             }
+ 
+             ItemOptions.makeOptions(this, view)
+-                    .setScrimViewBackground(bg)
++                    .setScrimViewBackground(bg).setDrawScrim(!app.nebulagram.ui.NebulaProfileStyle.glassMenu())
+                     .setLongPressSelectionEnabled(false)
+                     .addIf(!self, R.drawable.msg_discussion, getString(R.string.SendMessage), () -> {
+                         presentFragment(ChatActivity.of(user.id));
+@@ -8273,7 +8275,7 @@
+             }
+ 
+             final ItemOptions o = ItemOptions.makeOptions(this, view);
+-            o.setScrimViewBackground(listView.getClipBackground(view));
++            o.setScrimViewBackground(listView.getClipBackground(view)).setDrawScrim(!app.nebulagram.ui.NebulaProfileStyle.glassMenu());
+             o.setLongPressSelectionEnabled(false);
+             if (position == phoneRow) {
+                 if (userInfo != null && userInfo.phone_calls_available) {
+@@ -8369,7 +8371,7 @@
+                 }
+ 
+                 ItemOptions.makeOptions(this, view)
+-                    .setScrimViewBackground(listView.getClipBackground(view))
++                    .setScrimViewBackground(listView.getClipBackground(view)).setDrawScrim(!app.nebulagram.ui.NebulaProfileStyle.glassMenu())
+                     .setLongPressSelectionEnabled(false)
+                     .add(R.drawable.msg_copy, getString(R.string.Copy), () -> {
+                         AndroidUtilities.addToClipboard(finalText);
+@@ -11027,6 +11029,10 @@
+ 
+         updateRowsIds();
+ 
++        if (nebulaOrigin != null && !isPulledDown && !disableProfileAnimation) {
++            AnimatorSet reveal = nebulaOrigin.run(fragmentView, isOpen, callback);
++            if (reveal != null) return reveal;
++        }
+         if (!(playProfileAnimation != 0 && allowProfileAnimation && !isPulledDown && !disableProfileAnimation)) {
+             return null;
+         }
+@@ -11081,7 +11087,7 @@
+             updateStar();
+         }
+         final AnimatorSet animatorSet = new AnimatorSet();
+-        animatorSet.setDuration(playProfileAnimation == 2 ? 250 : 180);
++        animatorSet.setDuration(app.nebulagram.ui.NebulaSectionGlass.enabled() ? (isOpen ? 340 : 260) : (playProfileAnimation == 2 ? 250 : 180));
+         listView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+         // no stand-in for the chat's menu in the old action bar: the glass header comes in with the transition
+ 
+@@ -17428,7 +17434,7 @@
+ 
+     private boolean editNotes(View view, int position) {
+         final ItemOptions o = ItemOptions.makeOptions(this, view);
+-        o.setScrimViewBackground(listView.getClipBackground(view));
++        o.setScrimViewBackground(listView.getClipBackground(view)).setDrawScrim(!app.nebulagram.ui.NebulaProfileStyle.glassMenu());
+         o.setLongPressSelectionEnabled(false);
+         o.addIf(userInfo != null, R.drawable.msg_copy, getString(R.string.Copy), () -> {
+             if (userInfo == null) return;
+@@ -17513,7 +17519,7 @@
+         }
+ 
+         final ItemOptions itemOptions = ItemOptions.makeOptions(this, cell);
+-        itemOptions.setScrimViewBackground(listView.getClipBackground(cell));
++        itemOptions.setScrimViewBackground(listView.getClipBackground(cell)).setDrawScrim(!app.nebulagram.ui.NebulaProfileStyle.glassMenu());
+         itemOptions.setLongPressSelectionEnabled(false);
+         itemOptions.setGravity(Gravity.LEFT);
+ 

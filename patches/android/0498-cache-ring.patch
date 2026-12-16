@@ -1,0 +1,45 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/CacheControlActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/CacheControlActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/CacheControlActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/CacheControlActivity.java
+@@ -1933,7 +1933,7 @@
+ 
+     private class ClearingCacheView extends FrameLayout {
+ 
+-        RLottieImageView imageView;
++        app.nebulagram.ui.NebulaCleanupRing ring;
+         AnimatedTextView percentsTextView;
+         ProgressView progressView;
+         TextView title, subtitle;
+@@ -1941,11 +1941,19 @@
+         public ClearingCacheView(Context context) {
+             super(context);
+ 
+-            imageView = new RLottieImageView(context);
+-            imageView.setAutoRepeat(true);
+-            imageView.setAnimation(R.raw.utyan_cache, 150, 150);
+-            addView(imageView, LayoutHelper.createFrame(150, 150, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 16, 0, 0));
+-            imageView.playAnimation();
++            ring = new app.nebulagram.ui.NebulaCleanupRing(context, new long[] {
++                selected[0] ? photoSize : 0,
++                selected[1] ? videoSize : 0,
++                selected[2] ? documentsSize : 0,
++                selected[3] ? musicSize : 0,
++                selected[4] ? audioSize : 0,
++                selected[5] ? storiesSize : 0,
++                selected[6] ? stickersCacheSize : 0,
++                selected[7] ? cacheSize : 0,
++                selected[8] ? cacheTempSize : 0,
++                selected[9] ? logsSize : 0
++            });
++            addView(ring, LayoutHelper.createFrame(150, 150, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 16, 0, 0));
+ 
+             percentsTextView = new AnimatedTextView(context, false, true, true);
+             percentsTextView.setAnimationProperties(.35f, 0, 120, CubicBezierInterpolator.EASE_OUT);
+@@ -1977,6 +1985,7 @@
+         }
+ 
+         public void setProgress(float t) {
++            ring.update(t);
+             percentsTextView.cancelAnimation();
+             percentsTextView.setText(String.format("%d%%", (int) Math.ceil(MathUtils.clamp(t, 0, 1) * 100)), !LocaleController.isRTL);
+             progressView.setProgress(t);

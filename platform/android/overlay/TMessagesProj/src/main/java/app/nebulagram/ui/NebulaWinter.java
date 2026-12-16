@@ -486,7 +486,7 @@ public final class NebulaWinter {
             super.onDetachedFromWindow();
         }
         @Override public void onSharedPreferenceChanged(SharedPreferences p,String key) {
-            if (key==null || SNOW.equals(key)) { NebulaSnow.release(this); invalidate(); }
+            if (key==null || SNOW.equals(key) || NebulaSnow.MODE.equals(key)) { NebulaSnow.release(this); invalidate(); }
         }
         @Override public void onWindowFocusChanged(boolean value) {
             super.onWindowFocusChanged(value); if (value) invalidate(); else NebulaSnow.release(this);
@@ -500,7 +500,15 @@ public final class NebulaWinter {
         NebulaTheme theme=NebulaTheme.of(c);
         LinearLayout panel=new LinearLayout(c);panel.setOrientation(LinearLayout.VERTICAL);
         panel.setBackground(NebulaLens.control(theme.surfaceContainer(),22));
-        panel.addView(new Option(c,SNOW,text("Снег","Snow")),new LinearLayout.LayoutParams(-1,-2));
+        String[] skies = {text("Ясно","Clear"),text("Снег","Snow"),text("Дождь","Rain"),text("Гроза","Storm"),text("Туман","Fog")};
+        NebulaRow weather = new NebulaRow(c).title(text("Погода в чатах","Chat weather"))
+                .value(skies[NebulaSnow.mode(c)]).trailing(NebulaRow.TRAIL_CHEVRON);
+        weather.withClick(v -> new NebulaDialog.Builder(c).setTitle(text("Погода в чатах","Chat weather"))
+                .setSelectedIndex(NebulaSnow.mode(c)).setItems(skies,(dialog,index)->{
+                    prefs(c).edit().putBoolean(SNOW,index!=0).putInt(NebulaSnow.MODE,index).apply();
+                    weather.value(skies[index]);
+                }).show());
+        panel.addView(weather,new LinearLayout.LayoutParams(-1,-2));
         panel.addView(new Option(c,FROST,text("Иней и снежинки при нажатии","Frost and flakes on tap")),new LinearLayout.LayoutParams(-1,-2));
         FrameLayout sample=new NebulaWallpaperPreview(c);
         sample.addView(new SnowWindow(c),new FrameLayout.LayoutParams(-1,-1));

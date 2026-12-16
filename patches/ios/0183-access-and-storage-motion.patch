@@ -1,0 +1,177 @@
+diff --git a/submodules/TelegramPermissionsUI/Sources/PermissionContentNode.swift b/submodules/TelegramPermissionsUI/Sources/PermissionContentNode.swift
+--- a/submodules/TelegramPermissionsUI/Sources/PermissionContentNode.swift
++++ b/submodules/TelegramPermissionsUI/Sources/PermissionContentNode.swift
+@@ -37,6 +37,8 @@
+     public let kind: Int32
+     private let filterHitTest: Bool
+ 
++    var nebulaAccent: UIColor?
++    private let nebulaCard = ASDisplayNode()
+     private let iconNode: ASImageNode
+     private let animationNode: AnimatedStickerNode?
+     private let titleNode: ImmediateTextNode
+@@ -157,6 +159,8 @@
+             self.footerNode.accessibilityTraits = .staticText
+         }
+         
++        self.nebulaCard.isUserInteractionEnabled = false
++        self.addSubnode(self.nebulaCard)
+         self.addSubnode(self.iconNode)
+         self.animationNode.flatMap { self.addSubnode($0) }
+         self.addSubnode(self.titleNode)
+@@ -253,7 +257,7 @@
+             component: AnyComponent(ButtonComponent(
+                 background: ButtonComponent.Background(
+                     style: .glass,
+-                    color: self.theme.list.itemCheckColors.fillColor,
++                    color: self.nebulaAccent ?? self.theme.list.itemCheckColors.fillColor,
+                     foreground: self.theme.list.itemCheckColors.foregroundColor,
+                     pressedColor: self.theme.list.itemCheckColors.fillColor.withMultipliedAlpha(0.9),
+                     cornerRadius: 26.0,
+@@ -374,6 +378,24 @@
+             privacyButtonFrame = CGRect(origin: CGPoint(x: centeredX(privacyButtonSize.width), y: buttonFrame.maxY + floor((privacySpacing - privacyButtonSize.height) / 2.0)), size: privacyButtonSize)
+         }
+         
++        if let accent = self.nebulaAccent {
++            self.nebulaCard.backgroundColor = self.theme.list.itemPrimaryTextColor.withAlphaComponent(0.075)
++            self.nebulaCard.cornerRadius = 19
++            self.nebulaCard.frame = textFrame.insetBy(dx: -10, dy: -7)
++            let layer = self.iconNode.layer
++            layer.shadowColor = accent.cgColor
++            layer.shadowRadius = 26
++            layer.shadowOpacity = 0.6
++            layer.shadowOffset = .zero
++            if !UIAccessibility.isReduceMotionEnabled && self.iconNode.frame.isEmpty {
++                let glow = CABasicAnimation(keyPath: "transform.scale")
++                glow.fromValue = 0.68
++                glow.toValue = 1.0
++                glow.duration = 0.36
++                glow.timingFunction = CAMediaTimingFunction(name: .easeOut)
++                layer.add(glow, forKey: "nebula.access")
++            }
++        }
+         transition.updateFrame(node: self.iconNode, frame: iconFrame)
+         if let animationNode = self.animationNode {
+             transition.updateFrame(node: animationNode, frame: animationFrame)
+diff --git a/submodules/TelegramPermissionsUI/Sources/PermissionControllerNode.swift b/submodules/TelegramPermissionsUI/Sources/PermissionControllerNode.swift
+--- a/submodules/TelegramPermissionsUI/Sources/PermissionControllerNode.swift
++++ b/submodules/TelegramPermissionsUI/Sources/PermissionControllerNode.swift
+@@ -206,6 +206,9 @@
+                             let contentNode = PermissionContentNode(context: self.context, theme: self.presentationData.theme, strings: self.presentationData.strings, kind: dataState.kind.rawValue, icon: .image(icon), title: title, text: text, buttonTitle: buttonTitle, secondaryButtonTitle: nil, buttonAction: { [weak self] in
+                                 self?.allow?()
+                                 }, openPrivacyPolicy: hasPrivacyPolicy ? self.openPrivacyPolicy : nil)
++                            if case .notifications = dataState {
++                                contentNode.nebulaAccent = UIColor(red: 0.94, green: 0.10, blue: 0.24, alpha: 1.0)
++                            }
+                             self.insertSubnode(contentNode, at: 0)
+                             contentNode.updateLayout(size: contentFrame.size, insets: insets, transition: .immediate)
+                             contentNode.frame = contentFrame
+diff --git a/submodules/MediaPickerUI/Sources/MediaPickerPlaceholderNode.swift b/submodules/MediaPickerUI/Sources/MediaPickerPlaceholderNode.swift
+--- a/submodules/MediaPickerUI/Sources/MediaPickerPlaceholderNode.swift
++++ b/submodules/MediaPickerUI/Sources/MediaPickerPlaceholderNode.swift
+@@ -15,6 +15,7 @@
+         case bannedSendMedia(text: String, canBoost: Bool)
+     }
+     
++    private let nebulaCard = ASDisplayNode()
+     private let content: Content
+     
+     private var animationNode: AnimatedStickerNode
+@@ -75,6 +76,8 @@
+          
+         super.init()
+                 
++        self.nebulaCard.isUserInteractionEnabled = false
++        self.addSubnode(self.nebulaCard)
+         self.addSubnode(self.animationNode)
+         self.addSubnode(self.textNode)
+         
+@@ -154,7 +157,17 @@
+             self.buttonNode.title = strings.Attachment_BoostToUnlock
+         }
+         
+-        let buttonWidth: CGFloat = 248.0
++        let nebulaGallery: Bool
++        if case .intro = self.content { nebulaGallery = true } else { nebulaGallery = false }
++        let tint = UIColor(red: 0.89, green: 0.09, blue: 0.38, alpha: 1)
++        if nebulaGallery {
++            self.buttonNode.updateTheme(SolidRoundedButtonTheme(backgroundColor: tint, foregroundColor: .white))
++            self.animationNode.layer.shadowColor = tint.cgColor
++            self.animationNode.layer.shadowRadius = 22
++            self.animationNode.layer.shadowOpacity = 0.6
++            self.animationNode.layer.shadowOffset = .zero
++        }
++        let buttonWidth: CGFloat = nebulaGallery ? min(390, max(120, layout.size.width - layout.safeInsets.left - layout.safeInsets.right - 40)) : 248.0
+         let buttonHeight = self.buttonNode.updateLayout(width: buttonWidth, transition: transition)
+         
+         let title: String
+@@ -191,6 +204,11 @@
+         
+         transition.updateFrame(node: self.buttonNode, frame: CGRect(origin: CGPoint(x: layout.safeInsets.left + floor((layout.size.width - buttonWidth - layout.safeInsets.left - layout.safeInsets.right) / 2.0), y: self.textNode.frame.maxY + buttonSpacing), size: CGSize(width: buttonWidth, height: buttonHeight)))
+ 
++        if nebulaGallery {
++            self.nebulaCard.frame = self.textNode.frame.insetBy(dx: -10, dy: -6)
++            self.nebulaCard.cornerRadius = 16
++            self.nebulaCard.backgroundColor = theme.list.itemPrimaryTextColor.withAlphaComponent(0.065)
++        }
+         if let image = self.cameraIconNode.image {
+             let cameraTotalSize = CGSize(width: cameraSize.width + image.size.width + 10.0, height: 44.0)
+             transition.updateFrame(node: self.cameraIconNode, frame: CGRect(origin: CGPoint(x: 0.0, y: floorToScreenPixels((cameraTotalSize.height - image.size.height) / 2.0)), size: image.size))
+diff --git a/submodules/TelegramUI/Components/StorageUsageScreen/Sources/StorageUsageScreen.swift b/submodules/TelegramUI/Components/StorageUsageScreen/Sources/StorageUsageScreen.swift
+--- a/submodules/TelegramUI/Components/StorageUsageScreen/Sources/StorageUsageScreen.swift
++++ b/submodules/TelegramUI/Components/StorageUsageScreen/Sources/StorageUsageScreen.swift
+@@ -3610,6 +3610,35 @@
+ }
+ 
+ private class StorageUsageClearProgressOverlayNode: ASDisplayNode {
++    private var nebulaArcs: [CAShapeLayer] = []
++    private func nebulaUpdateRing(frame: CGRect, visible: Bool) {
++        let colors: [UIColor] = [.systemBlue, .systemPurple, .systemPink, .systemOrange, .systemGray]
++        if self.nebulaArcs.isEmpty {
++            for color in colors {
++                let arc = CAShapeLayer()
++                arc.lineCap = .round
++                arc.strokeColor = color.cgColor
++                arc.fillColor = UIColor.clear.cgColor
++                self.layer.addSublayer(arc)
++                self.nebulaArcs.append(arc)
++            }
++        }
++        let progress = CGFloat(max(0, min(1, self.progress)))
++        let size = min(frame.width, frame.height)
++        let path = UIBezierPath(arcCenter: CGPoint(x: frame.width/2, y: frame.height/2), radius: max(1, size/2 - 9), startAngle: -.pi/2, endAngle: .pi * 1.5, clockwise: true)
++        CATransaction.begin()
++        CATransaction.setDisableActions(UIAccessibility.isReduceMotionEnabled)
++        CATransaction.setAnimationDuration(0.22)
++        for (i, arc) in self.nebulaArcs.enumerated() {
++            arc.isHidden = !visible
++            arc.frame = frame
++            arc.lineWidth = 10
++            arc.path = path.cgPath
++            arc.strokeStart = CGFloat(i) / 5 + 0.012
++            arc.strokeEnd = arc.strokeStart + 0.176 * (1 - progress)
++        }
++        CATransaction.commit()
++    }
+     private let presentationData: PresentationData
+     
+     private let blurredView: BlurredBackgroundView
+@@ -3629,7 +3658,7 @@
+         self.blurredView = BlurredBackgroundView(color: presentationData.theme.list.plainBackgroundColor.withMultipliedAlpha(0.7), enableBlur: true)
+         
+         self.animationNode = DefaultAnimatedStickerNodeImpl()
+-        self.animationNode.setup(source: AnimatedStickerNodeLocalFileSource(name: "ClearCache"), width: 256, height: 256, playbackMode: .loop, mode: .direct(cachePathPrefix: nil))
++        // The circular progress indicator uses the native cleanup signal.
+         self.animationNode.visibility = true
+         
+         self.progressBackgroundNode = ASDisplayNode()
+@@ -3716,7 +3745,8 @@
+         let animationFrame = CGRect(origin: CGPoint(x: floorToScreenPixels((size.width - imageSize.width) / 2.0), y: contentOriginY), size: imageSize)
+         self.animationNode.frame = animationFrame
+         self.animationNode.updateLayout(size: imageSize)
+-        self.animationNode.alpha = displayAnimation ? 1.0 : 0.0
++        self.animationNode.alpha = 0
++        self.nebulaUpdateRing(frame: animationFrame, visible: displayAnimation)
+ 
+         let progressTextFrame = CGRect(origin: CGPoint(x: floorToScreenPixels((size.width - progressTextSize.width) / 2.0), y: contentOriginY + (displayAnimation ? imageSize.height + spacing : 0.0)), size: progressTextSize)
+         if let progressTextView = self.progressText.view {

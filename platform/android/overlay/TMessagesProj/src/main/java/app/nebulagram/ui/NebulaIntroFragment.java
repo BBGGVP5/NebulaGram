@@ -179,7 +179,7 @@ public class NebulaIntroFragment extends BaseFragment {
         boolean animate = direction != 0 && motionAllowed();
         art.setAnimated(motionAllowed());
         art.setPage(index);
-        String message = LocaleController.getString(TITLES[index]);
+        String message = index == 0 ? NebulaText.text("Добро пожаловать в NebulaGram", "Welcome to NebulaGram") : LocaleController.getString(TITLES[index]);
         title.setText(index == 0 ? highlight(message, "NebulaGram", theme.primary()) : message);
         subtitle.setText(LocaleController.getString(SUBTITLES[index]));
         // Join the scene's settling movement. The illustration itself is never
@@ -188,12 +188,16 @@ public class NebulaIntroFragment extends BaseFragment {
         appear(subtitle, animate, 60);
         next.setText(LocaleController.getString(index == TITLES.length - 1
                 ? R.string.NebulaAuthStart : R.string.NebulaIntroNext));
+        skip.setText(LocaleController.getString(R.string.NebulaIntroSkip));
         previous.setVisibility(index == 0 ? View.GONE : View.VISIBLE);
         language.setVisibility(index == 0 ? View.VISIBLE : View.GONE);
         skip.setVisibility(index > 0 && index < TITLES.length - 1 ? View.VISIBLE : View.INVISIBLE);
         if (index == 0) {
-            skip.setVisibility(View.GONE);
-            setSecondaryParams(language, false, true);
+            skip.setVisibility(View.VISIBLE);
+            skip.setText(NebulaText.text("Войти", "Sign in"));
+            next.setText(NebulaText.text("О приложении", "Explore NebulaGram"));
+            setSecondaryParams(language, true, false);
+            setSecondaryParams(skip, true, false);
         } else if (index == TITLES.length - 1) {
             skip.setVisibility(View.GONE);
             setSecondaryParams(previous, false, true);

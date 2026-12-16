@@ -232,17 +232,20 @@ final class NebulaPrivacyController: UITableViewController {
                 toggle.addTarget(self, action: #selector(chatHapticsChanged(_:)), for: .valueChanged)
                 cell.accessoryView = toggle; cell.selectionStyle = .none
             } else {
-                let showSnow = indexPath.row == 2
-                let label = showSnow ? text("Снег", "Snow") : text("Иней и снежинки при нажатии", "Frost and flakes on tap")
+                if indexPath.row == 2 {
+                    cell.textLabel?.text = text("Погода в чатах", "Chat weather")
+                    cell.detailTextLabel?.text = weatherTitles[NebulaWinter.weather]
+                    cell.accessoryView = nil
+                    cell.accessoryType = .disclosureIndicator
+                    cell.selectionStyle = .default
+                    return cell
+                }
+                let label = text("Иней и снежинки при нажатии", "Frost and flakes on tap")
                 cell.textLabel?.text = label
                 let toggle = NebulaSwitchControl()
                 toggle.accessibilityLabel = label
-                toggle.isOn = showSnow ? NebulaWinter.snow : NebulaWinter.frost
-                if showSnow {
-                    toggle.addTarget(self, action: #selector(snowflakesChanged(_:)), for: .valueChanged)
-                } else {
-                    toggle.addTarget(self, action: #selector(edgeFrostChanged(_:)), for: .valueChanged)
-                }
+                toggle.isOn = NebulaWinter.frost
+                toggle.addTarget(self, action: #selector(edgeFrostChanged(_:)), for: .valueChanged)
                 cell.accessoryView = toggle
                 cell.selectionStyle = .none
             }
@@ -318,8 +321,8 @@ final class NebulaPrivacyController: UITableViewController {
         NebulaWinter.set(frost: toggle.isOn)
     }
 
-    @objc private func snowflakesChanged(_ toggle: NebulaSwitchControl) {
-        NebulaWinter.set(snow: toggle.isOn)
+    private var weatherTitles: [String] {
+        ru ? ["Ясно", "Снег", "Дождь", "Гроза", "Туман"] : ["Clear", "Snow", "Rain", "Storm", "Fog"]
     }
     @objc private func forwardEditingChanged(_ toggle: NebulaSwitchControl) {
         NebulaForwardEditing.shared.enabled = toggle.isOn
@@ -344,6 +347,14 @@ final class NebulaPrivacyController: UITableViewController {
         let indexPath = IndexPath(row: displayPath.row, section: sections[displayPath.section])
         tableView.deselectRow(at: displayPath, animated: true)
         guard !busy else { return }
+        if indexPath.section == 7 && indexPath.row == 2 {
+            NebulaChoiceController.show(from: self, title: text("Погода в чатах", "Chat weather"), choices: weatherTitles,
+                selected: NebulaWinter.weather, russian: ru, theme: currentTheme) { [weak self] index in
+                NebulaWinter.setWeather(index)
+                self?.tableView.reloadData()
+            }
+            return
+        }
         if indexPath.section == 7 && indexPath.row == 0 {
             NebulaChoiceController.show(from: self, title: text("Архив в списке чатов", "Archive in chat list"),
                 choices: [text("Скрыть архив", "Hide archive"), text("Показать архив", "Show archive")],
