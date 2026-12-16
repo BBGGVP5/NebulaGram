@@ -18,7 +18,7 @@ public final class NebulaSheetDrawable extends Drawable {
     public NebulaSheetDrawable(Drawable fallback, View host, View anchor, Theme.ResourcesProvider provider) {
         this.fallback = fallback;
         fallback.getPadding(padding);
-        surface = NebulaSheetSurface.create(host, anchor, provider);
+        surface = NebulaSheetSurface.create(host, anchor, provider, true);
     }
     @Override public void draw(Canvas canvas) {
         if (surface == null || !surface.draw(canvas, getBounds(), padding.left, padding.top, alpha, 0)) {

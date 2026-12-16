@@ -34,25 +34,31 @@ public final class NebulaSheetSurface implements View.OnAttachStateChangeListene
     private final int[] sectionPosition = new int[2];
     private final int[] origin = new int[2], position = new int[2];
     private boolean ready;
+    private final boolean readableModal;
 
     public static NebulaSheetSurface create(View host, View anchor, Theme.ResourcesProvider provider) {
-        if (anchor == null || !NebulaMenuStyle.enabled() || Build.VERSION.SDK_INT < 31
-                || !LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR)) return null;
-        return new NebulaSheetSurface(host, anchor.getRootView(), provider);
+        return create(host, anchor, provider, false);
     }
 
-    private NebulaSheetSurface(View host, View root, Theme.ResourcesProvider provider) {
+    public static NebulaSheetSurface create(View host, View anchor, Theme.ResourcesProvider provider, boolean readableModal) {
+        if (anchor == null || !NebulaMenuStyle.enabled() || Build.VERSION.SDK_INT < 31
+                || !LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR)) return null;
+        return new NebulaSheetSurface(host, anchor.getRootView(), provider, readableModal);
+    }
+
+    private NebulaSheetSurface(View host, View root, Theme.ResourcesProvider provider, boolean readableModal) {
         this.host = host;
+        this.readableModal = readableModal;
         this.root = root;
         this.provider = provider;
         GlassSourceColor fallback = new GlassSourceColor();
         fallback.setColor(Theme.getColor(Theme.key_dialogBackground, provider));
         source = new GlassSourceRenderNode(fallback);
-        source.setBlur(AndroidUtilities.dpf2(Math.max(24, NebulaGlass.blur())));
+        source.setBlur(AndroidUtilities.dpf2(Math.max(readableModal ? 38 : 24, NebulaGlass.blur())));
         factory = new BlurredBackgroundDrawableViewFactory(source);
         factory.setLiquidGlassEffectAllowed(NebulaMenuStyle.animated());
         for (int i = 0; i < materials.length; i++) {
-            materials[i] = factory.create(host).setColorProvider(NebulaMenuStyle.sheetProvider(provider));
+            materials[i] = factory.create(host).setColorProvider(NebulaMenuStyle.sheetProvider(provider, readableModal));
             materials[i].setRadius(AndroidUtilities.dp(24));
             materials[i].setThickness(AndroidUtilities.dp(4));
             materials[i].setIntensity(NebulaGlass.refraction());
@@ -107,7 +113,11 @@ public final class NebulaSheetSurface implements View.OnAttachStateChangeListene
     }
 
     public boolean draw(Canvas canvas, Rect bounds, int insetX, int insetTop, int alpha, int slot) {
-        if (!isReady() || !canvas.isHardwareAccelerated()) return false;
+        if (!isReady() || !canvas.isHardwareAccelerated()
+                || (readableModal && (!LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR)
+                    || !GlassEngine.getCurrentGlassSettings().isBlurEnabled
+                    || (NebulaGlass.custom() && NebulaGlass.blur() < 1f)))
+                || bounds.width() <= 2 * insetX || bounds.height() <= insetTop) return false;
         BlurredBackgroundDrawable material = materials[slot];
         material.setBounds(bounds.left + insetX, bounds.top + insetTop, bounds.right - insetX, bounds.bottom);
         material.setAlpha(alpha);

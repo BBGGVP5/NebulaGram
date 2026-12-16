@@ -119,10 +119,14 @@ public final class NebulaMenuStyle {
     }
     /** Large modal surfaces need stronger separation than a small popup menu. */
     public static BlurredBackgroundProvider sheetProvider(Theme.ResourcesProvider provider) {
+        return sheetProvider(provider, false);
+    }
+
+    static BlurredBackgroundProvider sheetProvider(Theme.ResourcesProvider provider, boolean readableModal) {
         return new Material(provider)
                 .setBackgroundColor((r, dark) -> Theme.multAlpha(
                         attachmentBase(Theme.getColor(Theme.key_dialogBackground, r), dark),
-                        Math.max(dark ? .64f : .73f, opacity())))
+                        Math.max(readableModal ? (dark ? .88f : .91f) : (dark ? .64f : .73f), opacity())))
                 .setStrokeColorTop(0x30ffffff, 0x30ffffff)
                 .setStrokeColorBottom(0x12000000, 0x14ffffff)
                 .setStrokeWidth(AndroidUtilities.dpf2(.55f), AndroidUtilities.dpf2(.4f))
