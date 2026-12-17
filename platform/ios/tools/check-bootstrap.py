@@ -16,6 +16,7 @@ from pathlib import Path
 from check_onboarding import check as check_onboarding
 from check_navigation_refresh import check as check_navigation_refresh
 from check_profile_banner import check as check_profile_banner
+from check_profile_links import check as check_profile_links
 from check_story_header import check as check_story_header
 from check_draft_voice import check as check_draft_voice
 from check_formatting_placement import check as check_formatting_placement
@@ -193,6 +194,7 @@ def main():
         peer = temp / 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources'
         header = (peer / 'PeerInfoHeaderNode.swift').read_text(encoding='utf-8')
         check_profile_banner(header, temp, args.swift)
+        check_profile_links(temp)
         assert '"//submodules/NebulaSettingsContract:NebulaSettingsContract"' in (peer.parent / 'BUILD').read_text(encoding='utf-8')
         assert 'case .user = peer, threadData == nil' in header
         assert 'self.nebulaBadgeUserId == userId else { return }' in header

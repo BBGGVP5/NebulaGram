@@ -14,6 +14,8 @@ import shutil
 import subprocess
 import sys
 
+from check_profile_links import check as check_profile_links
+
 ROOT = Path(__file__).resolve().parents[3]
 MARKER = '.nebula-ios-build.json'
 TARGET = '//submodules/NebulaIntegrationChecks:NebulaIntegrationChecks'
@@ -41,6 +43,7 @@ def inputs():
     paths += sorted(p for p in (ROOT / 'platform/ios/overlay').rglob('*') if p.is_file())
     paths.append(Path(__file__).resolve())
     paths.append(ROOT / 'platform/ios/tools/prepare-link.py')
+    paths.append(ROOT / 'platform/ios/tools/check_profile_links.py')
     for directory in ['bind', 'core', 'runtime']:
         paths += sorted(p for p in (ROOT / directory).rglob('*') if p.is_file() and (p.suffix == '.go' or p.name in ('go.mod', 'go.sum')))
     paths += [p for p in [ROOT / 'go.work', ROOT / 'go.work.sum'] if p.exists()]
@@ -88,6 +91,7 @@ def prepare(destination):
     for patch in sorted((ROOT / 'patches/ios').glob('*.patch')):
         run('git', '-C', destination, 'apply', '--check', patch)
         run('git', '-C', destination, 'apply', patch)
+    check_profile_links(destination)
     copy_overlay(destination, ROOT / 'platform/ios/overlay')
     versions = json.loads((destination / 'versions.json').read_text(encoding='utf-8'))
     select_xcode(versions['xcode'])
