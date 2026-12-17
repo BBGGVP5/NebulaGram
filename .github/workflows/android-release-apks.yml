@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       universal_run_id:
-        description: 'GitHub run ID of a manual universal build on main (android.yml)'
+        description: 'GitHub run ID of a manual universal build on fix/profile-card-opacity-20261217 (android.yml)'
         type: string
         required: true
 
@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   release:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/ci/android-pack-card-opacity-20261217'
     runs-on: ubuntu-latest
     timeout-minutes: 190
     env:
@@ -53,10 +53,10 @@ jobs:
           assert job['id'] == int(os.environ['UNIVERSAL_RUN_ID'])
           assert job['head_repository']['full_name'] == os.environ['GITHUB_REPOSITORY']
           assert job['path'] == '.github/workflows/android.yml'
-          assert job['head_branch'] == 'main' and job['event'] == 'workflow_dispatch'
-          assert job['conclusion'] in (None, 'success')
+          assert job['head_branch'] == 'fix/profile-card-opacity-20261217' and job['event'] == 'workflow_dispatch'
+          assert job['status'] == 'completed' and job['conclusion'] == 'success'
           sha = job['head_sha']
-          assert re.fullmatch('[a-f0-9]{40}', sha)
+          assert sha == 'b920620da72d7211ebce32ae3e127fafe676a518' and job['id'] == 50026805178
           if sha != os.environ['GITHUB_SHA']:
               # The initial installation can follow a universal already in flight.
               # Never combine binaries across application or build-script changes.
