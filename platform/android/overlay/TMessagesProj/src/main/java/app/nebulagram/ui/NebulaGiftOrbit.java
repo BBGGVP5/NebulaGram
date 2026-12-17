@@ -479,18 +479,19 @@ public final class NebulaGiftOrbit {
             float[] hsv = new float[3];
             Color.colorToHSV(color, hsv);
             if (hsv[1] > .08f) hsv[1] = Math.max(hsv[1], .55f);
-            hsv[2] = .97f;
+            // Keep the soft colour pulse, not a nearly white flash on light or neutral profiles.
+            hsv[2] = .82f;
             int glowColor = Color.HSVToColor(hsv);
             haloShader = new RadialGradient(0, 0, 1,
                     new int[]{0, 0, alpha(glowColor, .75f), alpha(glowColor, .28f), 0},
                     new float[]{0, .66f, .70f, .84f, 1}, Shader.TileMode.CLAMP);
             halo.setShader(haloShader);
             backdropShader = new RadialGradient(0, 0, 1,
-                    new int[]{alpha(glowColor, .55f), alpha(glowColor, .32f), alpha(glowColor, .12f), 0},
+                    new int[]{alpha(glowColor, .36f), alpha(glowColor, .22f), alpha(glowColor, .08f), 0},
                     new float[]{0, .3f, .65f, 1}, Shader.TileMode.CLAMP);
             backdrop.setShader(new ComposeShader(backdropShader, backdropMask, PorterDuff.Mode.DST_IN));
             rimShader = new LinearGradient(-1, -1, 1, 1,
-                    new int[]{Color.argb(240, 255, 255, 255), alpha(glowColor, .55f), alpha(mix(color, Color.WHITE, .6f), .9f)},
+                    profileRimStops(color, glowColor),
                     new float[]{0, .55f, 1}, Shader.TileMode.CLAMP);
             rim.setShader(rimShader);
         }
@@ -544,6 +545,21 @@ public final class NebulaGiftOrbit {
             rim.setAlpha(a);
             canvas.drawCircle(cx, cy, r - stroke / 2f, rim);
         }
+    }
+
+    static int[] profileRimStops(int color, int glowColor) {
+        // Keep both moving ends tinted and bound even the neutral fallback. The old
+        // opaque-white stop and white blend made a hard highlight on every rotation.
+        return new int[]{alpha(capRimChannel(glowColor), .82f), alpha(capRimChannel(glowColor), .40f),
+                alpha(capRimChannel(mix(color, glowColor, .65f)), .66f)};
+    }
+
+    private static int capRimChannel(int color) {
+        final int r = Color.red(color), g = Color.green(color), b = Color.blue(color);
+        final int peak = Math.max(r, Math.max(g, b));
+        if (peak <= 210) return color;
+        final float factor = 210f / peak;
+        return Color.argb(255, Math.round(r * factor), Math.round(g * factor), Math.round(b * factor));
     }
 
     static int alpha(int color, float a) {
