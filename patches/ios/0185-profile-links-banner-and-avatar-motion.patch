@@ -1,0 +1,307 @@
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/ListItems/PeerInfoScreenLabeledValueItem.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/ListItems/PeerInfoScreenLabeledValueItem.swift
+index bc9b6d6937fbc9a5b11c92c164f38eef9befe5c5..1dfd8116a67f49fb66e24f52c386dd4b0b3cf84b 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/ListItems/PeerInfoScreenLabeledValueItem.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/ListItems/PeerInfoScreenLabeledValueItem.swift
+@@ -456,7 +456,7 @@ private final class PeerInfoScreenLabeledValueItemNode: PeerInfoScreenItemNode {
+             if !strongSelf.expandButonNode.isHidden, strongSelf.expandButonNode.view.hitTest(strongSelf.view.convert(point, to: strongSelf.expandButonNode.view), with: nil) != nil {
+                 return .fail
+             }
+-            if let _ = strongSelf.linkItemAtPoint(point) {
++            if let _ = strongSelf.linkHitAtPoint(point) {
+                 return .waitForSingleTap
+             }
+             if item.longTapAction != nil {
+@@ -486,7 +486,8 @@ private final class PeerInfoScreenLabeledValueItemNode: PeerInfoScreenItemNode {
+                 switch gesture {
+                 case .tap, .longTap:
+                     if let item = self.item {
+-                        if let linkItem = self.linkItemAtPoint(location) {
++                        if let hit = self.linkHitAtPoint(location) {
++                            let linkItem = hit.source
+                             self.linkItemProgressDisposable?.dispose()
+                             let progressValue = Promise<Bool>(false)
+                             self.linkItemProgressDisposable = (progressValue.get()
+@@ -508,7 +509,7 @@ private final class PeerInfoScreenLabeledValueItemNode: PeerInfoScreenItemNode {
+                                 }
+                             })
+                             
+-                            item.linkItemAction?(gesture == .tap ? .tap : .longTap, linkItem.item, self.linkHighlightingNode ?? self, self.linkHighlightingNode?.rects.first, progressValue)
++                            item.linkItemAction?(gesture == .tap ? .tap : .longTap, linkItem.item, hit.node, hit.hitRect, progressValue)
+                         } else if case .longTap = gesture {
+                             item.longTapAction?(self)
+                         } else if case .tap = gesture {
+@@ -974,131 +975,86 @@ private final class PeerInfoScreenLabeledValueItemNode: PeerInfoScreenItemNode {
+         return height
+     }
+     
+-    private func linkItemAtPoint(_ point: CGPoint) -> TextLinkItemSource? {
+-        let textNodeFrame = self.textNode.frame
+-        if let (index, attributes) = self.textNode.attributesAtPoint(CGPoint(x: point.x - textNodeFrame.minX, y: point.y - textNodeFrame.minY)) {
+-            var item: TextLinkItem?
+-            var urlRange: NSRange?
+-            if let _ = attributes[NSAttributedString.Key(rawValue: TelegramTextAttributes.Spoiler)], let dustNode = self.textNode.dustNode, !dustNode.isRevealed {
+-                return nil
+-            }
+-            if let url = attributes[NSAttributedString.Key(rawValue: TelegramTextAttributes.URL)] as? String {
+-                item = .url(url: url, concealed: false)
+-                
+-                if let (_, _, urlRangeValue) = self.textNode.attributeSubstringWithRange(name: TelegramTextAttributes.URL, index: index) {
+-                    urlRange = urlRangeValue
+-                }
+-            } else if let peerName = attributes[NSAttributedString.Key(rawValue: TelegramTextAttributes.PeerTextMention)] as? String {
+-                item = .mention(peerName)
+-                
+-                if let (_, _, urlRangeValue) = self.textNode.attributeSubstringWithRange(name: NSAttributedString.Key(rawValue: TelegramTextAttributes.PeerTextMention).rawValue, index: index) {
+-                    urlRange = urlRangeValue
++    private func linkHitAtPoint(_ point: CGPoint) -> (source: TextLinkItemSource, node: ASDisplayNode, rects: [CGRect], hitRect: CGRect)? {
++        guard self.item?.linkItemAction != nil else { return nil }
++
++        func resolve(in node: TextNode, at localPoint: CGPoint, target: TextLinkItemSource.Target) -> (TextLinkItemSource, ASDisplayNode, [CGRect], CGRect)? {
++            guard node.bounds.contains(localPoint), let text = node.currentText else { return nil }
++
++            // Resolve each visible range by its rendered line rectangles. CoreText's
++            // nearest string index can belong to the previous/next token at its edge.
++            for name in [TelegramTextAttributes.URL, TelegramTextAttributes.PeerTextMention, TelegramTextAttributes.Hashtag] {
++                var hit: (TextLinkItemSource, ASDisplayNode, [CGRect], CGRect)?
++                text.enumerateAttribute(NSAttributedString.Key(rawValue: name), in: NSRange(location: 0, length: text.length)) { value, range, stop in
++                    guard let value, range.length > 0 else { return }
++                    let link: TextLinkItem
++                    if name == TelegramTextAttributes.URL, let url = value as? String {
++                        link = .url(url: url, concealed: false)
++                    } else if name == TelegramTextAttributes.PeerTextMention, let peerName = value as? String {
++                        link = .mention(peerName)
++                    } else if name == TelegramTextAttributes.Hashtag, let hashtag = value as? TelegramHashtag {
++                        link = .hashtag(hashtag.peerName, hashtag.hashtag)
++                    } else {
++                        return
++                    }
++                    guard let rects = node.attributeRects(name: name, at: range.location),
++                          let hitRect = rects.first(where: { $0.contains(localPoint) }) else { return }
++                    hit = (TextLinkItemSource(item: link, target: target, range: range), node, rects, hitRect)
++                    stop.pointee = true
+                 }
+-            } else if let hashtag = attributes[NSAttributedString.Key(rawValue: TelegramTextAttributes.Hashtag)] as? TelegramHashtag {
+-                item = .hashtag(hashtag.peerName, hashtag.hashtag)
+-                
+-                if let (_, _, urlRangeValue) = self.textNode.attributeSubstringWithRange(name: NSAttributedString.Key(rawValue: TelegramTextAttributes.Hashtag).rawValue, index: index) {
+-                    urlRange = urlRangeValue
++                if let hit {
++                    return hit
+                 }
+-            } else {
+-                item = nil
+             }
+-            if let item {
+-                return TextLinkItemSource(item: item, target: .primary, range: urlRange)
+-            } else {
++            return nil
++        }
++
++        let primaryPoint = self.view.convert(point, to: self.textNode.view)
++        if self.textNode.bounds.contains(primaryPoint) {
++            if let dustNode = self.textNode.dustNode, !dustNode.isRevealed,
++               self.nebulaProfileSpoilerContains(primaryPoint) {
+                 return nil
+             }
+-        }
+-        let additionalTextNodeFrame = self.additionalTextNode.frame
+-        if let (index, attributes) = self.additionalTextNode.attributesAtPoint(CGPoint(x: point.x - additionalTextNodeFrame.minX, y: point.y - additionalTextNodeFrame.minY)) {
+-            var item: TextLinkItem?
+-            var urlRange: NSRange?
+-            
+-            if let url = attributes[NSAttributedString.Key(rawValue: TelegramTextAttributes.URL)] as? String {
+-                item = .url(url: url, concealed: false)
+-                
+-                if let (_, _, urlRangeValue) = self.additionalTextNode.attributeSubstringWithRange(name: TelegramTextAttributes.URL, index: index) {
+-                    urlRange = urlRangeValue
+-                }
+-            } else if let peerName = attributes[NSAttributedString.Key(rawValue: TelegramTextAttributes.PeerTextMention)] as? String {
+-                item = .mention(peerName)
+-                
+-                if let (_, _, urlRangeValue) = self.additionalTextNode.attributeSubstringWithRange(name: NSAttributedString.Key(rawValue: TelegramTextAttributes.PeerTextMention).rawValue, index: index) {
+-                    urlRange = urlRangeValue
+-                }
+-            } else if let hashtag = attributes[NSAttributedString.Key(rawValue: TelegramTextAttributes.Hashtag)] as? TelegramHashtag {
+-                item = .hashtag(hashtag.peerName, hashtag.hashtag)
+-                
+-                if let (_, _, urlRangeValue) = self.additionalTextNode.attributeSubstringWithRange(name: NSAttributedString.Key(rawValue: TelegramTextAttributes.Hashtag).rawValue, index: index) {
+-                    urlRange = urlRangeValue
+-                }
+-            } else {
+-                item = nil
++            if let hit = resolve(in: self.textNode, at: primaryPoint, target: .primary) {
++                return hit
+             }
+-            
+-            if let item {
+-                return TextLinkItemSource(item: item, target: .additional, range: urlRange)
+-            } else {
+-                return nil
++        }
++
++        let additionalPoint = self.view.convert(point, to: self.additionalTextNode.view)
++        return resolve(in: self.additionalTextNode, at: additionalPoint, target: .additional)
++    }
++
++    private func nebulaProfileSpoilerContains(_ localPoint: CGPoint) -> Bool {
++        guard self.textNode.bounds.contains(localPoint), let text = self.textNode.currentText else { return false }
++        let name = TelegramTextAttributes.Spoiler
++        var contains = false
++        text.enumerateAttribute(NSAttributedString.Key(rawValue: name), in: NSRange(location: 0, length: text.length)) { value, range, stop in
++            if value != nil, range.length > 0,
++               self.textNode.attributeRects(name: name, at: range.location)?.contains(where: { $0.contains(localPoint) }) == true {
++                contains = true
++                stop.pointee = true
+             }
+         }
+-        return nil
++        return contains
+     }
+-    
++
+     private func updateTouchesAtPoint(_ point: CGPoint?) {
+         guard let item = self.item, let theme = self.theme else {
+             return
+         }
+-        var rects: [CGRect]?
+-        var textNode: ASDisplayNode?
+-        if let point = point {
+-            let textNodeFrame = self.textNode.frame
+-            if let (index, attributes) = self.textNode.attributesAtPoint(CGPoint(x: point.x - textNodeFrame.minX, y: point.y - textNodeFrame.minY)) {
+-                let possibleNames: [String] = [
+-                    TelegramTextAttributes.URL,
+-                    TelegramTextAttributes.PeerMention,
+-                    TelegramTextAttributes.PeerTextMention,
+-                    TelegramTextAttributes.BotCommand,
+-                    TelegramTextAttributes.Hashtag
+-                ]
+-                for name in possibleNames {
+-                    if let _ = attributes[NSAttributedString.Key(rawValue: name)] {
+-                        rects = self.textNode.attributeRects(name: name, at: index)
+-                        textNode = self.textNode
+-                        break
+-                    }
+-                }
+-                if let _ = attributes[NSAttributedString.Key(rawValue: TelegramTextAttributes.Spoiler)], let dustNode = self.textNode.dustNode, !dustNode.isRevealed {
+-                    rects = nil
+-                    textNode = nil
+-                    
+-                    Queue.mainQueue().justDispatch {
+-                        dustNode.revealAtLocation(CGPoint(x: point.x - textNodeFrame.minX, y: point.y - textNodeFrame.minY))
+-                    }
+-                }
+-            }
+-            if textNode == nil {
+-                let additionalTextNodeFrame = self.additionalTextNode.frame
+-                let mappedPoint = CGPoint(x: point.x - additionalTextNodeFrame.minX, y: point.y - additionalTextNodeFrame.minY)
+-                if mappedPoint.y > 0.0, let (index, attributes) = self.additionalTextNode.attributesAtPoint(mappedPoint) {
+-                    let possibleNames: [String] = [
+-                        TelegramTextAttributes.URL,
+-                        TelegramTextAttributes.PeerMention,
+-                        TelegramTextAttributes.PeerTextMention,
+-                        TelegramTextAttributes.BotCommand,
+-                        TelegramTextAttributes.Hashtag
+-                    ]
+-                    for name in possibleNames {
+-                        if let _ = attributes[NSAttributedString.Key(rawValue: name)] {
+-                            rects = self.additionalTextNode.attributeRects(name: name, at: index)
+-                            textNode = self.additionalTextNode
+-                            break
+-                        }
+-                    }
++        let hit = point.flatMap { self.linkHitAtPoint($0) }
++        let rects = hit?.rects
++        let textNode = hit?.node
++        if let point = point, hit == nil {
++            let localPoint = self.view.convert(point, to: self.textNode.view)
++            if let dustNode = self.textNode.dustNode, !dustNode.isRevealed,
++               self.nebulaProfileSpoilerContains(localPoint) {
++                Queue.mainQueue().justDispatch {
++                    dustNode.revealAtLocation(localPoint)
+                 }
+             }
+         }
+-        
++
+         if let rects = rects, let textNode = textNode {
+             let linkHighlightingNode: LinkHighlightingNode
+             if let current = self.linkHighlightingNode {
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
+index 16816f0904b16d55e32ae661a771edacc9f90ee7..f501017857d3dc2834e5ba07a63c68a5f7722286 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
+@@ -3168,7 +3168,8 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+             protectedBottom: protectedBottom, pixel: UIScreenPixel)
+         let fadeTransition: ContainedViewLayoutTransition = UIAccessibility.isReduceMotionEnabled ? .immediate : transition
+         fadeTransition.updateFrame(node: self.nebulaBannerFade, frame: frame, beginWithCurrentState: true)
+-        let gradientFrame = CGRect(origin: .zero, size: CGSize(width: frame.width, height: max(0.0, frame.height - UIScreenPixel)))
++        // Retain the full physical-pixel overlap at the join; otherwise the backing cover can shine through.
++        let gradientFrame = CGRect(origin: .zero, size: frame.size)
+         fadeTransition.updateFrame(layer: self.nebulaBannerGradient, frame: gradientFrame, beginWithCurrentState: true)
+         let alpha = frame.isEmpty ? 0.0 : NebulaProfileBannerPolicy.opacity(
+             style: NebulaSettingsStore.shared.profileStyle, photoBanner: NebulaSettingsStore.shared.profilePhotoBanner,
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
+index ff9d8efe5a897ce93c1c8f379fe5f9b3571b4f16..4ca5e254f0b4353c3f60f9b19234702881d39914 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
+@@ -7358,6 +7358,9 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
+     
+     override public func viewDidAppear(_ animated: Bool) {
+         super.viewDidAppear(animated)
++        if animated && !self.didAppear {
++            self.nebulaRevealAvatar(allowFallback: true)
++        }
+         
+         DispatchQueue.main.async { [weak self] in
+             self?.didAppear = true
+@@ -7419,7 +7422,20 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
+         self.validLayout = (layout, navigationHeight)
+         
+         self.controllerNode.containerLayoutUpdated(layout: layout, navigationHeight: navigationHeight, transition: transition)
+-        if !self.isSettings { NebulaProfileOrigin.reveal(self.peerId.toInt64(), in: self.controllerNode.view) }
++        if transition.isAnimated && !self.didAppear {
++            self.nebulaRevealAvatar(allowFallback: false)
++        }
++    }
++
++    private var nebulaDidRevealAvatar = false
++
++    private func nebulaRevealAvatar(allowFallback: Bool) {
++        guard !self.nebulaDidRevealAvatar, !self.isSettings, !self.controllerNode.isMediaOnly else { return }
++        let header = self.controllerNode.headerNode
++        let avatar = header.isAvatarExpanded ? header.avatarListNode.listContainerNode.view : header.avatarListNode.avatarContainerNode.avatarNode.view
++        self.nebulaDidRevealAvatar = NebulaProfileOrigin.reveal(
++            self.peerId.toInt64(), in: avatar, allowFallback: allowFallback
++        )
+     }
+     
+     override public func tabBarItemHasDoubleTapAction() -> Bool {
+diff --git a/submodules/TelegramUI/Sources/ChatController.swift b/submodules/TelegramUI/Sources/ChatController.swift
+index 22d5a27d855c90ed629dff08efb1c2255d7b3eb4..fde6f47096055de1572ff4280b9d0192b2365841 100644
+--- a/submodules/TelegramUI/Sources/ChatController.swift
++++ b/submodules/TelegramUI/Sources/ChatController.swift
+@@ -6711,8 +6711,12 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+         
+         self.navigationItem.titleView = self.chatTitleView
+         self.chatTitleView?.tapAction = { [weak self] in
+-            self?.openChatInfoFromHeader = true
+-            self?.navigationButtonAction(.openChatInfo(expandAvatar: false, section: nil))
++            guard let self else { return }
++            if case let .peer(peerId) = self.chatLocation, let avatar = self.avatarNode?.avatarNode {
++                NebulaProfileOrigin.capture(peerId.toInt64(), view: avatar.view)
++            }
++            self.openChatInfoFromHeader = true
++            self.navigationButtonAction(.openChatInfo(expandAvatar: false, section: nil))
+         }
+         
+         self.updateChatPresentationInterfaceState(animated: false, interactive: false, { state in
+@@ -8882,6 +8886,9 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+                 self.openStories(peerId: peerId, avatarHeaderNode: nil, avatarNode: avatarNode.avatarNode)
+             } else {
+                 if case .openChatInfo = button.action {
++                    if case let .peer(peerId) = self.chatLocation, let avatar = self.avatarNode?.avatarNode {
++                        NebulaProfileOrigin.capture(peerId.toInt64(), view: avatar.view)
++                    }
+                     self.openChatInfoFromHeader = true
+                 }
+                 self.navigationButtonAction(button.action)
