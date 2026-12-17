@@ -1,0 +1,27 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
+@@ -298,9 +298,10 @@
+             if (action.isDeleted) continue;
+ 
+             if (!action.isDeleting) {
+                 float left = actionRow.left(column++);
+-                action.rect.set(left, top, left + width, top + height);
++                final float rowTop = top + (round ? dpf2(2) : 0f);
++                action.rect.set(left, rowTop, left + width, rowTop + height);
+                 if (round) caption = Math.max(caption, measureCaption(action, width, true));
+ 
+                 if (newFirstAction == null) {
+                     newFirstAction = action;
+@@ -967,9 +968,10 @@
+                 if (action.isDeleted || action.isDeleting) continue;
+                 float left = actionRow.left(column++);
+                 if (round) caption = Math.max(caption, measureCaption(action, width, true));
+                 if (action.key == KEY_CALL) {
+-                    callAction.rect.set(left, top, left + width, top + targetHeight);
++                    final float rowTop = top + (round ? dpf2(2) : 0f);
++                    callAction.rect.set(left, rowTop, left + width, rowTop + targetHeight);
+                 }
+             }
+             if (round) reserveActionDiameter(Math.min(width - 2 * dp(1), targetHeight - caption));
+ 
