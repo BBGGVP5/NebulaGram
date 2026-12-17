@@ -1,0 +1,39 @@
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -1601,21 +1601,31 @@
+ 
+     /** A card of a list over the screen's background: white, or the background through the colour matrix. */
+     private void drawBackdropCard(Canvas canvas, View list, RectF rect, float topRadius, float bottomRadius, float alpha) {
+         final float colored = getBackdropProgress();
+-        if (colored < 1f) {
+-            RecyclerListView.drawBackgroundRect(canvas, rect, topRadius, bottomRadius, alpha * (1f - colored), resourcesProvider);
+-        }
+-        if (colored > 0f && fragmentView != null) {
++        if (alpha <= 0f || rect.isEmpty()) return;
++        if (colored <= 0f || fragmentView == null) {
++            RecyclerListView.drawBackgroundRect(canvas, rect, topRadius, bottomRadius, alpha, resourcesProvider);
++            return;
++        }
++        // Crossfade the color of a single card, not the opacity of two cards.
++        // Apply RecyclerView's item fade once, after compositing the layers.
++        final int save = alpha < 1f
++                ? canvas.saveLayerAlpha(rect, Math.round(255f * alpha))
++                : canvas.save();
++        try {
++            RecyclerListView.drawBackgroundRect(canvas, rect, topRadius, bottomRadius, 1f, resourcesProvider);
+             // the picture stays where the background is: the list's place in the screen, scrolled pages and swipes too
+             float x = 0f, y = 0f;
+             View view = list;
+             while (view != null && view != fragmentView) {
+                 x += view.getX() - view.getScrollX();
+                 y += view.getY() - view.getScrollY();
+                 view = view.getParent() instanceof View ? (View) view.getParent() : null;
+             }
+-            backdrop.drawSection(canvas, rect, topRadius, bottomRadius, alpha * colored, x + list.getScrollX(), y + list.getScrollY());
++            backdrop.drawSection(canvas, rect, topRadius, bottomRadius, colored, x + list.getScrollX(), y + list.getScrollY());
++        } finally {
++            canvas.restoreToCount(save);
+         }
+     }
+ 
+     private class TopView extends FrameLayout {
