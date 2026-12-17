@@ -227,19 +227,48 @@ index bc9b6d6937fbc9a5b11c92c164f38eef9befe5c5..1dfd8116a67f49fb66e24f52c386dd4b
              let linkHighlightingNode: LinkHighlightingNode
              if let current = self.linkHighlightingNode {
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
-index 16816f0904b16d55e32ae661a771edacc9f90ee7..f501017857d3dc2834e5ba07a63c68a5f7722286 100644
+index 16816f0904b16d55e32ae661a771edacc9f90ee7..640f31fcc4accc91209e56d86008d199f2775390 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
-@@ -3168,7 +3168,8 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -128,6 +128,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+     
+     private let nebulaBannerFade = ASDisplayNode()
+     private let nebulaBannerGradient = CAGradientLayer()
++    private let nebulaBannerEdge = CALayer()
+     private var nebulaBannerColor: UIColor?
+     private let nebulaPage = NebulaProfilePage()
+     /// The Cherrygram-style page colour below the header; nil keeps Telegram's background.
+@@ -436,6 +437,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+         self.avatarClippingNode.addSubnode(self.avatarListNode)
+         self.nebulaBannerFade.isUserInteractionEnabled = false
+         self.nebulaBannerGradient.locations = [0.0, 0.32, 0.72, 1.0]
++        self.nebulaBannerFade.layer.addSublayer(self.nebulaBannerEdge)
+         self.nebulaBannerFade.layer.addSublayer(self.nebulaBannerGradient)
+         self.regularContentNode.addSubnode(self.nebulaBannerFade)
+ 
+@@ -3162,14 +3164,21 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+             self.nebulaBannerGradient.colors = [color.withAlphaComponent(0.0).cgColor,
+                 color.withAlphaComponent(0.11).cgColor,
+                 color.withAlphaComponent(0.54).cgColor, color.cgColor]
++            self.nebulaBannerEdge.backgroundColor = color.cgColor
+             CATransaction.commit()
+         }
+         let frame = NebulaProfileBannerPolicy.fadeFrame(width: width, bottom: bottom,
              protectedBottom: protectedBottom, pixel: UIScreenPixel)
          let fadeTransition: ContainedViewLayoutTransition = UIAccessibility.isReduceMotionEnabled ? .immediate : transition
          fadeTransition.updateFrame(node: self.nebulaBannerFade, frame: frame, beginWithCurrentState: true)
 -        let gradientFrame = CGRect(origin: .zero, size: CGSize(width: frame.width, height: max(0.0, frame.height - UIScreenPixel)))
-+        // Retain the full physical-pixel overlap at the join; otherwise the backing cover can shine through.
-+        let gradientFrame = CGRect(origin: .zero, size: frame.size)
++        // The gradient ends at the actual page edge; a solid terminal-color strip fills the
++        // physical-pixel overscan and overlaps the last sample to avoid a subpixel seam.
++        let gradientHeight = max(0.0, frame.height - UIScreenPixel)
++        let gradientFrame = CGRect(origin: .zero, size: CGSize(width: frame.width, height: gradientHeight))
++        let edgeY = max(0.0, gradientHeight - UIScreenPixel)
++        let edgeFrame = CGRect(x: 0.0, y: edgeY, width: frame.width, height: max(0.0, frame.height - edgeY))
          fadeTransition.updateFrame(layer: self.nebulaBannerGradient, frame: gradientFrame, beginWithCurrentState: true)
++        fadeTransition.updateFrame(layer: self.nebulaBannerEdge, frame: edgeFrame, beginWithCurrentState: true)
          let alpha = frame.isEmpty ? 0.0 : NebulaProfileBannerPolicy.opacity(
              style: NebulaSettingsStore.shared.profileStyle, photoBanner: NebulaSettingsStore.shared.profilePhotoBanner,
+             hasPhoto: hasPhoto, editing: editing)
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
 index ff9d8efe5a897ce93c1c8f379fe5f9b3571b4f16..4ca5e254f0b4353c3f60f9b19234702881d39914 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift

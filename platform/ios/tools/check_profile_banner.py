@@ -22,6 +22,7 @@ def check(header: str, work: Path, execute: bool) -> None:
     fade = header.index('self.regularContentNode.addSubnode(self.nebulaBannerFade)')
     controls = header.index('self.regularContentNode.addSubnode(self.avatarListNode.listContainerNode.controlsClippingOffsetNode)')
     assert photo < fade < controls < header.index('self.regularContentNode.addSubnode(self.titleNodeContainer)')
+    assert header.index('self.nebulaBannerFade.layer.addSublayer(self.nebulaBannerEdge)') < header.index('self.nebulaBannerFade.layer.addSublayer(self.nebulaBannerGradient)')
     call = header.index('self.nebulaUpdateBanner(width: width, bottom: apparentBackgroundHeight,')
     assert call > header.index('let apparentBackgroundHeight =')
     assert 'protectedBottom: self.isAvatarExpanded ? 0.0 : apparentAvatarFrame.maxY' in header
@@ -47,7 +48,10 @@ struct UIColor: Equatable {
  func withAlphaComponent(_ a: CGFloat) -> UIColor { UIColor(id: id, alpha: a) }
  var cgColor: UIColor { self }
 }
-class Layer {var frame = CGRect.zero}
+class Layer {
+ var frame = CGRect.zero
+ var backgroundColor: UIColor? {didSet {precondition(CATransaction.disabled && CATransaction.depth == 1)}}
+}
 class Gradient: Layer {
  var writes = 0
  var colors: [UIColor]? {didSet {precondition(CATransaction.disabled && CATransaction.depth == 1);writes += 1}}
@@ -84,7 +88,7 @@ class ListNode {
 }
 final class Header {
  var isAvatarExpanded=false;var nebulaAvatarTransitionGeneration=0;var skipCollapseCompletion=false
- let avatarListNode=ListNode();let nebulaBannerFade=ASDisplayNode();let nebulaBannerGradient=Gradient();var nebulaBannerColor: UIColor?
+ let avatarListNode=ListNode();let nebulaBannerFade=ASDisplayNode();let nebulaBannerGradient=Gradient();let nebulaBannerEdge=Layer();var nebulaBannerColor: UIColor?
  func updateAvatarMask(transition: ContainedViewLayoutTransition){}
  UPDATE
  EXPANSION
@@ -99,11 +103,15 @@ for phase in 0...100 {
  header.nebulaUpdateBanner(width:393,bottom:bottom,protectedBottom:186,hasPhoto:true,editing:false,color:UIColor(id:1),transition:.animated)
  precondition(header.nebulaBannerFade.alpha==1 && abs(header.nebulaBannerFade.frame.maxY-bottom-UIScreenPixel)<0.00001)
  precondition(abs(header.nebulaBannerGradient.frame.height+header.nebulaBannerFade.frame.minY-bottom)<0.00001,"gradient misses the real page edge")
+ let seam = header.nebulaBannerEdge.frame
+ precondition(seam.width==393 && abs(seam.maxY-header.nebulaBannerFade.frame.height)<0.00001,"terminal strip misses the overscan")
+ precondition(abs(seam.minY-header.nebulaBannerGradient.frame.maxY+UIScreenPixel)<0.00001,"terminal strip does not overlap the gradient")
+ precondition(header.nebulaBannerEdge.backgroundColor==UIColor(id:1),"terminal strip introduces a different color")
  cases += 1
 }
 precondition(header.nebulaBannerGradient.writes==1 && CATransaction.depth==0,"unchanged theme allocates or leaves transaction open")
 header.nebulaUpdateBanner(width:393,bottom:500,protectedBottom:186,hasPhoto:true,editing:false,color:UIColor(id:2),transition:.animated)
-precondition(header.nebulaBannerGradient.writes==2 && header.nebulaBannerGradient.colors?.last==UIColor(id:2))
+precondition(header.nebulaBannerGradient.writes==2 && header.nebulaBannerGradient.colors?.last==UIColor(id:2) && header.nebulaBannerEdge.backgroundColor==UIColor(id:2))
 UIAccessibility.isReduceMotionEnabled=true;let animations=ContainedViewLayoutTransition.animationCalls
 header.nebulaUpdateBanner(width:393,bottom:500,protectedBottom:186,hasPhoto:true,editing:false,color:UIColor(id:2),transition:.animated)
 precondition(ContainedViewLayoutTransition.animationCalls==animations,"Reduce Motion starts a decorative animation")
@@ -161,7 +169,7 @@ struct ContainedViewLayoutTransition {
 }
 final class NebulaSettingsStore {static let shared=NebulaSettingsStore();let profileStyle=true;let profilePhotoBanner=true}
 final class Header {
- let nebulaBannerFade=ASDisplayNode();let nebulaBannerGradient=CAGradientLayer();var nebulaBannerColor: UIColor?
+ let nebulaBannerFade=ASDisplayNode();let nebulaBannerGradient=CAGradientLayer();let nebulaBannerEdge=CALayer();var nebulaBannerColor: UIColor?
 UPDATE
 }
 '''.replace('UPDATE', update), encoding='utf-8')
