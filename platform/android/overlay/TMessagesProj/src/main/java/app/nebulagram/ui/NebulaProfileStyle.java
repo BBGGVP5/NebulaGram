@@ -181,6 +181,14 @@ public final class NebulaProfileStyle {
     }
 
     public static void sections(RecyclerListView list, Theme.ResourcesProvider provider) {
+        installSections(list, provider, true);
+    }
+
+    public static void profileSections(RecyclerListView list, Theme.ResourcesProvider provider) {
+        installSections(list, provider, false);
+    }
+
+    private static void installSections(RecyclerListView list, Theme.ResourcesProvider provider, boolean allowWhiteSweep) {
         if (list == null) return;
         final boolean enabled = NebulaAppearance.profileStyle();
         if (!enabled) {
@@ -188,7 +196,7 @@ public final class NebulaProfileStyle {
             return;
         }
         final NebulaProfileArt.Surface surface = new NebulaProfileArt.Surface(list.getContext(), provider, () -> pageColor(list));
-        final NebulaSectionGlass glass = new NebulaSectionGlass(list);
+        final NebulaSectionGlass glass = new NebulaSectionGlass(list, allowWhiteSweep);
         // These are the native section boundaries. Special rows and shared
         // media retain the tags and grouping chosen by their own adapters.
         list.setSections(view -> !(view instanceof TextInfoPrivacyCell ||

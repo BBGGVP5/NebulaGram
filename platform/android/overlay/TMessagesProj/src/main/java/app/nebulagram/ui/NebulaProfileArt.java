@@ -474,12 +474,19 @@ public final class NebulaProfileArt {
             if (!iosProfile() || !hasCell) return y;
             return cell.top + diameter() + dp(lines > 1 ? 1 : 4);
         }
+        static float actionCircleRadius(float fittedRadius, float iconSize) {
+            // Change only the paint. Keep the existing slot, icon centre, label anchor and touch target.
+            float iconClearance = iconSize * .5f + AndroidUtilities.dpf2(3f);
+            return Math.max(fittedRadius - AndroidUtilities.dpf2(4f), Math.min(fittedRadius, iconClearance));
+        }
+
         @Override protected void drawActionIconBackground(Canvas canvas, Rect bounds, int key, int lines, float alpha) {
             if (!iosProfile()) return;
             final float cx = (bounds.left + bounds.right) / 2f, cy = (bounds.top + bounds.bottom) / 2f;
             // Fit the same circle above both one- and two-line labels, even on fractional densities.
             final float roomY = Math.min(cy - cell.top, cell.top + diameter() - cy);
-            final float radius = Math.min(roomY, cell.width() * .5f - dp(1));
+            final float radius = actionCircleRadius(Math.min(roomY, cell.width() * .5f - dp(1)),
+                    Math.max(bounds.width(), bounds.height()));
             if (radius <= 0f) return;
             iconCircle.set(cx - radius, cy - radius, cx + radius, cy + radius);
             final boolean tinted = bannerActive || nativeHasColorById;

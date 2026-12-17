@@ -1,0 +1,83 @@
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -4720,11 +4720,11 @@
+             }
+         };
+         // NebulaGram: the styled profile paints its own rounded cards; the bitmap
+         // decoration would mask their corners with the theme background (black here).
+         listView.setLegacySections(app.nebulagram.ui.NebulaAppearance.profileStyle());
+-        app.nebulagram.ui.NebulaProfileStyle.sections(listView, resourcesProvider); // NebulaGram
++        app.nebulagram.ui.NebulaProfileStyle.profileSections(listView, resourcesProvider); // NebulaGram
+         listView.applyPaddingToSections = false;
+         // the rows above the list's top go under the header's blur, with their cards
+         listView.setSectionsOverscanTop(AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight());
+         // no background of its own: the screen's is drawn under it, see drawScreenBackground
+         // the cards: white, or the background through a colour matrix
+@@ -17519,11 +17519,16 @@
+             textToCopy = UserInfoActivity.birthdayString(userInfo.birthday);
+             copiedText = getString(R.string.BirthdayCopied);
+         }
+ 
+         final ItemOptions itemOptions = ItemOptions.makeOptions(this, cell);
+-        itemOptions.setScrimViewBackground(listView.getClipBackground(cell)).setDrawScrim(!app.nebulagram.ui.NebulaProfileStyle.glassMenu());
++        if (app.nebulagram.ui.NebulaProfileStyle.glassMenu()) {
++            // This row is part of a single card. Do not lift it out of that card during menu capture.
++            itemOptions.keepSectionAnchorInPlace();
++        } else {
++            itemOptions.setScrimViewBackground(listView.getClipBackground(cell));
++        }
+         itemOptions.setLongPressSelectionEnabled(false);
+         itemOptions.setGravity(Gravity.LEFT);
+ 
+         if (position == bizLocationRow && userFull.business_location != null) {
+             if (userFull.business_location.geo_point != null) {
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.java
+@@ -160,10 +160,11 @@
+     private Runnable dismissListener;
+ 
+     private float translateX, translateY;
+     private int dimAlpha;
+     private boolean drawScrim = true;
++    private boolean keepSectionAnchorInPlace;
+ 
+     private boolean blur;
+     private boolean blurForMenu;
+     private boolean longPressSelectionEnabled = true;
+ 
+@@ -1316,10 +1317,16 @@
+     }
+ 
+     public ItemOptions setDrawScrim(boolean draw) {
+         this.drawScrim = draw;
+         return this;
++    }
++
++    /** Keep a section row in the list and use it only to position the menu. */
++    public ItemOptions keepSectionAnchorInPlace() {
++        keepSectionAnchorInPlace = true;
++        return setDrawScrim(false);
+     }
+ 
+     private float revealAnchorX = Float.NaN;
+     private float revealAnchorY = Float.NaN;
+ 
+@@ -2554,13 +2561,16 @@
+                 cachedBitmap = null;
+             }
+ 
+             if (blur || blurForMenu) {
+                 blurPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+-                scrimView.setAlpha(0.0f);
++                // Do not change the live row's alpha when it owns part of a shared card.
++                // The section drawer treats alpha=0 as a missing row, even if drawScrim was disabled.
++                final View capturedAnchor = keepSectionAnchorInPlace ? null : scrimView;
++                if (capturedAnchor != null) capturedAnchor.setAlpha(0.0f);
+                 ScrimOptions.makeGlobalBlurBitmaps(pointContainer, (bitmapBg, bitmapOptions) -> {
+-                    scrimView.setAlpha(1.0f);
++                    if (capturedAnchor != null) capturedAnchor.setAlpha(1.0f);
+                     if (blur) blurBitmap = bitmapBg;
+                     if (scrimBlur3SourceBitmap != null) {
+                         scrimBlur3SourceBitmap.setBitmap(bitmapOptions);
+                         Blur3Utils.checkBitmapSourceMatrixScale(scrimBlur3SourceBitmap, DimView.this);
+                         if (layout != null) {

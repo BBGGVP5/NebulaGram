@@ -31,6 +31,7 @@ import org.telegram.utils.glass.source.GlassSourceRenderNode;
 /** One backdrop per list or scroll view, shared by its visible section cards. */
 public final class NebulaSectionGlass {
     private final View owner;
+    private final boolean allowWhiteSweep;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
     private final RectF cardBounds = new RectF();
@@ -46,7 +47,12 @@ public final class NebulaSectionGlass {
             new float[] {0f,.26f,.48f,.64f,1f}, Shader.TileMode.CLAMP);
 
     public NebulaSectionGlass(View owner) {
+        this(owner, true);
+    }
+
+    NebulaSectionGlass(View owner, boolean allowWhiteSweep) {
         this.owner = owner;
+        this.allowWhiteSweep = allowWhiteSweep;
     }
 
     public static boolean enabled() {
@@ -168,7 +174,8 @@ public final class NebulaSectionGlass {
         if (top > 0f || bottom > 0f) {
             owner.getLocationInWindow(location);
             float shift = (location[1] + bounds.centerY()) / Math.max(1f,owner.getRootView().getHeight()) - .5f;
-            if (!reduced && NebulaGlass.highlights()) {
+            // A profile card keeps the cool glass edge, not the diagonal white band.
+            if (allowWhiteSweep && !reduced && NebulaGlass.highlights()) {
                 float band = bounds.width() * .93f;
                 float center = bounds.left + bounds.width() * (.4f + .62f * shift - (1f - progress) * 1.15f);
                 specularTransform.setScale(band, band);
@@ -182,7 +189,8 @@ public final class NebulaSectionGlass {
                 paint.setShader(null);
                 paint.setAlpha(255);
             }
-            highlights.draw(canvas, path, bounds, dark, alpha, shift + (1f - progress) * .32f,
+            float highlightShift = allowWhiteSweep ? shift + (1f - progress) * .32f : 0f;
+            highlights.draw(canvas, path, bounds, dark, alpha, highlightShift,
                     false, !reduced && (owner instanceof NebulaCard || backdrop instanceof SettingsBackdrop
                             || backdrop instanceof NebulaProfileStyle.PageBackground || backdrop instanceof NebulaProfileStyle.SectionsPage));
         }
