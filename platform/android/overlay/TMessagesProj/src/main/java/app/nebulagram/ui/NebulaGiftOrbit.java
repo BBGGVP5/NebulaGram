@@ -2,6 +2,8 @@ package app.nebulagram.ui;
 
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ComposeShader;
+import android.graphics.PorterDuff;
 import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
@@ -441,6 +443,14 @@ public final class NebulaGiftOrbit {
      * Стеклянный ободок аватарки из iOS-беты: мягкий ореол позади (рисуется за
      * аватаркой) и светлый край линзы поверх неё.
      */
+    public static boolean ringAnimationsEnabled() {
+        return enabled() && NebulaGlass.animations() && !NebulaShapeProgress.reducedMotion();
+    }
+
+    public static float ringBreath(long elapsedMs) {
+        return .5f - .5f * (float) Math.cos((Math.max(0L, elapsedMs) % 3100L) * (2 * Math.PI / 3100d));
+    }
+
     public static final class Ring {
         private final Paint halo = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint backdrop = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -448,6 +458,9 @@ public final class NebulaGiftOrbit {
         private final Paint shade = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Matrix matrix = new Matrix();
         private Shader haloShader, rimShader, backdropShader;
+        private final LinearGradient backdropMask = new LinearGradient(0f, 0f, 0f, 1f,
+                Color.BLACK, Color.TRANSPARENT, Shader.TileMode.CLAMP);
+        private final Matrix maskMatrix = new Matrix();
         private int tint = 1;
 
         public Ring() {
@@ -475,7 +488,7 @@ public final class NebulaGiftOrbit {
             backdropShader = new RadialGradient(0, 0, 1,
                     new int[]{alpha(glowColor, .55f), alpha(glowColor, .32f), alpha(glowColor, .12f), 0},
                     new float[]{0, .3f, .65f, 1}, Shader.TileMode.CLAMP);
-            backdrop.setShader(backdropShader);
+            backdrop.setShader(new ComposeShader(backdropShader, backdropMask, PorterDuff.Mode.DST_IN));
             rimShader = new LinearGradient(-1, -1, 1, 1,
                     new int[]{Color.argb(240, 255, 255, 255), alpha(glowColor, .55f), alpha(mix(color, Color.WHITE, .6f), .9f)},
                     new float[]{0, .55f, 1}, Shader.TileMode.CLAMP);
@@ -506,18 +519,25 @@ public final class NebulaGiftOrbit {
             matrix.setScale(outer, outer);
             matrix.postTranslate(cx, cy);
             backdropShader.setLocalMatrix(matrix);
+            // Profiles already fade the banner into the page; the audio tint must not
+            // leave a bright horizontal edge where its clipped header ends.
+            final float fade = Math.max(1f, Math.min(bottom, org.telegram.messenger.AndroidUtilities.dpf2(26)));
+            maskMatrix.setScale(1f, fade);
+            maskMatrix.postTranslate(0f, bottom - fade);
+            backdropMask.setLocalMatrix(maskMatrix);
             backdrop.setAlpha(Math.round(255 * clamp01(alpha * p)));
             canvas.drawRect(0, 0, width, bottom, backdrop);
         }
 
         /** Край линзы поверх аватарки; stroke — толщина в пикселях. */
-        public void drawRim(Canvas canvas, float cx, float cy, float r, float stroke, float alpha) {
+        public void drawRim(Canvas canvas, float cx, float cy, float r, float stroke, float alpha, float angle) {
             if (alpha <= 0 || r <= stroke) return;
             int a = Math.round(255 * clamp01(alpha));
             shade.setStrokeWidth(stroke * .5f);
             shade.setAlpha(Math.round(a * .14f));
             canvas.drawCircle(cx, cy, r - stroke * 1.25f, shade);
             matrix.setScale(r, r);
+            matrix.postRotate(angle);
             matrix.postTranslate(cx, cy);
             rimShader.setLocalMatrix(matrix);
             rim.setStrokeWidth(stroke);

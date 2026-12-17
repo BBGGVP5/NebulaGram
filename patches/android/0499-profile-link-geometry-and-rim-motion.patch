@@ -1,0 +1,536 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.java
+@@ -18,7 +18,9 @@
+ import android.graphics.Canvas;
+ import android.graphics.LinearGradient;
+ import android.graphics.Paint;
+-import android.graphics.Point;
++import android.graphics.Path;
++import android.graphics.PointF;
++import android.graphics.Region;
+ import android.graphics.PorterDuff;
+ import android.graphics.PorterDuffColorFilter;
+ import android.graphics.PorterDuffXfermode;
+@@ -45,7 +47,6 @@
+ import android.widget.FrameLayout;
+ import android.widget.TextView;
+ 
+-import androidx.core.view.GestureDetectorCompat;
+ import androidx.recyclerview.widget.RecyclerView;
+ 
+ import org.telegram.messenger.AndroidUtilities;
+@@ -74,8 +75,6 @@
+ 
+     private StaticLayout textLayout;
+     private String oldText;
+-    private int textX;
+-    private int textY;
+     private SpannableStringBuilder stringBuilder;
+     private CharSequence accessibilityText;
+     private TextView valueTextView;
+@@ -85,11 +84,11 @@
+     private Drawable showMoreBackgroundDrawable;
+ 
+     private LinkSpanDrawable pressedLink;
+-    private float pressedLinkYOffset;
+-    private Layout pressedLinkLayout;
++    private LinkHit pressedHit;
++    private boolean trackingLinkGesture;
++    private final Path hitPath = new Path();
++    private final Region hitRegion = new Region(), hitClip = new Region();
+     private LinkSpanDrawable.LinkCollector links;
+-    private Point urlPathOffset = new Point();
+-    private LinkPath urlPath = new LinkPath(true);
+     private Browser.Progress currentProgress;
+     private LoadingDrawable currentLoading;
+ 
+@@ -102,11 +101,10 @@
+     private StaticLayout firstThreeLinesLayout;
+     private StaticLayout[] nextLinesLayouts = null;
+     private int lastInlineLine = -1;
+-    private Point[] nextLinesLayoutsPositions;
++    private PointF[] nextLinesLayoutsPositions;
+     private boolean needSpace = false;
+     private boolean moreButtonDisabled;
+ 
+-    private GestureDetectorCompat gestureDetector;
+ 
+     public AboutLinkCell(Context context, BaseFragment fragment) {
+         this(context, fragment, null);
+@@ -218,43 +216,41 @@
+ 
+     @Override
+     public boolean onTouchEvent(MotionEvent event) {
+-        int x = (int) event.getX();
+-        int y = (int) event.getY();
+-
+-        if (showMoreTextView.getVisibility() == View.VISIBLE &&
+-            x >= showMoreTextBackgroundView.getLeft() && x <= showMoreTextBackgroundView.getRight() &&
+-            y >= showMoreTextBackgroundView.getTop() && y <= showMoreTextBackgroundView.getBottom()
+-        ) {
+-//            event.offsetLocation(showMoreTextBackgroundView.getLeft(), showMoreTextBackgroundView.getTop());
+-            return false;
+-        }
+-
+-        boolean result = false;
+-        if (textLayout != null || nextLinesLayouts != null) {
+-            if (event.getAction() == MotionEvent.ACTION_DOWN || pressedLink != null && event.getAction() == MotionEvent.ACTION_UP) {
+-                if (event.getAction() == MotionEvent.ACTION_DOWN) {
+-                    resetPressedLink();
+-                    LinkSpanDrawable link = hitLink(x, y);
+-                    if (link != null) {
+-                        result = true;
+-                        pressedLinkLayout = textLayout;
+-                        links.addLink(pressedLink = link);
+-                        AndroidUtilities.runOnUIThread(longPressedRunnable, ViewConfiguration.getLongPressTimeout());
+-                    }
+-                } else if (pressedLink != null) {
+-                    try {
+-                        onLinkClick((ClickableSpan) pressedLink.getSpan(), textLayout, pressedLinkYOffset);
+-                    } catch (Exception e) {
+-                        FileLog.e(e);
+-                    }
+-                    resetPressedLink();
+-                    result = true;
+-                }
+-            } else if (event.getAction() == MotionEvent.ACTION_CANCEL) {
++        final float x = event.getX(), y = event.getY();
++        final int action = event.getActionMasked();
++        if (action == MotionEvent.ACTION_DOWN) {
++            resetPressedLink();
++            final LinkHit hit = hitLink(x, y);
++            trackingLinkGesture = hit != null;
++            if (hit != null) {
++                pressedHit = hit;
++                pressedLink = new LinkSpanDrawable(hit.span, resourcesProvider, x, y);
++                pressedLink.setColor(processColor(Theme.getColor(Theme.key_chat_linkSelectBackground, resourcesProvider)));
++                final LinkPath path = pressedLink.obtainNewPath();
++                path.setCurrentLayout(hit.layout, hit.start, hit.x - dp(18), hit.y);
++                hit.layout.getSelectionPath(hit.start, hit.end, path);
++                links.addLink(pressedLink);
++                AndroidUtilities.runOnUIThread(longPressedRunnable, ViewConfiguration.getLongPressTimeout());
++                invalidate();
++                return true;
++            }
++        } else if (trackingLinkGesture) {
++            if (action == MotionEvent.ACTION_MOVE && pressedHit != null) {
++                final LinkHit hit = hitLink(x, y);
++                if (hit == null || hit.span != pressedHit.span) resetPressedLink();
++            } else if (action == MotionEvent.ACTION_UP) {
++                final LinkHit hit = pressedHit != null ? hitLink(x, y) : null;
++                final boolean activate = pressedLink != null && hit != null && hit.span == pressedHit.span;
++                trackingLinkGesture = false;
+                 resetPressedLink();
+-            }
+-        }
+-        return result || super.onTouchEvent(event);
++                if (activate) onLinkClick(hit.span, hit.layout, hit.x - dp(18), hit.y);
++            } else if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_POINTER_DOWN) {
++                trackingLinkGesture = false;
++                resetPressedLink();
++            }
++            return true;
++        }
++        return super.onTouchEvent(event);
+     }
+ 
+     private void setShowMoreMarginBottom(int marginBottom) {
+@@ -349,11 +345,11 @@
+     private void drawText(Canvas canvas) {
+         canvas.save();
+         canvas.clipRect(dp(18 - 8), dp(8), getWidth() - dp(18), getHeight());
+-        canvas.translate(textX = dp(18), 0);
++        canvas.translate(dp(18), 0);
+         if (links != null && links.draw(canvas)) {
+             invalidate();
+         }
+-        canvas.translate(0, textY = dp(8));
++        canvas.translate(0, dp(8));
+ 
+         // the paint is shared, its color is the theme's: the text takes this cell's colors for its draw only
+         final int themeTextColor = Theme.profile_aboutTextPaint.getColor();
+@@ -366,30 +362,19 @@
+                 }
+             } else {
+                 firstThreeLinesLayout.draw(canvas);
+-                int lastLine = firstThreeLinesLayout.getLineCount() - 1;
+-                float top = firstThreeLinesLayout.getLineTop(lastLine) + firstThreeLinesLayout.getTopPadding();
+-                float x = firstThreeLinesLayout.getLineRight(lastLine) + (needSpace ? SPACE : 0),
+-                      y = firstThreeLinesLayout.getLineBottom(lastLine) - firstThreeLinesLayout.getLineTop(lastLine) - firstThreeLinesLayout.getBottomPadding();
+-                float t = easeInOutCubic(1f - (float) Math.pow(expandT, 0.25f));
++                updateSplitLayoutPositions();
+                 if (nextLinesLayouts != null) {
+                     for (int line = 0; line < nextLinesLayouts.length; ++line) {
+                         final StaticLayout layout = nextLinesLayouts[line];
+-                        if (layout != null) {
+-                            final int c = canvas.save();
+-                            if (nextLinesLayoutsPositions[line] != null) {
+-                                nextLinesLayoutsPositions[line].set((int) (textX + x * t), (int) (textY + top + y * (1f - t)));
+-                            }
+-                            if (lastInlineLine != -1 && lastInlineLine <= line) {
+-                                canvas.translate(0, top + y);
+-                                canvas.saveLayerAlpha(0, 0, layout.getWidth(), layout.getHeight(), (int) (255 * expandT), Canvas.ALL_SAVE_FLAG);
+-                            } else {
+-                                canvas.translate(x * t, top + y * (1f - t));
+-                            }
+-                            layout.draw(canvas);
+-                            canvas.restoreToCount(c);
+-                            x += layout.getLineRight(0) + SPACE;
+-                            y += layout.getLineBottom(0) + layout.getTopPadding() - 1;
++                        final PointF position = nextLinesLayoutsPositions[line];
++                        final int c = canvas.save();
++                        canvas.translate(position.x, position.y);
++                        if (isFadedSplitLine(line)) {
++                            canvas.saveLayerAlpha(0, 0, layout.getWidth(), layout.getHeight(),
++                                    Math.round(255 * Math.max(0f, Math.min(1f, expandT))), Canvas.ALL_SAVE_FLAG);
+                         }
++                        layout.draw(canvas);
++                        canvas.restoreToCount(c);
+                     }
+                 }
+             }
+@@ -415,6 +400,7 @@
+     private void resetPressedLink() {
+         links.clear();
+         pressedLink = null;
++        pressedHit = null;
+         AndroidUtilities.cancelRunOnUIThread(longPressedRunnable);
+         invalidate();
+     }
+@@ -432,6 +418,7 @@
+         } catch (Throwable e) {
+             oldText = text;
+         }
++        resetPressedLink();
+         stringBuilder = new SpannableStringBuilder(oldText);
+         accessibilityText = null;
+         MessageObject.addLinks(false, stringBuilder, false, false, !parseLinks);
+@@ -457,7 +444,7 @@
+     Runnable longPressedRunnable = new Runnable() {
+         @Override
+         public void run() {
+-            if (pressedLink != null) {
++            if (pressedLink != null && pressedHit != null) {
+                 String url;
+                 if (pressedLink.getSpan() instanceof URLSpanNoUnderline) {
+                     url = ((URLSpanNoUnderline) pressedLink.getSpan()).getURL();
+@@ -471,8 +458,7 @@
+                     performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+                 } catch (Exception ignore) {}
+ 
+-                final Layout layout = pressedLinkLayout;
+-                final float yOffset = pressedLinkYOffset;
++                final LinkHit hit = pressedHit;
+ 
+                 if (getContext() != null) {
+                     ClickableSpan pressedLinkFinal = (ClickableSpan) pressedLink.getSpan();
+@@ -480,7 +466,7 @@
+                     builder.setTitle(url);
+                     builder.setItems(new CharSequence[]{LocaleController.getString(R.string.Open), LocaleController.getString(R.string.Copy)}, (dialog, which) -> {
+                         if (which == 0) {
+-                            onLinkClick(pressedLinkFinal, layout, yOffset);
++                            onLinkClick(pressedLinkFinal, hit.layout, hit.x - dp(18), hit.y);
+                         } else if (which == 1) {
+                             AndroidUtilities.addToClipboard(url);
+                             if (AndroidUtilities.shouldShowClipboardToast()) {
+@@ -503,62 +489,97 @@
+         }
+     };
+ 
+-    private LinkSpanDrawable hitLink(int x, int y) {
+-        if (x >= showMoreTextView.getLeft() && x <= showMoreTextView.getRight() &&
+-            y >= showMoreTextView.getTop() &&  y <= showMoreTextView.getBottom()) {
++    private static final class LinkHit {
++        final StaticLayout layout;
++        final ClickableSpan span;
++        final int start, end;
++        final float x, y;
++
++        LinkHit(StaticLayout layout, ClickableSpan span, int start, int end, float x, float y) {
++            this.layout = layout;
++            this.span = span;
++            this.start = start;
++            this.end = end;
++            this.x = x;
++            this.y = y;
++        }
++    }
++
++    private boolean isFadedSplitLine(int line) {
++        return lastInlineLine != -1 && lastInlineLine <= line;
++    }
++
++    /** The same fractional translations feed drawing and hit-testing, even during expansion. */
++    private void updateSplitLayoutPositions() {
++        if (nextLinesLayouts == null || firstThreeLinesLayout == null) return;
++        final int last = firstThreeLinesLayout.getLineCount() - 1;
++        final float top = firstThreeLinesLayout.getLineTop(last) + firstThreeLinesLayout.getTopPadding();
++        final float t = easeInOutCubic(1f - (float) Math.pow(Math.max(0f, Math.min(1f, expandT)), .25f));
++        float x = firstThreeLinesLayout.getLineRight(last) + (needSpace ? SPACE : 0);
++        float y = firstThreeLinesLayout.getLineBottom(last) - firstThreeLinesLayout.getLineTop(last)
++                - firstThreeLinesLayout.getBottomPadding();
++        for (int line = 0; line < nextLinesLayouts.length; ++line) {
++            final StaticLayout layout = nextLinesLayouts[line];
++            final boolean faded = isFadedSplitLine(line);
++            nextLinesLayoutsPositions[line].set(faded ? 0f : x * t, top + y * (faded ? 1f : 1f - t));
++            x += layout.getLineRight(0) + SPACE;
++            y += layout.getLineBottom(0) + layout.getTopPadding() - 1;
++        }
++    }
++
++    private LinkHit hitLink(float x, float y) {
++        if (AndroidUtilities.isAccessibilityScreenReaderEnabled()
++                || x < dp(10) || x >= getWidth() - dp(18) || y < dp(8) || y >= getHeight()) return null;
++        if (shouldExpand && showMoreTextView.getVisibility() == View.VISIBLE
++                && showMoreTextBackgroundView.getAlpha() > .01f
++                && x >= showMoreTextBackgroundView.getLeft() && x < showMoreTextBackgroundView.getRight()
++                && y >= showMoreTextBackgroundView.getTop() && y < showMoreTextBackgroundView.getBottom()) {
+             return null;
+         }
+-        if (getMeasuredWidth() > 0 && x > getMeasuredWidth() - dp(18)) {
+-            return null;
+-        }
+-        LinkSpanDrawable link;
+-        if (firstThreeLinesLayout != null && expandT < 1 && shouldExpand) {
+-            if ((link = checkTouchTextLayout(firstThreeLinesLayout, textX, textY, x, y)) != null) {
+-                return link;
+-            }
+-            if (nextLinesLayouts != null) {
+-                for (int i = 0; i < nextLinesLayouts.length; ++i) {
+-                    if ((link = checkTouchTextLayout(nextLinesLayouts[i], nextLinesLayoutsPositions[i].x, nextLinesLayoutsPositions[i].y, x, y)) != null) {
+-                        return link;
+-                    }
+-                }
+-            }
+-        }
+-        if ((link = checkTouchTextLayout(textLayout, textX, textY, x, y)) != null) {
+-            return link;
++        if (firstThreeLinesLayout == null || !shouldExpand) {
++            return checkTouchTextLayout(textLayout, dp(18), dp(8), x, y);
++        }
++        updateSplitLayoutPositions();
++        if (nextLinesLayouts != null) {
++            // Last rendered fragment wins if two overlap during the expansion.
++            for (int i = nextLinesLayouts.length - 1; i >= 0; --i) {
++                if (isFadedSplitLine(i) && expandT <= .01f) continue;
++                PointF p = nextLinesLayoutsPositions[i];
++                final LinkHit hit = checkTouchTextLayout(nextLinesLayouts[i], dp(18) + p.x, dp(8) + p.y, x, y);
++                if (hit != null) return hit;
++            }
++        }
++        return checkTouchTextLayout(firstThreeLinesLayout, dp(18), dp(8), x, y);
++    }
++
++    private LinkHit checkTouchTextLayout(StaticLayout layout, float originX, float originY, float ex, float ey) {
++        if (layout == null || !(layout.getText() instanceof Spanned)) return null;
++        final float x = ex - originX, y = ey - originY;
++        if (y < 0f || y >= layout.getHeight()) return null;
++        final int line = layout.getLineForVertical((int) y);
++        final float left = layout.getLineLeft(line), right = layout.getLineRight(line);
++        if (x < left || x >= right) return null;
++        final int lineStart = layout.getLineStart(line), lineEnd = layout.getLineVisibleEnd(line);
++        if (lineStart >= lineEnd) return null;
++        final Spanned buffer = (Spanned) layout.getText();
++        // Android's nearest cursor offset can match a span from adjacent plain text.
++        // Clip the span's visual selection to this line, including for mixed-direction text.
++        hitClip.set((int) Math.floor(left), layout.getLineTop(line), (int) Math.ceil(right), layout.getLineBottom(line));
++        for (ClickableSpan span : buffer.getSpans(lineStart, lineEnd, ClickableSpan.class)) {
++            final int start = buffer.getSpanStart(span), end = buffer.getSpanEnd(span);
++            final int startOnLine = Math.max(start, lineStart), endOnLine = Math.min(end, lineEnd);
++            if (startOnLine >= endOnLine) continue;
++            hitPath.rewind();
++            layout.getSelectionPath(startOnLine, endOnLine, hitPath);
++            hitRegion.setPath(hitPath, hitClip);
++            if (hitRegion.contains((int) Math.floor(x), (int) y)) {
++                return new LinkHit(layout, span, start, end, originX, originY);
++            }
+         }
+         return null;
+     }
+ 
+-    private LinkSpanDrawable checkTouchTextLayout(StaticLayout textLayout, int textX, int textY, int ex, int ey) {
+-        try {
+-            int x = (int) (ex - textX);
+-            int y = (int) (ey - textY);
+-            final int line = textLayout.getLineForVertical(y);
+-            final int off = textLayout.getOffsetForHorizontal(line, x);
+-
+-            final float left = textLayout.getLineLeft(line);
+-            if (left <= x && left + textLayout.getLineWidth(line) >= x && y >= 0 && y <= textLayout.getHeight()) {
+-                Spannable buffer = (Spannable) textLayout.getText();
+-                ClickableSpan[] link = buffer.getSpans(off, off, ClickableSpan.class);
+-                if (link.length != 0 && !AndroidUtilities.isAccessibilityScreenReaderEnabled()) {
+-                    LinkSpanDrawable linkDrawable = new LinkSpanDrawable(link[0], resourcesProvider, ex, ey);
+-                    linkDrawable.setColor(processColor(Theme.getColor(Theme.key_chat_linkSelectBackground, resourcesProvider)));
+-                    int start = buffer.getSpanStart(link[0]);
+-                    int end = buffer.getSpanEnd(link[0]);
+-                    LinkPath path = linkDrawable.obtainNewPath();
+-                    path.setCurrentLayout(textLayout, start, pressedLinkYOffset = textY);
+-                    textLayout.getSelectionPath(start, end, path);
+-                    return linkDrawable;
+-                }
+-            }
+-        } catch (Exception e) {
+-            FileLog.e(e);
+-        }
+-        return null;
+-    }
+-
+-    private void onLinkClick(ClickableSpan pressedLink, Layout layout, float yOffset) {
++    private void onLinkClick(ClickableSpan pressedLink, Layout layout, float xOffset, float yOffset) {
+         if (currentProgress != null) {
+             currentProgress.cancel();
+             currentProgress = null;
+@@ -571,7 +592,8 @@
+                 if (currentLoading != null) {
+                     links.removeLoading(currentLoading, true);
+                 }
+-                currentLoading = thisLoading = LinkSpanDrawable.LinkCollector.makeLoading(layout, pressedLink, yOffset);
++                currentLoading = thisLoading = LinkSpanDrawable.LinkCollector.makeLoading(layout, pressedLink, xOffset, yOffset);
++                if (thisLoading == null) return;
+                 final int color = processColor(Theme.getColor(Theme.key_chat_linkSelectBackground, resourcesProvider));
+                 thisLoading.setColors(
+                     Theme.multAlpha(color, .8f),
+@@ -780,7 +802,7 @@
+                 needSpace = stringBuilder.charAt(end - 1) != ' ' && stringBuilder.charAt(end - 1) != '\n';
+                 firstThreeLinesLayout = makeTextLayout(stringBuilder.subSequence(0, end), maxWidth);
+                 nextLinesLayouts = new StaticLayout[textLayout.getLineCount() - 3];
+-                nextLinesLayoutsPositions = new Point[textLayout.getLineCount() - 3];
++                nextLinesLayoutsPositions = new PointF[textLayout.getLineCount() - 3];
+                 int lastLine = firstThreeLinesLayout.getLineCount() - 1;
+                 float x = firstThreeLinesLayout.getLineRight(lastLine) + (needSpace ? SPACE : 0);
+                 lastInlineLine = -1;
+@@ -792,7 +814,7 @@
+                         e = textLayout.getLineEnd(line);
+                     final StaticLayout layout = makeTextLayout(stringBuilder.subSequence(Math.min(s, e), Math.max(s, e)), maxWidth);
+                     nextLinesLayouts[line - 3] = layout;
+-                    nextLinesLayoutsPositions[line - 3] = new Point();
++                    nextLinesLayoutsPositions[line - 3] = new PointF();
+                     if (lastInlineLine == -1 && x > maxWidth - showMoreTextBackgroundView.getMeasuredWidth() + showMoreTextBackgroundView.getPaddingLeft()) {
+                         lastInlineLine = line - 3;
+                     }
+@@ -886,7 +908,7 @@
+             sb.setSpan(new ClickableSpan() {
+                 @Override
+                 public void onClick(View widget) {
+-                    onLinkClick(original, textLayout, 0);
++                    onLinkClick(original, textLayout, 0f, dp(8));
+                 }
+             }, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+         }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/LinkSpanDrawable.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/LinkSpanDrawable.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/LinkSpanDrawable.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/LinkSpanDrawable.java
+@@ -282,6 +282,10 @@
+         }
+ 
+         public static LoadingDrawable makeLoading(Layout layout, CharacterStyle span, float yOffset) {
++            return makeLoading(layout, span, 0f, yOffset);
++        }
++
++        public static LoadingDrawable makeLoading(Layout layout, CharacterStyle span, float xOffset, float yOffset) {
+             if (layout == null || span == null || !(layout.getText() instanceof Spanned)) {
+                 return null;
+             }
+@@ -289,7 +293,8 @@
+             LinkPath path = new LinkPath(true);
+             int start = spanned.getSpanStart(span);
+             int end = spanned.getSpanEnd(span);
+-            path.setCurrentLayout(layout, start, yOffset);
++            if (start < 0 || end <= start) return null;
++            path.setCurrentLayout(layout, start, xOffset, yOffset);
+             layout.getSelectionPath(start, end, path);
+             LoadingDrawable loadingDrawable = new LoadingDrawable();
+             loadingDrawable.usePath(path);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java
+@@ -511,17 +511,18 @@
+             return;
+         }
+         nebulaFrameValid = false;
++        nebulaPrepareRing();
+         if (nebulaFront != null) nebulaFront.invalidate();
+-        nebulaPrepareRing();
+         if (nebulaRingAlpha > 0f) {
+             canvas.save();
+             canvas.clipRect(0, 0, getWidth(), expandY);
+             // На ударах песни вспыхивает весь фон шапки, затем ореол и пузыри.
+             nebulaRing.drawBackdrop(canvas, getWidth(), expandY, nebulaRingX, nebulaRingY, nebulaRingAlpha, nebulaRingPulse);
+-            nebulaRing.drawHalo(canvas, nebulaRingX, nebulaRingY, nebulaRingR, nebulaRingAlpha, nebulaRingPulse);
++            nebulaRing.drawHalo(canvas, nebulaRingX, nebulaRingY, nebulaRingR, nebulaRingAlpha,
++                    Math.max(nebulaRingPulse, .68f * nebulaRingBreath));
+             // Ореол дышит под песню профиля, даже без подарков.
+-            if (nebulaRingPulse > .005f || app.nebulagram.ui.NebulaGiftOrbit.target(0, android.os.SystemClock.uptimeMillis()) > 0f) {
+-                postInvalidateOnAnimation();
++            if (nebulaRingMoving) {
++                postInvalidateDelayed(32);
+             }
+             canvas.restore();
+         }
+@@ -761,7 +762,8 @@
+                     if (nebulaRingAlpha > 0f) {
+                         canvas.save();
+                         canvas.clipRect(0, 0, getWidth(), expandY);
+-                        nebulaRing.drawRim(canvas, nebulaRingX, nebulaRingY, nebulaRingR, dp(2.5f), nebulaRingAlpha);
++                        nebulaRing.drawRim(canvas, nebulaRingX, nebulaRingY, nebulaRingR, dp(2.5f),
++                                nebulaRingAlpha, nebulaRingAngle);
+                         canvas.restore();
+                     }
+                     nebulaDrawLayer(canvas, true);
+@@ -779,10 +781,19 @@
+     // NebulaGram: стеклянный ободок аватарки (профиль как в iOS): ореол за ней, край линзы поверх.
+     private final app.nebulagram.ui.NebulaGiftOrbit.Ring nebulaRing = new app.nebulagram.ui.NebulaGiftOrbit.Ring();
+     private float nebulaRingX, nebulaRingY, nebulaRingR, nebulaRingAlpha, nebulaRingPulse;
+-    private long nebulaRingFrame, nebulaTintCheck;
++    private long nebulaRingFrame, nebulaTintCheck, nebulaRingStart;
++    private float nebulaRingBreath, nebulaRingAngle;
++    private boolean nebulaRingMoving;
++
++    @Override
++    public void onWindowFocusChanged(boolean hasWindowFocus) {
++        super.onWindowFocusChanged(hasWindowFocus);
++        if (hasWindowFocus && nebulaRingAlpha > 0f) invalidate();
++    }
+ 
+     private void nebulaPrepareRing() {
+         nebulaRingAlpha = 0f;
++        nebulaRingMoving = false;
+         if (dialogId <= 0 || !app.nebulagram.ui.NebulaProfileArt.iosProfile() || avatarContainer.getWidth() <= 0) return;
+         final float w = avatarContainer.getWidth() * avatarContainer.getScaleX();
+         final float h = avatarContainer.getHeight() * avatarContainer.getScaleY();
+@@ -803,7 +814,20 @@
+         final long now = android.os.SystemClock.uptimeMillis();
+         final float dt = nebulaRingFrame == 0 ? 16 : Math.min(100, now - nebulaRingFrame);
+         nebulaRingFrame = now;
+-        nebulaRingPulse = app.nebulagram.ui.NebulaGiftOrbit.follow(nebulaRingPulse, app.nebulagram.ui.NebulaGiftOrbit.target(0, now), dt);
++        nebulaRingMoving = nebulaRingAlpha > .01f && active && isShown() && hasWindowFocus()
++                && getWindowVisibility() == VISIBLE && getAlpha() > .01f
++                && app.nebulagram.ui.NebulaGiftOrbit.ringAnimationsEnabled();
++        if (nebulaRingMoving) {
++            if (nebulaRingStart == 0L) nebulaRingStart = now;
++            final long elapsed = now - nebulaRingStart;
++            nebulaRingBreath = app.nebulagram.ui.NebulaGiftOrbit.ringBreath(elapsed);
++            nebulaRingAngle = (elapsed % 6200L) * (360f / 6200f);
++            nebulaRingPulse = app.nebulagram.ui.NebulaGiftOrbit.follow(nebulaRingPulse,
++                    app.nebulagram.ui.NebulaGiftOrbit.target(0, now), dt);
++        } else {
++            nebulaRingStart = 0L;
++            nebulaRingBreath = nebulaRingAngle = nebulaRingPulse = 0f;
++        }
+     }
+ 
+     private float nebulaBubbleRadius() {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -5763,6 +5763,8 @@
+             final app.nebulagram.ui.NebulaProfileArt.Hero nebulaHero = new app.nebulagram.ui.NebulaProfileArt.Hero();
+             { // NebulaGram: страница в цвете профиля или, без него, в тоне фотобаннера
+                 nebulaHero.page(() -> app.nebulagram.ui.NebulaProfileStyle.pageColor(listView));
++                nebulaHero.pageAt(y -> listView == null ? 0 : app.nebulagram.ui.NebulaProfileStyle.pageColorAt(
++                        listView, (float) y + getY() - listView.getY()));
+                 nebulaHero.bannerPhoto(photo -> app.nebulagram.ui.NebulaProfileStyle.bannerPage(listView, photo, resourcesProvider));
+             }
+             private boolean nebulaForegroundDrawn;

@@ -111,9 +111,16 @@ public final class NebulaProfileArt {
         private final int[] squareRadii = new int[4];
         private float foregroundAlpha;
         private java.util.function.IntSupplier page;
+        private java.util.function.DoubleToIntFunction pageAt;
 
         /** Цвет страницы профиля: баннер перетекает в него, а не в серый фон. */
         public void page(java.util.function.IntSupplier value) { page = value; }
+        public void pageAt(java.util.function.DoubleToIntFunction value) { pageAt = value; }
+
+        private int pageColorAt(float y) {
+            final int sampled = pageAt != null ? pageAt.applyAsInt(y) : 0;
+            return sampled != 0 ? sampled : page != null ? page.getAsInt() : 0;
+        }
 
         private java.util.function.Consumer<ImageReceiver> bannerPhoto;
         /** Фото баннера: из него берётся цвет страницы, если у профиля нет своего. */
@@ -168,7 +175,7 @@ public final class NebulaProfileArt {
                 previousStart = start; previousEnd = base; previousWidth = width;
                 previousTop = top; previousBottom = bottom;
             }
-            final int pageColor = page != null ? page.getAsInt() : 0;
+            final int pageColor = pageColorAt(bottom);
             final int page = pageColor != 0 ? pageColor : Theme.getColor(Theme.key_windowBackgroundGray, provider) | 0xff000000;
             final float fadeTop = Math.max(0, bottom - dp(156));
             if (bottomFade == null || previousFadeColor != page || previousFadeTop != fadeTop
@@ -181,8 +188,8 @@ public final class NebulaProfileArt {
                         new int[] {ColorUtils.setAlphaComponent(underControls, 0),
                                 ColorUtils.setAlphaComponent(underControls, 28),
                                 ColorUtils.setAlphaComponent(underControls, 102),
-                                ColorUtils.setAlphaComponent(underControls, 176), page},
-                        new float[] {0f, .27f, .61f, .86f, 1f}, Shader.TileMode.CLAMP);
+                                ColorUtils.setAlphaComponent(underControls, 176), page, page},
+                        new float[] {0f, .27f, .61f, .80f, .96f, 1f}, Shader.TileMode.CLAMP);
                 previousFadeColor = page;
                 previousFadeTop = fadeTop; previousFadeBottom = bottom;
             }
@@ -201,7 +208,7 @@ public final class NebulaProfileArt {
          */
         private void iosExpandFade(int width, SimpleTextView title, float bottom, float alpha, Theme.ResourcesProvider provider) {
             if (alpha <= .01f) return;
-            final int pageColor = page != null ? page.getAsInt() : 0;
+            final int pageColor = pageColorAt(bottom);
             final int color = pageColor != 0 ? pageColor : Theme.getColor(Theme.key_windowBackgroundGray, provider) | 0xff000000;
             final float titleTop = title.getY();
             final float fadeTop = Math.max(0, titleTop - dp(130));

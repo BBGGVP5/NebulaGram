@@ -283,6 +283,14 @@ public final class NebulaProfileStyle {
         return !NebulaAppearance.profileStyle();
     }
 
+    /** Color at the seam in the list's coordinates, not its gradient's top color. */
+    public static int pageColorAt(RecyclerListView list, float localY) {
+        if (list != null && list.getBackground() instanceof PageBackground) {
+            return ((PageBackground) list.getBackground()).colorAt(localY);
+        }
+        return pageColor(list);
+    }
+
     static final class SectionsPage extends Drawable {
         private final Theme.ResourcesProvider provider;
         private final Paint paint = new Paint();
@@ -412,6 +420,11 @@ public final class NebulaProfileStyle {
         public PageBackground(int color, int base, View owner) {
             top = color;
             bottom = ColorUtils.blendARGB(color, base, Theme.isCurrentThemeDark() ? .3f : .45f);
+        }
+        public int colorAt(float y) {
+            Rect bounds = getBounds();
+            float t = (y - bounds.top) / Math.max(1, Math.max(AndroidUtilities.dp(900), bounds.height()));
+            return ColorUtils.blendARGB(top, bottom, Math.max(0f, Math.min(1f, t)));
         }
         @Override public void draw(Canvas canvas) {
             Rect bounds = getBounds();
