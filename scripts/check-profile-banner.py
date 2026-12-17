@@ -35,7 +35,14 @@ assert 'a.rect.contains(x, y)' in actions and 'info.setBoundsInParent(parentBoun
 assert 'KEY_MORE' not in actions and 'KEY_EDIT_USERNAME' in actions and 'itemOptions.translate(x - dp(8)' in native
 assert 'captionWidth = -1;' in actions.split('public void setText(CharSequence cs)', 1)[1]
 measurement = actions.split('    private float measureCaption(', 1)[1].split('\n    }',1)[0]
-assert 'targetHeight + top + ypadding' in actions and 'action.rect.set(left, top, left + width, top + height)' in actions
+assert 'targetHeight + top + ypadding' in actions
+# Both the main layout and the animated call use the same round-only 2dp shift.
+# Their complete original touch/accessibility rectangles keep their width and height.
+lowered = 'final float rowTop = top + (round ? dpf2(2) : 0f);'
+assert actions.count(lowered) == 2
+for rect, height in (('action', 'height'), ('callAction', 'targetHeight')):
+    marker = rf'{re.escape(lowered)}\s*{rect}\.rect\.set\(left, rowTop, left \+ width, rowTop \+ {height}\);'
+    assert len(re.findall(marker, actions)) == 1, (rect, 'the visual shift must not resize the native target')
 assert 'avatarImage.getImageReceiver().setFileLoadingPriority(FileLoader.PRIORITY_NORMAL_UP)' in native
 rest = native.split('final int previousHeader = getHeaderExtraHeight();', 1)[1].split('diffCallback.fillPositions(diffCallback.newPositionToItem)', 1)[0]
 assert 'savedScrollPosition == 0' in rest and 'RecyclerView.SCROLL_STATE_IDLE' in rest
@@ -45,7 +52,7 @@ assert 'savedScrollOffset = currentHeader;' in rest
 # These Telegram signatures are used both for execution with instrumented Android
 # primitives and a second compilation against android.jar (no Android stubs).
 contracts = {
- 'org/telegram/messenger/AndroidUtilities.java': 'package org.telegram.messenger;public class AndroidUtilities {public static float density=1f;public static int dp(float x){return (int)Math.ceil(x*density);}}',
+ 'org/telegram/messenger/AndroidUtilities.java': 'package org.telegram.messenger;public class AndroidUtilities {public static float density=1f;public static int dp(float x){return (int)Math.ceil(x*density);}public static float dpf2(float x){return x*density;}}',
  'org/telegram/ui/ActionBar/Theme.java': """package org.telegram.ui.ActionBar;public class Theme {
  public interface ResourcesProvider {} public static int page=0xff112233;
  public static int key_windowBackgroundWhiteBlueText=1,key_windowBackgroundWhite=2,key_windowBackgroundWhiteBlackText=3,key_windowBackgroundGray=4;
@@ -114,7 +121,7 @@ android = {
  public float left,top,right,bottom;public void set(float l,float t,float r,float b){left=l;top=t;right=r;bottom=b;}
  public void set(Rect r){set(r.left,r.top,r.right,r.bottom);}public void set(RectF r){set(r.left,r.top,r.right,r.bottom);}
  public float width(){return right-left;}public float height(){return bottom-top;}}""",
- 'android/graphics/Rect.java':'package android.graphics;public class Rect {public int left,top,right,bottom;}',
+ 'android/graphics/Rect.java':'package android.graphics;public class Rect {public int left,top,right,bottom;public int width(){return right-left;}public int height(){return bottom-top;}}',
  'android/graphics/Path.java':"""package android.graphics;public class Path {
  public enum Direction {CW}public void rewind(){}public void addRect(RectF r,Direction d){}public void addRoundRect(RectF r,float[] radii,Direction d){}}""",
  'android/graphics/Paint.java':"""package android.graphics;public class Paint {
@@ -190,7 +197,8 @@ class ProfileCheck {
       row.reserveActionDiameter(Math.min(cellWidth-2*dp(1),targetHeight-caption));
       for(int i=0;i<count;i++){
        RectF cell=new RectF();float x=slots.left(i);
-       cell.set(x,7*d,x+cellWidth,h-4*d);
+       // Match the native row after its 2 dp position-only correction.
+       cell.set(x,9*d,x+cellWidth,h-2*d);
        int size=row.actionIconSize();
        float top=row.actionIconTop(0,cell),cx=x+cellWidth/2;
        Rect b=new Rect();b.left=(int)(cx-size/2f);b.right=(int)(cx+size/2f);b.top=(int)top;b.bottom=(int)(top+size);
@@ -200,12 +208,16 @@ class ProfileCheck {
        check(c.x-c.r>=cell.left-.001f && c.x+c.r<=cell.right+.001f && c.y-c.r>=cell.top-.01f,"clipped rim");
        check((int)cell.right-(int)cell.left>=dp(48) && (int)cell.bottom-(int)cell.top>=dp(48),"virtual node size");
        if(i>0)check((slots.left(i)-slots.left(i-1))*(rtl?-1:1)>cellWidth,"direction or overlap");
+       float originalDiameter=Math.min(dp(owner?66:60),Math.max(dp(48),(int)Math.min(cellWidth-2*dp(1),targetHeight-caption)));
        float label=row.actionTextY(-1,lines);
+       check(Math.abs(label-(cell.top+originalDiameter+dp(lines>1?1:4)))<.01f,"caption moved with paint-only radius");
        check(c.y+c.r<=label+.01f && label+a.text.height*a.textScale<=cell.bottom+.01f,"caption clipping");
-       if(lines==1 && width>=320 && count<=4)
-         check(c.r*2>=dp(owner?66:60)-2.01f,"circle size unchanged");
+       float fitted=Math.min(Math.min(c.y-cell.top,cell.top+originalDiameter-c.y),cellWidth*.5f-dp(1));
+       float padding=fitted-Math.max(b.width(),b.height())*.5f;
+       float expectedDrop=Math.min(4*d,Math.max(0f,padding-3*d));
+       check(Math.abs(c.r-(fitted-expectedDrop))<.01f,"only the painted circle shrinks, preserving glyph clearance");
        if(width==460 && count==4 && d==1.25f && lines==1){
-        check(Math.abs(c.x-(83+136*(rtl?3-i:i)))<=1 && Math.abs(c.r*2-75)<=2,"channel profile at 575 px");
+        check(Math.abs(c.x-(83+136*(rtl?3-i:i)))<=1 && Math.abs(c.r*2-65)<=2,"compact channel profile at 575 px");
        }
        tested++;
       }
