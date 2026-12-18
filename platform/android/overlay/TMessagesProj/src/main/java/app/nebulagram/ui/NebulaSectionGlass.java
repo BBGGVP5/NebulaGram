@@ -174,8 +174,10 @@ public final class NebulaSectionGlass {
         if (top > 0f || bottom > 0f) {
             owner.getLocationInWindow(location);
             float shift = (location[1] + bounds.centerY()) / Math.max(1f,owner.getRootView().getHeight()) - .5f;
-            // A profile card keeps the cool glass edge, not the diagonal white band.
-            if (allowWhiteSweep && !reduced && NebulaGlass.highlights()) {
+            // Settings and profile keep the glass tint and edge without a travelling white band.
+            final boolean sweep = allowWhiteSweep && !(owner instanceof NebulaCard)
+                    && !(backdrop instanceof SettingsBackdrop);
+            if (sweep && !reduced && NebulaGlass.highlights()) {
                 float band = bounds.width() * .93f;
                 float center = bounds.left + bounds.width() * (.4f + .62f * shift - (1f - progress) * 1.15f);
                 specularTransform.setScale(band, band);
@@ -189,7 +191,7 @@ public final class NebulaSectionGlass {
                 paint.setShader(null);
                 paint.setAlpha(255);
             }
-            float highlightShift = allowWhiteSweep ? shift + (1f - progress) * .32f : 0f;
+            float highlightShift = sweep ? shift + (1f - progress) * .32f : 0f;
             highlights.draw(canvas, path, bounds, dark, alpha, highlightShift,
                     false, !reduced && (owner instanceof NebulaCard || backdrop instanceof SettingsBackdrop
                             || backdrop instanceof NebulaProfileStyle.PageBackground || backdrop instanceof NebulaProfileStyle.SectionsPage));

@@ -188,6 +188,10 @@ public final class NebulaProfileStyle {
         installSections(list, provider, false);
     }
 
+    public static void settingsSections(RecyclerListView list, Theme.ResourcesProvider provider) {
+        installSections(list, provider, false);
+    }
+
     private static void installSections(RecyclerListView list, Theme.ResourcesProvider provider, boolean allowWhiteSweep) {
         if (list == null) return;
         final boolean enabled = NebulaAppearance.profileStyle();
@@ -339,7 +343,7 @@ public final class NebulaProfileStyle {
         if (!NebulaAppearance.profileStyle() || scroll == null || content == null) return;
         scroll.setSectionRadius(AndroidUtilities.dp(24));
         NebulaProfileArt.Surface surface = new NebulaProfileArt.Surface(content.getContext(), provider);
-        NebulaSectionGlass glass = new NebulaSectionGlass(scroll);
+        NebulaSectionGlass glass = new NebulaSectionGlass(scroll, false);
         scroll.setSectionBackground((canvas, bounds, top, bottom, alpha) -> {
             if (NebulaSectionGlass.enabled()) {
                 glass.draw(canvas, bounds, top, bottom, alpha, Theme.getColor(Theme.key_windowBackgroundGray, provider),

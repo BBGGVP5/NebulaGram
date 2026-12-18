@@ -25,7 +25,7 @@ index 97dfcb1..8bf6910 100644
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ThemeActivity.java
 @@ -1213,6 +1213,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
          if (currentType == THEME_TYPE_BASIC) {
-             app.nebulagram.ui.NebulaProfileStyle.sections(listView, getResourceProvider()); // NebulaGram
+             app.nebulagram.ui.NebulaProfileStyle.settingsSections(listView, getResourceProvider()); // NebulaGram
              if (!app.nebulagram.ui.NebulaAppearance.profileStyle()) listView.setSectionsDrawBackground(true);
 +            app.nebulagram.ui.NebulaProfileStyle.sectionsPage(listView, getResourceProvider()); // NebulaGram
          } else {

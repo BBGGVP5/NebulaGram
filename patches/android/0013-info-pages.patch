@@ -284,7 +284,7 @@ index 0bd5687..97dfcb1 100644
 -        listView.setSections();
 -        listView.setSectionsDrawBackground(true);
 +        if (currentType == THEME_TYPE_BASIC) {
-+            app.nebulagram.ui.NebulaProfileStyle.sections(listView, getResourceProvider()); // NebulaGram
++            app.nebulagram.ui.NebulaProfileStyle.settingsSections(listView, getResourceProvider()); // NebulaGram
 +            if (!app.nebulagram.ui.NebulaAppearance.profileStyle()) listView.setSectionsDrawBackground(true);
 +        } else {
 +            listView.setSections();

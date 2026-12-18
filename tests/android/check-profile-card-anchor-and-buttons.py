@@ -22,10 +22,17 @@ actions = (org / 'Components/ProfileActionsView.java').read_text(encoding='utf-8
 assert 'profileSections(listView, resourcesProvider); // NebulaGram' in activity
 assert 'sections(mediaPages[a].listView, resourcesProvider)' in (org / 'Components/SharedMediaLayout.java').read_text(encoding='utf-8')
 assert 'installSections(list, provider, false);' in style and 'installSections(list, provider, true);' in style
-assert 'new NebulaSectionGlass(list, allowWhiteSweep)' in style and 'new NebulaSectionGlass(scroll)' in style
+assert 'new NebulaSectionGlass(list, allowWhiteSweep)' in style and 'new NebulaSectionGlass(scroll, false)' in style
 assert 'this(owner, true);' in glass
-assert 'if (allowWhiteSweep && !reduced && NebulaGlass.highlights())' in glass
-assert 'float highlightShift = allowWhiteSweep ? shift + (1f - progress) * .32f : 0f;' in glass
+assert 'final boolean sweep = allowWhiteSweep && !(owner instanceof NebulaCard)' in glass
+assert '&& !(backdrop instanceof SettingsBackdrop);' in glass
+assert 'if (sweep && !reduced && NebulaGlass.highlights())' in glass
+settings = (org / 'SettingsActivity.java').read_text(encoding='utf-8')
+assert 'listView.useNebulaSettingsMaterial()' in settings
+assert 'installSettingsBackdrop(this, resourcesProvider)' in listview
+assert 'settingsSections(listView, getResourceProvider())' in (org / 'ThemeActivity.java').read_text(encoding='utf-8')
+assert 'void settingsSections(RecyclerListView list, Theme.ResourcesProvider provider) {\n        installSections(list, provider, false);' in style
+assert 'float highlightShift = sweep ? shift + (1f - progress) * .32f : 0f;' in glass
 assert all(text in glass for text in ('painted = hardware.draw(', 'paint.setColor(Theme.multAlpha(tint, alpha * opacity))', 'highlights.draw(canvas, path, bounds, dark, alpha, highlightShift,'))
 assert activity.count('itemOptions.keepSectionAnchorInPlace();') == 1
 assert re.search(r'if \(app\.nebulagram\.ui\.NebulaProfileStyle\.glassMenu\(\)\) \{[^}]+keepSectionAnchorInPlace', activity)
