@@ -63,9 +63,10 @@ screens = {
 for name, guard in screens.items():
     source = (java / 'org/telegram/ui' / name).read_text(encoding='utf-8')
     lines = source.splitlines()
-    calls = [i for i, line in enumerate(lines) if 'NebulaProfileStyle.sections(listView' in line]
+    renderer = 'settingsSections' if name == 'ThemeActivity.java' else 'sections'
+    calls = [i for i, line in enumerate(lines) if f'NebulaProfileStyle.{renderer}(listView' in line]
     if len(calls) != 1:
-        fail(f'{name}: expected one NebulaProfileStyle.sections call, found {len(calls)}')
+        fail(f'{name}: expected one NebulaProfileStyle.{renderer} call, found {len(calls)}')
     following = '\n'.join(lines[calls[0] + 1:calls[0] + 4])
     if 'NebulaProfileStyle.sectionsPage(listView' not in following:
         fail(f'{name}: the page under the cards is not painted (sectionsPage missing after sections)')
