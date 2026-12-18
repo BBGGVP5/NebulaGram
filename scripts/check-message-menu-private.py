@@ -123,11 +123,10 @@ public class ChatActivity {
         long getSendPaidMessagesStars(long id){return 0;}
         boolean checkCanOpenChat(Bundle b, ChatActivity c){return accessible;}
     }
-    static boolean ios, retained; static int hidden;
+    static boolean ios; static int hidden;
     static class app { static class nebulagram { static class ui {
         static class NebulaMenuStyle {static boolean enabled(){return ios;}}
         static class NebulaMessageMenuSettings {static boolean visible(int action){return action != hidden;}}
-        static class NebulaDeletedArchive {static boolean isDeleted(int a,long d,int i){return retained;}}
         static class NebulaText {static String text(String ru,String en){return en;}}
     }}}
     static class TextUtils {static boolean isEmpty(String s){return s == null || s.isEmpty();}}
@@ -164,7 +163,7 @@ public class ChatActivity {
     static int count;
     static void run(String name, java.util.function.Consumer<ChatActivity> change, boolean select, boolean reply) {
         ChatActivity c = new ChatActivity();
-        source = c.msg; retained = false; hidden = 0; ios = true; opened = subjects = UserConfig.selectedAccount = 0;
+        source = c.msg; hidden = 0; ios = true; opened = subjects = UserConfig.selectedAccount = 0;
         change.accept(c);
         boolean selectable = c.nebulaCanSelect(c.cell, c.msg);
         c.nebulaReplyToAuthor(c.msg);
@@ -192,7 +191,7 @@ public class ChatActivity {
         run("album", c->c.msg.group=9, false, false);
         run("restricted", c->c.msg.isRestrictedMessage=true, false, false);
         run("paid content", c->c.msg.type=2, false, false);
-        run("retained", c->retained=true, false, false);
+        run("deleted", c->c.msg.deleted=true, false, false);
         run("wrong account", c->c.msg.currentAccount=1, false, false);
         run("outgoing", c->c.msg.out=true, true, false);
         run("forwarded", c->c.msg.forwarded=true, true, false);

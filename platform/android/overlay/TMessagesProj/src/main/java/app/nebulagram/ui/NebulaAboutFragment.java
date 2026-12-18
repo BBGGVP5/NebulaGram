@@ -124,6 +124,9 @@ public final class NebulaAboutFragment extends BaseFragment {
         project.addView(row(context, R.drawable.msg_report, text("Сообщить об ошибке", "Report a bug"), "Issues",
                 v -> Browser.openUrl(context, REPOSITORY + "/issues")));
         divider(context, project);
+        project.addView(row(context, R.drawable.msg_info, text("Загрузка чатов", "Chat loading"),
+                text("Замеры", "Timings"), v -> NebulaHistoryProbe.show(context, currentAccount)));
+        divider(context, project);
         View icon = row(context, R.drawable.msg_customize, text("Иконка приложения", "App icon"),
                 NebulaLauncherIconLabels.title(context, shown), v -> presentFragment(new NebulaIconPickerFragment()));
         iconValue = icon.findViewWithTag("value");

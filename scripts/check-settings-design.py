@@ -7,7 +7,6 @@ ROOT = Path(__file__).resolve().parent.parent
 UI = ROOT / "platform/android/overlay/TMessagesProj/src/main/java/app/nebulagram/ui"
 IOS = ROOT / "platform/ios/overlay/submodules/SettingsUI/Sources"
 ai = (UI / "NebulaAiFragment.java").read_text(encoding="utf-8")
-privacy = (UI / "NebulaPrivacyFragment.java").read_text(encoding="utf-8")
 language = (UI / "NebulaLanguageFragment.java").read_text(encoding="utf-8")
 language_row = language[language.index("private LinearLayout languageRow("):language.index("    private boolean matches(")]
 assert language_row.index("row.setPaddingRelative(") > language_row.index("row.setBackgroundColor(android.graphics.Color.TRANSPARENT)")
@@ -63,8 +62,6 @@ assert 'bodies[0].addView(chat' in ai
 assert 'Could not load models.' in ai  # Model errors stay on the settings screen.
 assert 'key.setText(NebulaAiSecrets.read' not in ai
 assert 'client != task || getParentActivity() == null' in ai
-assert 'Как работает сохранение' in privacy and 'Background capture requires' in privacy
-assert 'confirmClear(BaseFragment fragment, int account, long peer, Runnable done)' in privacy
 for name in ("NebulaAiController.swift", "NebulaPrivacyController.swift"):
     source = (IOS / name).read_text(encoding="utf-8")
     assert 'hero.fit(in: tableView)' in source
@@ -96,7 +93,6 @@ for name in ['NebulaSectionFragment.java', 'NebulaDesignFragment.java']:
 section = (UI / 'NebulaSectionFragment.java').read_text(encoding='utf-8')
 for preview in ['new NebulaFoldersPreview', 'new NebulaComposerPreview', 'new NebulaPreview']:
     assert preview in section
-assert privacy.index('content.addView(hero)') < privacy.index('NebulaRow master')
 hub = (UI / 'NebulaSettingsHubFragment.java').read_text(encoding='utf-8')
 assert 'NebulaFeatureControls.chatListAndDeletion(this, content)' in hub
 print('Monochrome settings glyphs and top introductions; interactive previews retained')

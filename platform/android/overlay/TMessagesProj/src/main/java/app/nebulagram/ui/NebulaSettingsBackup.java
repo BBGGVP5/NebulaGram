@@ -53,7 +53,7 @@ public final class NebulaSettingsBackup {
      *  accent seed is recomputed from the picture; NebulaTheme is not referenced, it pulls in Android. */
     private static final String[] STATE_PREFIXES = {"accent_before_material_you", "tunnel_", "proxy_", "font_custom",
             "picture_accent_seed", "pending_", "last_", "prompted", "intro_seen", "initialized",
-            "connection_revision", "notifications_account_", "deleted_archive_error_", "settings_search_history"};
+            "connection_revision", "notifications_account_", "deleted_archive_", "deleted_scope_", "deleted_mark", "settings_search_history"};
 
     public static boolean isStore(String store) {
         for (String known : STORES) if (known.equals(store)) return true;

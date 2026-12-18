@@ -15,30 +15,31 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMe
 index 8623714..1746d7d 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -3828,6 +3828,10 @@ public class ChatActivity extends BaseFragment implements
-                 // the chat's menu is also opened from the sidebar: what it does is in the chat
+@@ -3823,6 +3823,10 @@ public class ChatActivity extends BaseFragment implements
                  if (id != chat_menu_options && id != chat_menu_topics_panel && id != -1 && topicsPanel != null && topicsPanel.isOpen()) {
                      topicsPanel.close();
+                 }
 +                if (id == 0x4e4753) {
 +                    jumpToDate(1);
 +                    return;
 +                }
-                 if (id == 0x4e4443) {
-                     app.nebulagram.ui.NebulaPrivacyFragment.confirmClear(ChatActivity.this, currentAccount, dialog_id, null);
-                     return;
-@@ -4621,7 +4625,11 @@ public class ChatActivity extends BaseFragment implements
+                 if (id == -1) {
+                     if (isInPollAddOptionMode()) {
+                         pollAddOptionModeClose();
+@@ -4610,6 +4614,13 @@ public class ChatActivity extends BaseFragment implements
+             closeTopicItem = headerItem.lazilyAddSubItem(topic_close, R.drawable.msg_topic_close, LocaleController.getString(R.string.CloseTopic));
              closeTopicItem.setVisibility(currentChat != null && ChatObject.canManageTopic(currentAccount, currentChat, forumTopic) && forumTopic != null && !forumTopic.closed ? View.VISIBLE : View.GONE);
          }
-         if (headerItem != null) {
--            headerItem.lazilyAddNebulaDivider();
++        if (headerItem != null) {
 +            headerItem.lazilyAddColoredGap();
 +            if (currentEncryptedChat == null && (chatMode == MODE_DEFAULT || chatMode == MODE_SAVED)) {
 +                headerItem.lazilyAddSubItem(0x4e4753, R.drawable.msg_go_up,
 +                        app.nebulagram.ui.NebulaText.text("В начало", "Go to beginning"));
 +            }
-             headerItem.lazilyAddSubItem(0x4e4443, R.drawable.msg_clearcache,
-                     app.nebulagram.ui.NebulaText.text("Очистить удаленки", "Clear deleted messages"));
-         }
++        }
+         menu.setVisibility(inMenuMode ? View.GONE : View.VISIBLE);
+ 
+         updateTitle(false);
 @@ -11100,9 +11108,14 @@ public class ChatActivity extends BaseFragment implements
          ThemeBind.textColor(selectedMessagesCountTextView, Theme.key_actionBarActionModeDefaultIcon, getResourceProvider());
          selectedMessagesCountTextView.setOnTouchListener((v, event) -> true);

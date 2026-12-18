@@ -192,7 +192,6 @@ public class NebulaSettingsFragment extends BaseFragment {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         String[] suggestions = {
-                NebulaText.text("Удалённые", "Deleted"),
                 NebulaText.text("Стекло", "Glass"),
                 NebulaText.text("Иконки", "Icons"),
                 NebulaText.text("Перевод", "Translate"),
@@ -265,8 +264,8 @@ public class NebulaSettingsFragment extends BaseFragment {
             results.sectionTitle(NebulaText.text("Ничего не найдено", "No settings found"));
             android.widget.TextView hint = new android.widget.TextView(context);
             hint.setText(NebulaText.text(
-                    "Попробуйте другое слово — например, «стекло», «папки», «удалённые» или «иконки».",
-                    "Try another word such as glass, folders, deleted, or icons."));
+                    "Попробуйте другое слово — например, «стекло», «папки» или «иконки».",
+                    "Try another word such as glass, folders, or icons."));
             hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             hint.setTextColor(NebulaTheme.of(context).onSurfaceVariant());
             hint.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(6),

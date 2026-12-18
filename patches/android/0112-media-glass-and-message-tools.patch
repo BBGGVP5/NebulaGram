@@ -155,9 +155,9 @@ index 6e408e4..5b09ce0 100644
 +    @Override protected void dispatchDraw(Canvas canvas) {
 +        if (!app.nebulagram.ui.NebulaMessageFilter.hidden(currentMessageObject)) super.dispatchDraw(canvas);
 +    }
-     private Paint nebulaDeletedPaint;
-     private int nebulaDeletedPaintKey;
- 
+     public void drawInternal(Canvas canvas) {
+         if (currentMessageObject == null) {
+             return;
 @@ -23651,6 +23665,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
  
      @Override

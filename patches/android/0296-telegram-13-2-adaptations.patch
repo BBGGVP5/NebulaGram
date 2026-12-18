@@ -89,18 +89,6 @@ index b14d98f..541d0af 100644
              }
          }
          if (nebulaHomeTabsGlass && glassDrawableHomeLeading != null && !nebulaHomeLayout && nebulaHomeLeadingView != null
-diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index b8a7682..2b01ff2 100644
---- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-+++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -3831,6 +3831,7 @@ public class ChatActivity extends BaseFragment implements
-                 // the chat's menu is also opened from the sidebar: what it does is in the chat
-                 if (id != chat_menu_options && id != chat_menu_topics_panel && id != -1 && topicsPanel != null && topicsPanel.isOpen()) {
-                     topicsPanel.close();
-+                }
-                 if (id == 0x4e5341) {
-                     nebulaSelectAllLoadedMessages();
-                     return;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/PopupSwipeBackLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/PopupSwipeBackLayout.java
 index 532788b..3c4dfa0 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/PopupSwipeBackLayout.java

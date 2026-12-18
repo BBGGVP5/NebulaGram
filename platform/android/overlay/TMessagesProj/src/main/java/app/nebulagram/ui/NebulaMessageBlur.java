@@ -1,5 +1,6 @@
 package app.nebulagram.ui;
 
+import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
@@ -31,8 +32,31 @@ public final class NebulaMessageBlur {
 
     private NebulaMessageBlur() { }
 
+    // Keep a strong reference: SharedPreferences holds its listeners weakly.
+    private static final class Settings implements SharedPreferences.OnSharedPreferenceChangeListener {
+        static final Settings INSTANCE = new Settings();
+        volatile Boolean override;
+        volatile int percent;
+
+        Settings() {
+            SharedPreferences prefs = NebulaMessagePreferences.prefs();
+            prefs.registerOnSharedPreferenceChangeListener(this);
+            onSharedPreferenceChanged(prefs, null);
+        }
+
+        @Override public void onSharedPreferenceChanged(SharedPreferences prefs, String key) {
+            if (key == null || KEY.equals(key)) {
+                override = prefs.contains(KEY) ? prefs.getBoolean(KEY, false) : null;
+            }
+            if (key == null || KEY_TINT.equals(key)) {
+                percent = Math.max(20, Math.min(90, prefs.getInt(KEY_TINT, DEFAULT_TINT)));
+            }
+        }
+    }
+
     public static boolean enabled() {
-        return NebulaMessagePreferences.enabled(KEY, NebulaGlass.animations());
+        Boolean override = Settings.INSTANCE.override;
+        return override != null ? override : NebulaGlass.animations();
     }
 
     public static void setEnabled(boolean value) {
@@ -41,7 +65,7 @@ public final class NebulaMessageBlur {
 
     /** Opacity of the bubble colour over the blur, in percent. */
     public static int tintPercent() {
-        return NebulaMessagePreferences.number(KEY_TINT, DEFAULT_TINT, 20, 90);
+        return Settings.INSTANCE.percent;
     }
 
     public static void setTintPercent(int value) {
@@ -101,10 +125,11 @@ public final class NebulaMessageBlur {
         wallpaper.setShader(shader);
         wallpaper.setAlpha(drawableAlpha);
         canvas.drawPath(path, wallpaper);
-        if (glass && NebulaGlass.refraction() > 0) {
+        float refraction = glass ? NebulaGlass.refraction() : 0f;
+        if (refraction > 0) {
             int save = canvas.save();
             canvas.clipPath(path);
-            float scale = 1f + NebulaGlass.refraction() * .24f;
+            float scale = 1f + refraction * .24f;
             matrix.postScale(scale, scale, bounds.centerX(), bounds.centerY());
             shader.setLocalMatrix(matrix);
             edge.setStyle(Paint.Style.STROKE);

@@ -40,19 +40,6 @@ index 9bb04f4..1ab2a8d 100644
      public Item lazilyAddText(CharSequence text, int textSizeDp) {
          return putLazyItem(Item.asText(text, textSizeDp));
      }
-diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index d17702c..cf6ed3d 100644
---- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-+++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -4620,7 +4620,7 @@ public class ChatActivity extends BaseFragment implements
-             closeTopicItem.setVisibility(currentChat != null && ChatObject.canManageTopic(currentAccount, currentChat, forumTopic) && forumTopic != null && !forumTopic.closed ? View.VISIBLE : View.GONE);
-         }
-         if (headerItem != null) {
--            headerItem.lazilyAddColoredGap();
-+            headerItem.lazilyAddNebulaDivider();
-             headerItem.lazilyAddSubItem(0x4e4443, R.drawable.msg_clearcache,
-                     app.nebulagram.ui.NebulaText.text("Очистить удаленки", "Clear deleted messages"));
-         }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
 index 516be4d..2c8bc0d 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java

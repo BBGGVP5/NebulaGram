@@ -12,21 +12,6 @@ import org.telegram.ui.ActionBar.BaseFragment;
 /** Share navigation only: links cannot change settings or carry credentials. */
 public final class NebulaSettingsLinks {
     private NebulaSettingsLinks() { }
-    private static final java.util.Map<String, String> resources = new java.util.HashMap<>();
-    private static String language;
-
-    private static String resourceName(String title) {
-        String current = java.util.Locale.getDefault().toLanguageTag() + LocaleController.getString(R.string.NebulaSettings);
-        if (!current.equals(language)) {
-            resources.clear(); language = current;
-            for (java.lang.reflect.Field f : R.string.class.getFields()) {
-                if (!f.getName().startsWith("Nebula")) continue;
-                try { resources.put(LocaleController.getString(f.getInt(null)), f.getName()); }
-                catch (Exception ignored) { }
-            }
-        }
-        return resources.get(title);
-    }
 
     public static void bind(View view, int section) {
         bind(view, section, new int[]{0});
@@ -47,13 +32,6 @@ public final class NebulaSettingsLinks {
                             .appendQueryParameter("r", Integer.toString(index));
                 } else {
                     link.appendQueryParameter("section", Integer.toString(target));
-                    // Only the privacy screen consumes a title here. Other screens
-                    // can contain private tag names, custom roles or service names.
-                    if (target == -15 && title != null) {
-                        String resource = resourceName(title);
-                        if (resource != null) link.appendQueryParameter("key", resource);
-                        else link.appendQueryParameter("focus", title);
-                    }
                 }
                 AndroidUtilities.addToClipboard(link.build().toString());
                 Toast.makeText(v.getContext(), NebulaText.text("Ссылка на настройку скопирована", "Setting link copied"), Toast.LENGTH_SHORT).show();

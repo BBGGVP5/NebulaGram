@@ -30,9 +30,9 @@ index 20137ce..507e796 100644
 +                headerItem.lazilyAddSubItem(0x4e4849, R.drawable.msg_settings,
 +                        app.nebulagram.ui.NebulaText.text("Инструменты чата", "Chat tools"));
 +            }
-             headerItem.lazilyAddSubItem(0x4e4443, R.drawable.msg_clearcache,
-                     app.nebulagram.ui.NebulaText.text("Очистить удаленки", "Clear deleted messages"));
          }
+         menu.setVisibility(inMenuMode ? View.GONE : View.VISIBLE);
+ 
 @@ -11131,7 +11139,7 @@ public class ChatActivity extends BaseFragment implements
          actionMode.setOnLayoutListener(actionBar::invalidate);
          ActionBarMenuItem selectLoaded = actionMode.addItemWithWidth(0x4e5341,

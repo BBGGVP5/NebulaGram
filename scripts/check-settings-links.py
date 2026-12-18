@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
-"""Verify compact Nebula settings links and the separated deleted-copy action."""
+"""Verify compact Nebula settings links and excluded legacy destinations."""
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ui = ROOT / 'platform/android/overlay/TMessagesProj/src/main/java/app/nebulagram/ui'
 links = (ui / 'NebulaSettingsLinks.java').read_text(encoding='utf-8')
 section = (ui / 'NebulaSectionFragment.java').read_text(encoding='utf-8')
-privacy = (ui / 'NebulaPrivacyFragment.java').read_text(encoding='utf-8')
-patch = (ROOT / 'patches/android/0081-inline-deleted-messages.patch').read_text(encoding='utf-8')
 
 assert '.appendQueryParameter("s", Integer.toString(section))' in links
 assert '.appendQueryParameter("r", Integer.toString(index))' in links
@@ -20,12 +18,8 @@ assert 'section >= 0 && section <= NebulaSectionFragment.SECTION_GLASS' in routi
 assert 'SECTION_GLASS = 12' in section
 assert 'buildChats(context); buildMessages(context); buildProfile(context)' not in section
 assert 'buildTabs(context); buildFolders(context)' not in section
-assert 'new NebulaPrivacyFragment().focus(focus)' in routing
-assert 'focusTitle(content)' in privacy
-assert 'section == -15 ||' not in links
-# A copied shortcut must not include a custom role, service or saved tag.
-assert 'if (target == -15 && title != null)' in links
-assert links.index('if (target == -15 && title != null)') < links.index('link.appendQueryParameter("focus", title)')
+assert 'section == -15' not in routing
+assert 'link.appendQueryParameter("focus", title)' not in links
 import re
 for fragment, target in {
         'AudioSettings': -30, 'LocalAudioSettings': -30, 'Speech': -30, 'BrowserSettings': -24,
@@ -42,14 +36,7 @@ for screen in ['NebulaSettingsFragment.java', 'NebulaSettingsHubFragment.java', 
 ios = ROOT / 'platform/ios/overlay/submodules/SettingsUI/Sources/NebulaSettingsController.swift'
 assert 'Конфиденциальность' not in ios.read_text(encoding='utf-8')
 
-chat = patch[patch.index('diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java'):]
-assert 'R.drawable.msg_delete' not in chat
-gap = chat.index('headerItem.lazilyAddColoredGap()')
-action = chat.index('headerItem.lazilyAddSubItem(0x4e4443, R.drawable.msg_clearcache')
-assert gap < action
-assert 'NebulaText.text("Очистить удаленки", "Clear deleted messages")' in chat
-assert chat.index('closeTopicItem =') < gap
-print('Compact setting links, legacy-link compatibility, row focus, and separated cache action passed')
+print('Compact setting links, legacy-link compatibility and row focus passed')
 
 
 # Execute the actual NebulaRow listener ownership methods through an Android View fixture.

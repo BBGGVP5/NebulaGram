@@ -71,7 +71,6 @@ public final class NebulaSettingsSearch {
         else if (section == -84) f.presentFragment(new NebulaAiHistorySettingsFragment());
         else if (section == -85) f.presentFragment(new NebulaPillsFragment());
         else if (section == -86) f.presentFragment(new NebulaExportFragment());
-        else if (section == -15) f.presentFragment(new NebulaPrivacyFragment().focus(focus));
         else return false;
         return true;
     }
@@ -208,7 +207,7 @@ public final class NebulaSettingsSearch {
         result.add(new Entry(7, NebulaText.text("Баннер профиля", "Profile banner"), NebulaText.text("Фото, фон, плавный переход", "Photo, background, gradient"), R.drawable.msg_customize));
         result.add(new Entry(-64, NebulaText.text("Отложенные истории", "Scheduled stories"), NebulaText.text("Публикует телефон в выбранное время", "Published by this phone at the chosen time"), R.drawable.msg_recent));
         result.add(new Entry(-65, "NebulaLink", NebulaText.text("Туннель, серверы, подписки и подключение", "Tunnel, servers, subscriptions and connection"), R.drawable.nebula_link_shield));
-        result.add(new Entry(-15, NebulaText.text("Удалённые сообщения", "Deleted messages"), NebulaText.text("Сохранение удалённых сообщений и значок", "Keep deleted messages and marker"), R.drawable.msg_delete));
+        result.add(null); // Reserved settings search history ID.
         result.add(new Entry(-30, NebulaText.text("Живой голосовой ввод", "Live voice input"), NebulaText.text("Отключить автотранскрибацию при записи голосовых", "Disable live transcription while recording voice"), R.drawable.msg_voice_unmuted));
         result.add(new Entry(-67, NebulaText.text("Медиа и загрузка", "Media and downloads"), NebulaText.text("Индикатор, анимация загрузки, плеер, камера", "Indicator, loading animation, player, camera"), R.drawable.msg_download));
         result.add(new Entry(-68, NebulaText.text("Дополнения и MCP", "Add-ons and MCP"), "Claude · Codex · Antigravity", R.drawable.msg_customize));
@@ -276,13 +275,8 @@ public final class NebulaSettingsSearch {
         result.add(android.os.Build.VERSION.SDK_INT >= 30 ? new Entry(-66, NebulaText.text("Предпочитать системный PIN или пароль", "Prefer device PIN or passcode"), NebulaText.text("Защита удаления чатов", "Chat deletion protection"), R.drawable.msg_secret) : null);
         result.add(new Entry(-66, NebulaText.text("Скрыть архив", "Hide archive"), NebulaText.text("Скрывает строку архива в списке чатов", "Hides the archive row in the chat list"), R.drawable.files_folder));
         result.add(new Entry(-66, NebulaText.text("Открыть архив", "Open archive"), NebulaText.text("Перейти к архивированным чатам", "Open archived chats"), R.drawable.files_folder));
-        result.add(new Entry(-15, NebulaText.text("Сохранять удалённые сообщения", "Save deleted messages"), NebulaText.text("Локальный архив удалённых сообщений в чате", "Local archive of deleted messages in chat"), R.drawable.msg_delete));
-        result.add(new Entry(-15, NebulaText.text("Сохранять в секретных чатах", "Retain in secret chats"), NebulaText.text("Удалённые сообщения в секретных чатах", "Deleted messages in secret chats"), R.drawable.msg_secret));
-        result.add(new Entry(-15, NebulaText.text("Сохранять исчезающие сообщения", "Retain expiring messages"), NebulaText.text("Локальная копия сообщений с таймером", "Local copy of disappearing messages"), R.drawable.msg_autodelete));
-        result.add(new Entry(-15, NebulaText.text("Значок удалённого сообщения", "Deleted message icon"), NebulaText.text("Символ или эмодзи вместо слова «Удалено»", "Symbol or emoji instead of Deleted"), R.drawable.msg_emoji_smiles));
-        result.add(new Entry(-15, NebulaText.text("Как выделять", "How to mark"), NebulaText.text("Приглушением или цветом для удалённых сообщений", "Fading or colour tint for deleted messages"), R.drawable.msg_palette));
-        result.add(new Entry(-15, NebulaText.text("Цвет выделения", "Marker colour"), NebulaText.text("Цвет подложки удалённых сообщений", "Highlight colour for deleted messages"), R.drawable.msg_colors));
-        result.add(new Entry(-15, NebulaText.text("Очистить сохранённые копии", "Clear retained copies"), NebulaText.text("Удалить сохранённые локальные копии удалённых сообщений", "Clear locally retained deleted messages"), R.drawable.msg_clearcache));
+        // Keep previously issued search history IDs stable.
+        for (int i = 0; i < 7; i++) result.add(null);
         // Append only: releasing a row above here would shift recent settings on existing installs.
         result.add(new Entry(-74, NebulaText.text("Пункты меню сообщения", "Message menu items"), NebulaText.text("Порядок, ответы и медиа", "Order, replies and media"), R.drawable.msg_list));
         result.add(new Entry(-75, NebulaText.text("Навигация", "Navigation"), NebulaText.text("Нижняя панель и папки", "Bottom bar and folders"), R.drawable.msg_list));

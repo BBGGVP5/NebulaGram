@@ -157,13 +157,14 @@ public final class NebulaTimings {
 
     private static void messagesLoaded(Object[] args) {
         if (args == null || args.length < 11 || !(args[3] instanceof Boolean) || !(args[10] instanceof Integer)) return;
+        if (args.length > 14 && !Integer.valueOf(0).equals(args[14])) return;
         long[] chat = chats.get((Integer) args[10]);
         if (chat == null) return;
         boolean cache = (Boolean) args[3];
         int slot = cache ? 1 : 2;
         if (chat[slot] != 0) return;
         chat[slot] = SystemClock.elapsedRealtime();
-        int count = args[1] instanceof Integer ? (Integer) args[1] : -1;
+        int count = args[2] instanceof java.util.List ? ((java.util.List<?>) args[2]).size() : -1;
         log("chat messages from " + (cache ? "cache" : "server") + " " + (chat[slot] - chat[0]) + "ms after open, count=" + count);
         if (chat[1] != 0 && chat[2] != 0) chats.remove((Integer) args[10]);
         if (chats.size() > 32) chats.clear();

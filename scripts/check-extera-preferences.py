@@ -39,5 +39,4 @@ storage=(native/'messenger/MessagesStorage.java').read_text(encoding='utf-8');as
 layout=(ui/'NebulaSettingsLayout.java').read_text(encoding='utf-8');assert 'initialTopPadding + top' in layout and 'bodyTop = overlayHeader ? 0 : top' in layout
 physics=(ui/'NebulaNavigationAnimation.java').read_text(encoding='utf-8');assert 'setStiffness(900f).setDampingRatio(1f)' in physics and 'foreground.setScaleY(scale)' in physics
 bar=(native/'ui/ActionBar/ActionBarLayout.java').read_text(encoding='utf-8');assert 'nebulaNavigation = null; animation.cancel()' in bar and '!preview && app.nebulagram.ui.NebulaTransitions.style()' in bar
-privacy=(ui/'NebulaPrivacyFragment.java').read_text(encoding='utf-8');assert 'NebulaDeletedArchive.setEnabled(owner, true)' in privacy
 print('Native gesture, timer/display, notification, counter, backdrop and cancellation wiring verified; on-device motion is not tested')

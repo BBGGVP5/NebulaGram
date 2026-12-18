@@ -19,7 +19,15 @@ def method(text, signature):
 
 with tempfile.TemporaryDirectory(prefix='nebula-render-hot-path-') as folder:
     work = Path(folder)
+    ui = root/'platform/android/overlay/TMessagesProj/src/main/java/app/nebulagram/ui'
+    bubbles = (ui/'NebulaMessageBlur.java').read_text(encoding='utf-8')
     files = {
+        'app/nebulagram/ui/NebulaMessageBlur.java': '''package app.nebulagram.ui;
+import android.content.SharedPreferences;
+public class NebulaMessageBlur {
+''' + bubbles[bubbles.index('    public static final String KEY ='):bubbles.index('    private static final Paint')] + '\n'.join(
+            method(bubbles, sig) for sig in ('private static final class Settings ', 'public static boolean enabled()', 'public static int tintPercent()')
+        ) + '}',
         'app/nebulagram/ui/NebulaGlassRuntime.java': 'package app.nebulagram.ui; public class NebulaGlassRuntime {public static void invalidateWindows() {}}',
         'android/content/SharedPreferences.java': '''package android.content;
 import java.util.*;
@@ -28,6 +36,7 @@ public class SharedPreferences {
  public interface OnSharedPreferenceChangeListener {void onSharedPreferenceChanged(SharedPreferences p,String k);}
  private OnSharedPreferenceChangeListener listener;
  public void registerOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener l){listener=l;}
+ public boolean contains(String k){reads++;return values.containsKey(k);}
  public boolean getBoolean(String k,boolean d){reads++;return (Boolean)values.getOrDefault(k,d);}
  public int getInt(String k,int d){reads++;return (Integer)values.getOrDefault(k,d);}
  public Editor edit(){return new Editor();}
@@ -44,7 +53,7 @@ public class SharedPreferences {
  public SharedPreferences getSharedPreferences(String n,int m){lookups++;return p;}
 }''',
         'org/telegram/messenger/ApplicationLoader.java': '''package org.telegram.messenger; public class ApplicationLoader {public static android.content.Context applicationContext=new android.content.Context();}''',
-        'GlassPrefsCheck.java': '''import app.nebulagram.ui.NebulaGlass;
+        'GlassPrefsCheck.java': '''import app.nebulagram.ui.NebulaGlass;\nimport app.nebulagram.ui.NebulaMessageBlur;
 import org.telegram.messenger.ApplicationLoader;
 class GlassPrefsCheck {
  static void check(boolean b,String why){if(!b)throw new AssertionError(why);}
@@ -81,11 +90,20 @@ class GlassPrefsCheck {
   NebulaGlass.environment(false,false,false);near(NebulaGlass.blur(),12);near(NebulaGlass.refraction(),.34f);
   NebulaGlass.custom(true);NebulaGlass.setValue("blur",100);NebulaGlass.quality(2);near(NebulaGlass.blur(),6);NebulaGlass.quality(1);near(NebulaGlass.blur(),30);
   reads=p.reads;lookups=c.lookups;for(int i=0;i<10000;i++){NebulaGlass.reduced();NebulaGlass.blur();}check(p.reads==reads&&c.lookups==lookups,"adaptive draw polls settings");
+  check(NebulaMessageBlur.enabled()==NebulaGlass.animations(),"dynamic blur default");
+  p.edit().putBoolean("message_blur",false).putInt("message_blur_tint",109).apply();
+  check(!NebulaMessageBlur.enabled() && NebulaMessageBlur.tintPercent()==90,"blur override and clamp");
+  reads=p.reads;lookups=c.lookups;
+  for(int i=0;i<10000;i++){NebulaMessageBlur.enabled();NebulaMessageBlur.tintPercent();}
+  check(p.reads==reads && c.lookups==lookups,"bubble draw polls preferences");
+  p.edit().clear().apply();
+  check(NebulaMessageBlur.enabled()==NebulaGlass.animations() && NebulaMessageBlur.tintPercent()==55,"reset");
+  System.out.println("Bubble blur settings: 20,000 cached reads, live override and reset passed");
   System.out.println("Glass preferences: 40,000 warmed getter calls without preference access; edits, bounds and reset passed");
  }
 }'''
     }
-    sources=[]
+    sources=[str(ui/'NebulaMessagePreferences.java')]
     for path, text in files.items():
         p=work/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(text,encoding='utf-8');sources.append(str(p))
     sources.append(str(root/'platform/android/overlay/TMessagesProj/src/main/java/app/nebulagram/ui/NebulaGlassPolicy.java'))

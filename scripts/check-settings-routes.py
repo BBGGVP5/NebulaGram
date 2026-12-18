@@ -57,11 +57,10 @@ with tempfile.TemporaryDirectory(prefix='nebula-settings-routes-') as work:
  static void check(boolean b){if(!b)throw new AssertionError();}
  public static void main(String[]args){BaseFragment host=new BaseFragment();int checked=0;
  for(int id=0;id<=12;id++){check(NebulaSettingsSearch.openSection(host,id,"focus",3));Target target=(Target)host.last;check(target instanceof NebulaSectionFragment&&target.row==3&&(int)target.args[0]==id);checked++;}
- int[]ids={-1,-10,-11,-12,-13,-14,-15,-16,-17,-18,-19,-20,-21,-22,-23,-24,-25,-26,-27,-28,-29,-30,-31,-32,-33,-34,-35,-36,-62,-63,-64,-65,-66,-67,-68,-69,-70,-71,-72,-73,-74,-75,-76,-77,-78,-79,-80,-81,-82,-83,-84,-85,-86};
+ int[]ids={-1,-10,-11,-12,-13,-14,-16,-17,-18,-19,-20,-21,-22,-23,-24,-25,-26,-27,-28,-29,-30,-31,-32,-33,-34,-35,-36,-62,-63,-64,-65,-66,-67,-68,-69,-70,-71,-72,-73,-74,-75,-76,-77,-78,-79,-80,-81,-82,-83,-84,-85,-86};
  for(int id:ids){host.last=null;check(NebulaSettingsSearch.openSection(host,id,"focus",-1));check(host.last!=null);checked++;}
  check(NebulaSettingsSearch.openSection(host,-74,null,-1)&&host.last instanceof NebulaMessageItemsFragment);
  for(int id:new int[]{-72,-73}){check(NebulaSettingsSearch.openSection(host,id,null,-1)&&host.last instanceof NebulaChatDetails&&((Target)host.last).args[0].equals(id==-72));}
- check(NebulaSettingsSearch.openSection(host,-15,"privacy",-1));check(((Target)host.last).focus.equals("privacy"));
  check(NebulaSettingsSearch.openSection(host,-66,null,-1)&&host.last instanceof NebulaSettingsHubFragment&&((Target)host.last).args[0].equals(NebulaSettingsHubFragment.CHATS));
  check(NebulaSettingsSearch.openSection(host,-23,null,-1));check(((Target)host.last).args[0].equals(127));
  check(NebulaSettingsSearch.openSection(host,-17,null,-1));check(((Target)host.last).args[0].equals(127));
@@ -83,7 +82,7 @@ with tempfile.TemporaryDirectory(prefix='nebula-settings-routes-') as work:
  check(NebulaSettingsSearch.openSection(host,-84,null,-1)&&host.last instanceof NebulaAiHistorySettingsFragment);
  check(NebulaSettingsSearch.openSection(host,-85,null,-1)&&host.last instanceof NebulaPillsFragment);
  check(NebulaSettingsSearch.openSection(host,-86,null,-1)&&host.last instanceof NebulaExportFragment);
- for(int id:new int[]{-2,-9,-37,-87,13,999,Integer.MIN_VALUE}){Object last=host.last;check(!NebulaSettingsSearch.openSection(host,id,null,-1)&&host.last==last);}
+ for(int id:new int[]{-2,-9,-15,-37,-87,13,999,Integer.MIN_VALUE}){Object last=host.last;check(!NebulaSettingsSearch.openSection(host,id,null,-1)&&host.last==last);}
  System.out.println(checked+" shared settings destinations, account ownership, legacy focus and unknown-route rejection passed");}}
 '''
  # Root card labels + rows inside all settings hubs, in source order. The outer
@@ -91,7 +90,7 @@ with tempfile.TemporaryDirectory(prefix='nebula-settings-routes-') as work:
  groups=[]
  for fname,expected in [
     ('NebulaSettingsFragment.java',[4,0,-66,-67,-75,-31]),
-    ('NebulaSettingsHubFragment.java',[4,-18,0,-70,-20,1,6,-28,-71,-73,-72,7,2,5,-32,-79,-12,-80,-68,-23,-30,-26,-76,-17,-77,-16,-78,-15,-19])]:
+    ('NebulaSettingsHubFragment.java',[4,-18,0,-70,-20,1,6,-28,-71,-73,-72,7,2,5,-32,-79,-12,-80,-68,-23,-30,-26,-76,-17,-77,-16,-78,-33,-19])]:
   labels=re.findall(r'(?:hub|row|section)\(context, R.drawable.\w+, "([^"]+)", "([^"]+)"',(ui/fname).read_text(encoding='utf-8'))
   assert len(labels)==len(expected),(fname,labels)
   groups.extend(zip(labels,expected))
@@ -144,14 +143,14 @@ with tempfile.TemporaryDirectory(prefix='nebula-settings-routes-') as work:
      first(russian?"Анимации Liquid Glass":"Liquid Glass animations",12);
      first(russian?"Пункты меню сообщения":"Message menu items",-74);
      first(russian?"Параметры материала":"Material controls",12);
-     first(russian?"Удаленные сообщения":"Deleted messages",-15);
+     first(russian?"История правок":"Edit history",-33);
      first(russian?"Быстрые ответы":"Quick replies",-77);
      first(russian?"Метки в Избранном":"Saved Messages labels",-78);
      first(russian?"Действия свайпа":"Swipe actions",-82);
      first(russian?"Сервисы ИИ":"AI services",-80);
      first(russian?"Память приложения":"App memory",-81);
-     for(String query:russian?new String[]{"Стекло","Удалённые","Перевод","Иконки","Папки","Аккаунты"}:
-       new String[]{"Glass","Deleted","Translate","Icons","Folders","Accounts"})
+     for(String query:russian?new String[]{"Стекло","Перевод","Иконки","Папки","Аккаунты"}:
+       new String[]{"Glass","Translate","Icons","Folders","Accounts"})
       check(!NebulaSettingsSearch.match(query).isEmpty(),"chip without results: "+query);
     }
    }

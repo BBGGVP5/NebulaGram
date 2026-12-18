@@ -1,4 +1,4 @@
-"""Execute archive membership helpers and command scheduling, not a device latency claim."""
+"""Execute command scheduling and stale proxy cleanup."""
 from pathlib import Path
 import subprocess
 import tempfile
@@ -16,67 +16,6 @@ def method(source, signature):
         end += 1
     return source[start:end]
 
-archive = (ui / 'NebulaDeletedArchive.java').read_text(encoding='utf-8')
-helpers = '\n'.join(method(archive, s) for s in [
-    'private static String marker(', 'private static java.util.Set<String> entryKeys(',
-    'private static java.util.Map<Long,ArrayList<Integer>> removedEntries(',
-    'private static JSONArray copyEntries(', 'private static final class Snapshot', 'private static Snapshot snapshot('])
-harness = r'''
-import java.util.*;
-class ArchiveIndexCheck {
- static class JSONObject {
-  long peer,date,scope; int id; boolean inline;
-  JSONObject(long p,int i,boolean in){peer=p;id=i;inline=in;date=Long.MAX_VALUE;scope=p;}
-  long getLong(String key){return optLong(key);} int getInt(String key){return id;}
-  long optLong(String key){return key.equals("peer")?peer:key.equals("scope")?scope:date;}
-  int optInt(String key){return id;} boolean optBoolean(String key){return inline;}
- }
- static class JSONArray {
-  static long reads; ArrayList<JSONObject> rows=new ArrayList<>();
-  int length(){return rows.size();} JSONObject getJSONObject(int i){reads++;return rows.get(i);}
-  JSONObject optJSONObject(int i){return getJSONObject(i);}
-  JSONArray put(JSONObject e){rows.add(e);return this;}
- }
- static Map<Long,Snapshot> cachedSnapshots=new HashMap<>();
- static Map<Long,Snapshot> pendingWrites=new HashMap<>(),uncommittedSnapshots=new HashMap<>();
- static class DialogObject {static boolean isEncryptedDialog(long peer){return peer>1000000000L;}}
- static int diskReads; static boolean readFails; static JSONArray disk;
- static JSONArray read(long owner)throws Exception{diskReads++;if(readFails)throw new Exception("Unreadable");return disk;}
- HELPERS
- public static void main(String[] args)throws Exception {
-  JSONArray all=new JSONArray(),kept=new JSONArray();
-  for(int i=0;i<50000;i++){JSONObject e=new JSONObject(-100-i%2,i,true);all.put(e);if(i%10!=0)kept.put(e);}
-  // Same message ID in distinct peers must never collide; metadata-only rows aren't purged.
-  JSONObject other=new JSONObject(999,0,true);all.put(other);kept.put(other);
-  all.put(new JSONObject(888,1,false));
-  JSONArray.reads=0;
-  Map<Long,ArrayList<Integer>> removed=removedEntries(all,kept);
-  if(removed.values().stream().mapToInt(List::size).sum()!=5000||removed.containsKey(999L)||removed.containsKey(888L))throw new AssertionError();
-  if(JSONArray.reads>all.length()+kept.length())throw new AssertionError("Quadratic scan: "+JSONArray.reads);
-  JSONArray copy=copyEntries(all);if(copy.length()!=all.length())throw new AssertionError("Clock change deleted history");
-  copy.put(other);if(copy.length()!=all.length()+1)throw new AssertionError("Mutated original snapshot");
-  if(!removedEntries(all,all).isEmpty())throw new AssertionError();
-  if(removedEntries(new JSONArray(),new JSONArray()).size()!=0)throw new AssertionError();
-  disk=all;Snapshot first=snapshot(1);long scans=JSONArray.reads;
-  for(int i=0;i<10000;i++){
-   Snapshot current=snapshot(1);
-   ArrayList<Integer> ids=new ArrayList<>(Arrays.asList(2,3,100000));
-   current.filter(-100,ids);
-   if(!ids.equals(Arrays.asList(3,100000))||current!=first)throw new AssertionError("Scope mismatch");
-  }
-  if(diskReads!=1||JSONArray.reads!=scans)throw new AssertionError("Repeated archive scan/decryption");
-  readFails=true;
-  try{snapshot(2);throw new AssertionError("Read failure ignored");}catch(Exception expected){}
-  if(snapshot(1)!=first||cachedSnapshots.get(1L)!=first)throw new AssertionError("Failed load poisoned cache");
-  readFails=false;disk=new JSONArray();Snapshot second=snapshot(2);
-  if(!second.keys.isEmpty()||cachedSnapshots.get(2L)!=second)throw new AssertionError("Cross-account data leak");
-  int readsBefore=diskReads;if(snapshot(1)!=first||snapshot(2)!=second||diskReads!=readsBefore)throw new AssertionError("Account switch decrypted the archive again");
-  Snapshot cleared=new Snapshot(new JSONArray());
-  ArrayList<Integer> ids=new ArrayList<>(Arrays.asList(2));cleared.filter(-100,ids);
-  if(ids.size()!=1)throw new AssertionError("Clear kept stale markers");
-  System.out.println("PASS: 50,000-entry linear diff; 10,000 updates without rescanning/decrypting; account/scope isolation, failed loads, clear and snapshots");
- }
-}'''.replace('HELPERS', helpers)
 queue_test = r'''
 package app.nebulagram.nebulalink;
 import java.util.*;import java.util.concurrent.*;import java.util.concurrent.atomic.*;
@@ -198,24 +137,13 @@ class ProxyCleanupCheck {
 }'''.replace('HELPERS', proxy_helpers)
 with tempfile.TemporaryDirectory(prefix='nebula-sync-') as tmp:
     work = Path(tmp)
-    a, q, proxy = work / 'ArchiveIndexCheck.java', work / 'CommandQueueCheck.java', work / 'ProxyCleanupCheck.java'
-    a.write_text(harness, encoding='utf-8')
+    q, proxy = work / 'CommandQueueCheck.java', work / 'ProxyCleanupCheck.java'
     q.write_text(queue_test, encoding='utf-8')
     proxy.write_text(proxy_test, encoding='utf-8')
-    subprocess.run(['javac', '-encoding', 'UTF-8', '-d', str(work), str(a), str(q), str(proxy), str(link / 'NebulaCommandQueue.java')], check=True)
-    for name in ['ArchiveIndexCheck', 'app.nebulagram.nebulalink.CommandQueueCheck', 'ProxyCleanupCheck']:
+    subprocess.run(['javac', '-encoding', 'UTF-8', '-d', str(work), str(q), str(proxy), str(link / 'NebulaCommandQueue.java')], check=True)
+    for name in ['app.nebulagram.nebulalink.CommandQueueCheck', 'ProxyCleanupCheck']:
         subprocess.run(['java', '-cp', str(work), name], check=True)
 
-retain = method(archive, 'public static ArrayList<Integer> retain(')
-assert 'purgeDifference(' not in retain
-assert 'before.keys.contains(marker(peer,id))' in retain
-assert 'if(entries==null)entries=copyEntries(before.entries)' in retain
-assert retain.index('cachedSnapshots.put(owner, next)') < retain.index('writeAsync(owner, next)') < retain.index('committed.filter(')
-assert 'private static void writeAsync(long owner, Snapshot snapshot)' in archive
-assert 'writeFile(owner, next.entries)' in archive and 'ARCHIVE_WRITER.execute' in archive
-write_file = method(archive, 'private static void writeFile(')
-assert write_file.index('target.finishWrite(output)') > write_file.index('output.write(bytes)')
-assert '.sort(' not in retain
 bridge = (link / 'NebulaLink.java').read_text(encoding='utf-8')
 init = method(bridge, 'public static void init(')
 assert init.index('clearPreviousProxy(recordedPort)') < init.index('callBlocking("core.init"')
@@ -233,4 +161,4 @@ assert search.index('R.string.NebulaHideHomeCamera') > search.index('Истор�
 assert 'new Entry(2, R.string.NebulaHideHomeCompose' in search
 section = (ui / 'NebulaSectionFragment.java').read_text(encoding='utf-8')
 assert 'Кнопки на экране чатов' in section
-print('PASS: persistence ordering, early stale-proxy cleanup, home settings discovery')
+print('PASS: early stale-proxy cleanup, home settings discovery')

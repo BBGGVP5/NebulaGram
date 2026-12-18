@@ -81,7 +81,7 @@ draft=source[start:source.index('    public void showFieldPanelForForward',start
 assert draft.index('hideForwardSendersName = withoutAuthor') < draft.index('showFieldPanelForForward(true, messages)')
 assert 'if (withoutAuthor) messagePreviewParams.hideCaption = false;' in draft
 assert 'selectedMessagesCountTextView.setGravity(Gravity.CENTER)' in source
-assert source.index('headerItem.lazilyAddSubItem(0x4e4753') < source.index('headerItem.lazilyAddSubItem(0x4e4443')
+assert source.index('headerItem.lazilyAddSubItem(0x4e4753') < source.index('headerItem.lazilyAddSubItem(0x4e4849')
 print('Forward routing/menu guards passed (not on-device interaction verification)')
 
 start=source.index('    private boolean nebulaWithoutAuthorAction()')

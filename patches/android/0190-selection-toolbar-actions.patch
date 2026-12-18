@@ -3,9 +3,9 @@ index 1746d7d..919c095 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 @@ -3828,6 +3828,10 @@ public class ChatActivity extends BaseFragment implements
-                 // the chat's menu is also opened from the sidebar: what it does is in the chat
                  if (id != chat_menu_options && id != chat_menu_topics_panel && id != -1 && topicsPanel != null && topicsPanel.isOpen()) {
                      topicsPanel.close();
+                 }
 +                if (id == 0x4e5341) {
 +                    nebulaSelectAllLoadedMessages();
 +                    return;

@@ -51,7 +51,7 @@ index 2eee0d4..51e91c8 100644
                  final int[] nebulaActionRow = app.nebulagram.ui.NebulaMessageMenuSplit.row(options,
                          app.nebulagram.ui.NebulaMessageMenuSplit.enabled());
                  scrimPopupWindowItems = new ActionBarMenuSubItem[items.size()];
-@@ -35696,12 +35731,147 @@ public class ChatActivity extends BaseFragment implements
+@@ -35696,12 +35731,146 @@ public class ChatActivity extends BaseFragment implements
          MediaController.saveFile(path, getParentActivity(), messageObject.isVideo() ? 1 : 0, null, null);
      }
  
@@ -70,8 +70,7 @@ index 2eee0d4..51e91c8 100644
 +                && message.type != MessageObject.TYPE_PAID_MEDIA && !message.isInvoice()
 +                && !message.isExpiredStory() && !message.isPaidSuggestedPostProtected()
 +                && !message.messageOwner.noforwards && !isPeerNoForwards()
-+                && !getMessagesController().isPeerNoForwards(dialog_id) && dialog_id != UserObject.VERIFY
-+                && !app.nebulagram.ui.NebulaDeletedArchive.isDeleted(currentAccount, dialog_id, message.getId());
++                && !getMessagesController().isPeerNoForwards(dialog_id) && dialog_id != UserObject.VERIFY;
 +    }
 +
 +    private boolean nebulaCanSelect(ChatMessageCell cell, MessageObject message) {

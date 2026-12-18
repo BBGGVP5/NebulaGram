@@ -119,7 +119,7 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
             tools.add(row(context, R.drawable.msg_instant, "Быстрые ответы", "Quick replies", "Личные шаблоны для текущего аккаунта", "Personal templates for this account", () -> presentFragment(new NebulaQuickRepliesFragment(currentAccount, null, null))));
             tools.add(row(context, R.drawable.msg_calendar, "Список дел", "Tasks", "Задачи и напоминания", "Tasks and reminders", () -> presentFragment(new NebulaTasksFragment())));
             tools.add(row(context, R.drawable.msg_saved, "Метки в Избранном", "Saved Messages labels", "Ваши метки и сохранённые сообщения", "Your labels and saved messages", () -> presentFragment(new NebulaSavedTagsFragment(currentAccount, 0, null))));
-            tools.add(row(context, R.drawable.msg_delete, "Удалённые сообщения", "Deleted messages", "Локальный архив", "Local archive", () -> presentFragment(new NebulaPrivacyFragment())));
+            tools.add(row(context, R.drawable.msg_edit, "История правок", "Edit history", "Предыдущие версии сообщений", "Previous message versions", () -> presentFragment(new NebulaEditHistoryFragment(currentAccount, null))));
             tools.add(row(context, R.drawable.nebula_settings_chat_lock, "Пароли чатов", "Chat passwords", "Локальная защита", "Local protection", () -> presentFragment(new NebulaLockedChatsFragment())));
             NebulaFormUi.group(content, NebulaText.text("Инструменты сообщений", "Message tools"), tools);
             NebulaFeatureControls.chatListAndDeletion(this, content);

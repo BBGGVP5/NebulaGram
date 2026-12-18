@@ -106,8 +106,8 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.j
 -        if (!app.nebulagram.ui.NebulaMessageFilter.hidden(currentMessageObject)) super.dispatchDraw(canvas);
 +        if (!app.nebulagram.ui.NebulaChatLocks.locked(currentMessageObject) && !app.nebulagram.ui.NebulaMessageFilter.hidden(currentMessageObject)) super.dispatchDraw(canvas);
      }
-     private Paint nebulaDeletedPaint;
-     private int nebulaDeletedPaintKey;
+     public void drawInternal(Canvas canvas) {
+         if (currentMessageObject == null) {
 @@ -23742,6 +23747,11 @@
      @Override
      public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {

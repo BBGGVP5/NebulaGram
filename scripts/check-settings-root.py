@@ -8,7 +8,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 UI = ROOT / 'platform/android/overlay/TMessagesProj/src/main/java/app/nebulagram/ui'
-routes = ['Settings', 'SettingsHub', 'Section', 'Menu', 'Servers', 'Subscriptions', 'Privacy', 'Ai', 'Design', 'Updates']
+routes = ['Settings', 'SettingsHub', 'Section', 'Menu', 'Servers', 'Subscriptions', 'Ai', 'Design', 'Updates']
 for route in routes:
     source = (UI / ('Nebula' + route + 'Fragment.java')).read_text(encoding='utf-8')
     context = re.search(r'View createView\(Context (\w+)\)', source).group(1)

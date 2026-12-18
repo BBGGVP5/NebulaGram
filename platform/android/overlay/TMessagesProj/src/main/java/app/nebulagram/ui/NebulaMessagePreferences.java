@@ -4,7 +4,7 @@ import org.telegram.messenger.ApplicationLoader;
 
 public final class NebulaMessagePreferences {
     private NebulaMessagePreferences() { }
-    private static SharedPreferences prefs(){return ApplicationLoader.applicationContext.getSharedPreferences("nebula_message_preferences",0);}
+    static SharedPreferences prefs(){return ApplicationLoader.applicationContext.getSharedPreferences("nebula_message_preferences",0);}
     public static boolean enabled(String key,boolean fallback){return prefs().getBoolean(key,fallback);}
     public static void set(String key,boolean value){prefs().edit().putBoolean(key,value).apply();}
     public static int number(String key,int fallback,int min,int max){return Math.max(min,Math.min(max,prefs().getInt(key,fallback)));}

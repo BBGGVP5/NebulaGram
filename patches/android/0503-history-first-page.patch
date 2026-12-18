@@ -1,0 +1,235 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -2734,6 +2734,9 @@
+     @Override
+     public boolean onFragmentCreate() {
+         app.nebulagram.ui.NebulaTimings.chatOpened(currentAccount, classGuid);
++        if (arguments.getLong("chat_id", 0) != 0 && arguments.getInt("chatMode", 0) == MODE_DEFAULT) {
++            app.nebulagram.ui.NebulaHistoryProbe.open(currentAccount, classGuid);
++        }
+         if (arguments.getBoolean("from_news", false)) {
+             getMessagesController().setSkipPeerDialogOnLoad(classGuid, true);
+         }
+@@ -3128,13 +3131,7 @@
+         if (currentChat != null) {
+             chatInfo = getMessagesController().getChatFull(currentChat.id);
+             groupCall = getMessagesController().getGroupCall(currentChat.id, true);
+-            if (ChatObject.isChannel(currentChat) && !getMessagesController().isChannelAdminsLoaded(currentChat.id) && !ChatObject.isMonoForum(currentChat)) {
+-                getMessagesController().loadChannelAdmins(currentChat.id, true);
+-            }
+             fillInviterId(false);
+-            if (chatMode != MODE_PINNED) {
+-                getMessagesStorage().loadChatInfo(currentChat.id, ChatObject.isChannel(currentChat), null, true, false, startLoadFromMessageId);
+-            }
+             if (chatMode == 0 && chatInfo != null && ChatObject.isChannel(currentChat) && chatInfo.migrated_from_chat_id != 0 && !isThreadChat()) {
+                 mergeDialogId = -chatInfo.migrated_from_chat_id;
+                 maxMessageId[1] = chatInfo.migrated_from_max_id;
+@@ -3176,6 +3173,14 @@
+             }
+             if (!waitingForGetDifference) {
+                 firstLoadMessages();
++            }
++        }
++        if (currentChat != null) {
++            if (ChatObject.isChannel(currentChat) && !getMessagesController().isChannelAdminsLoaded(currentChat.id) && !ChatObject.isMonoForum(currentChat)) {
++                getMessagesController().loadChannelAdmins(currentChat.id, true);
++            }
++            if (chatMode != MODE_PINNED) {
++                getMessagesStorage().loadChatInfo(currentChat.id, ChatObject.isChannel(currentChat), null, true, false, startLoadFromMessageId);
+             }
+         }
+ 
+@@ -3450,6 +3455,7 @@
+         AndroidUtilities.cancelRunOnUIThread(addToChatsOfferEnd); // [NEWS-ADD-CHATS]
+         if (channelMembershipMenu != null) channelMembershipMenu.dismissImmediately();
+         TranscribeButton.stopLocal(dialog_id); // [DICTATION] on-device transcriptions of this chat's voice messages
++        app.nebulagram.ui.NebulaHistoryProbe.close(classGuid);
+         getMessagesController().setSkipPeerDialogOnLoad(classGuid, false);
+         clearNebulaAlbumPreview();
+         if (nebulaMissed != null) { nebulaMissed.destroy(); nebulaMissed = null; }
+@@ -22516,6 +22522,9 @@
+         } else if (chatMode == MODE_SCHEDULED && isTopic) {
+             ForumUtilities.filterMessagesByTopic(threadMessageId, messArr);
+         }
++        if (chatMode == MODE_DEFAULT && mode == MODE_DEFAULT && firstLoading && queryLoadIndex == 1) {
++            app.nebulagram.ui.NebulaHistoryProbe.delivered(classGuid, isCache, messArr.size());
++        }
+         // [NEWS] The post opened from News: the cache's page around it came back empty (a channel known by its last post
+         // with a hole under it: the storage drops a one-message page around a message, and the controller, having found a
+         // row, doesn't ask the server). The server is asked around the post; the preview stays meanwhile, and nothing pages
+@@ -23726,6 +23735,23 @@
+                     finishFragment();
+                     AccountFrozenAlert.show(currentAccount);
+                     return;
++                }
++                if (args.length > 3 && Integer.valueOf(1).equals(args[3]) && firstLoading && waitingForLoad.contains(1)
++                        && chatMode == MODE_DEFAULT && !isThreadChat() && !isTopic && !isFinished) {
++                    app.nebulagram.ui.NebulaHistoryProbe.failed(classGuid);
++                    String reason = app.nebulagram.ui.NebulaText.text("Не удалось загрузить сообщения", "Could not load messages");
++                    if (e.code == 420 || e.code == 401 || e.code == 403 || e.code == 400) {
++                        BulletinFactory.of(this).createErrorBulletin(reason).show();
++                    } else {
++                        final int openGuid = classGuid;
++                        BulletinFactory.of(this).createSimpleBulletin(R.raw.error, reason, getString(R.string.Retry), () -> {
++                            if (isFinished || classGuid != openGuid || !firstLoading || !waitingForLoad.contains(1)) return;
++                            app.nebulagram.ui.NebulaHistoryProbe.open(currentAccount, classGuid);
++                            getMessagesController().loadMessages(dialog_id, mergeDialogId, loadInfo, initialMessagesSize,
++                                    0, 0, true, 0, classGuid, MessagesController.LOAD_FROM_UNREAD, 0,
++                                    MODE_DEFAULT, 0, 0, 1, false);
++                        }).show();
++                    }
+                 }
+             }
+         } else if (id == NotificationCenter.customStickerCreated) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+@@ -9681,6 +9681,13 @@
+         loadMessagesInternal(dialogId, mergeDialogId, loadInfo, count, max_id, offset_date, fromCache, midDate, classGuid, load_type, last_message_id, mode, threadMessageId, loadIndex, first_unread, unread_count, last_date, queryFromServer, mentionsCount, true, true, isTopic, null, 0L);
+     }
+ 
++    // Only the foreground, unthreaded first page. Keep lookup-only preloads, jumps and
++    // scheduled/secret/saved history on their own cache and rate-limit paths.
++    private static boolean nebulaFirstPage(int mode, long thread, boolean topic, int type, int index, boolean process) {
++        return mode == ChatActivity.MODE_DEFAULT && thread == 0 && !topic && process
++                && type == LOAD_FROM_UNREAD && index == 1;
++    }
++
+     private void loadMessagesInternal(long dialogId, long mergeDialogId, boolean loadInfo, int count, int max_id, int offset_date, boolean fromCache, int minDate, int classGuid, int load_type, int last_message_id, int mode, long threadMessageId, int loadIndex, int first_unread, int unread_count, int last_date, boolean queryFromServer, int mentionsCount, boolean loadDialog, boolean processMessages, boolean isTopic, Timer loaderLogger, long hash) {
+         if (BuildVars.LOGS_ENABLED) {
+             FileLog.d("load messages in chat " + dialogId + " topic_id " + threadMessageId + " count " + count + " max_id " + max_id + " cache " + fromCache + " mindate = " + minDate + " guid " + classGuid + " load_type " + load_type + " last_message_id " + last_message_id + " mode " + mode + " index " + loadIndex + " firstUnread " + first_unread + " unread_count " + unread_count + " last_date " + last_date + " queryFromServer " + queryFromServer + " isTopic " + isTopic);
+@@ -9878,15 +9885,30 @@
+                 });
+                 getConnectionsManager().bindRequestToGuid(reqId, classGuid);
+             } else {
++                final boolean firstPage = nebulaFirstPage(mode, threadMessageId, isTopic, load_type, loadIndex, processMessages);
+                 final boolean skipPeerDialog = skipPeerDialogOnLoadGuids.contains(classGuid) && dialogs_dict.get(dialogId) == null;
+                 if (!ChatObject.isMonoForum(chat) && loadDialog && !skipPeerDialog && (load_type == LOAD_AROUND_MESSAGE || load_type == LOAD_FROM_UNREAD) && last_message_id == 0) {
++                    // On the UI cache-miss path, the joined dialog in the chat list already
++                    // supplies all three values we would use from getPeerDialogs.
++                    if (firstPage && chat != null && !ChatObject.isNotInChat(chat) && mergeDialogId == 0
++                            && Looper.myLooper() == Looper.getMainLooper()) {
++                        TLRPC.Dialog known = getDialog(dialogId);
++                        if (known != null && known.top_message > 0 && known.top_message >= max_id) {
++                            loadMessagesInternal(dialogId, mergeDialogId, loadInfo, count, max_id, offset_date, false, minDate,
++                                    classGuid, load_type, known.top_message, mode, threadMessageId, loadIndex, first_unread,
++                                    known.unread_count, last_date, queryFromServer, known.unread_mentions_count, false,
++                                    processMessages, isTopic, loaderLogger, hash);
++                            return;
++                        }
++                    }
++                    if (firstPage) app.nebulagram.ui.NebulaHistoryProbe.peer(classGuid);
+                     TLRPC.TL_messages_getPeerDialogs req = new TLRPC.TL_messages_getPeerDialogs();
+                     TLRPC.InputPeer inputPeer = getInputPeer(dialogId);
+                     TLRPC.TL_inputDialogPeer inputDialogPeer = new TLRPC.TL_inputDialogPeer();
+                     inputDialogPeer.peer = inputPeer;
+                     req.peers.add(inputDialogPeer);
+ 
+-                    getConnectionsManager().sendRequest(req, (response, error) -> {
++                    int peerRequest = getConnectionsManager().sendRequest(req, (response, error) -> {
+                         if (response != null) {
+                             TLRPC.TL_messages_peerDialogs res = (TLRPC.TL_messages_peerDialogs) response;
+                             if (!res.dialogs.isEmpty()) {
+@@ -9902,13 +9924,18 @@
+                                 }
+ 
+                                 loadMessagesInternal(dialogId, mergeDialogId, loadInfo, count, max_id, offset_date, false, minDate, classGuid, load_type, dialog.top_message, 0, threadMessageId, loadIndex, first_unread, dialog.unread_count, last_date, queryFromServer, dialog.unread_mentions_count, false, processMessages, isTopic, null, 0L);
++                            } else if (firstPage) {
++                                loadMessagesInternal(dialogId, mergeDialogId, loadInfo, count, max_id, offset_date, false, minDate,
++                                        classGuid, load_type, 0, mode, threadMessageId, loadIndex, first_unread, unread_count,
++                                        last_date, queryFromServer, mentionsCount, false, processMessages, isTopic, null, hash);
+                             }
+                         } else {
+                             AndroidUtilities.runOnUIThread(() -> {
+-                                getNotificationCenter().postNotificationName(NotificationCenter.loadingMessagesFailed, classGuid, req, error);
++                                getNotificationCenter().postNotificationName(NotificationCenter.loadingMessagesFailed, classGuid, req, error, firstPage ? loadIndex : -1);
+                             });
+                         }
+                     });
++                    if (firstPage) getConnectionsManager().bindRequestToGuid(peerRequest, classGuid);
+                     return;
+                 }
+                 TLRPC.TL_messages_getHistory req = new TLRPC.TL_messages_getHistory();
+@@ -9933,7 +9960,9 @@
+                 req.offset_id = max_id;
+                 req.offset_date = offset_date;
+ //                req.hash = hash;
++                if (firstPage) app.nebulagram.ui.NebulaHistoryProbe.history(classGuid);
+                 int reqId = getConnectionsManager().sendRequest(req, (response, error) -> {
++                    if (firstPage) app.nebulagram.ui.NebulaHistoryProbe.response(classGuid, response != null);
+                     if (response != null) {
+                         TLRPC.messages_Messages res = (TLRPC.messages_Messages) response;
+                         removeDeletedMessagesFromArray(dialogId, res.messages);
+@@ -9953,7 +9982,7 @@
+                         }
+                         processLoadedMessages(res, res.messages.size(), dialogId, mergeDialogId, count, mid, offset_date, false, classGuid, first_unread, last_message_id, unread_count, last_date, load_type, false, mode, threadMessageId, loadIndex, queryFromServer, mentionsCount, processMessages, isTopic, null);
+                     } else {
+-                        AndroidUtilities.runOnUIThread(() -> getNotificationCenter().postNotificationName(NotificationCenter.loadingMessagesFailed, classGuid, req, error));
++                        AndroidUtilities.runOnUIThread(() -> getNotificationCenter().postNotificationName(NotificationCenter.loadingMessagesFailed, classGuid, req, error, firstPage ? loadIndex : -1));
+                     }
+                 });
+                 getConnectionsManager().bindRequestToGuid(reqId, classGuid);
+@@ -10145,7 +10174,13 @@
+         } else if (mode == ChatActivity.MODE_SAVED) {
+             reload = resCount == 0 && (!isInitialLoading || (SystemClock.elapsedRealtime() - lastSavedServerQueryTime.get(threadMessageId, 0L)) > 60 * 1000 || isCache);
+         } else {
+-            reload = resCount == 0 && (!isInitialLoading || (SystemClock.elapsedRealtime() - lastServerQueryTime.get(dialogId, 0L)) > 60 * 1000 || (isCache && isTopic));
++            // SQLite can scan rows and then discard the whole page when it misses the
++            // unread boundary. Only a delivered page should satisfy a visible open.
++            final boolean firstPage = nebulaFirstPage(mode, threadMessageId, isTopic, load_type, loadIndex, needProcess);
++            final boolean missedAnchor = firstPage && queryFromServer && first_unread > 0 && messagesRes.messages.isEmpty();
++            reload = missedAnchor || resCount == 0 && (!isInitialLoading
++                    || SystemClock.elapsedRealtime() - lastServerQueryTime.get(dialogId, -60001L) > 60 * 1000
++                    || (isCache && isTopic));
+         }
+         if (!DialogObject.isEncryptedDialog(dialogId) && isCache && reload) {
+             if (mode == ChatActivity.MODE_SCHEDULED) {
+@@ -10156,7 +10191,8 @@
+                 lastWelcomeMessagesServerQueryTime.put(dialogId, SystemClock.elapsedRealtime());
+             } else if (mode == ChatActivity.MODE_SAVED) {
+                 lastSavedServerQueryTime.put(threadMessageId, SystemClock.elapsedRealtime());
+-            } else if (mode == ChatActivity.MODE_DEFAULT) {
++            } else if (mode == ChatActivity.MODE_DEFAULT && !nebulaFirstPage(mode, threadMessageId, isTopic, load_type, loadIndex, needProcess)) {
++                // A request cancelled by navigation has not established an empty history.
+                 lastServerQueryTime.put(dialogId, SystemClock.elapsedRealtime());
+             }
+             long hash = 0;
+@@ -10212,6 +10248,9 @@
+         }
+         int size = messagesRes.messages.size();
+         if (!isCache) {
++            if (size == 0 && isInitialLoading && nebulaFirstPage(mode, threadMessageId, isTopic, load_type, loadIndex, needProcess)) {
++                lastServerQueryTime.put(dialogId, SystemClock.elapsedRealtime());
++            }
+             Integer inboxValue = dialogs_read_inbox_max.get(dialogId);
+             if (inboxValue == null) {
+                 inboxValue = getMessagesStorage().getDialogReadMax(false, dialogId);
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
+@@ -10810,8 +10810,8 @@
+                             final int ephemeralMessageId = anchorBindings.get(message.id, -1);
+                             if (ephemeralMessageId != -1) {
+                                 TL_ephemeral.EphemeralMessage ephemeralMessage = getEphemeralMessageInternal(dialogId, ephemeralMessageId);
+-                                ephemeralMessage.via_bot_id = message.via_bot_id;
+                                 if (ephemeralMessage != null) {
++                                    ephemeralMessage.via_bot_id = message.via_bot_id;
+                                     TLRPC.Message convetedEphemeralMessage = EphemeralMessagesHelper.convertEphemeralToFakeDefault(ephemeralMessage);
+                                     addUsersAndChatsFromMessage(convetedEphemeralMessage, usersToLoad, chatsToLoad, animatedEmojiToLoad);
+                                     res.messages.set(a, convetedEphemeralMessage);
+@@ -10978,10 +10978,14 @@
+ 
+     public void getMessages(long dialogId, long mergeDialogId, boolean loadInfo, int count, int max_id, int offset_date, int minDate, int classGuid, int load_type, int mode, long replyMessageId, int loadIndex, boolean processMessages, boolean isTopic, Timer loaderLogger) {
+         Timer.Task t1 = Timer.start(loaderLogger, "MessagesStorage.getMessages: storageQueue.postRunnable");
++        final boolean measure = loadIndex == 1 && mode == ChatActivity.MODE_DEFAULT && replyMessageId == 0 && processMessages;
++        if (measure) app.nebulagram.ui.NebulaHistoryProbe.queued(classGuid);
+         storageQueue.postRunnable(() -> {
++            if (measure) app.nebulagram.ui.NebulaHistoryProbe.reading(classGuid);
+             Timer.done(t1);
+             Timer.Task t2 = Timer.start(loaderLogger, "MessagesStorage.getMessages");
+             Runnable processMessagesRunnable = getMessagesInternal(dialogId, mergeDialogId, count, max_id, offset_date, minDate, classGuid, load_type, mode, replyMessageId, loadIndex, processMessages, isTopic, loaderLogger);
++            if (measure) app.nebulagram.ui.NebulaHistoryProbe.read(classGuid);
+             Timer.done(t2);
+             Timer.Task t3 = Timer.start(loaderLogger, "MessagesStorage.getMessages: stageQueue.postRunnable");
+             Utilities.stageQueue.postRunnable(() -> {
