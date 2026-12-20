@@ -99,7 +99,7 @@ final class NebulaAvatarSettingsController: UITableViewController {
             cell.accessoryView = toggle
         } else {
             cell.textLabel?.text = ru ? "Скругление" : "Corner radius"
-            let slider = UISlider(frame: CGRect(x: 0, y: 0, width: 145, height: 44))
+            let slider = NebulaMaterialSlider(frame: CGRect(x: 0, y: 0, width: 145, height: 44))
             slider.minimumValue = 0; slider.maximumValue = 100
             slider.value = Float(store.avatarRound)
             slider.isEnabled = store.customAvatarCorners && !store.hasLoadError

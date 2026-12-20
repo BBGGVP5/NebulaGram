@@ -1,4 +1,5 @@
 import UIKit
+import NebulaSettingsContract
 
 /// The pre-existing snow flag retains its value; frost has a separate local preference.
 public enum NebulaWinter {
@@ -34,6 +35,7 @@ public enum NebulaWinter {
 /// One bounded emitter per visible chat (or compact settings sample), never a display link.
 public final class NebulaWinterSnow: CAEmitterLayer {
     private var sample = false
+    private var appearance: SettingsObservation?
     public init(bounds: CGRect, sample: Bool) {
         super.init()
         self.sample = sample
@@ -45,6 +47,10 @@ public final class NebulaWinterSnow: CAEmitterLayer {
         masksToBounds = true
         for signal in NebulaWinter.signals {
             NotificationCenter.default.addObserver(self, selector: #selector(refresh(_:)), name: signal, object: nil)
+        }
+        appearance = NebulaSettingsStore.shared.observe { [weak self] in
+            guard let self, !self.isHidden else { return }
+            self.birthRate = NebulaExpressive.lowMemory ? 0.5 : 1
         }
         apply(active: NebulaWinter.moving)
     }
@@ -87,7 +93,7 @@ public final class NebulaWinterSnow: CAEmitterLayer {
             fog.emissionRange = 0.36
             fog.velocity = 55
             emitterCells = [fog]
-            birthRate = 1
+            birthRate = NebulaExpressive.lowMemory ? 0.5 : 1
             return
         }
         if mode == 2 || mode == 3 {
@@ -110,7 +116,7 @@ public final class NebulaWinterSnow: CAEmitterLayer {
             rain.scale = 0.78
             rain.scaleRange = 0.28
             emitterCells = [rain]
-            birthRate = 1
+            birthRate = NebulaExpressive.lowMemory ? 0.5 : 1
             if mode == 3 {
                 let glow = CAKeyframeAnimation(keyPath: "backgroundColor")
                 glow.values = [UIColor.clear.cgColor, UIColor.white.withAlphaComponent(0.13).cgColor, UIColor.clear.cgColor, UIColor.clear.cgColor]
@@ -137,7 +143,7 @@ public final class NebulaWinterSnow: CAEmitterLayer {
         cell.scaleRange = 0.32
         cell.alphaSpeed = sample ? -0.29 : -0.06
         emitterCells = [cell]
-        birthRate = 1
+        birthRate = NebulaExpressive.lowMemory ? 0.5 : 1
     }
 }
 
@@ -179,6 +185,7 @@ public final class NebulaWinterEdge: UIView {
         super.layoutSubviews()
         if bounds != lastBounds {
             lastBounds = bounds
+            setNeedsDisplay()
             updateGrowth(duration: 0)
         }
     }
@@ -388,6 +395,30 @@ public final class NebulaWinterEdge: UIView {
             }
         }
         let tint = frostTint
+        if reactsToInput {
+            // Trace the actual expanding input perimeter, including the straight
+            // sections between the four corner branches on a reply or long draft.
+            let rim = UIBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), cornerRadius: max(0, radius - 1))
+            rim.lineWidth = 0.85
+            tint.withAlphaComponent(0.24).setStroke()
+            rim.stroke()
+            var seed: UInt32 = 12567
+            func fringe(_ length: CGFloat, horizontal: Bool) {
+                var t = radius
+                while t < length - radius {
+                    seed = seed &* 1664525 &+ 1013904223
+                    let depth = CGFloat(seed % 45) / 10 + 1
+                    let r = CGFloat((seed >> 8) % 10 + 4) / 16
+                    for side in [depth, (horizontal ? h : w) - depth] {
+                        let point = horizontal ? CGPoint(x: t, y: side) : CGPoint(x: side, y: t)
+                        levels[Int(seed % 3)].append(UIBezierPath(ovalIn: CGRect(x: point.x-r, y: point.y-r, width: 2*r, height: 2*r)))
+                    }
+                    t += CGFloat((seed >> 12) % 4) + 1.5
+                }
+            }
+            fringe(w, horizontal: true)
+            fringe(h, horizontal: false)
+        }
         for (i,p) in levels.enumerated() {
             tint.withAlphaComponent(opacity[i] * (reactsToInput ? 0.86 : 1)).setFill()
             p.fill()

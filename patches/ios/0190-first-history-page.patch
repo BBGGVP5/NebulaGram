@@ -1,0 +1,43 @@
+diff --git a/submodules/TelegramUI/Sources/ChatHistoryListNode.swift b/submodules/TelegramUI/Sources/ChatHistoryListNode.swift
+--- a/submodules/TelegramUI/Sources/ChatHistoryListNode.swift
++++ b/submodules/TelegramUI/Sources/ChatHistoryListNode.swift
+@@ -501,6 +501,7 @@
+ private var nextClientId: Int32 = 1
+ 
+ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, ChatHistoryListNode {
++    private var nebulaHistoryTicket: NebulaHistoryProbe.Ticket?
+     /// Incoming messages arrived while the chat was open (not ones loaded with another window); true if one
+     /// of them is a sticker.
+     var onFreshIncomingMessages: ((_ hasSticker: Bool) -> Void)?
+@@ -1078,6 +1079,9 @@
+         messageTransitionNode: @escaping () -> ChatMessageTransitionNodeImpl?
+     ) {
+         self.initTimestamp = CFAbsoluteTimeGetCurrent()
++        if !isChatPreview, subject == nil, tag == nil {
++            self.nebulaHistoryTicket = NebulaHistoryProbe.shared.begin()
++        }
+         
+         var tag = tag
+         if case .pinnedMessages = subject {
+@@ -1364,7 +1368,9 @@
+         } else if let subject = subject, case let .pinnedMessages(maybeMessageId) = subject, let messageId = maybeMessageId {
+             self.chatHistoryLocationValue = ChatHistoryLocationInput(content: .InitialSearch(subject: MessageHistoryInitialSearchSubject(location: .id(messageId)), count: historyMessageCount, highlight: true, setupReply: false), id: 0)
+         } else {
+-            self.chatHistoryLocationValue = ChatHistoryLocationInput(content: .Initial(count: historyMessageCount), id: 0)
++            // Keep search anchors and all subsequent pagination at the native window size.
++            let initialCount = NebulaExpressive.lowMemory && subject == nil && tag == nil ? min(32, historyMessageCount) : historyMessageCount
++            self.chatHistoryLocationValue = ChatHistoryLocationInput(content: .Initial(count: initialCount), id: 0)
+         }
+         self.chatHistoryLocationPromise.set(self.chatHistoryLocationValue!)
+         
+@@ -4482,6 +4488,10 @@
+                 transition.scrollToItem = ListViewScrollToItem(index: listIndex, position: .center(.bottom), animated: false, curve: .Default(duration: nil), directionHint: .Down)
+             }
+         }
++        if let ticket = self.nebulaHistoryTicket, !transition.historyView.originalView.isLoading {
++            self.nebulaHistoryTicket = nil
++            NebulaHistoryProbe.shared.finish(ticket)
++        }
+         self.enqueuedHistoryViewTransitions.append(transition)
+         self.prefetchManager.updateOptions(InChatPrefetchOptions(networkType: transition.networkType, peerType: transition.peerType))
+                 

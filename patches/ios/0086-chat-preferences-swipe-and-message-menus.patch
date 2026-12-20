@@ -209,7 +209,7 @@ index f9e94f5..e2fd129 100644
 +       let count = (message.attributes.first(where: { $0 is ForwardCountMessageAttribute }) as? ForwardCountMessageAttribute)?.count, count > 0 {
 +        dateText = "↗ \(count) · " + dateText
 +    }
-     return NebulaDeletedMessages.isRetained(message._asMessage()) ? "\(NebulaDeletedMessages.icon) \(dateText)" : dateText
+     return dateText
  }
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageInstantVideoItemNode/Sources/ChatMessageInstantVideoItemNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageInstantVideoItemNode/Sources/ChatMessageInstantVideoItemNode.swift
 index 4bcbba2..efa4cc0 100644

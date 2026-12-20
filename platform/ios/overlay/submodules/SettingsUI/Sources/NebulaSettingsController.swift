@@ -19,7 +19,7 @@ private final class NebulaSettingsArguments {
     var openLink: (() -> Void)?
     var openNavigation: (() -> Void)?
     var openGlass: (() -> Void)?
-    var openDeletedMessages: (() -> Void)?
+    var openExpressive: (() -> Void)?
     var openAi: (() -> Void)?
     var openSupport: (() -> Void)?
     var openCommunity: (() -> Void)?
@@ -56,7 +56,7 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
     case navigationToggle(String, String, Bool, Bool)
     case glass(String, String)
     case link(String)
-    case deletedMessages(String)
+    case expressive(String)
     case ai(String)
     case support(String)
     case community(String, EnginePeer?, Int?)
@@ -110,7 +110,7 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
             return 1
         case .header, .hideCounters, .folderStyle, .footer: return 2
         case .history, .clearHistory: return 0
-        case .deletedMessages: return 9
+        case .expressive: return 1
         case .transferHeader, .importFile, .exportFile, .transferFooter: return 4
         }
     }
@@ -167,7 +167,7 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
         case .folderStyle: return 85
         case .hideCounters: return 90
         case .footer: return 100
-        case .deletedMessages: return 120
+        case .expressive: return 35
         case .history: return 130
         case .clearHistory: return 140
         case .transferHeader: return 150
@@ -239,7 +239,7 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
         case .icons: return 22
         case .transitions: return 24
         case .link: return 7
-        case .deletedMessages: return 8
+        case .expressive: return 8
         case .ai: return 15
         case .support: return 53
         case .community: return 54
@@ -280,7 +280,7 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
              let .hideCounters(title, _, _), let .exportFile(title, _): return title
         case let .link(title):
             return title + " Nebula Link прокси серверы подключение подписки proxy servers connection subscriptions"
-        case let .deletedMessages(title), let .ai(title), let .support(title), let .community(title, _, _), let .icons(title), let .buildInfo(title), let .memory(title), let .clearHistory(title),
+        case let .expressive(title), let .ai(title), let .support(title), let .community(title, _, _), let .icons(title), let .buildInfo(title), let .memory(title), let .clearHistory(title),
              let .importFile(title): return title
         default: return nil
         }
@@ -363,8 +363,8 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
             return ItemListSwitchItem(presentationData: controlData, systemStyle: .glass, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: { arguments.updateKey?("settings_search_history", $0) })
         case let .clearHistory(title):
             return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: title, kind: .generic, alignment: .natural, sectionId: section, style: .blocks, action: { arguments.clearHistory?() })
-        case let .deletedMessages(title):
-            return disclosure(title, ru ? "Локальный архив" : "Local archive", "trash", { arguments.openDeletedMessages?() })
+        case let .expressive(title):
+            return disclosure(title, ru ? "Стиль, фон чата, украшения и плавность" : "Style, chat backgrounds, ornaments and motion", "paintpalette.fill", { arguments.openExpressive?() })
         case let .ai(title):
             return disclosure(title, ru ? "Провайдер, модель и инструкции" : "Provider, model and instructions", "sparkles", { arguments.openAi?() })
         case let .icons(title):
@@ -473,7 +473,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
             .link("NebulaLink"),
             .support(ru ? "Поддержать проект" : "Support the project"),
             .community("NebulaHub", community.peer, community.count),
-            .deletedMessages(ru ? "Удалённые сообщения" : "Deleted messages"),
+            .expressive("Material 3 Expressive"),
             .widePosts(ru ? "Широкие посты в каналах" : "Wide posts in channels", store.widePosts, !store.hasLoadError),
             .stories(ru ? "Показывать истории" : "Show stories", store.showStories, !store.hasLoadError && !NebulaPresentationPrivacy.enabled),
             .history(ru ? "История поиска настроек" : "Settings search history", store.settingsSearchHistory, !store.hasLoadError),
@@ -560,7 +560,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
         ]
         func isChatOption(_ entry: NebulaSettingsEntry) -> Bool {
             switch entry {
-            case .widePosts, .stories, .deletedMessages:
+            case .widePosts, .stories:
                 return true
             case let .category(index, _, _, _): return [8, 9, 10, 11, 12, 16, 20, 22, 23, 29, 34, 35].contains(index)
             case let .navigationToggle(key, _, _, _):
@@ -1017,28 +1017,11 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
                 catch { writeFailed.set(true) }
             }
     }
-    arguments.openDeletedMessages = { [weak controller] in
-        guard let controller = controller, controller.presentedViewController == nil else { return }
-        let ru = context.sharedContext.currentPresentationData.with { $0 }.strings.baseLanguageCode.lowercased().hasPrefix("ru")
-        let archive = NebulaPrivacyController(context: context, russian: ru)
-        archive.openAppLock = { [weak controller] in
-            guard let controller else { return }
-            let begin = { [weak controller] in
-                let replace: (ViewController) -> Void = { [weak controller] next in
-                    (controller?.navigationController as? NavigationController)?.replaceTopController(next, animated: true)
-                }
-                let _ = passcodeOptionsAccessController(context: context, replaceController: replace, authorizationCompleted: { [weak controller] result in
-                    guard case let .success(session) = result else { return }
-                    guard let navigation = controller?.navigationController as? NavigationController else { session.invalidate(); return }
-                    navigation.replaceTopController(passcodeOptionsController(context: context, settingsSession: session), animated: true)
-                }).start(next: { [weak controller] next in
-                    if let next { (controller?.navigationController as? NavigationController)?.pushViewController(next) }
-                })
-            }
-            if let modal = controller.presentedViewController { modal.dismiss(animated: true, completion: begin) }
-            else { begin() }
-        }
-        controller.present(UINavigationController(rootViewController: archive), animated: true)
+    arguments.openExpressive = { [weak controller] in
+        guard let controller, controller.presentedViewController == nil else { return }
+        let data = context.sharedContext.currentPresentationData.with { $0 }
+        controller.present(UINavigationController(rootViewController: NebulaExpressiveController(
+            russian: data.strings.baseLanguageCode.lowercased().hasPrefix("ru"), theme: data.theme)), animated: true)
     }
     return controller
 }

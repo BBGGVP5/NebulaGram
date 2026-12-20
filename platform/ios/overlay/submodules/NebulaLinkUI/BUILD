@@ -5,6 +5,7 @@ swift_library(
     module_name = "NebulaLinkUI",
     srcs = glob(["Sources/**/*.swift"]),
     deps = [
+        "//submodules/NebulaSettingsContract:NebulaSettingsContract",
         "//submodules/NebulaLinkCore:NebulaLinkCore",
         "//submodules/TelegramCore:TelegramCore",
         "//submodules/Postbox:Postbox",

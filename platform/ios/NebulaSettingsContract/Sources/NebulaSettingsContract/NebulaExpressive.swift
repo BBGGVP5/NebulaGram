@@ -1,0 +1,75 @@
+import Foundation
+
+#if canImport(UIKit)
+import UIKit
+
+public enum NebulaExpressive {
+    public static var enabled: Bool { NebulaSettingsStore.shared.expressive }
+    public static var vector: Bool { enabled && NebulaSettingsStore.shared.expressiveVectors }
+    public static var lowMemory: Bool { NebulaSettingsStore.shared.expressiveLowMemory }
+    public static var fast: Bool {
+        NebulaSettingsStore.shared.expressiveFast && !lowMemory && !ProcessInfo.processInfo.isLowPowerModeEnabled && !UIAccessibility.isReduceMotionEnabled
+    }
+
+    private static let day: [UInt32] = [0, 0x275fa2, 0x9b3963, 0x246841, 0x6844a5]
+    private static let night: [UInt32] = [0, 0xa4caff, 0xffb1d0, 0x9fe5b4, 0xcfbaff]
+    private static func color(_ rgb: UInt32) -> UIColor {
+        UIColor(red: CGFloat(rgb >> 16) / 255, green: CGFloat((rgb >> 8) & 255) / 255, blue: CGFloat(rgb & 255) / 255, alpha: 1)
+    }
+    public static func accent(_ base: UIColor, dark: Bool, index: Int? = nil) -> UIColor {
+        let i = index ?? NebulaSettingsStore.shared.expressiveColor
+        guard i > 0 && i < day.count else { return base }
+        return color((dark ? night : day)[i])
+    }
+    public static func ink(_ background: UIColor) -> UIColor {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        guard background.getRed(&r, green: &g, blue: &b, alpha: &a) else { return .white }
+        return r * 0.299 + g * 0.587 + b * 0.114 > 0.58 ? color(0x151923) : .white
+    }
+    public static func cookie(_ rect: CGRect) -> UIBezierPath {
+        let path = UIBezierPath()
+        for i in 0 ..< 120 {
+            let a = Double(i) * .pi / 60
+            let r = min(rect.width, rect.height) * 0.5 * CGFloat(0.954 + 0.046 * cos(12 * a))
+            let point = CGPoint(x: rect.midX + CGFloat(cos(a)) * r, y: rect.midY + CGFloat(sin(a)) * r)
+            if i == 0 { path.move(to: point) } else { path.addLine(to: point) }
+        }
+        path.close()
+        return path
+    }
+
+    private static let backgrounds: [[UInt32]] = [
+        [0x6ab7fe, 0x64ded1, 0x71d594], [0xffc390, 0xff9972, 0xff8689],
+        [0x8ddce3, 0x54a8f4, 0x6282ed], [0xffcf6a, 0xf78591, 0xa16fd4],
+        [0x98d474, 0x44b99c, 0x387c85], [0xd6acfe, 0x9681f1, 0x728dec],
+        [0x72cfbb, 0x48a3c2, 0x325282], [0xf8ddaa, 0xe7b788, 0xcd906a],
+        [0xa1b6d2, 0x8f9ab6, 0x596685], [0xffa7d2, 0xef7799, 0x9d5699]
+    ]
+    public static func wallpaper(_ index: Int, dark: Bool) -> [CGColor] {
+        guard backgrounds.indices.contains(index - 1) else { return [] }
+        return backgrounds[index - 1].map { rgb in
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            color(rgb).getRed(&r, green: &g, blue: &b, alpha: &a)
+            let factor: CGFloat = dark ? 0.4 : 0.85
+            let offset: CGFloat = dark ? 0.04 : 0.15
+            return UIColor(red: r * factor + offset, green: g * factor + offset, blue: b * factor + offset, alpha: 1).cgColor
+        }
+    }
+    public static func styleTab(_ item: UIView, selected: UIView, active: Bool, edge: Bool, height: CGFloat, base: UIColor, dark: Bool) {
+        if enabled {
+            let tone = accent(base, dark: dark)
+            item.layer.cornerRadius = edge || active ? height * 0.5 : 8
+            item.backgroundColor = tone.withAlphaComponent(active ? 0.19 : 0.08)
+            selected.layer.cornerRadius = height * 0.5
+            selected.backgroundColor = tone.withAlphaComponent(0.22)
+        } else if item.backgroundColor != nil {
+            item.backgroundColor = nil
+            selected.backgroundColor = nil
+            item.layer.cornerRadius = 0
+            selected.layer.cornerRadius = 0
+        }
+    }
+
+    public static let symbols = ["", "🎁", "💎", "⭐", "🎁"]
+}
+#endif

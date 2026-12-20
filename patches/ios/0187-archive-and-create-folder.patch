@@ -1,0 +1,205 @@
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/TelegramEngineMessages.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/TelegramEngineMessages.swift
+--- a/submodules/TelegramCore/Sources/TelegramEngine/Messages/TelegramEngineMessages.swift
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/TelegramEngineMessages.swift
+@@ -696,6 +696,21 @@
+             return _internal_topPeerActiveLiveLocationMessages(viewTracker: self.account.viewTracker, accountPeerId: self.account.peerId, peerId: peerId)
+             |> map { peer, messages -> (EnginePeer?, [EngineMessage]) in
+                 return (peer.flatMap(EnginePeer.init), messages.map(EngineMessage.init))
++            }
++        }
++
++        // EngineChatList may omit a hole below the first visible items even
++        // when isLoading is false. Never offer an incomplete destructive snapshot.
++        public func nebulaArchivedPeerIds(count: Int) -> Signal<(ids: [PeerId], complete: Bool), NoError> {
++            return self.account.viewTracker.tailChatListView(groupId: EngineChatList.Group.archive._asGroup(), filterPredicate: nil, count: count)
++            |> map { view, _ -> (ids: [PeerId], complete: Bool) in
++                guard view.earlierIndex == nil, view.laterIndex == nil else { return ([], false) }
++                var ids: [PeerId] = []
++                for entry in view.entries {
++                    guard case .MessageEntry = entry else { return ([], false) }
++                    ids.append(entry.index.messageIndex.id.peerId)
++                }
++                return (ids, true)
+             }
+         }
+ 
+diff --git a/submodules/ChatListUI/Sources/ChatListController.swift b/submodules/ChatListUI/Sources/ChatListController.swift
+--- a/submodules/ChatListUI/Sources/ChatListController.swift
++++ b/submodules/ChatListUI/Sources/ChatListController.swift
+@@ -247,7 +247,7 @@
+     private weak var listViewsNode: ChatListNode?
+     var hasTabs: Bool {
+         if let tabContainerData = self.tabContainerData {
+-            let isEmpty = tabContainerData.0.count <= 1 || tabContainerData.1
++            let isEmpty = (tabContainerData.0.count <= 1 && !NebulaExpressive.enabled) || tabContainerData.1
+             return !isEmpty
+         } else {
+             return false
+@@ -3899,6 +3899,85 @@
+         })
+     }
+     
++    private var nebulaReadingArchive = false
++
++    private func nebulaArchiveSnapshot(count: Int = 128, started: Double = CACurrentMediaTime(), completion: @escaping (Set<EnginePeer.Id>) -> Void) {
++        guard self.location == .chatList(groupId: .archive), self.view.window != nil else {
++            self.nebulaReadingArchive = false
++            return
++        }
++        let _ = (self.context.engine.messages.nebulaArchivedPeerIds(count: count)
++            |> take(1) |> deliverOnMainQueue).startStandalone(next: { [weak self] page in
++            guard let self else { return }
++            if !page.complete {
++                if CACurrentMediaTime() - started < 20.0 {
++                    Queue.mainQueue().after(0.35) { [weak self] in
++                        self?.nebulaArchiveSnapshot(count: min(32768, count * 2), started: started, completion: completion)
++                    }
++                } else {
++                    self.nebulaReadingArchive = false
++                    self.nebulaArchiveUnavailable()
++                }
++                return
++            }
++            let owner = self.context.account.peerId
++            DispatchQueue.global(qos: .userInitiated).async { [weak self] in
++                let eligible = Set(page.ids.filter { id in
++                    id != owner && (try? NebulaChatLocks.shared.hasLock(account: owner.toInt64(), peer: id.toInt64())) == false
++                })
++                DispatchQueue.main.async { [weak self] in
++                    guard let self else { return }
++                    self.nebulaReadingArchive = false
++                    guard self.context.account.peerId == owner, self.view.window != nil else { return }
++                    completion(eligible)
++                }
++            }
++        })
++    }
++
++    private func nebulaArchiveUnavailable() {
++        let ru = self.presentationData.strings.baseLanguageCode.lowercased().hasPrefix("ru")
++        self.present(AlertScreen(context: self.context, title: ru ? "Архив" : "Archive",
++            text: ru ? "Нет доступных чатов или архив ещё не загрузился. Повторите позже." : "No eligible chats or the archive is still loading. Try again later.",
++            actions: [AlertScreen.Action(title: "OK")]), in: .window(.root))
++    }
++
++    private func nebulaDeleteArchive() {
++        guard !self.nebulaReadingArchive, self.location == .chatList(groupId: .archive) else { return }
++        self.nebulaReadingArchive = true
++        self.nebulaArchiveSnapshot { [weak self] ids in
++            guard let self else { return }
++            guard !ids.isEmpty else { self.nebulaArchiveUnavailable(); return }
++            let owner = self.context.account.peerId
++            let strings = self.presentationData.strings
++            let ru = strings.baseLanguageCode.lowercased().hasPrefix("ru")
++            NebulaDeletionAuthentication.authorize(account: String(owner.toInt64()), reason: strings.Common_Delete) { [weak self] allowed in
++                guard let self, allowed, self.view.window != nil, self.context.account.peerId == owner else { return }
++                let message = ru ? "Чатов к удалению — \(ids.count). Вы выйдете из групп и каналов. Защищённые чаты останутся."
++                    : "Chats to delete — \(ids.count). You will leave groups and channels. Protected chats will stay."
++                self.present(AlertScreen(context: self.context,
++                    title: ru ? "Удалить чаты из архива?" : "Delete archived chats?", text: message, actions: [
++                        AlertScreen.Action(title: strings.Common_Cancel),
++                        AlertScreen.Action(title: strings.Common_Delete, type: .defaultDestructive, action: { [weak self] in
++                            guard let self else { return }
++                            let title = NSAttributedString(string: strings.ChatList_DeletedChats(Int32(ids.count)))
++                            self.present(UndoOverlayController(presentationData: self.presentationData, content: .removedChat(context: self.context, title: title, text: nil), elevatedLayout: false, animateInAsReplacement: true, action: { [weak self] action in
++                                guard let self, action == .commit, self.context.account.peerId == owner else { return action == .undo }
++                                self.nebulaArchiveSnapshot { [weak self] latest in
++                                    guard let self, self.context.account.peerId == owner else { return }
++                                    let approved = ids.intersection(latest)
++                                    if !approved.isEmpty {
++                                        let _ = self.context.engine.peers.removePeerChats(peerIds: Array(approved)).startStandalone()
++                                    }
++                                }
++                                return true
++                            }), in: .current)
++                        })
++                    ]), in: .window(.root))
++            }
++        }
++    }
++
+     func openArchiveMoreMenu(sourceView: UIView, gesture: ContextGesture?) {
+         let _ = self.context.engine.privacy.updateGlobalPrivacySettings().startStandalone()
+         
+@@ -3951,6 +4030,13 @@
+                         return
+                     }
+                     self.editPressed()
++                })))
++                let ru = presentationData.strings.baseLanguageCode.lowercased().hasPrefix("ru")
++                items.append(.action(ContextMenuActionItem(text: ru ? "Удалить все чаты" : "Delete all chats", textColor: .destructive, icon: { theme in
++                    generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Delete"), color: theme.contextMenu.destructiveColor)
++                }, action: { [weak self] _, finish in
++                    finish(.default)
++                    self?.nebulaDeleteArchive()
+                 })))
+             }
+ 
+diff --git a/submodules/ChatListUI/Sources/ChatListSearchContainerNode.swift b/submodules/ChatListUI/Sources/ChatListSearchContainerNode.swift
+--- a/submodules/ChatListUI/Sources/ChatListSearchContainerNode.swift
++++ b/submodules/ChatListUI/Sources/ChatListSearchContainerNode.swift
+@@ -731,7 +731,36 @@
+         }
+     }
+     
++    private weak var nebulaArchiveButton: UIButton?
++
++    @objc private func nebulaOpenArchive() {
++        guard let navigation = self.navigationController else { return }
++        self.dismissSearchImmediately?()
++        let controller = self.context.sharedContext.makeChatListController(context: self.context, location: .chatList(groupId: .archive), controlsHistoryPreload: false, hideNetworkActivityStatus: false, previewing: false, enableDebugActions: false, isSideList: false)
++        navigation.pushViewController(controller)
++    }
++
+     override public func searchTextUpdated(text: String) {
++        self.nebulaArchiveButton?.removeFromSuperview()
++        let query = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
++        if case .chatList(.root) = self.location, self.navigationController != nil, query == "архив" || query == "archive" {
++            let button = UIButton(type: .system)
++            button.backgroundColor = self.presentationData.theme.list.itemBlocksBackgroundColor
++            button.setTitle(query == "архив" ? "  Открыть архив" : "  Open archive", for: .normal)
++            button.setImage(UIImage(systemName: "archivebox"), for: .normal)
++            button.tintColor = self.presentationData.theme.list.itemAccentColor
++            button.layer.cornerRadius = 21
++            button.addTarget(self, action: #selector(self.nebulaOpenArchive), for: .touchUpInside)
++            self.view.addSubview(button)
++            self.nebulaArchiveButton = button
++            button.translatesAutoresizingMaskIntoConstraints = false
++            NSLayoutConstraint.activate([
++                button.topAnchor.constraint(equalTo: self.view.safeAreaLayoutGuide.topAnchor, constant: 12),
++                button.centerXAnchor.constraint(equalTo: self.view.centerXAnchor),
++                button.heightAnchor.constraint(equalToConstant: 44),
++                button.widthAnchor.constraint(equalToConstant: 188)
++            ])
++        }
+         let searchQuery: String? = !text.isEmpty ? text : nil
+ 
+         if !text.hasPrefix("#") && self.paneContainerNode.currentPaneKey == .publicPosts {
+diff --git a/submodules/ChatListUI/Sources/ChatListControllerNode.swift b/submodules/ChatListUI/Sources/ChatListControllerNode.swift
+--- a/submodules/ChatListUI/Sources/ChatListControllerNode.swift
++++ b/submodules/ChatListUI/Sources/ChatListControllerNode.swift
+@@ -1720,7 +1720,7 @@
+             && self.inlineStackContainerNode == nil && self.toolbarData == nil && self.searchDisplayController == nil
+         if self.controller?.tabContainerData != nil || !panels.isEmpty {
+             var tabs: AnyComponent<Empty>?
+-            if let tabContainerData = self.controller?.tabContainerData, tabContainerData.0.count > 1 {
++            if let tabContainerData = self.controller?.tabContainerData, tabContainerData.0.count > 1 || NebulaExpressive.enabled {
+                 let folderFilterIndex: (ChatListFilterTabEntryId, [ChatListFilterTabEntry]) -> Int? = { id, entries in
+                     var index = 0
+                     for entry in entries {
+@@ -1871,7 +1871,14 @@
+                             deleteAccessibilityLabel: self.presentationData.strings.Common_Delete,
+                             contextAccessibilityLabel: self.presentationData.strings.Common_More
+                         )
+-                    },
++                    } + (NebulaExpressive.enabled && !isEditing ? [
++                        HorizontalTabsComponent.Tab(id: AnyHashable("nebula.createFolder"),
++                            content: .title(HorizontalTabsComponent.Tab.Title(text: "＋", entities: [], enableAnimations: false)),
++                            badge: nil, action: { [weak self] in
++                                guard let self else { return }
++                                self.controller?.push(chatListFilterPresetController(context: self.context, currentPreset: nil, updated: { _ in }))
++                            }, accessibilityLabel: self.presentationData.strings.baseLanguageCode.lowercased().hasPrefix("ru") ? "Новая папка" : "New folder")
++                    ] : []),
+                     selectedTab: selectedTab,
+                     isEditing: isEditing,
+                     liftWhileSwitching: layout.deviceMetrics.type != .tablet && NebulaSettingsStore.shared.folderPanelStyle == 0,

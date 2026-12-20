@@ -78,6 +78,8 @@ def main():
     # The executable recording-send adapter must use the pinned payment API type,
     # including its unmodified upstream declaration.
     paths.add('submodules/TelegramUI/Sources/Chat/ChatControllerPaidMessage.swift')
+    paths.add('submodules/TelegramCore/Sources/State/ManagedAutoremoveMessageOperations.swift')
+    paths.add('submodules/TelegramCore/Sources/State/ProcessSecretChatIncomingDecryptedOperations.swift')
     with tempfile.TemporaryDirectory(prefix='nebula-ios-bootstrap-') as temporary:
         temp = Path(temporary)
         subprocess.run(['git', 'init', '--quiet', str(temp)], check=True)
@@ -281,7 +283,7 @@ def main():
         assert 'push(nebulaSettingsController(context: self.context))' in (peer / 'PeerInfoScreenSettingsActions.swift').read_text(encoding='utf-8')
         controller = (temp / 'submodules/SettingsUI/Sources/NebulaSettingsController.swift').read_text(encoding='utf-8')
         assert '"Конфиденциальность"' not in controller and '"Privacy"' not in controller
-        assert 'case .widePosts, .stories, .deletedMessages:' in controller
+        assert 'case .widePosts, .stories:' in controller and '.expressive(' in controller
         assert 'makeDefaultPresentationTheme(' not in controller
         assert 'presentationData.withUpdated(theme:' not in controller
         assert 'let data = ItemListPresentationData(presentationData)' in controller
@@ -424,7 +426,7 @@ def main():
         assert 'actions.isCopyProtected' in selection and 'actions.options.contains(.forward)' in selection
         assert 'selectionState?.selectedIds == ids' in selection and 'storeMessageTextInPasteboard(text, entities: entities)' in selection
         assert 'deleteSelectedMessages(nil)' in selection and 'scrollToStartOfHistory()' in selection
-        assert selection.index('Go to beginning') < selection.index('Clear deleted messages')
+        assert 'Go to beginning' in selection and 'Clear deleted messages' not in selection
         forward_source = (temp / 'submodules/TelegramUI/Sources/ChatControllerForwardMessages.swift').read_text(encoding='utf-8')
         assert 'nebulaPickerParams.nebulaForwardOptions = options' in forward_source
         assert forward_source.count('withUpdatedForwardOptionsState(options ??') == 2
@@ -452,7 +454,7 @@ def main():
             assert target in integration
 
         # Navigation preferences retain Telegram's native bar, lens, search,
-        # gestures, badges and drawing; only width and label visibility change.
+        # gestures and badges. The opt-in style must be confined to the item surfaces.
         native_tab_path = 'submodules/TelegramUI/Components/TabBarComponent/Sources/TabBarComponent.swift'
         native_tab = (temp / native_tab_path).read_text(encoding='utf-8')
         marker = '            self.backgroundContainer.nebulaPreservesNativeAppearance = true\n'
@@ -465,7 +467,16 @@ def main():
             '            let availableSize = CGSize(width: isSystemLayout ? availableSize.width : min(preferredWidth, availableSize.width), height: availableSize.height)\n', 1)
         expected_tab = expected_tab.replace('                alphaTransition.setAlpha(view: titleView, alpha: (component.isSearchActive || !component.showsTitle) ? 0.0 : 1.0)\n',
             '                alphaTransition.setAlpha(view: titleView, alpha: (component.isSearchActive || !component.showsTitle || !NebulaSettingsStore.shared.showTabLabels) ? 0.0 : 1.0)\n', 1)
-        assert native_tab == expected_tab
+        tab_style = '                NebulaExpressive.styleTab(itemComponentView, selected: selectedItemComponentView, active: isItemSelected, edge: index == 0 || index == component.items.count - 1, height: itemFrame.height, base: component.theme.list.itemAccentColor, dark: component.theme.overallDarkAppearance)\n'
+        tab_anchor = '                itemTransition.setBounds(view: selectedItemComponentView, bounds: CGRect(origin: CGPoint(), size: itemFrame.size))\n'
+        assert native_tab == expected_tab.replace(tab_anchor, tab_anchor + tab_style, 1)
+        assert native_tab.count(tab_style) == 1
+        archive_actions = (temp / 'submodules/ChatListUI/Sources/ChatListController.swift').read_text(encoding='utf-8')
+        archive_actions = archive_actions.split('private func nebulaDeleteArchive()', 1)[1].split('func openArchiveMoreMenu', 1)[0]
+        guards = ['NebulaDeletionAuthentication.authorize', 'AlertScreen.Action(title: strings.Common_Delete',
+                  'action == .commit', 'ids.intersection(latest)', 'removePeerChats(peerIds: Array(approved))']
+        positions = [archive_actions.index(gate) for gate in guards]
+        assert positions == sorted(positions) and 'deleteGloballyIfPossible: true' not in archive_actions
         assert '//submodules/NebulaSettingsContract:NebulaSettingsContract' in (temp / 'submodules/TelegramUI/Components/TabBarComponent/BUILD').read_text(encoding='utf-8')
         assert '//submodules/NebulaSettingsContract:NebulaSettingsContract' in (temp / 'submodules/TabBarUI/BUILD').read_text(encoding='utf-8')
         glass = (temp / 'submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift').read_text(encoding='utf-8')
@@ -575,12 +586,9 @@ def main():
         assert 'if !canSendReactionsToChat(strongSelf.presentationInterfaceState)' in chat
         print('OK: native rich editor independent of AI; missing quick reaction opens native menu, permission checks retained', flush=True)
 
-        capture = (temp / 'submodules/TelegramCore/Sources/State/NebulaDeletedCapture.swift').read_text(encoding='utf-8')
-        assert 'NebulaRetentionPolicy.receivedOrSaved(' in capture and 'scope = .saved' in capture
-        assert 'id.peerId != accountPeerId' not in capture
-        assert 'archive.scheduleReplace(entries, account: account)' in capture
-        assert 'snapshot.keys.contains(key(id))' in capture and 'for id in newlyRetained' in capture
-        assert 'archive.shouldPrune(account: account)' in capture
+        assert not (temp / 'submodules/TelegramCore/Sources/State/NebulaDeletedCapture.swift').exists()
+        for source in ['Sync/StateReplay+Messages.swift', 'ManagedAutoremoveMessageOperations.swift', 'ProcessSecretChatIncomingDecryptedOperations.swift']:
+            assert 'NebulaDeleted' not in (temp / 'submodules/TelegramCore/Sources/State' / source).read_text(encoding="utf-8")
         choice = (temp / 'submodules/SettingsUI/Sources/NebulaChoiceController.swift').read_text(encoding='utf-8')
         assert 'cell.accessoryType = .none' in choice and 'cell.accessibilityTraits.insert(.selected)' in choice
         assert '.checkmark' not in choice and '.custom' in choice and 'withAlphaComponent(0.6)' in choice and '.automaticDimension' in choice
@@ -598,7 +606,7 @@ def main():
         camera = (temp / 'submodules/Camera/CameraLegacy/Sources/LegacyCamera.swift').read_text(encoding='utf-8')
         assert 'maximumDeviceFactor: Double(device.maxAvailableVideoZoomFactor)' in camera
         assert 'private let nebulaZoomLock = NSLock()' in camera
-        print('OK: Saved Messages retention, async archive hook, native choice sheets, live glass preview and public zoom API', flush=True)
+        print('OK: native deletion, choice sheets, live glass preview and public zoom API', flush=True)
         ai_chat = (temp / 'submodules/SettingsUI/Sources/NebulaAiChatController.swift').read_text(encoding='utf-8')
         ai_settings = (temp / 'submodules/SettingsUI/Sources/NebulaAiController.swift').read_text(encoding='utf-8')
         ai_home = (temp / 'submodules/ChatListUI/Sources/ChatListController.swift').read_text(encoding='utf-8')
@@ -816,7 +824,8 @@ public class ASDisplayNode: NSObject {
                             str(settings_ui / 'NebulaAiChatBubble.swift')], check=True)
             print('OK: selectable AI chat bubble typechecked against the real UIKit SDK')
             subprocess.run(['swiftc', *ios_flags, '-typecheck', '-I', str(temp),
-                            str(temp / 'submodules/Display/Source/NebulaSwitchControl.swift')], check=True)
+                            str(temp / 'submodules/Display/Source/NebulaSwitchControl.swift'),
+                            str(settings_ui / 'NebulaMaterialSlider.swift')], check=True)
             subprocess.run(['swiftc', *ios_flags, '-typecheck',
                             str(temp / 'submodules/Display/Source/NebulaAIOutline.swift')], check=True)
             subprocess.run(['swiftc', *ios_flags, '-typecheck', '-I', str(temp),
@@ -859,7 +868,7 @@ public class ASDisplayNode: NSObject {
             print('OK: NebulaLink server list, auto row and routing screen parsed')
             auth = temp / 'submodules/AuthorizationUI/Sources'
             # The welcome screen imports the actual winter controls from NebulaLinkUI.
-            subprocess.run(['swiftc', *ios_flags, '-emit-module', '-module-name', 'NebulaLinkUI',
+            subprocess.run(['swiftc', *ios_flags, '-I', str(temp), '-emit-module', '-module-name', 'NebulaLinkUI',
                             str(link_ui / 'NebulaWinter.swift'),
                             '-emit-module-path', str(temp / 'NebulaLinkUI.swiftmodule')], check=True)
             subprocess.run(['swiftc', *ios_flags, '-typecheck', '-I', str(temp),

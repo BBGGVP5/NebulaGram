@@ -971,6 +971,18 @@ enum NebulaEmbeddedCatalog {
       "literal_default_binding": true
     },
     {
+      "key": "tap_currency",
+      "type": "boolean",
+      "feature": "chat.inline_results",
+      "android_store": "nebulagram",
+      "android_source": "NebulaInlineSettings.java",
+      "transfer_v1": true,
+      "ios_status": "planned",
+      "ios_mapping": "native",
+      "default": true,
+      "literal_default_binding": true
+    },
+    {
       "key": "inline_units",
       "type": "boolean",
       "feature": "chat.inline_results",
@@ -1260,6 +1272,89 @@ enum NebulaEmbeddedCatalog {
       "ios_status": "planned",
       "ios_mapping": "adapt",
       "default": false
+    },
+    {
+      "key": "expressive_design",
+      "type": "boolean",
+      "feature": "appearance.general",
+      "android_store": "nebulagram",
+      "android_source": "NebulaExpressive.java",
+      "transfer_v1": true,
+      "ios_status": "planned",
+      "ios_mapping": "native",
+      "default": false
+    },
+    {
+      "key": "expressive_vectors",
+      "type": "boolean",
+      "feature": "appearance.general",
+      "android_store": "nebulagram",
+      "android_source": "NebulaExpressive.java",
+      "transfer_v1": true,
+      "ios_status": "planned",
+      "ios_mapping": "native",
+      "default": true
+    },
+    {
+      "key": "expressive_low_memory",
+      "type": "boolean",
+      "feature": "appearance.general",
+      "android_store": "nebulagram",
+      "android_source": "NebulaExpressive.java",
+      "transfer_v1": true,
+      "ios_status": "planned",
+      "ios_mapping": "native",
+      "default": false
+    },
+    {
+      "key": "expressive_120hz",
+      "type": "boolean",
+      "feature": "appearance.general",
+      "android_store": "nebulagram",
+      "android_source": "NebulaExpressive.java",
+      "transfer_v1": true,
+      "ios_status": "planned",
+      "ios_mapping": "native",
+      "default": false
+    },
+    {
+      "key": "expressive_color",
+      "type": "integer",
+      "feature": "appearance.general",
+      "android_store": "nebulagram",
+      "android_source": "NebulaExpressive.java",
+      "transfer_v1": true,
+      "ios_status": "planned",
+      "ios_mapping": "native",
+      "default": 0,
+      "min": 0,
+      "max": 4
+    },
+    {
+      "key": "expressive_wallpaper",
+      "type": "integer",
+      "feature": "appearance.general",
+      "android_store": "nebulagram",
+      "android_source": "NebulaExpressive.java",
+      "transfer_v1": true,
+      "ios_status": "planned",
+      "ios_mapping": "native",
+      "default": 0,
+      "min": 0,
+      "max": 10
+    },
+    {
+      "key": "expressive_profile_gift",
+      "type": "integer",
+      "feature": "appearance.general",
+      "android_store": "nebulagram",
+      "android_source": "NebulaExpressive.java",
+      "transfer_v1": true,
+      "ios_status": "planned",
+      "ios_mapping": "native",
+      "default": 0,
+      "min": 0,
+      "max": 4
     }
   ]
 }

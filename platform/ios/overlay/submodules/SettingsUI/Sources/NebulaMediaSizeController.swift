@@ -75,7 +75,7 @@ final class NebulaMediaSizeController: UITableViewController {
         let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
         NebulaSettingsStyle.finish(cell, theme: theme)
         cell.selectionStyle = .none
-        let slider = UISlider()
+        let slider = NebulaMaterialSlider()
         slider.tag = 100 + indexPath.section
         slider.minimumValue = 50; slider.maximumValue = 150
         slider.value = Float(value(indexPath.section))

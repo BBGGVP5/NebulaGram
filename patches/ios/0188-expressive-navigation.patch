@@ -1,0 +1,106 @@
+diff --git a/submodules/TelegramUI/Components/HorizontalTabsComponent/BUILD b/submodules/TelegramUI/Components/HorizontalTabsComponent/BUILD
+--- a/submodules/TelegramUI/Components/HorizontalTabsComponent/BUILD
++++ b/submodules/TelegramUI/Components/HorizontalTabsComponent/BUILD
+@@ -12,6 +12,7 @@
+         "-warnings-as-errors",
+     ],
+     deps = [
++        "//submodules/NebulaSettingsContract:NebulaSettingsContract",
+         "//submodules/Display",
+         "//submodules/ComponentFlow",
+         "//submodules/TelegramPresentationData",
+diff --git a/submodules/TelegramUI/Components/HorizontalTabsComponent/Sources/HorizontalTabsComponent.swift b/submodules/TelegramUI/Components/HorizontalTabsComponent/Sources/HorizontalTabsComponent.swift
+--- a/submodules/TelegramUI/Components/HorizontalTabsComponent/Sources/HorizontalTabsComponent.swift
++++ b/submodules/TelegramUI/Components/HorizontalTabsComponent/Sources/HorizontalTabsComponent.swift
+@@ -1,5 +1,6 @@
+ import Foundation
+ import UIKit
++import NebulaSettingsContract
+ import Display
+ import ComponentFlow
+ import TelegramPresentationData
+@@ -1017,6 +1018,8 @@
+                 scrollContentWidth = contentWidth
+             }
+             
++            let material = NebulaExpressive.enabled
++            let tone = NebulaExpressive.accent(component.theme.list.itemAccentColor, dark: component.theme.overallDarkAppearance)
+             for (tabId, itemView, _, itemTransition) in items {
+                 let itemFrame = itemView.frame
+                 
+@@ -1035,7 +1038,13 @@
+                     itemTransition.setFrame(view: itemSelectedView, frame: itemFrame)
+                     // NebulaGram "Profile tabs as buttons": every tab gets its own tinted capsule under
+                     // the label; the native lens still marks the selected one and moves as before.
+-                    if component.nebulaTabButtons {
++                    itemSelectedView.backgroundColor = material ? tone.withAlphaComponent(0.24) : nil
++                itemSelectedView.layer.cornerRadius = material ? itemFrame.height * 0.5 : 0
++                if material {
++                    itemRegularView.backgroundColor = tone.withAlphaComponent(tabId == component.selectedTab ? 0.20 : 0.09)
++                    let end = tabId == items.first?.tabId || tabId == items.last?.tabId
++                    itemRegularView.layer.cornerRadius = end || tabId == component.selectedTab ? itemFrame.height * 0.5 : 6
++                } else if component.nebulaTabButtons {
+                         itemRegularView.backgroundColor = component.theme.list.itemPrimaryTextColor.withAlphaComponent(0.06)
+                         itemRegularView.layer.cornerRadius = itemFrame.height * 0.5
+                     } else if itemRegularView.backgroundColor != nil {
+diff --git a/submodules/TelegramUI/Components/TabBarComponent/Sources/TabBarComponent.swift b/submodules/TelegramUI/Components/TabBarComponent/Sources/TabBarComponent.swift
+--- a/submodules/TelegramUI/Components/TabBarComponent/Sources/TabBarComponent.swift
++++ b/submodules/TelegramUI/Components/TabBarComponent/Sources/TabBarComponent.swift
+@@ -1063,6 +1063,7 @@
+                     itemTransition.setFrame(view: itemComponentView, frame: itemFrame)
+                     itemTransition.setPosition(view: selectedItemComponentView, position: itemFrame.center)
+                     itemTransition.setBounds(view: selectedItemComponentView, bounds: CGRect(origin: CGPoint(), size: itemFrame.size))
++                NebulaExpressive.styleTab(itemComponentView, selected: selectedItemComponentView, active: isItemSelected, edge: index == 0 || index == component.items.count - 1, height: itemFrame.height, base: component.theme.list.itemAccentColor, dark: component.theme.overallDarkAppearance)
+                     itemTransition.setScale(view: selectedItemComponentView, scale: (self.selectionGestureState != nil && component.isLiftedStateEnabled) ? 1.15 : 1.0)
+                     
+                     if let previousComponent, previousComponent.selectedId != item.id, isItemSelected {
+diff --git a/submodules/AvatarNode/Sources/AvatarNode.swift b/submodules/AvatarNode/Sources/AvatarNode.swift
+--- a/submodules/AvatarNode/Sources/AvatarNode.swift
++++ b/submodules/AvatarNode/Sources/AvatarNode.swift
+@@ -266,6 +266,10 @@
+     let colors: [UIColor]
+     if let parameters = parameters as? AvatarNodeParameters {
+         colors = parameters.colors
++        if !parameters.hasImage && parameters.clipStyle == .round && NebulaExpressive.vector {
++            context.addPath(NebulaExpressive.cookie(bounds).cgPath)
++            context.clip()
++        }
+         
+         // NebulaGram: круг и скругление задаёт форма аватарок (nebulaUpdateAvatarShape), здесь только «пузырь».
+         if case .bubble = parameters.clipStyle {
+@@ -695,6 +699,7 @@
+             self.disableClearContentsOnHide = true
+             self.nebulaAppearanceObservation = NebulaSettingsStore.shared.observe { [weak self] in
+                 self?.nebulaUpdateAvatarShape()
++            self?.setNeedsDisplay()
+             }
+             
+             self.imageNode.isUserInteractionEnabled = false
+diff --git a/submodules/Display/Source/DisplayLinkAnimator.swift b/submodules/Display/Source/DisplayLinkAnimator.swift
+--- a/submodules/Display/Source/DisplayLinkAnimator.swift
++++ b/submodules/Display/Source/DisplayLinkAnimator.swift
+@@ -1,5 +1,6 @@
+ import Foundation
+ import UIKit
++import NebulaSettingsContract
+ import Darwin
+ 
+ public protocol SharedDisplayLinkDriverLink: AnyObject {
+@@ -257,7 +258,7 @@
+         }
+     }
+     
+-    public func add(framesPerSecond: FramesPerSecond = .fps(60), _ update: @escaping (CGFloat) -> Void) -> Link {
++    public func add(framesPerSecond: FramesPerSecond = NebulaExpressive.fast ? .max : .fps(60), _ update: @escaping (CGFloat) -> Void) -> Link {
+         let link = LinkImpl(driver: self, framesPerSecond: framesPerSecond, update: update)
+         self.requests.append(RequestContext(link: link, framesPerSecond: framesPerSecond))
+         
+diff --git a/Telegram/Telegram-iOS/Info.plist b/Telegram/Telegram-iOS/Info.plist
+--- a/Telegram/Telegram-iOS/Info.plist
++++ b/Telegram/Telegram-iOS/Info.plist
+@@ -376,2 +376,4 @@
+-</dict>
++	<key>CADisableMinimumFrameDurationOnPhone</key>
++	<true/>
++</dict>
+ </plist>

@@ -1,0 +1,145 @@
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
+@@ -154,6 +154,50 @@
+     private let nebulaExpandedBadgeView = UIImageView()
+     private var nebulaBadgeUserId: Int64?
+     private var nebulaSettingsObservation: SettingsObservation?
++    private var nebulaGiftLabels: [UILabel] = []
++
++    private func nebulaArrangeGifts(around frame: CGRect, visibility: CGFloat) {
++        let selection = NebulaSettingsStore.shared.expressiveGift
++        guard selection != 0, visibility > 0.02, frame.width > 0 else {
++            for label in self.nebulaGiftLabels { label.removeFromSuperview() }
++            self.nebulaGiftLabels.removeAll(keepingCapacity: true)
++            return
++        }
++        let moving = !NebulaExpressive.lowMemory && !UIAccessibility.isReduceMotionEnabled && !ProcessInfo.processInfo.isLowPowerModeEnabled
++        // Local decorations, independent of Telegram's actual profile gifts and status.
++        for i in 0 ..< 6 {
++            if i == self.nebulaGiftLabels.count {
++                let label = UILabel(frame: CGRect(x: 0, y: 0, width: 23, height: 23))
++                label.isAccessibilityElement = false
++                label.isUserInteractionEnabled = false
++                label.textAlignment = .center
++                label.font = .systemFont(ofSize: i % 2 == 0 ? 14 : 11)
++                self.avatarClippingNode.view.addSubview(label)
++                self.nebulaGiftLabels.append(label)
++            }
++            let label = self.nebulaGiftLabels[i]
++            let glyph = NebulaExpressive.symbols[selection == 4 ? i % 3 + 1 : selection]
++            if label.text != glyph { label.text = glyph }
++            let angle = CGFloat(i) * .pi / 3.0
++            let distance = frame.width * 0.5 + 13.0
++            label.center = CGPoint(x: frame.midX + cos(angle) * distance, y: frame.midY + sin(angle) * distance)
++            label.alpha = visibility
++            if moving {
++                if label.layer.animation(forKey: "float") == nil {
++                    let animation = CABasicAnimation(keyPath: "transform.translation.y")
++                    animation.fromValue = -1.8
++                    animation.toValue = 1.8
++                    animation.duration = 1.1 + Double(i) * 0.13
++                    animation.autoreverses = true
++                    animation.repeatCount = .infinity
++                    animation.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
++                    label.layer.add(animation, forKey: "float")
++                }
++            } else {
++                label.layer.removeAnimation(forKey: "float")
++            }
++        }
++    }
+     private var nebulaBadge: NebulaBadge?
+     
+     let titleCredibilityIconView: ComponentHostView<Empty>
+@@ -1413,7 +1457,12 @@
+                 }
+             }
+ 
+-            titleStringText = title
++            let decoration = NebulaSettingsStore.shared.expressiveGift
++            if decoration != 0 && (self.isSettings || self.isMyProfile) && peer.id == self.context.account.peerId {
++                titleStringText = title + " " + NebulaExpressive.symbols[decoration]
++            } else {
++                titleStringText = title
++            }
+             titleAttributes = MultiScaleTextState.Attributes(font: Font.medium(28.0), color: .white)
+             smallTitleAttributes = MultiScaleTextState.Attributes(font: Font.medium(28.0), color: .white, shadowColor: titleShadowColor)
+             
+@@ -2132,6 +2181,8 @@
+             controlsClippingFrame = apparentAvatarFrame
+         }
+                 
++        let showLocalGifts = (self.isMyProfile || self.isSettings) && peer?.id == self.context.account.peerId && !self.isAvatarExpanded && !state.isEditing
++        self.nebulaArrangeGifts(around: apparentAvatarFrame, visibility: showLocalGifts ? 1.0 - titleCollapseFraction : 0.0)
+         let _ = apparentAvatarListFrame
+         transition.updateFrameAdditive(node: self.avatarListNode, frame: CGRect(origin: apparentAvatarFrame.center, size: CGSize()))
+         transition.updateFrameAdditive(node: self.avatarOverlayNode, frame: CGRect(origin: apparentAvatarFrame.center, size: CGSize()))
+diff --git a/submodules/TelegramUI/Sources/ChatController.swift b/submodules/TelegramUI/Sources/ChatController.swift
+--- a/submodules/TelegramUI/Sources/ChatController.swift
++++ b/submodules/TelegramUI/Sources/ChatController.swift
+@@ -258,6 +258,19 @@
+     var nebulaMentionCount: Int32 = 0
+     private var nebulaBehaviorObservation: NSObjectProtocol?
+     private var nebulaNextChannelObservation: SettingsObservation?
++    private let nebulaWallpaperIndex = ValuePromise<Int>(NebulaSettingsStore.shared.expressiveWallpaper, ignoreRepeated: true)
++
++    private static func nebulaWallpaper(_ index: Int, theme: PresentationTheme, fallback: TelegramWallpaper) -> TelegramWallpaper {
++        guard index > 0 else { return fallback }
++        let colors: [UInt32] = NebulaExpressive.wallpaper(index, dark: theme.overallDarkAppearance).map { color in
++            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
++            UIColor(cgColor: color).getRed(&r, green: &g, blue: &b, alpha: &a)
++            return UInt32(r * 255) << 16 | UInt32(g * 255) << 8 | UInt32(b * 255)
++        }
++        guard !colors.isEmpty else { return fallback }
++        return .gradient(TelegramWallpaper.Gradient(id: nil, colors: colors, settings: WallpaperSettings(rotation: 45)))
++    }
++
+     private var nebulaReplyAppearance = [NebulaSettingsStore.shared.replyBackground, NebulaSettingsStore.shared.replyColors, NebulaSettingsStore.shared.replyEmoji]
+     private let nebulaLiveTranslation = NebulaLiveTranslation()
+     private let nebulaDraftTranslation = NebulaDraftTranslation()
+@@ -977,6 +990,7 @@
+         }
+         self.nebulaNextChannelObservation = NebulaSettingsStore.shared.observe { [weak self] in
+             guard let self else { return }
++            self.nebulaWallpaperIndex.set(NebulaSettingsStore.shared.expressiveWallpaper)
+             let seconds = NebulaSettingsStore.shared.secondsInTime
+             let replyAppearance = [NebulaSettingsStore.shared.replyBackground, NebulaSettingsStore.shared.replyColors, NebulaSettingsStore.shared.replyEmoji]
+             let refreshMessageTimes = self.nebulaLastSecondsInTime != seconds || self.nebulaReplyAppearance != replyAppearance
+@@ -7018,19 +7032,22 @@
+         } else {
+             externalLook = .single(nil)
+         }
++        let nebulaChatPresentation = combineLatest(context.sharedContext.presentationData, self.nebulaWallpaperIndex.get())
+         self.presentationDataDisposable = combineLatest(
+             queue: Queue.mainQueue(),
+-            context.sharedContext.presentationData,
++            nebulaChatPresentation,
+             themeSettings,
+             context.engine.themes.getChatThemes(accountManager: accountManager, onlyCached: true),
+             chatTheme,
+             self.chatThemeAndDarkAppearancePreviewPromise.get(),
+             chatWallpaper,
+             externalLook
+-        ).startStrict(next: { [weak self] presentationData, themeSettings, chatThemes, chatTheme, chatThemeAndDarkAppearance, chatWallpaper, externalLook in
++        ).startStrict(next: { [weak self] dataAndIndex, themeSettings, chatThemes, chatTheme, chatThemeAndDarkAppearance, chatWallpaper, externalLook in
++            let (presentationData, wallpaperIndex) = dataAndIndex
+             if let strongSelf = self {
+                 let (chatThemePreview, darkAppearancePreview) = chatThemeAndDarkAppearance
+-                let nebulaGlobalWallpaper = presentationData.chatWallpaper
++                let allowWallpaper = strongSelf.forcedWallpaper == nil && externalLook == nil && !strongSelf.forcesBubbleFreeMode
++                let nebulaGlobalWallpaper = ChatControllerImpl.nebulaWallpaper(allowWallpaper ? wallpaperIndex : 0, theme: presentationData.theme, fallback: presentationData.chatWallpaper)
+ 
+                 let previousTheme = strongSelf.presentationData.theme
+                 let previousStrings = strongSelf.presentationData.strings
+@@ -7054,7 +7071,9 @@
+                 let chatTheme = resolution.chatTheme
+                 let useDarkAppearance = resolution.useDarkAppearance
+                 let nebulaBasePresentationData = presentationData.withUpdated(theme: resolution.look.theme).withUpdated(chatWallpaper: resolution.look.wallpaper).withChatBubbleCorners(resolution.look.bubbleCorners)
+-                let presentationData: PresentationData = (strongSelf.forcedWallpaper == nil && !NebulaBehaviorPreferences.shared.enabled("custom_chat_wallpaper", account: String(strongSelf.context.account.peerId.toInt64())))
++                let ignoreCustom = !NebulaBehaviorPreferences.shared.enabled("custom_chat_wallpaper", account: String(strongSelf.context.account.peerId.toInt64()))
++                let applyPreset = wallpaperIndex > 0 && chatWallpaper == nil && chatTheme == nil && chatThemePreview == nil && darkAppearancePreview == nil
++                let presentationData: PresentationData = (allowWallpaper && (ignoreCustom || applyPreset))
+                     ? nebulaBasePresentationData.withUpdated(chatWallpaper: nebulaGlobalWallpaper)
+                     : nebulaBasePresentationData
+ 

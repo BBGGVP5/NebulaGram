@@ -102,18 +102,21 @@ public enum NebulaSettingsStyle {
         let pack = NebulaSettingsStore.shared.iconPack
         let side: CGFloat = prominent ? 34 : 30
         let size = CGSize(width: side, height: side)
-        if pack == 0, let native = nativeSettingsIcon(symbol: symbol) {
+        let material = NebulaExpressive.vector
+        if !material, pack == 0, let native = nativeSettingsIcon(symbol: symbol) {
             guard prominent && native.size.width < side else { return native }
             return UIGraphicsImageRenderer(size: size).image { _ in
                 native.draw(in: CGRect(origin: .zero, size: size))
             }.withRenderingMode(.alwaysOriginal)
         }
-        let packed = NebulaIconPackArtwork.image(symbol: symbol, pack: pack)
-        let glyph = packed == nil && pack == 1 ? NebulaSettingsSymbols.path(for: symbol) : nil
+        let packed = material ? nil : NebulaIconPackArtwork.image(symbol: symbol, pack: pack)
+        let glyph = packed == nil && (material || pack == 1) ? NebulaSettingsSymbols.path(for: symbol) : nil
         let fallback = packed ?? UIImage(systemName: symbol,
             withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold))
         guard glyph != nil || fallback != nil else { return nil }
-        let accent = color ?? self.accent(for: symbol)
+        let base = color ?? self.accent(for: symbol)
+        let accent = material ? NebulaExpressive.accent(base, dark: UITraitCollection.current.userInterfaceStyle == .dark) : base
+        let ink = material ? NebulaExpressive.ink(accent) : UIColor.white
         var hue: CGFloat = 0, sat: CGFloat = 0, bri: CGFloat = 0, alpha: CGFloat = 1
         accent.getHue(&hue, saturation: &sat, brightness: &bri, alpha: &alpha)
         let top = UIColor(hue: hue, saturation: max(0, sat * 0.92), brightness: min(1, bri * 1.08), alpha: alpha)
@@ -122,7 +125,7 @@ public enum NebulaSettingsStyle {
             // Draw the artwork directly at the target screen scale, not a scaled 30 pt bitmap.
             context.cgContext.scaleBy(x: side / 30.0, y: side / 30.0)
             let rect = CGRect(x: 0, y: 0, width: 30, height: 30)
-            let path = UIBezierPath(roundedRect: rect, cornerRadius: 9)
+            let path = material ? NebulaExpressive.cookie(rect) : UIBezierPath(roundedRect: rect, cornerRadius: 9)
             path.addClip()
             if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
                                          colors: [top.cgColor, bottom.cgColor] as CFArray,
@@ -135,12 +138,12 @@ public enum NebulaSettingsStyle {
             if let glyph = glyph {
                 context.cgContext.translateBy(x: 5, y: 5)
                 context.cgContext.scaleBy(x: 20.0 / 24.0, y: 20.0 / 24.0)
-                UIColor.white.setStroke()
+                ink.setStroke()
                 glyph.stroke()
             } else if let image = fallback {
                 let scale = min(19 / image.size.width, 19 / image.size.height)
                 let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
-                image.withTintColor(.white, renderingMode: .alwaysOriginal).draw(in:
+                image.withTintColor(ink, renderingMode: .alwaysOriginal).draw(in:
                     CGRect(x: (30 - size.width) / 2, y: (30 - size.height) / 2, width: size.width, height: size.height))
             }
         }.withRenderingMode(.alwaysOriginal)

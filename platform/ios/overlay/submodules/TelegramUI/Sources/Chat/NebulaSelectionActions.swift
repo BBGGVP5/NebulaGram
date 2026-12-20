@@ -207,9 +207,6 @@ extension ChatControllerImpl {
             .action(ContextMenuActionItem(text: ru ? "В начало" : "Go to beginning", icon: { theme in
                 generateTintedImage(image: UIImage(systemName: "arrow.up.to.line"), color: theme.contextMenu.primaryColor)
             }, action: { [weak self] _, finish in finish(.default); self?.scrollToStartOfHistory() })),
-            .action(ContextMenuActionItem(text: ru ? "Очистить удалёнки" : "Clear deleted messages", icon: { theme in
-                generateTintedImage(image: UIImage(systemName: "trash"), color: theme.contextMenu.primaryColor)
-            }, action: { [weak self] _, finish in finish(.default); self?.nebulaConfirmClearRetained(peerId: peerId) }))
         ]
     }
 }

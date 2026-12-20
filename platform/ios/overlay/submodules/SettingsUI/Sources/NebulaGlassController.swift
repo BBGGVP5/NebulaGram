@@ -102,7 +102,7 @@ final class NebulaGlassController: UITableViewController {
                 cell.accessibilityTraits.insert(.button)
             } else if indexPath.row == 1 {
                 cell.textLabel?.text = tintTitle()
-                let slider = UISlider(frame: CGRect(x: 0, y: 0, width: 140, height: 44))
+                let slider = NebulaMaterialSlider(frame: CGRect(x: 0, y: 0, width: 140, height: 44))
                 slider.minimumValue = 0; slider.maximumValue = 60; slider.value = Float(store.iosGlassTint)
                 slider.isEnabled = store.iosGlassStyle != 0 && !store.hasLoadError
                 slider.accessibilityLabel = ru ? "Тонировка стекла" : "Glass tint"
@@ -111,7 +111,7 @@ final class NebulaGlassController: UITableViewController {
                 cell.accessoryView = slider; cell.selectionStyle = .none
             } else if indexPath.row == 2 {
                 cell.textLabel?.text = opacityTitle()
-                let slider = UISlider(frame: CGRect(x: 0, y: 0, width: 140, height: 44))
+                let slider = NebulaMaterialSlider(frame: CGRect(x: 0, y: 0, width: 140, height: 44))
                 slider.minimumValue = 0; slider.maximumValue = 100; slider.value = Float(store.glassOpacity)
                 slider.isEnabled = store.iosGlassStyle != 0 && !UIAccessibility.isReduceTransparencyEnabled && !store.hasLoadError
                 slider.accessibilityLabel = ru ? "Плотность стекла" : "Glass opacity"
@@ -120,7 +120,7 @@ final class NebulaGlassController: UITableViewController {
                 cell.accessoryView = slider; cell.selectionStyle = .none
             } else {
                 cell.textLabel?.text = blurTitle()
-                let slider = UISlider(frame: CGRect(x: 0, y: 0, width: 140, height: 44))
+                let slider = NebulaMaterialSlider(frame: CGRect(x: 0, y: 0, width: 140, height: 44))
                 slider.minimumValue = 0; slider.maximumValue = 100; slider.value = Float(store.glassBlur)
                 slider.isEnabled = supportsBlur && !store.hasLoadError
                 slider.accessibilityLabel = ru ? "Сила размытия стекла" : "Glass blur strength"
@@ -172,7 +172,7 @@ final class NebulaGlassController: UITableViewController {
                 cell.selectionStyle = .none
             } else {
                 cell.textLabel?.text = depthTitle()
-                let slider = UISlider(frame: CGRect(x: 0, y: 0, width: 140, height: 44))
+                let slider = NebulaMaterialSlider(frame: CGRect(x: 0, y: 0, width: 140, height: 44))
                 slider.minimumValue = 0; slider.maximumValue = 100; slider.value = Float(store.glassDepth)
                 slider.isEnabled = supportsDepth && store.glassDepthEnabled && !store.hasLoadError
                 slider.accessibilityLabel = ru ? "Глубина стекла" : "Glass depth"
@@ -190,7 +190,7 @@ final class NebulaGlassController: UITableViewController {
                 cell.accessoryView = toggle; cell.selectionStyle = .none
             } else {
                 cell.textLabel?.text = ru ? "Сила отклика" : "Haptic strength"
-                let slider = UISlider(frame: CGRect(x: 0, y: 0, width: 140, height: 44))
+                let slider = NebulaMaterialSlider(frame: CGRect(x: 0, y: 0, width: 140, height: 44))
                 slider.minimumValue = 1; slider.maximumValue = 100; slider.value = Float(store.glassHapticStrength)
                 slider.isEnabled = store.glassHaptics && !store.hasLoadError
                 slider.accessibilityLabel = cell.textLabel?.text

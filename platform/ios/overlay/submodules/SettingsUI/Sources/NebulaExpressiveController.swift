@@ -1,0 +1,228 @@
+import UIKit
+import Display
+import TelegramPresentationData
+import NebulaSettingsContract
+
+final class NebulaExpressiveController: UITableViewController {
+    private let store = NebulaSettingsStore.shared
+    private let ru: Bool
+    private let theme: PresentationTheme
+    private var accent: UIColor { NebulaExpressive.accent(theme.list.itemAccentColor, dark: theme.overallDarkAppearance) }
+    private func t(_ ruText: String, _ enText: String) -> String { ru ? ruText : enText }
+    private var controls: [(String, String, Bool, String)] {
+        [
+            ("expressive_vectors", t("Фигурные значки", "Shaped icons"), store.expressiveVectors, "seal.fill"),
+            ("expressive_120hz", t("Плавность до 120 Гц", "Up to 120 Hz"), store.expressiveFast, "speedometer"),
+            ("expressive_low_memory", t("Экономия памяти", "Memory saver"), store.expressiveLowMemory, "memorychip"),
+            ("tap_currency", t("Суммы в сообщениях", "Amounts in messages"), store.tapCurrency, "dollarsign.circle")
+        ]
+    }
+    init(russian: Bool, theme: PresentationTheme) {
+        self.ru = russian
+        self.theme = theme
+        super.init(style: .insetGrouped)
+        self.title = t("Оформление", "Appearance")
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        NebulaSettingsStyle.apply(theme: theme, to: self)
+        navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .done, target: self, action: #selector(close))
+        tableView.backgroundColor = theme.list.blocksBackgroundColor
+        tableView.separatorStyle = .none
+        tableView.tintColor = accent
+    }
+
+    @objc private func close() { dismiss(animated: true) }
+
+    private func save(_ value: SettingValue, _ key: String) {
+        do {
+            try store.set(value, for: key)
+        } catch {
+            let alert = UIAlertController(title: t("Не удалось сохранить", "Could not save setting"), message: nil, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "OK", style: .default))
+            present(alert, animated: true)
+        }
+        let offset = tableView.contentOffset
+        tableView.tintColor = accent
+        tableView.reloadData()
+        tableView.layoutIfNeeded()
+        tableView.setContentOffset(offset, animated: false)
+    }
+
+    override func numberOfSections(in tableView: UITableView) -> Int { 6 }
+    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { section == 2 ? controls.count : 1 }
+    override func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
+        [CGFloat(142), 64, 56, 136, 78, 56][indexPath.section]
+    }
+    override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
+        [t("Стиль интерфейса","Interface style"), t("Палитра","Palette"), t("Поведение","Behavior"),
+         t("Фоны чатов","Chat backgrounds"), t("Украшения профиля","Profile ornaments"), t("Диагностика", "Diagnostics")][section]
+    }
+    override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
+        switch section {
+        case 1: return t("Первый цвет следует теме Telegram.", "The first color follows your Telegram theme.")
+        case 2: return t("На совместимых экранах. Экономия памяти уменьшает количество частиц и отключает запрос 120 Гц. Нажмите на сумму в чате для пересчёта по курсу open.er-api.com.",
+                         "On compatible displays. Memory saver reduces particle count and disables 120 Hz requests. Tap amounts to convert using open.er-api.com rates.")
+        case 3: return t("У обоев отдельного чата приоритет.", "Individual chat wallpapers take priority.")
+        case 5:
+            let samples = NebulaHistoryProbe.shared.snapshot().milliseconds
+            let durations = samples.map { String($0) }.joined(separator: " · ")
+            let info = t("Время до первой страницы истории в пяти чатах. Замеры хранятся в памяти до перезапуска.", "Time to the first history page in five chats. Results stay in memory until restart.")
+            return samples.isEmpty ? info : info + "\n" + durations + t(" мс", " ms")
+        case 4: return t("Возле вашего имени и аватара. Только на этом устройстве.", "Beside your name and avatar. Only on this device.")
+        default: return nil
+        }
+    }
+
+    override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
+        cell.selectionStyle = .none
+        cell.backgroundColor = theme.list.itemBlocksBackgroundColor
+        let section = indexPath.section
+        if section == 5 {
+            cell.textLabel?.text = t("Измерить загрузку чатов", "Measure chat loading")
+            cell.textLabel?.textColor = theme.list.itemPrimaryTextColor
+            let toggle = NebulaSwitchControl()
+            toggle.onTintColor = accent
+            toggle.isOn = NebulaHistoryProbe.shared.snapshot().active
+            toggle.addTarget(self, action: #selector(measure(_:)), for: .valueChanged)
+            cell.accessoryView = toggle
+            return cell
+        }
+        if section == 2 {
+            let control = controls[indexPath.row]
+            let toggle = NebulaSwitchControl()
+            toggle.tag = indexPath.row
+            toggle.isOn = control.2
+            toggle.onTintColor = accent
+            toggle.isEnabled = indexPath.row != 0 || store.expressive
+            toggle.addTarget(self, action: #selector(toggleChanged(_:)), for: .valueChanged)
+            toggle.sizeToFit()
+            cell.accessoryView = toggle
+            cell.textLabel?.text = control.1
+            cell.textLabel?.font = .systemFont(ofSize: 15, weight: .medium)
+            cell.textLabel?.textColor = theme.list.itemPrimaryTextColor
+            cell.imageView?.image = NebulaSettingsStyle.icon(symbol: control.3, color: accent)
+            return cell
+        }
+
+        let labels: [String]
+        let current: Int
+        let size: CGSize
+        switch section {
+        case 0:
+            labels = ["NebulaGram", "Material 3 Expressive"]
+            current = store.expressive ? 1 : 0
+            size = CGSize(width: 142, height: 118)
+        case 1:
+            labels = ru ? ["Авто", "Голубой", "Розовый", "Мятный", "Лавандовый"] : ["Auto", "Blue", "Pink", "Mint", "Lavender"]
+            current = store.expressiveColor
+            size = CGSize(width: 44, height: 44)
+        case 3:
+            labels = ru ? ["Тема","Волна","Персик","Небо","Закат","Лес","Сирень","Север","Песок","Дымка","Ягода"] : ["Theme","Wave","Peach","Sky","Sunset","Forest","Lilac","North","Sand","Mist","Berry"]
+            current = store.expressiveWallpaper
+            size = CGSize(width: 86, height: 112)
+        default:
+            labels = [t("Выкл.", "Off"), "🎁", "💎", "⭐", "🎁💎"]
+            current = store.expressiveGift
+            size = CGSize(width: 52, height: 52)
+        }
+        let strip = UIScrollView(frame: cell.contentView.bounds)
+        strip.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        strip.showsHorizontalScrollIndicator = false
+        cell.contentView.addSubview(strip)
+        for (index, label) in labels.enumerated() {
+            let button = UIButton(type: .custom)
+            button.frame = CGRect(x: 12 + CGFloat(index) * (size.width + 8), y: section == 1 ? 10 : 12, width: size.width, height: size.height)
+            button.accessibilityLabel = label
+            button.tag = section * 100 + index
+            button.addTarget(self, action: #selector(choose(_:)), for: .touchUpInside)
+            let active = index == current
+            if active { button.accessibilityTraits.insert(.selected) }
+            let image = UIGraphicsImageRenderer(size: size).image { _ in
+                let bounds = CGRect(origin: .zero, size: size)
+                let tile = UIBezierPath(roundedRect: bounds.insetBy(dx: 2, dy: 2), cornerRadius: section == 1 ? 22 : 15)
+                let color = section == 1 ? NebulaExpressive.accent(theme.list.itemAccentColor, dark: theme.overallDarkAppearance, index: index) : accent
+                (section == 1 ? color : color.withAlphaComponent(0.13)).setFill()
+                tile.fill()
+                let dark = theme.overallDarkAppearance
+                var caption = label
+                var ink = theme.list.itemPrimaryTextColor
+                if section == 0 {
+                    for row in 0 ..< 3 {
+                        let y = CGFloat(11 + row * 26)
+                        color.withAlphaComponent(0.14).setFill()
+                        UIBezierPath(roundedRect: CGRect(x: 9, y: y, width: 124, height: 24), cornerRadius: index == 1 ? 5 : 10).fill()
+                        color.setFill()
+                        let icon = CGRect(x: 14, y: y + 3, width: 18, height: 18)
+                        (index == 1 ? NebulaExpressive.cookie(icon) : UIBezierPath(roundedRect: icon, cornerRadius: 5)).fill()
+                        UIBezierPath(roundedRect: CGRect(x: 39, y: y + 9, width: 48, height: 5), cornerRadius: 2.5).fill()
+                        UIBezierPath(roundedRect: CGRect(x: 101, y: y + 5, width: 24, height: 14), cornerRadius: 7).fill()
+                        NebulaExpressive.ink(color).setFill()
+                        UIBezierPath(ovalIn: CGRect(x: row == 1 ? 103 : 113, y: y + 7, width: 10, height: 10)).fill()
+                    }
+                } else if section == 1 {
+                    ink = NebulaExpressive.ink(color)
+                    caption = active ? "✓" : (index == 0 ? "A" : "")
+                } else if section == 3 {
+                    if index > 0 {
+                        let layer = CAGradientLayer()
+                        layer.frame = bounds
+                        layer.colors = NebulaExpressive.wallpaper(index, dark: dark)
+                        layer.startPoint = CGPoint(x: index % 2 == 0 ? 0 : 1, y: 0)
+                        layer.endPoint = CGPoint(x: index % 2 == 0 ? 1 : 0, y: 1)
+                        if let ctx = UIGraphicsGetCurrentContext() {
+                            ctx.saveGState()
+                            tile.addClip()
+                            layer.render(in: ctx)
+                            ctx.restoreGState()
+                        }
+                        ink = dark ? .white : .black
+                    }
+                    UIColor.white.withAlphaComponent(0.86).setFill()
+                    UIBezierPath(roundedRect: CGRect(x: 10, y: 24, width: 53, height: 17), cornerRadius: 7).fill()
+                    UIColor.black.withAlphaComponent(0.35).setFill()
+                    UIBezierPath(roundedRect: CGRect(x: 23, y: 45, width: 53, height: 17), cornerRadius: 7).fill()
+                }
+                let font = UIFont.systemFont(ofSize: section == 1 || section == 4 && index != 0 ? 18 : 11, weight: .semibold)
+                let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: ink]
+                let textSize = (caption as NSString).size(withAttributes: attributes)
+                (caption as NSString).draw(at: CGPoint(x: (size.width - textSize.width) / 2, y: (section == 0 || section == 3 ? size.height - 18 : size.height / 2) - textSize.height / 2), withAttributes: attributes)
+                if active {
+                    color.setStroke()
+                    tile.lineWidth = 2.5
+                    tile.stroke()
+                }
+            }
+            button.setImage(image.withRenderingMode(.alwaysOriginal), for: .normal)
+            strip.addSubview(button)
+        }
+        strip.contentSize = CGSize(width: CGFloat(labels.count) * (size.width + 8) + 16, height: size.height)
+        DispatchQueue.main.async { [weak strip] in
+            guard let strip else { return }
+            strip.scrollRectToVisible(CGRect(x: CGFloat(current) * (size.width + 8), y: 0, width: size.width + 24, height: size.height), animated: false)
+        }
+        return cell
+    }
+
+    @objc private func measure(_ sender: NebulaSwitchControl) {
+        NebulaHistoryProbe.shared.setEnabled(sender.isOn)
+        tableView.reloadSections(IndexSet(integer: 5), with: .none)
+    }
+
+    @objc private func choose(_ button: UIButton) {
+        let index = button.tag % 100
+        switch button.tag / 100 {
+        case 0: save(.boolean(index == 1), "expressive_design")
+        case 1: save(.integer(index), "expressive_color")
+        case 3: save(.integer(index), "expressive_wallpaper")
+        default: save(.integer(index), "expressive_profile_gift")
+        }
+    }
+
+    @objc private func toggleChanged(_ sender: NebulaSwitchControl) {
+        save(.boolean(sender.isOn), controls[sender.tag].0)
+    }
+}

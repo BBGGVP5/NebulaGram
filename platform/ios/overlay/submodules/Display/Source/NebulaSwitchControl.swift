@@ -14,9 +14,10 @@ public final class NebulaSwitchControl: UIControl, NebulaSwitchCompatible {
     private let native = UISwitch()
     private let track = CALayer()
     private let thumb = CALayer()
+    private let tick = CAShapeLayer()
     private let reflection = CAGradientLayer()
     private var observation: SettingsObservation?
-    private var style = NebulaSettingsStore.shared.switchStyle
+    private var style = NebulaExpressive.enabled ? 1 : NebulaSettingsStore.shared.switchStyle
     private var value = false
     private var touchStart: CGFloat?
     private var dragValue: Bool?
@@ -36,12 +37,17 @@ public final class NebulaSwitchControl: UIControl, NebulaSwitchCompatible {
         reflection.colors = [UIColor.white.withAlphaComponent(0.35).cgColor, UIColor.clear.cgColor, UIColor.white.withAlphaComponent(0.10).cgColor]
         reflection.locations = [0, 0.62, 1]
         layer.addSublayer(thumb)
+        thumb.addSublayer(tick)
+        tick.lineCap = .round
+        tick.lineJoin = .round
+        tick.lineWidth = 2
+        tick.fillColor = nil
         native.addTarget(self, action: #selector(nativeChanged), for: .valueChanged)
         native.isAccessibilityElement = false
         isAccessibilityElement = true
         observation = NebulaSettingsStore.shared.observe { [weak self] in
             guard let self else { return }
-            let next = NebulaSettingsStore.shared.switchStyle
+            let next = NebulaExpressive.enabled ? 1 : NebulaSettingsStore.shared.switchStyle
             guard next != self.style else { self.updateAppearance(animated: false); return }
             self.style = next
             self.invalidateIntrinsicContentSize()
@@ -124,13 +130,15 @@ public final class NebulaSwitchControl: UIControl, NebulaSwitchCompatible {
         accessibilityValue = native.accessibilityValue
         guard style != 0 else { return }
         let displayedValue = dragValue ?? value
-        let accent = onTintColor ?? tintColor ?? .systemBlue
+        let material = NebulaExpressive.enabled
+        let base = onTintColor ?? tintColor ?? .systemBlue
+        let accent = material ? NebulaExpressive.accent(base, dark: traitCollection.userInterfaceStyle == .dark) : base
         let off = tintColor ?? UIColor.secondaryLabel.withAlphaComponent(0.3)
         let height: CGFloat = style == 4 ? 22 : style == 1 ? 32 : style == 2 ? 28 : 18
         let width: CGFloat = style == 4 ? 40 : style == 3 ? 44 : 52
-        let radius: CGFloat = style == 4 ? (displayedValue ? 8.5 : 5.5) : style == 2 ? 11 : 13
+        let radius: CGFloat = material ? (displayedValue ? 12 : 8) : style == 4 ? (displayedValue ? 8.5 : 5.5) : style == 2 ? 11 : 13
         let onRight = effectiveUserInterfaceLayoutDirection == .rightToLeft ? !displayedValue : displayedValue
-        let cx: CGFloat = style == 4 ? (onRight ? 35 : 17) : onRight ? 52 - radius - 3 : radius + 3
+        let cx: CGFloat = material ? (onRight ? 36 : 16) : style == 4 ? (onRight ? 35 : 17) : onRight ? 52 - radius - 3 : radius + 3
         let offsetX = max(0, (bounds.width - 52) / 2)
         let offsetY = (bounds.height - 32) / 2
         CATransaction.begin()
@@ -140,7 +148,7 @@ public final class NebulaSwitchControl: UIControl, NebulaSwitchCompatible {
         track.frame = CGRect(x: offsetX + (52 - width) / 2, y: offsetY + (32 - height) / 2, width: width, height: height)
         track.cornerRadius = height / 2
         let settings = NebulaSettingsStore.shared
-        reflection.isHidden = !settings.glassHighlights || !settings.liquidAnimations || UIAccessibility.isReduceTransparencyEnabled
+        reflection.isHidden = material || !settings.glassHighlights || !settings.liquidAnimations || UIAccessibility.isReduceTransparencyEnabled
         reflection.frame = track.bounds
         reflection.cornerRadius = track.cornerRadius
         reflection.masksToBounds = true
@@ -152,6 +160,19 @@ public final class NebulaSwitchControl: UIControl, NebulaSwitchCompatible {
         thumb.frame = CGRect(x: offsetX + cx - radius, y: offsetY + 16 - radius, width: radius * 2, height: radius * 2)
         thumb.cornerRadius = radius
         thumb.backgroundColor = (style == 4 && !displayedValue ? UIColor.secondaryLabel : style == 3 ? (displayedValue ? accent : .secondaryLabel) : (thumbTintColor ?? .white)).cgColor
+        tick.isHidden = !material || !displayedValue
+        if material {
+            track.borderWidth = displayedValue ? 0 : 2
+            track.backgroundColor = (displayedValue ? accent : UIColor.secondarySystemFill).cgColor
+            thumb.backgroundColor = (displayedValue ? NebulaExpressive.ink(accent) : UIColor.secondaryLabel).cgColor
+            tick.frame = thumb.bounds
+            let check = UIBezierPath()
+            check.move(to: CGPoint(x: radius - 5, y: radius))
+            check.addLine(to: CGPoint(x: radius - 1, y: radius + 4))
+            check.addLine(to: CGPoint(x: radius + 6, y: radius - 4))
+            tick.path = check.cgPath
+            tick.strokeColor = accent.cgColor
+        }
         thumb.shadowColor = UIColor.black.cgColor
         thumb.shadowOpacity = 0.12
         thumb.shadowRadius = 0.8

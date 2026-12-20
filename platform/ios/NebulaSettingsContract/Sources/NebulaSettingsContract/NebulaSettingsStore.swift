@@ -33,7 +33,10 @@ public final class SettingsObservation {
 public final class NebulaSettingsStore {
     public static let shared = NebulaSettingsStore(defaults: .standard)
     public static let storageKey = "app.nebulagram.presentation.settings.v1"
-    public static let editableKeys: Set<String> = ["sticker_percent", "emoji_percent", "unlimited_selection", "media_ambient", "inline_units", "inline_currency", "inline_timezones", "inline_default_currency", "inline_superscript", "inline_group_digits", "inline_world_zones", "gif_percent", "formatting_toolbar", "folder_panel_style", "sticker_time_style", "channel_forward_count", "inline_math", "folder_unmuted_only", "swipe_actions", "icon_pack", "switch_style", "login_style", "adaptive_chat_header", "floating_chat_header_v2", "header_unread", "glass_custom", "glass_haptics", "glass_haptic_strength", "own_double_tap", "message_menu_blur", "bottom_bar", "hide_all_chats", "center_home", "avatar_round", "custom_avatar_corners", "uniform_avatars", "hide_tab_counters", "show_stories", "settings_search_history", "glass_quality", "glass_highlights", "glass_depth", "glass_depth_enabled", "glass_opacity", "glass_blur", "liquid_animations", "ios_glass_style", "ios_glass_tint", "bottom_bar_contacts", "bottom_bar_order", "bottom_bar_profile", "bottom_bar_settings", "tab_labels", "compact_bottom_bar", "hide_home_camera", "hide_home_compose", "hide_send_as", "hide_attach_camera", "hide_dividers", "hide_search_field", "hide_premium_status", "menu_search", "menu_mute", "menu_call", "menu_video", "folder_style", "folder_title", "folder_outline", "centered_chat_header", "disable_next_channel", "seconds_in_time", "wide_posts", "fragment_transition_style", "profile_style", "profile_channel", "profile_birthday", "profile_business", "profile_background", "profile_emoji", "profile_photo_banner", "reply_background", "reply_colors", "reply_emoji"]
+    public static let editableKeys: Set<String> = [
+        "expressive_design", "expressive_vectors", "expressive_120hz", "expressive_low_memory",
+        "expressive_color", "expressive_wallpaper", "expressive_profile_gift", "tap_currency",
+        "sticker_percent", "emoji_percent", "unlimited_selection", "media_ambient", "inline_units", "inline_currency", "inline_timezones", "inline_default_currency", "inline_superscript", "inline_group_digits", "inline_world_zones", "gif_percent", "formatting_toolbar", "folder_panel_style", "sticker_time_style", "channel_forward_count", "inline_math", "folder_unmuted_only", "swipe_actions", "icon_pack", "switch_style", "login_style", "adaptive_chat_header", "floating_chat_header_v2", "header_unread", "glass_custom", "glass_haptics", "glass_haptic_strength", "own_double_tap", "message_menu_blur", "bottom_bar", "hide_all_chats", "center_home", "avatar_round", "custom_avatar_corners", "uniform_avatars", "hide_tab_counters", "show_stories", "settings_search_history", "glass_quality", "glass_highlights", "glass_depth", "glass_depth_enabled", "glass_opacity", "glass_blur", "liquid_animations", "ios_glass_style", "ios_glass_tint", "bottom_bar_contacts", "bottom_bar_order", "bottom_bar_profile", "bottom_bar_settings", "tab_labels", "compact_bottom_bar", "hide_home_camera", "hide_home_compose", "hide_send_as", "hide_attach_camera", "hide_dividers", "hide_search_field", "hide_premium_status", "menu_search", "menu_mute", "menu_call", "menu_video", "folder_style", "folder_title", "folder_outline", "centered_chat_header", "disable_next_channel", "seconds_in_time", "wide_posts", "fragment_transition_style", "profile_style", "profile_channel", "profile_birthday", "profile_business", "profile_background", "profile_emoji", "profile_photo_banner", "reply_background", "reply_colors", "reply_emoji"]
     public static let maximumTransferBytes = 1024 * 1024
 
     private let defaults: UserDefaults
@@ -118,6 +121,14 @@ public final class NebulaSettingsStore {
     /// "5 km =" shows the converted value in the message field (Android `NebulaInlineUnits`).
     public var inlineUnits: Bool { boolean("inline_units", fallback: true) }
     /// "100€ =" shows the amount in another currency (Android `NebulaInlineCurrency`).
+    public var expressive: Bool { boolean("expressive_design", fallback: false) }
+    public var expressiveColor: Int { max(0, min(4, integer("expressive_color", fallback: 0))) }
+    public var expressiveVectors: Bool { boolean("expressive_vectors", fallback: true) }
+    public var expressiveLowMemory: Bool { boolean("expressive_low_memory", fallback: false) }
+    public var expressiveFast: Bool { boolean("expressive_120hz", fallback: false) }
+    public var expressiveWallpaper: Int { max(0, min(10, integer("expressive_wallpaper", fallback: 0))) }
+    public var expressiveGift: Int { max(0, min(4, integer("expressive_profile_gift", fallback: 0))) }
+    public var tapCurrency: Bool { boolean("tap_currency", fallback: true) }
     public var inlineCurrency: Bool { boolean("inline_currency", fallback: true) }
     /// "15:00 msk in tokyo =" shows the time there (Android `NebulaInlineTime`).
     public var inlineTimezones: Bool { boolean("inline_timezones", fallback: true) }

@@ -176,41 +176,26 @@ index ab44155..9dc8e1c 100644
          
          if let search = self.focusOnSearchAfterAppearance {
 diff --git a/submodules/TelegramUI/Sources/Chat/ChatControllerNavigationButtonAction.swift b/submodules/TelegramUI/Sources/Chat/ChatControllerNavigationButtonAction.swift
-index 2c26048..a490322 100644
+index bb7470b..2c26048 100644
 --- a/submodules/TelegramUI/Sources/Chat/ChatControllerNavigationButtonAction.swift
 +++ b/submodules/TelegramUI/Sources/Chat/ChatControllerNavigationButtonAction.swift
-@@ -276,6 +276,11 @@ extension ChatControllerImpl {
-                     } else {
-                         // NebulaGram: очистить сохранённые удалённые сообщения этого чата.
-                         let ru = strongSelf.presentationData.strings.baseLanguageCode.lowercased().hasPrefix("ru")
-+                        if strongSelf.presentationInterfaceState.subject == nil && peerId.namespace != Namespaces.Peer.SecretChat {
-+                            actions.append(AlertScreen.Action(title: ru ? "В начало" : "Go to beginning", action: { [weak self] in
-+                                self?.scrollToStartOfHistory()
-+                            }))
-+                        }
-                         actions.append(AlertScreen.Action(title: ru ? "Очистить удаленки" : "Clear deleted messages", action: { [weak self] in
-                             self?.nebulaConfirmClearRetained(peerId: peerId)
-                         }))
+@@ -272,6 +272,12 @@ extension ChatControllerImpl {
+                     
+                     var actions: [AlertScreen.Action] = []
+                     let clearAlertController: AlertScreen
++                    if strongSelf.presentationInterfaceState.subject == nil && peerId.namespace != Namespaces.Peer.SecretChat {
++                        let ru = strongSelf.presentationData.strings.baseLanguageCode.lowercased().hasPrefix("ru")
++                        actions.append(AlertScreen.Action(title: ru ? "В начало" : "Go to beginning", action: { [weak self] in
++                            self?.scrollToStartOfHistory()
++                        }))
++                    }
+                     
+                     if case .scheduledMessages = strongSelf.presentationInterfaceState.subject {
+                         actions.append(AlertScreen.Action(title: strongSelf.presentationData.strings.ScheduledMessages_ClearAllConfirmation, type: .destructive, action: {
 diff --git a/submodules/TelegramUI/Sources/Chat/ChatControllerOpenPeer.swift b/submodules/TelegramUI/Sources/Chat/ChatControllerOpenPeer.swift
 index e7bb366..4f04b56 100644
 --- a/submodules/TelegramUI/Sources/Chat/ChatControllerOpenPeer.swift
 +++ b/submodules/TelegramUI/Sources/Chat/ChatControllerOpenPeer.swift
-@@ -349,15 +349,6 @@ extension ChatControllerImpl {
-         let strings = self.presentationData.strings
-         
-         var items: [ContextMenuItem] = []
--        let ru = strings.baseLanguageCode.lowercased().hasPrefix("ru")
--        items.append(.action(ContextMenuActionItem(text: ru ? "Очистить удаленки" : "Clear deleted messages", icon: { theme in
--            generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Clear"), color: theme.contextMenu.primaryColor)
--        }, action: { [weak self] _, completion in
--            completion(.default)
--            self?.nebulaConfirmClearRetained(peerId: peerId)
--        })))
--
--        
-         if let _ = self.chatLocation.threadId {
-         } else {
-             items.append(.action(ContextMenuActionItem(text: strings.Conversation_ContextMenuOpenProfile, icon: { theme in
 @@ -470,6 +461,12 @@ extension ChatControllerImpl {
              }
          }

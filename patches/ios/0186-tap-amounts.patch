@@ -1,0 +1,26 @@
+diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode/Sources/ChatMessageTextBubbleContentNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode/Sources/ChatMessageTextBubbleContentNode.swift
+--- a/submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode/Sources/ChatMessageTextBubbleContentNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode/Sources/ChatMessageTextBubbleContentNode.swift
+@@ -1294,6 +1294,22 @@
+             } else if let emoji = attributes[NSAttributedString.Key(rawValue: ChatTextInputAttributes.customEmoji.rawValue)] as? ChatTextInputTextCustomEmojiAttribute, let file = emoji.file {
+                 return ChatMessageBubbleContentTapAction(content: .customEmoji(file))
+             } else {
++                if case .tap = gesture, let item = self.item, NebulaSettingsStore.shared.tapCurrency,
++                   let string = self.textNode.textNode.cachedLayout?.attributedString?.string,
++                   let money = NebulaMoney.find(string, at: index),
++                   let amountRects = self.textNode.textNode.rangeRects(in: money.range)?.rects,
++                   let hit = amountRects.first(where: { $0.insetBy(dx: -2, dy: -2).contains(textLocalPoint) }) {
++                    let configured = NebulaSettingsStore.shared.inlineDefaultCurrency
++                    let target = configured.isEmpty ? ((Locale.current as NSLocale).currencyCode ?? "USD") : configured
++                    if money.currency != target {
++                        let id = item.message.id
++                        let ru = item.presentationData.strings.baseLanguageCode.lowercased().hasPrefix("ru")
++                        return ChatMessageBubbleContentTapAction(content: .custom({ [weak self] in
++                            guard let self, self.item?.message.id == id else { return }
++                            money.show(on: self.textNode.textNode.view, rect: hit, target: target, russian: ru)
++                        }), rects: amountRects)
++                    }
++                }
+                 if let item = self.item, item.message.text.count == 1, !item.presentationData.largeEmoji {
+                     let (emoji, fitz) = item.message.text.basicEmoji
+                     var emojiFile: TelegramMediaFile?

@@ -38,7 +38,7 @@ final class NebulaMessageMenuSource {
               !self.id.peerId.isRepliesOrVerificationCodes,
               !state.isNotAccessible, !state.copyProtectionEnabled, !state.myCopyProtectionEnabled,
               !message.isCopyProtected(), !message.containsSecretMedia,
-              message.adAttribute == nil, !NebulaDeletedMessages.isRetained(message),
+              message.adAttribute == nil,
               message.minAutoremoveOrClearTimeout != viewOnceTimeout,
               message.activeEphemeralReplacementMessage == nil,
               !message.attributes.contains(where: { $0 is RestrictedContentMessageAttribute || $0 is EphemeralMessageAttribute }),
