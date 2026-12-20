@@ -661,6 +661,22 @@ def main():
         assert re.search(r'if interfaceState\.interfaceState\.mediaDraftState != nil \{\s+audioRecordingItemsAlpha = 0\.0', composer_frost)
         assert re.search(r'if let mediaRecordingState \{\s+audioRecordingItemsAlpha = 0\.0', composer_frost)
         assert 'self.nebulaInputFrost.inputCornerRadius = nebulaFieldRadius' in composer_frost
+        title_component = (media_root.parent / 'ChatTitleView/Sources/ChatTitleComponent.swift').read_text(encoding='utf-8')
+        for key in ('floatingChatHeader', 'centeredChatHeader', 'adaptiveChatHeader'):
+            assert '!material && NebulaSettingsStore.shared.' + key in title_component
+        assert 'self.nebulaWasMaterial != material' in title_component
+        assert 'availableSize.width - leadingWidth' in title_component
+        assert 'host.addSubview(self.containerNode.view)' in avatar and avatar.count('self.addSubnode(self.containerNode)') == 2
+        assert 'if self.nebulaShowsMenu { return self.nebulaMore }' in avatar
+        assert 'avatar.nebulaShowsMenu, avatar.contextActionIsEnabled' in chat
+        assert 'self.chatTitleView?.nebulaAvatarTapped' in chat
+        assert '["centered_chat_header", "adaptive_chat_header", "floating_chat_header_v2"].contains(key)' in controller
+        assert 'field.union(attachment).union(mic ?? .null)' in composer_frost
+        assert 'mic: mediaActionButtonsHidden ? nil : mediaActionButtonsFrame' in composer_frost
+        assert 'move.updateFrame(view: self.nebulaInputFrost, frame: frame)' in composer_frost
+        assert 'self.nebulaMaterialField.removeFromSuperview()' in composer_frost
+        assert 'NebulaExpressive.enabled && !isAgentLayout && !isRecording && !isDictating' in composer_frost
+        print('OK: live Material chat title, avatar, context menu and composer layout', flush=True)
         print('OK: composer frost follows native text-field visibility through recording and draft preview', flush=True)
 
         draft_preview = (temp / 'submodules/TelegramUI/Components/Chat/ChatRecordingPreviewInputPanelNode/Sources/ChatRecordingPreviewInputPanelNode.swift').read_text(encoding='utf-8')

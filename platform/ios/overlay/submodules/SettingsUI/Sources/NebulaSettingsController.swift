@@ -596,6 +596,9 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
         if store.expressive {
             entries.removeAll { entry in
                 if case .glass = entry { return true }
+                if case let .navigationToggle(key, _, _, _) = entry {
+                    return ["centered_chat_header", "adaptive_chat_header", "floating_chat_header_v2"].contains(key)
+                }
                 return false
             }
         }

@@ -1,0 +1,298 @@
+diff --git a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleComponent.swift b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleComponent.swift
+--- a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleComponent.swift
++++ b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleComponent.swift
+@@ -156,6 +156,15 @@
+     private var contentData: ContentData?
+     private var activities: ChatTitleComponent.Activities?
+     private var nebulaSettingsObservation: SettingsObservation?
++    private var nebulaWasMaterial = NebulaExpressive.enabled
++    private let nebulaAvatarButton = UIButton(type: .custom)
++    public var nebulaPlaceAvatar: ((UIView?, UIColor) -> Bool)?
++    public var nebulaAvatarTapped: (() -> Void)?
++
++    @objc private func nebulaOpenAvatar() {
++        self.nebulaAvatarTapped?()
++    }
++
+     private var nebulaWasPremiumHidden = NebulaSettingsStore.shared.hidePremiumStatus
+     private var nebulaWasFloating = NebulaSettingsStore.shared.floatingChatHeader
+     private var nebulaWasAdaptive = NebulaSettingsStore.shared.adaptiveChatHeader
+@@ -170,13 +179,18 @@
+     
+     override public init(frame: CGRect) {
+         super.init(frame: frame)
++        self.nebulaAvatarButton.isHidden = true
++        self.nebulaAvatarButton.addTarget(self, action: #selector(self.nebulaOpenAvatar), for: .touchUpInside)
++        self.addSubview(self.nebulaAvatarButton)
+         self.nebulaSettingsObservation = NebulaSettingsStore.shared.observe { [weak self] in
+             guard let self else { return }
+             let hidden = NebulaSettingsStore.shared.hidePremiumStatus
+             let floating = NebulaSettingsStore.shared.floatingChatHeader
+             let adaptive = NebulaSettingsStore.shared.adaptiveChatHeader
+             let centered = NebulaSettingsStore.shared.centeredChatHeader
+-            guard self.nebulaWasPremiumHidden != hidden || self.nebulaWasFloating != floating || self.nebulaWasAdaptive != adaptive || self.nebulaWasCentered != centered else { return }
++            let material = NebulaExpressive.enabled
++            guard self.nebulaWasMaterial != material || self.nebulaWasPremiumHidden != hidden || self.nebulaWasFloating != floating || self.nebulaWasAdaptive != adaptive || self.nebulaWasCentered != centered else { return }
++            self.nebulaWasMaterial = material
+             self.nebulaWasPremiumHidden = hidden
+             self.nebulaWasFloating = floating
+             self.nebulaWasAdaptive = adaptive
+@@ -296,7 +310,18 @@
+         let transition = ComponentTransition(transition)
+         
+         if let contentData = self.contentData {
+-            let displayBackground = NebulaSettingsStore.shared.floatingChatHeader
++            let material = NebulaExpressive.enabled
++            let displayBackground = !material && NebulaSettingsStore.shared.floatingChatHeader
++            let centered = !material && NebulaSettingsStore.shared.centeredChatHeader
++            // Leave room for the name and status even when back and action items are wide.
++            let showAvatar = material && contentData.leadingIcon == nil && availableSize.width >= 136.0
++            let placed = self.nebulaPlaceAvatar?(showAvatar ? self.nebulaAvatarButton : nil, contentData.theme.rootController.navigationBar.buttonColor) ?? false
++            let leadingWidth: CGFloat = placed ? 44.0 : 0.0
++            self.nebulaAvatarButton.isHidden = !placed
++            if placed {
++                self.nebulaAvatarButton.accessibilityLabel = contentData.strings.Conversation_ContextMenuOpenProfile
++                self.nebulaAvatarButton.frame = CGRect(x: 0.0, y: floor((availableSize.height - 44.0) * 0.5), width: 44.0, height: 44.0)
++            }
+             
+             let titleSize = self.title.update(
+                 transition: transition,
+@@ -314,8 +339,8 @@
+                     activities: self.activities,
+                     networkState: self.networkState,
+                     hidePremiumStatus: NebulaSettingsStore.shared.hidePremiumStatus,
+-                    adaptiveWidth: NebulaSettingsStore.shared.adaptiveChatHeader,
+-                    centeredTitle: NebulaSettingsStore.shared.centeredChatHeader,
++                    adaptiveWidth: !material && NebulaSettingsStore.shared.adaptiveChatHeader,
++                    centeredTitle: centered,
+                     tapped: { [weak self] in
+                         guard let self else {
+                             return
+@@ -331,7 +356,7 @@
+                     }
+                 )),
+                 environment: {},
+-                containerSize: availableSize
++                containerSize: CGSize(width: max(0.0, availableSize.width - leadingWidth), height: availableSize.height)
+             )
+             if let titleView = self.title.view {
+                 if titleView.superview == nil {
+@@ -347,9 +372,9 @@
+                     self.addSubview(titleView)
+                 }
+                 (titleView as? ChatTitleComponent.View)?.isGlassPillDetached = self.isGlassPillDetached
+-                transition.setFrame(view: titleView, frame: CGRect(origin: CGPoint(), size: titleSize))
+-            }
+-            return NebulaSettingsStore.shared.centeredChatHeader ? titleSize : availableSize
++                transition.setFrame(view: titleView, frame: CGRect(origin: CGPoint(x: leadingWidth, y: 0.0), size: titleSize))
++            }
++            return centered ? titleSize : availableSize
+         } else {
+             return availableSize
+         }
+@@ -707,7 +732,7 @@
+             let statusIconsSpacing: CGFloat = 4.0
+             var leftTitleIconSpacing: CGFloat = 3.0
+             let rightTitleIconSpacing: CGFloat = 3.0
+-            let containerSideInset: CGFloat = 14.0
++            let containerSideInset: CGFloat = !component.centeredTitle && NebulaExpressive.enabled ? 6.0 : 14.0
+             
+             let isUpdate = self.component != nil
+             self.component = component
+diff --git a/submodules/TelegramUI/Components/Chat/ChatAvatarNavigationNode/Sources/ChatAvatarNavigationNode.swift b/submodules/TelegramUI/Components/Chat/ChatAvatarNavigationNode/Sources/ChatAvatarNavigationNode.swift
+--- a/submodules/TelegramUI/Components/Chat/ChatAvatarNavigationNode/Sources/ChatAvatarNavigationNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatAvatarNavigationNode/Sources/ChatAvatarNavigationNode.swift
+@@ -53,11 +53,43 @@
+         }
+     }
+     
++    public private(set) var nebulaShowsMenu = false
++    public var nebulaMenuAvailabilityChanged: (() -> Void)?
++    private lazy var nebulaMore: UIImageView = {
++        let config = UIImage.SymbolConfiguration(pointSize: 20.0, weight: .semibold)
++        let icon = UIImageView(image: UIImage(systemName: "ellipsis", withConfiguration: config))
++        icon.contentMode = .center
++        icon.frame = CGRect(x: 0.0, y: 0.0, width: 44.0, height: 44.0)
++        return icon
++    }()
++
++    // Move the existing node, including story rings and video, without restarting its image signal.
++    public func nebulaPlaceAvatar(in host: UIView?, tint: UIColor) -> Bool {
++        if let host, self.contextActionIsEnabled, self.contextAction != nil, self.communityAvatarBadgeBackgroundView?.isHidden != false {
++            if self.containerNode.view.superview !== host {
++                self.containerNode.removeFromSupernode()
++                self.containerNode.view.isUserInteractionEnabled = false
++                host.addSubview(self.containerNode.view)
++                self.view.addSubview(self.nebulaMore)
++                self.nebulaShowsMenu = true
++            }
++            self.nebulaMore.tintColor = tint
++        } else if self.nebulaShowsMenu {
++            self.nebulaMore.removeFromSuperview()
++            self.containerNode.view.removeFromSuperview()
++            self.containerNode.view.isUserInteractionEnabled = true
++            self.addSubnode(self.containerNode)
++            self.nebulaShowsMenu = false
++        }
++        return self.nebulaShowsMenu
++    }
++
+     public var contextAction: ((ASDisplayNode, ContextGesture?) -> Void)?
+     public var contextActionIsEnabled: Bool = false {
+         didSet {
+             if self.contextActionIsEnabled != oldValue {
+                 self.containerNode.isGestureEnabled = self.contextActionIsEnabled
++                self.nebulaMenuAvailabilityChanged?()
+             }
+         }
+     }
+@@ -103,6 +135,7 @@
+     }
+ 
+     public func contextMenuAnchorView() -> UIView {
++        if self.nebulaShowsMenu { return self.nebulaMore }
+         guard !self.avatarNode.isHidden else {
+             return self.containerNode.view
+         }
+diff --git a/submodules/TelegramUI/Sources/ChatController.swift b/submodules/TelegramUI/Sources/ChatController.swift
+--- a/submodules/TelegramUI/Sources/ChatController.swift
++++ b/submodules/TelegramUI/Sources/ChatController.swift
+@@ -6694,6 +6694,31 @@
+             
+             chatInfoButtonItem = UIBarButtonItem(customDisplayNode: avatarNode)!
+             self.avatarNode = avatarNode
++            if case .peer = chatLocation {
++                self.chatTitleView?.nebulaPlaceAvatar = { [weak self, weak avatarNode] host, tint in
++                    guard let self, let avatarNode else { return false }
++                    let moved = avatarNode.nebulaPlaceAvatar(in: host, tint: tint)
++                    if moved {
++                        self.chatInfoNavigationButton?.buttonItem.accessibilityLabel = self.presentationData.strings.Common_More
++                    } else if case let .peer(_, _, _, label)? = self.contentData?.state.infoAvatar {
++                        self.chatInfoNavigationButton?.buttonItem.accessibilityLabel = label
++                    } else {
++                        self.chatInfoNavigationButton?.buttonItem.accessibilityLabel = self.presentationData.strings.Conversation_ContextMenuOpenProfile
++                    }
++                    return moved
++                }
++                avatarNode.nebulaMenuAvailabilityChanged = { [weak self] in
++                    self?.chatTitleView?.requestUpdate?(.immediate)
++                }
++                self.chatTitleView?.nebulaAvatarTapped = { [weak self] in
++                    guard let self else { return }
++                    if let button = self.rightNavigationButton, case .openChatInfo = button.action {
++                        self.nebulaActivateChatAction()
++                    } else {
++                        self.chatTitleView?.tapAction?()
++                    }
++                }
++            }
+         case .customChatContents:
+             chatInfoButtonItem = UIBarButtonItem(title: "", style: .plain, target: nil, action: nil)
+         }
+@@ -8898,6 +8923,15 @@
+     }
+     
+     @objc func rightNavigationButtonAction() {
++        if let button = self.rightNavigationButton, case .openChatInfo(expandAvatar: true, _) = button.action,
++           let avatar = self.avatarNode, avatar.nebulaShowsMenu, avatar.contextActionIsEnabled, let action = avatar.contextAction {
++            action(avatar, nil)
++            return
++        }
++        self.nebulaActivateChatAction()
++    }
++
++    private func nebulaActivateChatAction() {
+         if let button = self.rightNavigationButton {
+             if case .standard(.previewing) = self.mode {
+                 self.navigationButtonAction(button.action)
+diff --git a/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift b/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
+--- a/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
++++ b/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
+@@ -111,6 +111,12 @@
+ }
+ 
+ public class GlassBackgroundView: UIView {
++    public static func nebulaMaterialColor(isDark: Bool) -> UIColor {
++        let tone = NebulaExpressive.accent(.systemBlue, dark: isDark)
++        let surface = UIColor(white: isDark ? 0.115 : 0.98, alpha: 1.0)
++        return surface.mixedWith(tone, alpha: isDark ? 0.12 : 0.075).withAlphaComponent(1.0)
++    }
++
+     public var drawsMaterialBorder = true
+     private let nebulaFeedbackRecognizer = NebulaGlassFeedbackRecognizer(target: nil, action: nil)
+ 
+@@ -865,9 +871,7 @@
+         nebulaFallback.frame = CGRect(origin: .zero, size: size)
+         nebulaFallbackClip.update(shape: shape, size: size, transition: transition)
+         if material {
+-            let tone = NebulaExpressive.accent(.systemBlue, dark: isDark)
+-            let surface = UIColor(white: isDark ? 0.115 : 0.98, alpha: 1.0)
+-            nebulaFallback.backgroundColor = surface.mixedWith(tone, alpha: isDark ? 0.12 : 0.075).withAlphaComponent(1.0)
++            nebulaFallback.backgroundColor = Self.nebulaMaterialColor(isDark: isDark)
+         } else {
+             nebulaFallback.backgroundColor = UIColor(white: isDark ? 0.12 : 0.96, alpha: UIAccessibility.isReduceTransparencyEnabled ? 1.0 : 0.85)
+         }
+diff --git a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
+--- a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
+@@ -221,6 +221,38 @@
+     private var textInputNodeLayout: (frame: CGRect, insets: UIEdgeInsets)?
+     
+     private let nebulaInputFrost = NebulaWinterEdge(color: .systemBlue)
++    private lazy var nebulaMaterialField: UIView = {
++        let field = UIView()
++        field.isUserInteractionEnabled = false
++        field.layer.cornerCurve = .continuous
++        return field
++    }()
++
++    // Keep the text editor, recording gestures and the expanding send button in their native coordinate spaces.
++    private func nebulaLayoutComposer(unified: Bool, field: CGRect, attachment: CGRect, mic: CGRect?, radius: CGFloat, dark: Bool, transition: ContainedViewLayoutTransition) {
++        let container = self.glassBackgroundContainer.contentView
++        let input = self.textInputContainerBackgroundView.contentView
++        if unified {
++            let surface = self.nebulaMaterialField
++            let frame = field.union(attachment).union(mic ?? .null)
++            let initial = surface.superview == nil
++            if initial {
++                container.insertSubview(surface, belowSubview: self.textInputBackgroundNode.view)
++                self.nebulaInputFrost.autoresizingMask = []
++                container.addSubview(self.nebulaInputFrost)
++            }
++            surface.backgroundColor = GlassBackgroundView.nebulaMaterialColor(isDark: dark)
++            surface.layer.cornerRadius = radius
++            let move: ContainedViewLayoutTransition = initial ? .immediate : transition
++            move.updateFrame(view: surface, frame: frame)
++            move.updateFrame(view: self.nebulaInputFrost, frame: frame)
++        } else if self.nebulaInputFrost.superview !== input {
++            self.nebulaMaterialField.removeFromSuperview()
++            input.insertSubview(self.nebulaInputFrost, belowSubview: self.textInputNodeClippingContainer)
++            self.nebulaInputFrost.frame = input.bounds
++            self.nebulaInputFrost.autoresizingMask = [.flexibleWidth, .flexibleHeight]
++        }
++    }
+     private let nebulaComposerParticles = NebulaComposerParticles()
+     private var nebulaLastLength = 0
+     private var nebulaBeforeEdit: Int?
+@@ -3832,7 +3864,7 @@
+         // send button at its trailing end) moves on that curve, and would be cut off by a shape lagging behind.
+         let textInputContainerBackgroundTransition = chatInputDictationComponentTransition(transition)
+         let isTextInputGlassInteractive = !(isAgentLayout && self.isAgentMenuActive)
+-        let nebulaFieldRadius: CGFloat = NebulaExpressive.enabled ? min(16.0, floor(minimalInputHeight * 0.5)) : ((isAgentLayout && !isAgentCollapsed) ? 20.0 : floor(minimalInputHeight * 0.5))
++        let nebulaFieldRadius: CGFloat = NebulaExpressive.enabled ? min(24.0, floor(textInputContainerBackgroundFrame.height * 0.5)) : ((isAgentLayout && !isAgentCollapsed) ? 20.0 : floor(minimalInputHeight * 0.5))
+         self.nebulaInputFrost.inputCornerRadius = nebulaFieldRadius
+         self.textInputContainerBackgroundView.update(size: textInputContainerBackgroundFrame.size, cornerRadius: nebulaFieldRadius, isDark: interfaceState.theme.overallDarkAppearance, tintColor: defaultGlassTintColor, isInteractive: isTextInputGlassInteractive, transition: textInputContainerBackgroundTransition)
+         if isTextInputGlassInteractive != self.isTextInputGlassInteractive {
+@@ -4366,6 +4398,12 @@
+         }
+ 
+         let attachmentButtonFrame = CGRect(origin: CGPoint(x: attachmentButtonX, y: textInputFrame.maxY - attachmentPillHeight), size: CGSize(width: 40.0, height: attachmentPillHeight))
++        let nebulaUnified = NebulaExpressive.enabled && !isAgentLayout && !isRecording && !isDictating
++            && self.customRightAction == nil && !self.extendedSearchLayout && audioRecordingItemsAlpha > 0.0 && settingsButtonSize == nil
++            && attachmentButtonFrame.minX >= 0.0 && attachmentButtonFrame.maxX <= textInputFrame.minX
++        self.nebulaLayoutComposer(unified: nebulaUnified, field: textInputFrame, attachment: attachmentButtonFrame,
++            mic: mediaActionButtonsHidden ? nil : mediaActionButtonsFrame, radius: nebulaFieldRadius,
++            dark: interfaceState.theme.overallDarkAppearance, transition: transition)
+         attachmentButtonX += 40.0 + 6.0
+         // On the very curve its frame moves on (a custom spring stays that spring), as the field's glass.
+         self.attachmentButtonBackground.update(size: attachmentButtonFrame.size, cornerRadius: 40.0 * 0.5, isDark: interfaceState.theme.overallDarkAppearance, tintColor: defaultGlassTintColor, isInteractive: true, transition: chatInputDictationComponentTransition(transition))
