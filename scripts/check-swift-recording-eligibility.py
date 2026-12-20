@@ -14,16 +14,15 @@ while depth:
     end += 1
 method = source[start:end]
 policy = (root / 'platform/ios/NebulaSettingsContract/Sources/NebulaSettingsContract/NebulaAudioTranscription.swift').read_text(encoding='utf-8')
-capture = (root / 'platform/ios/overlay/submodules/TelegramCore/Sources/State/NebulaDeletedCapture.swift').read_text(encoding='utf-8')
-assert 'public enum NebulaDeletedMessages' in capture and 'public static func isRetained(_ message: Message) -> Bool' in capture
+assert 'NebulaDeletedMessages' not in method
 fixture = r'''
 import Foundation
 enum Namespaces { enum Message { static let Cloud: Int32 = 0 }; enum Peer { static let SecretChat: Int32 = 3 } }
 struct PeerId { var namespace: Int32 = 0 }
 struct MessageId { var namespace: Int32 = 0, id: Int32 = 1; var peerId = PeerId() }
 final class TelegramMediaFile { var isVoice = false, isInstantVideo = false, isVideo = false; var size: Int64? = 1 }
-final class Message { var id = MessageId(); var containsSecretMedia = false, protected = false, retained = false; var effectiveMedia: [Any] = []; func isCopyProtected() -> Bool { protected } }
-enum NebulaDeletedMessages { static func isRetained(_ message: Message) -> Bool { message.retained } }
+struct LocalMessageTags: OptionSet { let rawValue: UInt32 }
+final class Message { var id = MessageId(); var localTags = LocalMessageTags(); var containsSecretMedia = false, protected = false; var effectiveMedia: [Any] = []; func isCopyProtected() -> Bool { protected } }
 @MainActor final class Gate {
 '''
 fixture += method + r'''
@@ -42,7 +41,8 @@ fixture += method + r'''
         let secret = message(voice); secret.id.peerId.namespace = 3; denied(secret)
         let protected = message(voice); protected.protected = true; denied(protected)
         let temporary = message(voice); temporary.containsSecretMedia = true; denied(temporary)
-        let retained = message(voice); retained.retained = true; denied(retained)
+        let retained = message(voice); retained.localTags = LocalMessageTags(rawValue: 1 << 29); denied(retained)
+        let ordinary = message(voice); ordinary.localTags = LocalMessageTags(rawValue: 1 << 4); precondition(Gate.eligibleFile(ordinary) === voice)
         let local = message(voice); local.id.namespace = 1; denied(local)
         for id in [Int32(-1), 0] { let invalid = message(voice); invalid.id.id = id; denied(invalid) }
         print("OK: actual Swift gate admits voice/round/video and rejects protected, secret, temporary, retained, non-cloud and invalid-size recordings")

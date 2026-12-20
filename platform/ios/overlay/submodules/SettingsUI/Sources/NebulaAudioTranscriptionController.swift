@@ -19,6 +19,7 @@ public final class NebulaAudioTranscriptionController: UITableViewController {
         guard message.id.namespace == Namespaces.Message.Cloud, message.id.id > 0,
               message.id.peerId.namespace != Namespaces.Peer.SecretChat,
               !message.containsSecretMedia, !message.isCopyProtected(),
+              message.localTags.rawValue & (1 << 29) == 0, // Old local-only copy. Never export it.
               let file = message.effectiveMedia.compactMap({ $0 as? TelegramMediaFile }).first(where: { $0.isVoice || $0.isInstantVideo || $0.isVideo }),
               let size = file.size, size > 0, size <= Int64(NebulaAudioTranscription.maximumBytes) else { return nil }
         return file

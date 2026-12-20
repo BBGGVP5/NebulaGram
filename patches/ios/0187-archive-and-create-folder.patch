@@ -35,28 +35,60 @@ diff --git a/submodules/ChatListUI/Sources/ChatListController.swift b/submodules
              return !isEmpty
          } else {
              return false
-@@ -3899,6 +3899,85 @@
+@@ -2805,6 +2805,7 @@
+     }
+     
+     override public func viewDidDisappear(_ animated: Bool) {
++        self.nebulaStopReadingArchive()
+         super.viewDidDisappear(animated)
+         
+         if self.dismissSearchOnDisappear {
+@@ -3899,6 +3900,107 @@
          })
      }
      
-+    private var nebulaReadingArchive = false
++    private var nebulaArchiveCheck: UUID?
++    private var nebulaArchiveProgress: ViewController?
 +
-+    private func nebulaArchiveSnapshot(count: Int = 128, started: Double = CACurrentMediaTime(), completion: @escaping (Set<EnginePeer.Id>) -> Void) {
-+        guard self.location == .chatList(groupId: .archive), self.view.window != nil else {
-+            self.nebulaReadingArchive = false
++    private func nebulaStopReadingArchive() {
++        self.nebulaArchiveCheck = nil
++        self.nebulaArchiveProgress?.dismiss()
++        self.nebulaArchiveProgress = nil
++    }
++
++    private func nebulaArchiveSnapshot(completion: @escaping (Set<EnginePeer.Id>) -> Void) {
++        guard self.location == .chatList(groupId: .archive), self.view.window != nil, self.nebulaArchiveCheck == nil else { return }
++        let request = UUID()
++        self.nebulaArchiveCheck = request
++        Queue.mainQueue().after(0.35) { [weak self] in
++            guard let self, self.nebulaArchiveCheck == request, self.view.window != nil else { return }
++            let progress = OverlayStatusController(theme: self.presentationData.theme, type: .loading(cancelled: { [weak self] in
++                guard let self, self.nebulaArchiveCheck == request else { return }
++                self.nebulaStopReadingArchive()
++            }))
++            self.nebulaArchiveProgress = progress
++            self.present(progress, in: .window(.root))
++        }
++        Queue.mainQueue().after(20.0) { [weak self] in
++            guard let self, self.nebulaArchiveCheck == request else { return }
++            self.nebulaStopReadingArchive()
++            if self.view.window != nil { self.nebulaArchiveUnavailable() }
++        }
++        self.nebulaReadArchive(request, count: 128, completion: completion)
++    }
++
++    private func nebulaReadArchive(_ request: UUID, count: Int, completion: @escaping (Set<EnginePeer.Id>) -> Void) {
++        guard self.nebulaArchiveCheck == request else { return }
++        guard self.view.window != nil else {
++            self.nebulaStopReadingArchive()
 +            return
 +        }
 +        let _ = (self.context.engine.messages.nebulaArchivedPeerIds(count: count)
 +            |> take(1) |> deliverOnMainQueue).startStandalone(next: { [weak self] page in
-+            guard let self else { return }
++            guard let self, self.nebulaArchiveCheck == request else { return }
 +            if !page.complete {
-+                if CACurrentMediaTime() - started < 20.0 {
-+                    Queue.mainQueue().after(0.35) { [weak self] in
-+                        self?.nebulaArchiveSnapshot(count: min(32768, count * 2), started: started, completion: completion)
-+                    }
-+                } else {
-+                    self.nebulaReadingArchive = false
-+                    self.nebulaArchiveUnavailable()
++                Queue.mainQueue().after(0.35) { [weak self] in
++                    self?.nebulaReadArchive(request, count: min(32768, count * 2), completion: completion)
 +                }
 +                return
 +            }
@@ -66,8 +98,8 @@ diff --git a/submodules/ChatListUI/Sources/ChatListController.swift b/submodules
 +                    id != owner && (try? NebulaChatLocks.shared.hasLock(account: owner.toInt64(), peer: id.toInt64())) == false
 +                })
 +                DispatchQueue.main.async { [weak self] in
-+                    guard let self else { return }
-+                    self.nebulaReadingArchive = false
++                    guard let self, self.nebulaArchiveCheck == request else { return }
++                    self.nebulaStopReadingArchive()
 +                    guard self.context.account.peerId == owner, self.view.window != nil else { return }
 +                    completion(eligible)
 +                }
@@ -83,8 +115,6 @@ diff --git a/submodules/ChatListUI/Sources/ChatListController.swift b/submodules
 +    }
 +
 +    private func nebulaDeleteArchive() {
-+        guard !self.nebulaReadingArchive, self.location == .chatList(groupId: .archive) else { return }
-+        self.nebulaReadingArchive = true
 +        self.nebulaArchiveSnapshot { [weak self] ids in
 +            guard let self else { return }
 +            guard !ids.isEmpty else { self.nebulaArchiveUnavailable(); return }
@@ -121,7 +151,7 @@ diff --git a/submodules/ChatListUI/Sources/ChatListController.swift b/submodules
      func openArchiveMoreMenu(sourceView: UIView, gesture: ContextGesture?) {
          let _ = self.context.engine.privacy.updateGlobalPrivacySettings().startStandalone()
          
-@@ -3951,6 +4030,13 @@
+@@ -3951,6 +4053,13 @@
                          return
                      }
                      self.editPressed()

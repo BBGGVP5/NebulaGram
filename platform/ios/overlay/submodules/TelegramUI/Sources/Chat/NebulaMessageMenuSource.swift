@@ -39,6 +39,7 @@ final class NebulaMessageMenuSource {
               !state.isNotAccessible, !state.copyProtectionEnabled, !state.myCopyProtectionEnabled,
               !message.isCopyProtected(), !message.containsSecretMedia,
               message.adAttribute == nil,
+              message.localTags.rawValue & (1 << 29) == 0, // Old local-only copy. Never export it.
               message.minAutoremoveOrClearTimeout != viewOnceTimeout,
               message.activeEphemeralReplacementMessage == nil,
               !message.attributes.contains(where: { $0 is RestrictedContentMessageAttribute || $0 is EphemeralMessageAttribute }),
