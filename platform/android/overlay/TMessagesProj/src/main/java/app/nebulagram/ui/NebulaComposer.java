@@ -42,7 +42,7 @@ public final class NebulaComposer {
 
     /** Нужна ли подложка под самим полем ввода. */
     public static boolean fieldSurface() {
-        return style() != BUTTONS;
+        return NebulaExpressive.enabled() || style() != BUTTONS;
     }
 
     public static String title() {

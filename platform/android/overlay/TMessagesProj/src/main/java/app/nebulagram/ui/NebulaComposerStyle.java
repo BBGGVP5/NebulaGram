@@ -109,6 +109,7 @@ public final class NebulaComposerStyle {
             surfaces[i] = factory.create(drawingParent, provider);
             surfaces[i].setPadding(AndroidUtilities.dp(7));
             surfaces[i].setRadius(AndroidUtilities.dp(22));
+            if (i == 1) surfaces[i].setNebulaInputSurface();
         }
     }
 

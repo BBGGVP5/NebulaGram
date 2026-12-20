@@ -55,6 +55,7 @@ public final class NebulaMessageBlur {
     }
 
     public static boolean enabled() {
+        if (NebulaGlass.material()) return false;
         Boolean override = Settings.INSTANCE.override;
         return override != null ? override : NebulaGlass.animations();
     }

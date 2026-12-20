@@ -28,13 +28,18 @@ public final class NebulaExpressive {
     private static volatile int color, wallpaper, gift;
     private static volatile SharedPreferences store;
     private static final SharedPreferences.OnSharedPreferenceChangeListener listener = (p, key) -> {
-        if (key == null || key.startsWith("expressive_")) read(p);
+        if (key == null || key.startsWith("expressive_")) {
+            read(p);
+            if (key == null || STYLE.equals(key) || COLOR.equals(key)) {
+                NebulaGlassRuntime.invalidateWindows();
+            }
+        }
     };
     private static final int[] NIGHT = {0, 0xffa4caff,0xffffb1d0,0xff9fe5b4,0xffcfbaff};
     private static final int[] DAY = {0, 0xff275fa2,0xff9b3963,0xff246841,0xff6844a5};
 
     private static synchronized void init() {
-        if (store != null) return;
+        if (store != null || ApplicationLoader.applicationContext == null) return;
         SharedPreferences p = ApplicationLoader.applicationContext.getSharedPreferences("nebulagram",0);
         p.registerOnSharedPreferenceChangeListener(listener);
         read(p);
@@ -70,6 +75,27 @@ public final class NebulaExpressive {
         NebulaTheme theme = NebulaTheme.of(c);
         return tone(theme.primary(), theme.isDark());
     }
+    /** All Material surfaces are opaque before any view/transition alpha is applied. */
+    public static int surface(Context context) {
+        NebulaTheme theme = NebulaTheme.of(context);
+        return ColorUtils.blendARGB(theme.surfaceContainer() | 0xff000000,
+                accent(context) | 0xff000000, theme.isDark() ? .105f : .07f);
+    }
+
+    public static int bar(Context context) {
+        NebulaTheme theme = NebulaTheme.of(context);
+        return ColorUtils.blendARGB(theme.surface() | 0xff000000,
+                accent(context) | 0xff000000, theme.isDark() ? .085f : .052f);
+    }
+
+    /** Retain actual coloured action fills such as the send button. */
+    public static int control(int original) {
+        int max = Math.max(Color.red(original), Math.max(Color.green(original), Color.blue(original)));
+        int min = Math.min(Color.red(original), Math.min(Color.green(original), Color.blue(original)));
+        if (max - min >= 56 && Color.alpha(original) >= 205) return original | 0xff000000;
+        return surface(null);
+    }
+
     public static int ink(int background) {
         return ColorUtils.calculateLuminance(background) > .35 ? 0xff151923 : Color.WHITE;
     }

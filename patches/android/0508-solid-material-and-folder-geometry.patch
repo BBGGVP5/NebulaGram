@@ -1,0 +1,390 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
+@@ -73,6 +73,13 @@
+     private final GlassSource staticSource;
+     private GlassSource source;
+     private long nebulaGlassRevision = -1;
++    private Paint nebulaSolidPaint;
++    private boolean nebulaInput;
++
++    public void setNebulaInputSurface() {
++        nebulaInput = true;
++    }
++
+ 
+     public BlurredBackgroundDrawable(@NonNull GlassSource source) {
+         this(source, source, source);
+@@ -775,7 +782,7 @@
+     }
+ 
+     private GlassSource pickSource() {
+-        if (!getGlassSettings().isBlurEnabled) {
++        if (app.nebulagram.ui.NebulaExpressive.enabled() || !getGlassSettings().isBlurEnabled) {
+             return staticSource;
+         }
+         return isLiquidGlassEffectEnabled() ? glassSource : frostedSource;
+@@ -848,6 +855,24 @@
+         // Glass settings can change while a menu is open; update its cached shadow before rendering.
+         if (colorProvider != null && nebulaGlassRevision != app.nebulagram.ui.NebulaGlass.revision()) updateColors();
+         if (boundProps.boundsWithPadding.isEmpty()) {
++            return;
++        }
++
++        // Preserve the host's mask and transition opacity. Do not sample the
++        // page, record a backdrop, draw edge highlights or apply shadow passes.
++        if (app.nebulagram.ui.NebulaExpressive.enabled()) {
++            if (getAlpha() == 0 || (!nebulaInput && (colorProvider == null || Color.alpha(backgroundColor) == 0))) return;
++            if (nebulaSolidPaint == null) nebulaSolidPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++            nebulaSolidPaint.setColor(nebulaInput ? app.nebulagram.ui.NebulaExpressive.surface(null)
++                : app.nebulagram.ui.NebulaExpressive.control(backgroundColor));
++            nebulaSolidPaint.setAlpha(getAlpha());
++            if (nebulaInput) {
++                final Rect r = boundProps.boundsWithPadding;
++                final float corner = Math.min(dpf2(16), Math.min(r.width(), r.height()) * .5f);
++                canvas.drawRoundRect(r.left, r.top, r.right, r.bottom, corner, corner, nebulaSolidPaint);
++            } else {
++                boundProps.draw(canvas, nebulaSolidPaint);
++            }
+             return;
+         }
+ 
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
+@@ -2983,7 +2983,15 @@
+             canvas.restore();
+         }
+ 
+-        final float nebulaShadeFactor = Math.max(0f, 1f - Math.max(getActionModeFactor(), searchFactor));
++        final boolean nebulaSolidBar = app.nebulagram.ui.NebulaExpressive.enabled() && !nebulaProfileGlass
++            && (nebulaHomeLayout || nebulaHomeGlass || nebulaHomeTabsGlass || nebulaCommunityGlass
++                || nebulaFloatingChatHeader || nebulaClassicSavedHeader || nebulaSavedMessagesHeader
++                || isNebulaSharedHeaderGlass() || chatAvatarContainer != null);
++        if (nebulaSolidBar) {
++            final int height = getHeight() - extraHeight;
++            canvas.drawRect(0, 0, getWidth(), height, Theme.fillingPaint(app.nebulagram.ui.NebulaExpressive.bar(getContext())));
++        }
++        final float nebulaShadeFactor = nebulaSolidBar ? 0f : Math.max(0f, 1f - Math.max(getActionModeFactor(), searchFactor));
+         if ((nebulaFloatingChatHeader || nebulaClassicSavedHeader) && nebulaShadeFactor > 0f) {
+             if (nebulaShadeHeight != getHeight()) {
+                 nebulaShadeHeight = getHeight();
+@@ -3016,7 +3024,7 @@
+                 int titleWidth = (int) Math.ceil(titleTextView[0].getTextWidth()) + p * 2 + dp(48);
+                 int titleLeft = (getWidth() - titleWidth) / 2 + Math.round(titleTextView[0].getTranslationX());
+                 glassDrawable.setBounds(titleLeft, t, titleLeft + titleWidth, b);
+-                if (!doNotDrawCenterGlass) {
++                if (!doNotDrawCenterGlass && !nebulaSolidBar) {
+                     glassDrawable.draw(canvas);
+                 }
+             } else {
+@@ -3099,7 +3107,7 @@
+                 } else {
+                     glassDrawable.setAlpha(255);
+                 }
+-                if (!nebulaProfileGlass
++                if (!nebulaSolidBar && !nebulaProfileGlass
+                         && (!(nebulaClassicSavedHeader || nebulaSavedMessagesHeader) || glassDrawable.getAlpha() > 0)
+                         && (!isNebulaSharedHeaderGlass() || glassDrawable.getAlpha() > 0)
+                         && !((nebulaClassicSavedHeader || nebulaFloatingChatHeader && !app.nebulagram.ui.NebulaAppearance.chatHeader()) && actionModeFactor == 0f && searchFactor == 0f)) glassDrawable.draw(canvas);
+@@ -3111,7 +3119,7 @@
+                     nebulaHomeLeadingView.getRight(), nebulaHomeLeadingView.getBottom());
+             glassDrawableHomeLeading.setAlpha(Math.round(255 * nebulaHomeLeadingView.getAlpha()));
+             glassDrawableHomeLeading.setStrokeWidth(0f, 0f);
+-            glassDrawableHomeLeading.draw(canvas);
++            if (!nebulaSolidBar) glassDrawableHomeLeading.draw(canvas);
+         }
+         // The menu material doubles as the avatar backing. Leave the photo and
+         // its story gesture intact; only match its four corners while it is used.
+@@ -3133,7 +3141,7 @@
+             glassDrawableBack.setBounds(cx - dp(23), cy - dp(23), cx + dp(23), cy + dp(23));
+             glassDrawableBack.setAlpha(Math.round(255 * actionModeFactor));
+             glassDrawableBack.setStrokeWidth(0f, 0f);
+-            if (!nebulaPlainHeaderButtons) glassDrawableBack.draw(canvas);
++            if (!nebulaSolidBar && !nebulaPlainHeaderButtons) glassDrawableBack.draw(canvas);
+         } else if (glassDrawableBack != null && hasBackButton) {
+             glassDrawableBack.setAlpha(255);
+             if (nebulaProfileGlass) {
+@@ -3148,7 +3156,7 @@
+             // Chat back controls retain their own material in normal and selection mode.
+             if (!nebulaPlainHeaderButtons || nebulaFloatingChatHeader
+                     || nebulaClassicSavedHeader || nebulaSavedMessagesHeader) {
+-                glassDrawableBack.draw(canvas);
++                if (!nebulaSolidBar) glassDrawableBack.draw(canvas);
+             }
+         }
+         final boolean separateAvatar = nebulaFloatingChatHeader && nebulaChatMenuHidden
+@@ -3158,10 +3166,10 @@
+                 glassDrawableMenu.setBounds(getWidth() - s - p * 2, t, getWidth(), b);
+                 glassDrawableMenu.setAlpha(app.nebulagram.ui.NebulaChatStyle.avatarBackdropAlpha(
+                         searchFactor, actionModeFactor, nebulaChatAvatarContainer.getAlpha()));
+-                glassDrawableMenu.draw(canvas);
+-            }
+-        }
+-        if (actionModeFactor > 0f && actionMode != null && !glassOnlyBack && !doNotDrawGlassMenu
++                if (!nebulaSolidBar) glassDrawableMenu.draw(canvas);
++            }
++        }
++        if (!nebulaSolidBar && actionModeFactor > 0f && actionMode != null && !glassOnlyBack && !doNotDrawGlassMenu
+                 && (nebulaFloatingChatHeader || nebulaClassicSavedHeader || nebulaSavedMessagesHeader)) {
+             nebulaSelectionGlass.drawActions(canvas, actionMode, glassDrawableMenu,
+                     getWidth(), t, b, actionModeFactor);
+@@ -3185,7 +3193,7 @@
+                             Math.min(getWidth() - dp(4), last + dp(4)), b);
+                     glassDrawableMenu.setAlpha(Math.round(255 * actionModeFactor));
+                     glassDrawableMenu.setStrokeWidth(0f, 0f);
+-                    if (!nebulaPlainHeaderButtons) glassDrawableMenu.draw(canvas);
++                    if (!nebulaSolidBar && !nebulaPlainHeaderButtons) glassDrawableMenu.draw(canvas);
+                 }
+             } else if (nebulaHomeTabsGlass && actionModeFactor < 0.01f
+                     && !isSearchFieldVisible && menu != null) {
+@@ -3206,7 +3214,7 @@
+                             Math.min(getWidth(), last + dp(4)), b);
+                     glassDrawableMenu.setAlpha(Math.round(255 * menuAlpha * (1f - searchFactor)));
+                     glassDrawableMenu.setStrokeWidth(0f, 0f);
+-                    if (glassDrawableMenu.getAlpha() > 0 && !nebulaPlainHeaderButtons) glassDrawableMenu.draw(canvas);
++                    if (!nebulaSolidBar && glassDrawableMenu.getAlpha() > 0 && !nebulaPlainHeaderButtons) glassDrawableMenu.draw(canvas);
+                 }
+             } else if (nebulaHomeGlass && actionModeFactor < 0.01f && searchFactor < 0.01f
+                     && !isSearchFieldVisible && menu != null) {
+@@ -3219,12 +3227,12 @@
+                     final int cx = Math.round(menu.getX() + child.getX() + child.getWidth() / 2f);
+                     glassDrawableMenu.setBounds(cx - dp(23), cy - dp(23), cx + dp(23), cy + dp(23));
+                     glassDrawableMenu.setAlpha(Math.round(255 * menuAlpha * child.getAlpha()));
+-                    if (!nebulaPlainHeaderButtons) glassDrawableMenu.draw(canvas);
++                    if (!nebulaSolidBar && !nebulaPlainHeaderButtons) glassDrawableMenu.draw(canvas);
+                 }
+             } else {
+                 glassDrawableMenu.setBounds(getWidth() - Math.max(s, menuWidth) - p * 2, t, getWidth(), b);
+                 glassDrawableMenu.setAlpha(Math.round(255 * menuAlpha * (separateAvatar ? actionModeFactor : 1f)));
+-                if (!nebulaPlainHeaderButtons) glassDrawableMenu.draw(canvas);
++                if (!nebulaSolidBar && !nebulaPlainHeaderButtons) glassDrawableMenu.draw(canvas);
+             }
+         }
+ 
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/chat/ChatInputViewsContainer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/chat/ChatInputViewsContainer.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/chat/ChatInputViewsContainer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/chat/ChatInputViewsContainer.java
+@@ -89,6 +89,7 @@
+     private BlurredBackgroundDrawable underKeyboardBackgroundDrawable;
+     public void setInputIslandBubbleDrawable(BlurredBackgroundDrawable drawable) {
+         blurredBackgroundDrawable = drawable;
++        drawable.setNebulaInputSurface();
+         blurredBackgroundDrawable.setPadding(dp(7));
+         blurredBackgroundDrawable.setRadius(dp(INPUT_BUBBLE_RADIUS));
+     }
+@@ -275,6 +276,7 @@
+     public void setNebulaSearchBackground(View search, BlurredBackgroundDrawable background) {
+         nebulaSearchView = search;
+         nebulaSearchBackground = background;
++        background.setNebulaInputSurface();
+         background.setPadding(dp(7));
+         background.setRadius(dp(INPUT_BUBBLE_RADIUS));
+     }
+@@ -306,6 +308,14 @@
+ 
+         blurredBackgroundDrawable.setBounds(tmpRect);
+         if (drawInputBackground) {
++            if (app.nebulagram.ui.NebulaExpressive.enabled() && blurredBackgroundDrawable.getAlpha() > 0 && !tmpRect.isEmpty()) {
++                // Use the animated native top, including a reply, edit or multi-line draft.
++                int tint = app.nebulagram.ui.NebulaExpressive.bar(getContext());
++                int fill = android.graphics.Color.argb(blurredBackgroundDrawable.getAlpha(),
++                    android.graphics.Color.red(tint), android.graphics.Color.green(tint), android.graphics.Color.blue(tint));
++                canvas.drawRect(0, tmpRect.top + dp(1), getWidth(), getHeight(),
++                    org.telegram.ui.ActionBar.Theme.fillingPaint(fill));
++            }
+             Rect effectBounds = blurredBackgroundDrawable.getPaddedBounds();
+             if (nebulaSearchBackground != null && nebulaSearchView.getVisibility() == VISIBLE
+                     && nebulaSearchView.getAlpha() > 0) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
+@@ -1177,32 +1177,50 @@
+     private TextView nebulaFolderButton;
+     private int nebulaActionWidth;
+ 
++    private Runnable nebulaCreateFolder;
++    private static final int NEBULA_ADD_DP = 40;
++
+     public void nebulaFolderAction(Runnable create) {
+-        boolean show = create != null && app.nebulagram.ui.NebulaExpressive.enabled();
++        nebulaCreateFolder = create;
++        boolean show = create != null && !isEditing() && app.nebulagram.ui.NebulaExpressive.enabled();
+         if (show && nebulaFolderButton == null) {
+             nebulaFolderButton = new TextView(getContext()) {
++                private final Paint plus = new Paint(Paint.ANTI_ALIAS_FLAG);
+                 @Override protected void onDraw(Canvas canvas) {
+-                    app.nebulagram.ui.NebulaSegments.draw(canvas, this, getWidth(), 0, false, true);
+-                    super.onDraw(canvas);
++                    app.nebulagram.ui.NebulaSegments.draw(canvas, this, getWidth(), isPressed() ? .25f : 0f, false, true);
++                    plus.setColor(app.nebulagram.ui.NebulaExpressive.accent(getContext()));
++                    plus.setStrokeWidth(dpf2(2));
++                    plus.setStrokeCap(Paint.Cap.ROUND);
++                    float x = getWidth() * .5f, y = getHeight() * .5f, arm = dpf2(6);
++                    canvas.drawLine(x - arm, y, x + arm, y, plus);
++                    canvas.drawLine(x, y - arm, x, y + arm, plus);
++                }
++                @Override protected void drawableStateChanged() {
++                    super.drawableStateChanged();
++                    invalidate();
+                 }
+             };
+-            nebulaFolderButton.setText("+");
+-            nebulaFolderButton.setGravity(Gravity.CENTER);
+-            nebulaFolderButton.setTextSize(23);
+             nebulaFolderButton.setContentDescription(app.nebulagram.ui.NebulaText.text("Новая папка", "New folder"));
+-            addView(nebulaFolderButton, new FrameLayout.LayoutParams(dp(40), dp(TABS_HEIGHT_DP), Gravity.END | Gravity.TOP));
++            nebulaFolderButton.setOnClickListener(v -> {
++                if (!isEditing() && nebulaCreateFolder != null) nebulaCreateFolder.run();
++            });
++            FrameLayout.LayoutParams button = new FrameLayout.LayoutParams(dp(NEBULA_ADD_DP), dp(TABS_HEIGHT_DP), Gravity.END | Gravity.TOP);
++            button.setMarginEnd(listViewPaddingH);
++            addView(nebulaFolderButton, button);
+         }
+         if (nebulaFolderButton == null) return;
+-        nebulaFolderButton.setTextColor(app.nebulagram.ui.NebulaExpressive.accent(getContext()));
+         nebulaFolderButton.setVisibility(show ? VISIBLE : GONE);
+-        nebulaFolderButton.setOnClickListener(v -> {
+-            if (!isEditing() && create != null) create.run();
+-        });
+-        nebulaActionWidth = show ? dp(42) : 0;
++        // Share the same outside inset at both ends. The list already includes
++        // that padding, so only reserve the actual width of the action.
++        nebulaActionWidth = show ? dp(NEBULA_ADD_DP) : 0;
+         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) listView.getLayoutParams();
+-        lp.setMarginEnd(nebulaActionWidth);
+-        listView.setLayoutParams(lp);
++        if (lp.getMarginEnd() != nebulaActionWidth) {
++            lp.setMarginEnd(nebulaActionWidth);
++            listView.setLayoutParams(lp);
++        }
++        listView.setClipToPadding(show);
+         listView.invalidate();
++        invalidate();
+     }
+     public static final int UNREAD_ONLY_BANNER_HEIGHT_DP = 48;
+ 
+@@ -1345,6 +1363,7 @@
+     BlurredBackgroundDrawable blurredBackgroundDrawable;
+     private boolean nebulaBottomPanel;
+     private int nebulaPanelStyle;
++    private boolean nebulaMaterialPanel;
+ 
+     public void setBlurredBackground(BlurredBackgroundDrawable drawable) {
+         blurredBackgroundDrawable = drawable;
+@@ -1353,7 +1372,8 @@
+ 
+     public void setNebulaBottomPanel(boolean bottom) {
+         int style = app.nebulagram.ui.NebulaFolderTabs.panelStyle();
+-        if (nebulaBottomPanel == bottom && nebulaPanelStyle == style && getBackground() != null) return;
++        if (nebulaBottomPanel == bottom && nebulaPanelStyle == style && nebulaMaterialPanel == app.nebulagram.ui.NebulaExpressive.enabled()
++                && (nebulaMaterialPanel || getBackground() != null)) return;
+         nebulaBottomPanel = bottom;
+         nebulaPanelStyle = style;
+         nebulaLens.reset();
+@@ -1361,11 +1381,14 @@
+     }
+ 
+     private boolean nebulaLiquidSelector() {
+-        return nebulaPanelStyle == app.nebulagram.ui.NebulaFolderTabs.GLASS;
++        return !app.nebulagram.ui.NebulaExpressive.enabled() && nebulaPanelStyle == app.nebulagram.ui.NebulaFolderTabs.GLASS;
+     }
+ 
+     private void applyNebulaPanelStyle() {
+-        if (nebulaPanelStyle == app.nebulagram.ui.NebulaFolderTabs.GLASS) {
++        nebulaMaterialPanel = app.nebulagram.ui.NebulaExpressive.enabled();
++        if (nebulaMaterialPanel) {
++            setBackground(null);
++        } else if (nebulaPanelStyle == app.nebulagram.ui.NebulaFolderTabs.GLASS) {
+             if (blurredBackgroundDrawable != null) {
+                 blurredBackgroundDrawable.setColorProvider(app.nebulagram.ui.NebulaFolderGlass.provider(resourcesProvider));
+             }
+@@ -1894,7 +1917,13 @@
+     @Override
+     protected void dispatchDraw(@NonNull Canvas canvas) {
+         canvas.save();
+-        canvas.clipPath(clipPath);
++        if (app.nebulagram.ui.NebulaExpressive.enabled()) {
++            canvas.drawRoundRect(dp(9), getPaddingTop(), getWidth() - dp(9), getHeight() - getPaddingBottom(),
++                dp(18), dp(18), Theme.fillingPaint(app.nebulagram.ui.NebulaExpressive.bar(getContext())));
++            canvas.clipRect(dp(9), 0, getWidth() - dp(9), getHeight());
++        } else {
++            canvas.clipPath(clipPath);
++        }
+         super.dispatchDraw(canvas);
+         if (unreadOnlyBannerProgress > 0 && unreadOnlyBanner != null) {
+             final int wasAlpha = Theme.dividerPaint.getAlpha();
+@@ -2069,6 +2098,7 @@
+ 
+     public void setIsEditing(boolean value) {
+         isEditing = value;
++        nebulaFolderAction(nebulaCreateFolder);
+         editingForwardAnimation = true;
+         listView.invalidateViews();
+         listView.invalidate();
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
+@@ -174,7 +174,7 @@
+                 if (child instanceof GlassTabView) selected += ((GlassTabView) child).nebulaWeight();
+             }
+             if (selected > 0) {
+-                float extra = Math.min(dp(64), Math.max(0, sum - visibleTabs * dp(44)));
++                float extra = Math.min(dp(28), Math.max(0, sum - visibleTabs * dp(48)));
+                 for (int i = 0; i < getChildCount(); i++) {
+                     View child = getChildAt(i);
+                     if (!isViewVisible(child)) continue;
+@@ -385,6 +385,14 @@
+ 
+ 
+ 
++
++    public boolean nebulaOuterTab(View item, boolean first) {
++        for (int i = first ? 0 : getChildCount() - 1; i >= 0 && i < getChildCount(); i += first ? 1 : -1) {
++            View tab = getChildAt(i);
++            if (isViewVisible(tab)) return tab == item;
++        }
++        return false;
++    }
+ 
+     @Override
+     protected void dispatchDraw(@NonNull Canvas canvas) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
+@@ -184,9 +184,8 @@
+         int ink = 0;
+         if (nebulaMaterial) {
+             MainTabsLayout parent = (MainTabsLayout) getParent();
+-            int i = parent.indexOfChild(this);
+             ink = app.nebulagram.ui.NebulaSegments.draw(canvas, this, viewWidth, selectedFactor,
+-                    i == 0, i == parent.getChildCount() - 1);
++                parent.nebulaOuterTab(this, true), parent.nebulaOuterTab(this, false));
+             float labelWidth = textView.getVisibility() == VISIBLE ? textView.getPaint().measureText(textView.getText().toString()) : 0f;
+             nebulaLabelAlpha = labelWidth == 0 ? 0f : Math.max(0f, Math.min(Math.min(1f, selectedFactor),
+                     (viewWidth - labelWidth - dp(36)) / dp(10)));
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
+@@ -3642,6 +3642,9 @@
+ 
+     int getSectionColorForDecoration() {
+         int surface = Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider);
++        if (!ownSectionsBackground && Color.alpha(surface) == 255 && app.nebulagram.ui.NebulaExpressive.enabled()) {
++            return app.nebulagram.ui.NebulaExpressive.surface(getContext());
++        }
+         if (!ownSectionsBackground && Color.alpha(surface) == 255 && app.nebulagram.ui.NebulaSectionGlass.enabled()) {
+             return app.nebulagram.ui.NebulaSectionGlass.sectionTint(getSectionsBackgroundColorForDecoration(), surface,
+                     resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark());
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -5872,7 +5872,7 @@
+                 // NebulaGram "Header blur": the list is recorded once, then drawn with a
+                 // blurred band under the header. Without the style this is a plain pass.
+                 final Canvas nebulaCanvas = canvas;
+-                final Canvas nebulaRecording = isInPreviewMode() ? null : nebulaHeaderBlur.begin(this, canvas);
++                final Canvas nebulaRecording = isInPreviewMode() || app.nebulagram.ui.NebulaExpressive.enabled() ? null : nebulaHeaderBlur.begin(this, canvas);
+                 if (nebulaRecording != null) canvas = nebulaRecording;
+ 
+                 canvas.save();

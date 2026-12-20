@@ -619,7 +619,7 @@ def main():
         assert 'panelControlColor' not in native_bar and 'color: theme.buttonColor' in native_bar
         assert 'private let nebulaHeaderGlass = GlassBackgroundView(frame: .zero)' in native_toolbar
         assert 'nebulaHeaderGlass.drawsMaterialBorder = false' in native_toolbar
-        assert 'bottomLeft: 22.0, bottomRight: 22.0' in native_toolbar
+        assert 'bottomLeft: NebulaExpressive.enabled ? 0 : 22.0, bottomRight: NebulaExpressive.enabled ? 0 : 22.0' in native_toolbar
         assert 'component.activeSearch == nil' in native_toolbar
         assert 'if !NebulaBehaviorPreferences.shared.homeChatsTitle, NebulaSettingsStore.shared.folderTitle,' in ai_home
         assert '"Chat List/AddStoryIcon"' in ai_home and 'id: "compose"' in ai_home and 'id: "edit"' in ai_home

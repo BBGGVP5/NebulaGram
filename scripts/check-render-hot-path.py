@@ -34,8 +34,8 @@ import java.util.*;
 public class SharedPreferences {
  public int reads; public Map<String,Object> values=new HashMap<>();
  public interface OnSharedPreferenceChangeListener {void onSharedPreferenceChanged(SharedPreferences p,String k);}
- private OnSharedPreferenceChangeListener listener;
- public void registerOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener l){listener=l;}
+ private final java.util.List<OnSharedPreferenceChangeListener> listeners=new java.util.ArrayList<>();
+ public void registerOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener l){listeners.add(l);}
  public boolean contains(String k){reads++;return values.containsKey(k);}
  public boolean getBoolean(String k,boolean d){reads++;return (Boolean)values.getOrDefault(k,d);}
  public int getInt(String k,int d){reads++;return (Integer)values.getOrDefault(k,d);}
@@ -45,7 +45,7 @@ public class SharedPreferences {
   public Editor putBoolean(String k,boolean v){values.put(k,v);changed.add(k);return this;}
   public Editor putInt(String k,int v){values.put(k,v);changed.add(k);return this;}
   public Editor clear(){values.clear();clear=true;return this;}
-  public void apply(){if(listener!=null){if(clear)listener.onSharedPreferenceChanged(SharedPreferences.this,null);else for(String k:changed)listener.onSharedPreferenceChanged(SharedPreferences.this,k);}}
+  public void apply(){for(OnSharedPreferenceChangeListener listener:listeners){if(clear)listener.onSharedPreferenceChanged(SharedPreferences.this,null);else for(String k:changed)listener.onSharedPreferenceChanged(SharedPreferences.this,k);}}
  }
 }''',
         'android/content/Context.java': '''package android.content; public class Context {
@@ -77,6 +77,13 @@ class GlassPrefsCheck {
   near(NebulaGlass.blur(),12);near(NebulaGlass.refraction(),.06f);
   revision=NebulaGlass.revision();NebulaGlass.preset(0);
   check(NebulaGlass.revision()==revision,"identical preset rebuilds glass");
+  // Switching styles must suppress every glass pass without overwriting the user's configuration.
+  revision=NebulaGlass.revision();p.edit().putBoolean("expressive_design",true).apply();
+  check(NebulaGlass.revision()>revision && !NebulaGlass.animations() && !NebulaGlass.highlights(),"Material retained glass");
+  near(NebulaGlass.opacity(),1);near(NebulaGlass.blur(),0);near(NebulaGlass.refraction(),0);near(NebulaGlass.depth(),0);
+  p.edit().putBoolean("expressive_design",false).apply();
+  check(NebulaGlass.animations() && NebulaGlass.highlights(),"glass preferences lost");
+  near(NebulaGlass.blur(),12);near(NebulaGlass.refraction(),.06f);near(NebulaGlass.depth(),.35f);
   // Imported/external preference edits must not leave cached values stale.
   p.edit().putInt("glass_blur",100).putInt("glass_opacity",100).apply();near(NebulaGlass.blur(),30);near(NebulaGlass.opacity(),1);
   p.edit().putBoolean("glass_custom",false).apply();near(NebulaGlass.opacity(),.72f);near(NebulaGlass.blur(),12);near(NebulaGlass.refraction(),.34f);
@@ -91,6 +98,10 @@ class GlassPrefsCheck {
   NebulaGlass.custom(true);NebulaGlass.setValue("blur",100);NebulaGlass.quality(2);near(NebulaGlass.blur(),6);NebulaGlass.quality(1);near(NebulaGlass.blur(),30);
   reads=p.reads;lookups=c.lookups;for(int i=0;i<10000;i++){NebulaGlass.reduced();NebulaGlass.blur();}check(p.reads==reads&&c.lookups==lookups,"adaptive draw polls settings");
   check(NebulaMessageBlur.enabled()==NebulaGlass.animations(),"dynamic blur default");
+  p.edit().putBoolean("message_blur",true).putBoolean("expressive_design",true).apply();
+  check(!NebulaMessageBlur.enabled(),"Material retained explicit bubble blur");
+  p.edit().putBoolean("expressive_design",false).apply();
+  check(NebulaMessageBlur.enabled(),"Material overwrote bubble override");
   p.edit().putBoolean("message_blur",false).putInt("message_blur_tint",109).apply();
   check(!NebulaMessageBlur.enabled() && NebulaMessageBlur.tintPercent()==90,"blur override and clamp");
   reads=p.reads;lookups=c.lookups;

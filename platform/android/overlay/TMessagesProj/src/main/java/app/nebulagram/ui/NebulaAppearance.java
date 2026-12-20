@@ -199,9 +199,9 @@ public final class NebulaAppearance {
     public static void setHeaderUnread(boolean value) { preferences().edit().putBoolean("header_unread", value).apply(); }
     public static boolean iosUnread() { return preferences().getBoolean("ios_unread", true); }
     public static void setIosUnread(boolean value) { preferences().edit().putBoolean("ios_unread", value).apply(); }
-    public static boolean glassHighlights() { return preferences().getBoolean("glass_highlights", true); }
+    public static boolean glassHighlights() { return !NebulaExpressive.enabled() && preferences().getBoolean("glass_highlights", true); }
     public static void setGlassHighlights(boolean value) { preferences().edit().putBoolean("glass_highlights", value).apply(); }
-    public static boolean messageMenuBlur() { return preferences().getBoolean("message_menu_blur", false); }
+    public static boolean messageMenuBlur() { return !NebulaExpressive.enabled() && preferences().getBoolean("message_menu_blur", false); }
     public static void setMessageMenuBlur(boolean value) { preferences().edit().putBoolean("message_menu_blur", value).apply(); }
     public static boolean messageMenuBelow() { return preferences().getBoolean("message_menu_below", false); }
     public static void setMessageMenuBelow(boolean value) { preferences().edit().putBoolean("message_menu_below", value).apply(); }
@@ -249,7 +249,7 @@ public final class NebulaAppearance {
     public static void setHomeGlassHeader(boolean value) { preferences().edit().putBoolean("home_glass_header", value).apply(); }
     public static boolean homeChatsTitle() { return preferences().getBoolean("home_chats_title", false); }
     public static void setHomeChatsTitle(boolean value) { preferences().edit().putBoolean("home_chats_title", value).apply(); }
-    public static boolean liquidAnimations() { return preferences().getBoolean("liquid_animations", true); }
+    public static boolean liquidAnimations() { return !NebulaExpressive.enabled() && preferences().getBoolean("liquid_animations", true); }
     public static void setLiquidAnimations(boolean value) { preferences().edit().putBoolean("liquid_animations", value).apply(); }
     public static boolean uniformAvatars() { return preferences().getBoolean("uniform_avatars", true); }
     public static void setUniformAvatars(boolean value) { preferences().edit().putBoolean("uniform_avatars", value).apply(); }

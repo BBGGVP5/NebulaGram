@@ -20,6 +20,7 @@ import androidx.annotation.NonNull;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.Emoji;
+import org.telegram.messenger.R;
 
 /**
  * A settings row with a themed outline glyph, an optional subtitle,
@@ -277,8 +278,23 @@ public class NebulaRow extends FrameLayout {
         return this;
     }
 
+    private static int materialGlyph(int art) {
+        if (art == R.drawable.nebula_set_general) return R.drawable.msg_settings;
+        if (art == R.drawable.nebula_set_appearance) return R.drawable.msg_palette;
+        if (art == R.drawable.nebula_set_chats) return R.drawable.nebula_settings_chat;
+        if (art == R.drawable.nebula_set_navigation) return R.drawable.nebula_settings_navigation;
+        if (art == R.drawable.nebula_set_ai) return R.drawable.nebula_settings_ai;
+        if (art == R.drawable.nebula_set_about) return R.drawable.msg_info;
+        if (art == R.drawable.nebula_set_channel) return R.drawable.msg_channel;
+        return 0;
+    }
+
     /** Preserve the original colors of Nebula's bundled artwork. */
     public NebulaRow artwork(int resource) {
+        if (NebulaExpressive.enabled() && NebulaExpressive.vector()) {
+            int glyph = materialGlyph(resource);
+            if (glyph != 0) return icon(glyph);
+        }
         if (animatedEmoji != null) animatedEmoji.setVisibility(GONE);
         if (emojiIcon != null) emojiIcon.setVisibility(GONE);
         if (resource == 0) {

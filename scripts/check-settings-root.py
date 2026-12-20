@@ -27,6 +27,7 @@ header_method = header_style[header_start:header_style.index('\n    }',header_st
 assert 'addItemWithWidth(9700, R.drawable.ic_ab_other, AndroidUtilities.dp(54))' in (UI/'NebulaSettingsTransfer.java').read_text(encoding='utf-8')
 assert 'back.setBackground(NebulaSettingsStyle.headerCircleBackground(' in (UI/'NebulaSettingsLayout.java').read_text(encoding='utf-8')
 sources = {
+    'app/nebulagram/ui/NebulaExpressive.java': 'package app.nebulagram.ui; public class NebulaExpressive {public static boolean material; public static boolean enabled(){return material;}}',
     'android/graphics/Rect.java': '''package android.graphics;public class Rect {
  public int left,top,right,bottom;public Rect(int l,int t,int r,int b){left=l;top=t;right=r;bottom=b;}
  public int width(){return right-left;}public int height(){return bottom-top;}
@@ -36,7 +37,7 @@ sources = {
  protected void onBoundsChange(android.graphics.Rect r){}}''',
     'app/nebulagram/ui/NebulaLens.java': '''package app.nebulagram.ui;public class NebulaLens {
  public static android.graphics.drawable.GradientDrawable control(int c,int dp){return new android.graphics.drawable.GradientDrawable();}}''',
-    'android/graphics/Canvas.java': 'package android.graphics; public class Canvas {public boolean hardware;public int tint,blurPasses,washPasses;public boolean isHardwareAccelerated(){return hardware;}public void drawRect(int l,int t,int r,int b,Paint p){}}',
+    'android/graphics/Canvas.java': 'package android.graphics; public class Canvas {public boolean hardware;public int tint,blurPasses,washPasses,solidPasses;public boolean isHardwareAccelerated(){return hardware;}public void drawRect(int l,int t,int r,int b,Paint p){solidPasses++;}}',
     'android/graphics/Color.java': 'package android.graphics; public class Color {public static final int TRANSPARENT=0;}',
     'android/graphics/Paint.java': 'package android.graphics; public class Paint {public void setColor(int c){}}',
      'android/widget/ScrollView.java': 'package android.widget; public class ScrollView extends android.view.ViewGroup {public int sy;public boolean clipped=true;public void setClipToPadding(boolean b){clipped=b;}public int getScrollY(){return sy;}}',
@@ -133,7 +134,8 @@ public class RootTest {
   android.widget.FrameLayout frame=new android.widget.FrameLayout(new android.content.Context());frame.addView(scroll);root=NebulaSettingsLayout.wrap(new android.content.Context(),bar,frame);
   root.measure(390,800);root.layout(0,0,390,800);
   if(frame.top!=0||scroll.pt!=64||scroll.clipped||bar.title.alpha!=0)throw new AssertionError("nested scrolling introduction/header geometry");
-  scroll.sy=128;root.layout(0,0,390,800);if(bar.title.alpha!=.5f)throw new AssertionError("title must fade as the introduction collapses");
+  scroll.sy=140;root.layout(0,0,390,800);if(bar.title.alpha!=0)throw new AssertionError("title overlaps introduction");
+  scroll.sy=152;root.layout(0,0,390,800);if(bar.title.alpha!=.5f)throw new AssertionError("title must fade as the introduction collapses");
   scroll.sy=170;root.layout(0,0,390,800);if(bar.title.alpha!=1)throw new AssertionError("collapsed title missing");
   scroll.sy=0;root=NebulaSettingsLayout.wrapWithVisibleTitle(new android.content.Context(),bar,frame,3);
   root.measure(390,800);root.layout(0,0,390,800);
@@ -147,6 +149,10 @@ public class RootTest {
    if(bar.background!=0 || scroll.pt!=80)throw new AssertionError("solid bar over page wash or wrong inset");
    android.graphics.Canvas c=new android.graphics.Canvas();c.hardware=hardware;
    for(int y:new int[]{-1,0,1,8,16,130,0}){
+    app.nebulagram.ui.NebulaExpressive.material=true;
+    scroll.sy=y;c.solidPasses=c.blurPasses=c.washPasses=0;view.render(c);
+    if(c.solidPasses!=1 || c.blurPasses+c.washPasses!=0)throw new AssertionError("Material header must always be solid");
+    app.nebulagram.ui.NebulaExpressive.material=false;
     scroll.sy=y;c.blurPasses=c.washPasses=0;view.render(c);
     if(y<=0){if(c.blurPasses+c.washPasses!=0)throw new AssertionError("double tint at rest");}
     else if(blur&&hardware){

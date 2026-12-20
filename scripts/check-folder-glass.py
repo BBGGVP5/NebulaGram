@@ -62,7 +62,11 @@ subprocess.run(['java', '-cp', str(work), 'FolderGlassCheck'], check=True)
 tabs = (tree / 'TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java').read_text(encoding='utf-8')
 assert 'NebulaFolderGlass.provider(resourcesProvider)' in tabs
 assert 'int style = app.nebulagram.ui.NebulaFolderTabs.panelStyle();' in tabs
-assert 'return nebulaPanelStyle == app.nebulagram.ui.NebulaFolderTabs.GLASS;' in tabs
+assert 'return !app.nebulagram.ui.NebulaExpressive.enabled() && nebulaPanelStyle == app.nebulagram.ui.NebulaFolderTabs.GLASS;' in tabs
+# Both ends of the chip row must clear the 9dp panel mask, including the add action.
+assert 'button.setMarginEnd(listViewPaddingH)' in tabs and 'lp.setMarginEnd(nebulaActionWidth)' in tabs
+assert 'nebulaActionWidth = show ? dp(NEBULA_ADD_DP) : 0' in tabs and 'listView.setClipToPadding(show)' in tabs
+assert 'create != null && !isEditing()' in tabs and 'nebulaFolderAction(nebulaCreateFolder)' in tabs
 assert '!app.nebulagram.ui.NebulaFolderTabs.bottom() && filterTabsView != null' in dialogs
 preview = (ROOT / 'platform/android/overlay/TMessagesProj/src/main/java/app/nebulagram/ui/NebulaFoldersPreview.java').read_text(encoding='utf-8')
 assert 'sampleChats.draw(capture)' in preview and 'finally {' in preview

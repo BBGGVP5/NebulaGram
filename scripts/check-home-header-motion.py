@@ -55,7 +55,7 @@ class HomeMotionCheck {
   boolean hasVisibleAvatar(){return true;}
   BackupImageView getAvatarImageView(){return image;}
  }
- static class Bar {boolean nebulaHomeTabsGlass=true,nebulaHomeLayout=true;Material glassDrawableHomeLeading=new Material();
+ static class Bar {boolean nebulaSolidBar,nebulaHomeTabsGlass=true,nebulaHomeLayout=true;Material glassDrawableHomeLeading=new Material();
   boolean nebulaFloatingChatHeader,nebulaChatMenuHidden;
   AvatarContainer nebulaChatAvatarContainer=new AvatarContainer();
   BlurredBackgroundDrawable glassDrawableMenu=new BlurredBackgroundDrawable();

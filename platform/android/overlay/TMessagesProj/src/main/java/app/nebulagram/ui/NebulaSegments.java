@@ -31,7 +31,7 @@ public final class NebulaSegments {
             corners[2] = corners[3] = corners[4] = corners[5] = last ? end : joint;
             path.rewind();
             path.addRoundRect(rect, corners, Path.Direction.CW);
-            paint.setColor(ColorUtils.setAlphaComponent(accent, (int) (32 + 223 * t)));
+            paint.setColor(ColorUtils.blendARGB(NebulaExpressive.surface(view.getContext()), accent | 0xff000000, t));
             canvas.drawPath(path, paint);
         }
         return NebulaExpressive.ink(accent);

@@ -22,6 +22,7 @@ alpha = style[start:style.index('\n    }', start)+6]
 java = r"""
 import java.util.*;
 class CapsuleCheck {
+ boolean nebulaSolidBar;
  static void check(boolean b){if(!b)throw new AssertionError();}
  AVATAR_BACKDROP
  NebulaAvatarBackdrop nebulaAvatarBackdrop;

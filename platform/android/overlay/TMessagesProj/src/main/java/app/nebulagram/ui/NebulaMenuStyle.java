@@ -30,7 +30,7 @@ public final class NebulaMenuStyle {
         float opacity;
     }
     private NebulaMenuStyle() { }
-    public static boolean enabled() { return NebulaAppearance.liquidAnimations() || NebulaAppearance.iosComposer() || NebulaAppearance.chatHeader(); }
+    public static boolean enabled() { return !NebulaExpressive.enabled() && (NebulaAppearance.liquidAnimations() || NebulaAppearance.iosComposer() || NebulaAppearance.chatHeader()); }
     public static boolean animated() {
         return enabled() && NebulaAppearance.liquidAnimations() && !NebulaGlass.reduced()
                 && (android.os.Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled());

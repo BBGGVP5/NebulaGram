@@ -52,11 +52,11 @@ public final class NebulaChatCards {
         final int width = cell.getMeasuredWidth(), height = cell.getMeasuredHeight();
         if (width <= 0 || height <= 0) return;
 
-        final float inset = AndroidUtilities.dp(8);
+        final float inset = AndroidUtilities.dp(expressive ? 5 : 8);
         final float gap = AndroidUtilities.dp(expressive ? 1 : 3);
         RECT.set(inset, gap - translateY, width - inset, height - gap - translateY);
-        final float radius = expressive ? AndroidUtilities.dp(6) : NebulaShape.radius(16);
-        PAINT.setColor(expressive ? NebulaTheme.stateLayer(NebulaExpressive.accent(cell.getContext()), .09f)
+        final float radius = expressive ? AndroidUtilities.dp(12) : NebulaShape.radius(16);
+        PAINT.setColor(expressive ? NebulaExpressive.surface(cell.getContext())
                 : NebulaTheme.stateLayer(
                 Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, provider), .05f));
         canvas.drawRoundRect(RECT, radius, radius, PAINT);

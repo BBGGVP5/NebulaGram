@@ -37,7 +37,7 @@ public final class NebulaSettingsStyle {
 
     /** ActionBar and top area background matching the page cleanly. */
     public static int topPageColor(Context context) {
-        return basePageColor(context);
+        return NebulaExpressive.enabled() ? NebulaExpressive.bar(context) : basePageColor(context);
     }
 
     /** Bottom navigation bar colour matching the page cleanly. */
@@ -57,7 +57,7 @@ public final class NebulaSettingsStyle {
         int container = theme.surfaceContainer() | 0xFF000000;
         int page = basePageColor(context);
         if (NebulaExpressive.enabled()) {
-            return ColorUtils.blendARGB(container, accent(context), theme.isDark() ? .095f : .07f);
+            return NebulaExpressive.surface(context);
         }
         if (container == page) {
             // Only if a custom theme sets windowBackgroundWhite == windowBackgroundGray,
@@ -70,6 +70,7 @@ public final class NebulaSettingsStyle {
 
     /** Subtle hairline border only when cards and page are very close in luminance. */
     public static int cardStrokeColor(Context context) {
+        if (NebulaExpressive.enabled()) return Color.TRANSPARENT;
         NebulaTheme theme = NebulaTheme.of(context);
         int page = basePageColor(context);
         int card = cardFillColor(context);

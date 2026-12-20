@@ -14,6 +14,7 @@ block = block.replace('app.nebulagram.ui.NebulaSelectionGlass.', 'Selection.')
 java = r'''
 import java.util.*;
 class SavedMaterialCheck {
+ boolean nebulaSolidBar;
  static void check(boolean value,String reason){if(!value)throw new AssertionError(reason);}
  static int dp(float value){return Math.round(value);}
  static int lerp(int a,int b,float p){return Math.round(a+(b-a)*p);}
@@ -58,6 +59,11 @@ class SavedMaterialCheck {
     check(draw[1]==left&&draw[2]==right,"search keeps its field; selection counter stays separate");
     if(phase==1&&frame==100)check(draw[1]==52&&draw[2]==236,"counter material ends before action controls");
    }cases++;
+  }
+  for(int mode=0;mode<3;mode++) {
+   SavedMaterialCheck solid=new SavedMaterialCheck();solid.nebulaSolidBar=true;
+   solid.nebulaClassicSavedHeader=mode==0;solid.nebulaSavedMessagesHeader=mode==1;solid.draw();
+   check(solid.glassDrawable.calls.isEmpty(),"Material must not render a glass title");
   }
   SavedMaterialCheck regular=new SavedMaterialCheck();regular.draw();
   int[] draw=regular.glassDrawable.calls.get(0);check(draw[0]==255&&draw[2]-draw[1]==140,"regular chat capsule retained");

@@ -12,17 +12,18 @@ public final class NebulaGlass {
     private static volatile boolean powerSave, thermalHot, lowRam;
     // SharedPreferences keeps weak listeners. Keep this one strongly, without holding any View/Activity.
     private static final SharedPreferences.OnSharedPreferenceChangeListener listener = (prefs, key) -> {
-        if (key == null || "liquid_animations".equals(key) || "glass_custom".equals(key) || "glass_opacity".equals(key)
+        if (key == null || "expressive_design".equals(key) || "liquid_animations".equals(key) || "glass_custom".equals(key) || "glass_opacity".equals(key)
                 || "glass_highlights".equals(key) || "glass_quality".equals(key) || "glass_blur".equals(key)
                 || "glass_refraction".equals(key) || "glass_depth".equals(key)
                 || "glass_depth_enabled".equals(key)) refresh();
     };
 
     private static final class Snapshot {
-        final boolean custom, highlights, animations;
+        final boolean custom, highlights, animations, material;
         final int quality;
         final float opacity, blur, refraction, depth;
         Snapshot(SharedPreferences prefs) {
+            material = prefs.getBoolean("expressive_design", false);
             custom = prefs.getBoolean("glass_custom", false);
             highlights = prefs.getBoolean("glass_highlights", true);
             animations = prefs.getBoolean("liquid_animations", true);
@@ -34,7 +35,7 @@ public final class NebulaGlass {
                     ? clamp(prefs.getInt("glass_depth", 35)) / 100f : 0f;
         }
         boolean sameAs(Snapshot other) {
-            return other != null && custom == other.custom && highlights == other.highlights && animations == other.animations
+            return other != null && material == other.material && custom == other.custom && highlights == other.highlights && animations == other.animations
                     && quality == other.quality && opacity == other.opacity && blur == other.blur
                     && refraction == other.refraction && depth == other.depth;
         }
@@ -76,8 +77,9 @@ public final class NebulaGlass {
         }
         return value;
     }
-    public static boolean highlights() { return snapshot().highlights; }
-    public static boolean animations() { return snapshot().animations; }
+    public static boolean material() { return snapshot().material; }
+    public static boolean highlights() { Snapshot s = snapshot(); return !s.material && s.highlights; }
+    public static boolean animations() { Snapshot s = snapshot(); return !s.material && s.animations; }
     public static long revision() { snapshot(); return revision; }
     public static boolean custom() { return snapshot().custom; }
     public static void custom(boolean value) {
@@ -91,18 +93,18 @@ public final class NebulaGlass {
     }
     public static int quality() { return snapshot().quality; }
     public static void quality(int value) { prefs().edit().putInt("glass_quality", Math.max(0, Math.min(2, value))).apply(); refresh(); }
-    public static boolean reduced() { return NebulaGlassPolicy.reduced(quality(), powerSave, thermalHot, lowRam); }
+    public static boolean reduced() { return snapshot().material || NebulaGlassPolicy.reduced(quality(), powerSave, thermalHot, lowRam); }
     public static boolean environment(boolean save, boolean hot, boolean low) {
         boolean before = reduced(); powerSave = save; thermalHot = hot; lowRam = low;
         boolean changed = before != reduced();
         if (changed) revision++;
         return changed;
     }
-    public static float opacity() { return reduced() ? Math.max(.85f, snapshot().opacity) : snapshot().opacity; }
-    public static float blur() { return reduced() ? Math.min(6f, snapshot().blur) : snapshot().blur; }
+    public static float opacity() { return snapshot().material ? 1f : reduced() ? Math.max(.85f, snapshot().opacity) : snapshot().opacity; }
+    public static float blur() { return snapshot().material ? 0f : reduced() ? Math.min(6f, snapshot().blur) : snapshot().blur; }
     public static float refraction() { return reduced() ? 0f : snapshot().refraction; }
     /** Zero removes the shadow entirely; the rest of the range changes its depth. */
-    public static float depth() { return snapshot().depth; }
+    public static float depth() { return snapshot().material ? 0f : snapshot().depth; }
     public static boolean depthEnabled() { return prefs().getBoolean("glass_depth_enabled", true); }
     public static void depthEnabled(boolean enabled) {
         prefs().edit().putBoolean("glass_depth_enabled", enabled).apply();

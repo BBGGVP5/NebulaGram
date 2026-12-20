@@ -64,7 +64,12 @@ assert 'key.setText(NebulaAiSecrets.read' not in ai
 assert 'client != task || getParentActivity() == null' in ai
 for name in ("NebulaAiController.swift", "NebulaPrivacyController.swift"):
     source = (IOS / name).read_text(encoding="utf-8")
-    assert 'hero.fit(in: tableView)' in source
+    if name == 'NebulaAiController.swift':
+        assert 'hero.fit(in: tableView)' in source
+    else:
+        # The deleted-message archive was the only page with a hero in this controller.
+        assert 'NebulaDeletedArchive' not in source and 'NebulaSettingsHero.style(cell' in source
+        assert 'NebulaEditHistoryController(' in source and 'NebulaWinterPreview(' in source
     assert 'UITableViewCell(style: .subtitle' in source
 hero = (IOS / "NebulaSettingsHero.swift").read_text(encoding="utf-8")
 assert 'systemLayoutSizeFitting' in hero and 'adjustsFontForContentSizeCategory = true' in hero

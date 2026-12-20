@@ -78,7 +78,8 @@ public final class NebulaSettingsLayout extends FrameLayout {
             if (column.getChildCount() > 0 && column.getChildAt(0) instanceof NebulaSettingsHero) {
                 int anchor = ((NebulaSettingsHero) column.getChildAt(0)).titleScrollAnchor();
                 float range = org.telegram.messenger.AndroidUtilities.dp(24);
-                alpha = Math.max(0, Math.min(1, (scroll.getScrollY() - anchor + range) / range));
+                // Do not cross-fade the navigation title over the hero artwork.
+                alpha = Math.max(0, Math.min(1, (scroll.getScrollY() - anchor) / range));
             }
         }
         if (bar.getTitleTextView() != null) bar.getTitleTextView().setAlpha(alpha);
@@ -101,7 +102,10 @@ public final class NebulaSettingsLayout extends FrameLayout {
             // At rest the body already contains the correct pixels. A second tinted
             // capture here created a black band even when nothing had scrolled under it.
             int distance = scroll.getScrollY();
-            if (distance > 0 && getWidth() > 0) {
+            if (NebulaExpressive.enabled()) {
+                fallbackPaint.setColor(NebulaSettingsStyle.topPageColor(getContext()));
+                canvas.drawRect(0, 0, getWidth(), height, fallbackPaint);
+            } else if (distance > 0 && getWidth() > 0) {
                 if (canvas.isHardwareAccelerated() && NebulaProfileGlass.supported()) {
                     if (backdrop == null) backdrop = new NebulaSettingsBackdrop(NebulaSettingsStyle.topPageColor(getContext()));
                     int ramp = Math.max(1, org.telegram.messenger.AndroidUtilities.dp(16));

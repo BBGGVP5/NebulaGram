@@ -238,13 +238,15 @@ public class NebulaSectionFragment extends BaseFragment {
 
     private void buildAppearance(Context context, NebulaTheme theme) {
         NebulaExpressivePicker.add(content, getParentActivity(), this::refreshPalette);
-        NebulaCard glass = new NebulaCard(context);
-        glass.add(new NebulaRow(context).icon(R.drawable.msg_theme)
-                .title(NebulaText.text("Стекло", "Glass"))
-                .subtitle(NebulaText.text("Материал, прозрачность и качество", "Material, transparency and quality"), false)
-                .trailing(NebulaRow.TRAIL_CHEVRON)
-                .withClick(v -> presentFragment(new NebulaSectionFragment(SECTION_GLASS))));
-        content.addView(glass, cardParams());
+        if (!NebulaExpressive.enabled()) {
+            NebulaCard glass = new NebulaCard(context);
+            glass.add(new NebulaRow(context).icon(R.drawable.msg_theme)
+                    .title(NebulaText.text("Стекло", "Glass"))
+                    .subtitle(NebulaText.text("Материал, прозрачность и качество", "Material, transparency and quality"), false)
+                    .trailing(NebulaRow.TRAIL_CHEVRON)
+                    .withClick(v -> presentFragment(new NebulaSectionFragment(SECTION_GLASS))));
+            content.addView(glass, cardParams());
+        }
         NebulaExtras.appearance(this, content);
         content.addView(NebulaCard.header(context, NebulaText.text("Оформление интерфейса", "Interface appearance")));
         NebulaCard card = new NebulaCard(context);

@@ -100,7 +100,7 @@ public class ChatActivityEnterView extends android.widget.FrameLayout {
 'org/telegram/ui/Components/blur3/drawable/color/BlurredBackgroundColorProvider.java': 'package org.telegram.ui.Components.blur3.drawable.color; public class BlurredBackgroundColorProvider {}',
 'org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java': '''package org.telegram.ui.Components.blur3.drawable; import android.graphics.*; public class BlurredBackgroundDrawable {
 public Rect bounds=new Rect(); public int padding,alpha=255; public static java.util.List<BlurredBackgroundDrawable> nodes=new java.util.ArrayList<>(); public static java.util.List<Rect> surfaces=new java.util.ArrayList<>(); public static java.util.List<Integer> alphas=new java.util.ArrayList<>();
-public int getAlpha(){return alpha;} public void setAlpha(int a){alpha=a;} public void setPadding(int p){padding=p;} public void setRadius(int r){}
+public int getAlpha(){return alpha;} public void setAlpha(int a){alpha=a;} public void setPadding(int p){padding=p;} public void setRadius(int r){} public void setNebulaInputSurface(){}
 public Rect getBounds(){return bounds;} public Rect getPaddedBounds(){return new Rect(bounds.left+padding,bounds.top+padding,bounds.right-padding,bounds.bottom-padding);}
 public void setBounds(Rect r){bounds.set(r);} public void setBounds(int l,int t,int r,int b){bounds.set(l,t,r,b);} public void draw(Canvas c){nodes.add(this);surfaces.add(getPaddedBounds());alphas.add(alpha);}
 }''',

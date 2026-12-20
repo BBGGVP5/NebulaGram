@@ -35,11 +35,12 @@ class FolderStyleCheck {
   FLAT_HEADER
  }
  static class NebulaAppearance {static boolean liquid;static boolean liquidAnimations(){return liquid;}}
+ static class NebulaExpressive {static boolean material;static boolean enabled(){return material;}}
  static class Host {
-  boolean nebulaBottomPanel;int nebulaPanelStyle,applied;
+  boolean nebulaBottomPanel,nebulaMaterialPanel;int nebulaPanelStyle,applied;
   Object background=new Object();Object getBackground(){return background;}
   static class Lens {void reset(){}} Lens nebulaLens=new Lens();
-  void applyNebulaPanelStyle(){applied++;background=nebulaPanelStyle==2?null:new Object();}
+  void applyNebulaPanelStyle(){applied++;nebulaMaterialPanel=NebulaExpressive.enabled();background=nebulaMaterialPanel||nebulaPanelStyle==2?null:new Object();}
   APPLY
   LIQUID
  }
@@ -54,6 +55,10 @@ class FolderStyleCheck {
     NebulaAppearance.liquid=motion;host.setNebulaBottomPanel(bottom);
     check(host.nebulaPanelStyle==expected);
     check(host.nebulaLiquidSelector()==(expected==0));cases++;
+    NebulaExpressive.material=true;host.setNebulaBottomPanel(bottom);
+    check(host.nebulaMaterialPanel && !host.nebulaLiquidSelector() && host.background==null);cases++;
+    NebulaExpressive.material=false;host.setNebulaBottomPanel(bottom);
+    check(!host.nebulaMaterialPanel && host.nebulaLiquidSelector()==(expected==0));cases++;
    }
   }
   for(boolean top:new boolean[]{false,true})for(boolean stories:new boolean[]{false,true})

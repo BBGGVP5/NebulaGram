@@ -58,7 +58,7 @@ if len(sys.argv) > 1:
     # method instead of declaring a second one next to it.
     start = chat.index('protected void dispatchDraw(Canvas canvas) {', hook)
     body = chat[start:start + 2400]
-    for part in ['final Canvas nebulaRecording = isInPreviewMode() ? null : nebulaHeaderBlur.begin(this, canvas);',
+    for part in ['final Canvas nebulaRecording = isInPreviewMode() || app.nebulagram.ui.NebulaExpressive.enabled() ? null : nebulaHeaderBlur.begin(this, canvas);',
                  'if (nebulaRecording != null) canvas = nebulaRecording;',
                  'if (nebulaRecording != null) nebulaHeaderBlur.end(this, nebulaCanvas, chatListViewPaddingTop);']:
         assert part in body, part
