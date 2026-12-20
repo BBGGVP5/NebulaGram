@@ -26,7 +26,7 @@ public final class NebulaSettingsStyle {
     private NebulaSettingsStyle() { }
 
     public static int accent(Context context) {
-        return NebulaTheme.of(context).primary() | 0xFF000000;
+        return NebulaExpressive.accent(context) | 0xFF000000;
     }
 
     /** Page background directly following the active Telegram theme. */
@@ -56,6 +56,9 @@ public final class NebulaSettingsStyle {
         NebulaTheme theme = NebulaTheme.of(context);
         int container = theme.surfaceContainer() | 0xFF000000;
         int page = basePageColor(context);
+        if (NebulaExpressive.enabled()) {
+            return ColorUtils.blendARGB(container, accent(context), theme.isDark() ? .095f : .07f);
+        }
         if (container == page) {
             // Only if a custom theme sets windowBackgroundWhite == windowBackgroundGray,
             // nudge cards neutrally toward the theme's own foreground so cards stay legible
@@ -183,6 +186,10 @@ public final class NebulaSettingsStyle {
     /** Applies a specific 2-stop Cherrygram squircle gradient and crisp white glyph tint to a row icon. */
     public static void tintRowIcon(ImageView icon, int startColor, int endColor) {
         if (icon == null) return;
+        if (NebulaExpressive.enabled() && NebulaExpressive.vector()) {
+            NebulaExpressive.badge(icon, startColor);
+            return;
+        }
         GradientDrawable badge = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR, new int[]{startColor, endColor});
         badge.setCornerRadius(NebulaShape.radius(12));
@@ -293,6 +300,9 @@ public final class NebulaSettingsStyle {
     public static long signature(Context context) {
         NebulaTheme theme = NebulaTheme.of(context);
         long h = 17L;
+        h = h * 31 + (NebulaExpressive.enabled() ? 1 : 0);
+        h = h * 31 + NebulaExpressive.palette();
+        h = h * 31 + (NebulaExpressive.vector() ? 1 : 0);
         h = h * 31 + theme.surface();
         h = h * 31 + theme.surfaceContainer();
         h = h * 31 + theme.primary();

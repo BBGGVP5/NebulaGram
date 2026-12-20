@@ -21,6 +21,13 @@ public final class NebulaSettingsSchema {
         map.put("disable_next_channel", Boolean.class);
         map.put("edge_compression", Boolean.class);
         map.put("emoji_percent", Integer.class);
+        map.put("expressive_120hz", Boolean.class);
+        map.put("expressive_color", Integer.class);
+        map.put("expressive_design", Boolean.class);
+        map.put("expressive_low_memory", Boolean.class);
+        map.put("expressive_profile_gift", Integer.class);
+        map.put("expressive_vectors", Boolean.class);
+        map.put("expressive_wallpaper", Integer.class);
         map.put("floating_chat_header_v2", Boolean.class);
         map.put("folder_outline", Boolean.class);
         map.put("folder_style", Integer.class);
@@ -89,6 +96,7 @@ public final class NebulaSettingsSchema {
         map.put("swipe_actions", String.class);
         map.put("switch_style", Integer.class);
         map.put("tab_labels", Boolean.class);
+        map.put("tap_currency", Boolean.class);
         map.put("uniform_avatars", Boolean.class);
         map.put("unlimited_selection", Boolean.class);
         map.put("useSystemBoldFont", Boolean.class);

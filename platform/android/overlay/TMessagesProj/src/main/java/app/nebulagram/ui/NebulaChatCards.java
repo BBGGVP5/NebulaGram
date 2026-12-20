@@ -47,15 +47,17 @@ public final class NebulaChatCards {
      */
     public static void draw(Canvas canvas, View cell, float translateY,
                             Theme.ResourcesProvider provider) {
-        if (!enabled()) return;
+        final boolean expressive = NebulaExpressive.enabled();
+        if (!expressive && !enabled()) return;
         final int width = cell.getMeasuredWidth(), height = cell.getMeasuredHeight();
         if (width <= 0 || height <= 0) return;
 
         final float inset = AndroidUtilities.dp(8);
-        final float gap = AndroidUtilities.dp(3);
+        final float gap = AndroidUtilities.dp(expressive ? 1 : 3);
         RECT.set(inset, gap - translateY, width - inset, height - gap - translateY);
-        final float radius = NebulaShape.radius(16);
-        PAINT.setColor(NebulaTheme.stateLayer(
+        final float radius = expressive ? AndroidUtilities.dp(6) : NebulaShape.radius(16);
+        PAINT.setColor(expressive ? NebulaTheme.stateLayer(NebulaExpressive.accent(cell.getContext()), .09f)
+                : NebulaTheme.stateLayer(
                 Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, provider), .05f));
         canvas.drawRoundRect(RECT, radius, radius, PAINT);
     }

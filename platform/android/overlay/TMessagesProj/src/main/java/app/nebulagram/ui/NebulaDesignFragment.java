@@ -84,7 +84,7 @@ public final class NebulaDesignFragment extends BaseFragment {
         card.add(details);
         TextView value = label(c, "", 16, NebulaTheme.of(c).primary());
         value.setPadding(dp(16), dp(16), dp(16), dp(8)); details.addView(value);
-        SeekBar slider = new SeekBar(c); slider.setMax(100); slider.setProgress(NebulaAppearance.avatarRound());
+        SeekBar slider = new NebulaMaterialSlider(c, step -> step + "%"); slider.setMax(100); slider.setProgress(NebulaAppearance.avatarRound());
         slider.setPadding(dp(20), dp(12), dp(20), dp(12)); details.addView(slider);
         View sample = new View(c) {
             final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG); final RectF rect = new RectF();

@@ -125,6 +125,8 @@ public class NebulaSwitch extends View {
     protected void onDraw(Canvas canvas) {
         theme = NebulaTheme.of(getContext());
         int style = previewStyle < 0 ? NebulaAppearance.switchStyle() : previewStyle;
+        boolean material = previewStyle < 0 && NebulaExpressive.enabled();
+        if (material) style = 0;
         if (style != 0) {
             drawAlternative(canvas, style);
             reflect(canvas, style);
@@ -133,13 +135,14 @@ public class NebulaSwitch extends View {
         float height = AndroidUtilities.dp(TRACK_HEIGHT);
         float width = AndroidUtilities.dp(TRACK_WIDTH);
         float radius = height / 2f;
+        int accent = material ? NebulaExpressive.accent(getContext()) : theme.primary();
 
         // Дорожка: у выключенного — приглушённая поверхность с обводкой, у
         // включённого — акцент. Промежуточные кадры смешиваем, иначе на
         // середине анимации цвет прыгает.
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(blend(NebulaTheme.stateLayer(theme.onSurfaceVariant(), 0.20f),
-                theme.primary(), progress));
+                accent, progress));
         track.set(0, 0, width, height);
         canvas.drawRoundRect(track, radius, radius, paint);
 
@@ -161,8 +164,19 @@ public class NebulaSwitch extends View {
         float position = getLayoutDirection() == LAYOUT_DIRECTION_RTL ? 1 - progress : progress;
         float centerX = left + (right - left) * position;
 
-        paint.setColor(blend(theme.onSurfaceVariant(), theme.onPrimary(), progress));
+        paint.setColor(blend(theme.onSurfaceVariant(), material ? NebulaExpressive.ink(accent) : theme.onPrimary(), progress));
         canvas.drawCircle(centerX, height / 2f, thumb / 2f, paint);
+        if (material) {
+            if (progress>.1f) {
+                paint.setColor(withAlpha(accent,progress));
+                paint.setStrokeWidth(AndroidUtilities.dpf2(1.9f));
+                paint.setStrokeCap(Paint.Cap.ROUND);
+                float y=height*.5f, unit=thumb*.24f;
+                canvas.drawLine(centerX-unit,y,centerX-unit*.3f,y+unit*.62f,paint);
+                canvas.drawLine(centerX-unit*.3f,y+unit*.62f,centerX+unit,y-unit*.62f,paint);
+            }
+            return;
+        }
         reflect(canvas, style);
     }
 

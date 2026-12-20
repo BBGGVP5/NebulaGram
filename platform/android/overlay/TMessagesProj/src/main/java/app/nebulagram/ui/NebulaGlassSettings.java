@@ -151,7 +151,7 @@ public final class NebulaGlassSettings {
         Context c=parent.getContext();TextView label=new TextView(c);
         label.setTextColor(NebulaTheme.of(c).onSurface());label.setTextSize(17);
         label.setPadding(dp(18),dp(12),dp(18),0);parent.addView(label);
-        SeekBar bar=new SeekBar(c);bar.setMax(maximum);bar.setProgress(value);bar.setContentDescription(title);bar.setPadding(dp(18),dp(6),dp(18),dp(12));
+        SeekBar bar=new NebulaMaterialSlider(c, step -> step + "%");bar.setMax(maximum);bar.setProgress(value);bar.setContentDescription(title);bar.setPadding(dp(18),dp(6),dp(18),dp(12));
         label.setText(title+" · "+value+"%");parent.addView(bar,new LinearLayout.LayoutParams(-1,dp(46)));
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             public void onProgressChanged(SeekBar s,int n,boolean user){label.setText(title+" · "+n+"%");if(user)change.set(n);}

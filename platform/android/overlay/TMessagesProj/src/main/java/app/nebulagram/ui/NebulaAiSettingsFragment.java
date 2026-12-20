@@ -58,7 +58,7 @@ public final class NebulaAiSettingsFragment extends BaseFragment {
         NebulaFormUi.group(content, text("Генерация", "Generation"), generation);
         NebulaCard temperature = new NebulaCard(c);
         TextView value = NebulaFormUi.note(c, "");
-        SeekBar slider = new SeekBar(c); slider.setMax(200); slider.setProgress(Math.round(NebulaAiOptions.prefs().getFloat("temperature", 1f) * 100));
+        SeekBar slider = new NebulaMaterialSlider(c, step -> Float.toString(step / 100f)); slider.setMax(200); slider.setProgress(Math.round(NebulaAiOptions.prefs().getFloat("temperature", 1f) * 100));
         slider.setPadding(NebulaFormUi.dp(16), NebulaFormUi.dp(10), NebulaFormUi.dp(16), NebulaFormUi.dp(20));
         value.setText(text("Температура · ", "Temperature · ") + slider.getProgress() / 100f);
         slider.setContentDescription(text("Температура ответа, от 0 до 2", "Response temperature, from 0 to 2"));

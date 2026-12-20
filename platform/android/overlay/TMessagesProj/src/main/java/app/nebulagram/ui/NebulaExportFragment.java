@@ -103,7 +103,7 @@ public final class NebulaExportFragment extends BaseFragment {
         labels.addView(value, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL));
         labels.addView(max, new FrameLayout.LayoutParams(-2, -2, Gravity.END));
         box.addView(labels, new LinearLayout.LayoutParams(-1, -2));
-        SeekBar seek = new SeekBar(c);
+        SeekBar seek = new NebulaMaterialSlider(c, step -> NebulaExportOptions.size(NebulaExportOptions.rounded(NebulaExportOptions.limit(step / 1000f))));
         seek.setMax(1000);
         seek.setProgress(Math.round(NebulaExportOptions.position(options.sizeLimit) * 1000));
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {

@@ -34,6 +34,23 @@ public final class NebulaInlineResultsFragment extends BaseFragment {
         NebulaRow master = new NebulaRow(c).title(text("Показывать результаты", "Show results")).trailing(NebulaRow.TRAIL_SWITCH).checked(NebulaInlineSettings.enabled());
         master.withClick(v -> { NebulaChatPreferences.set("inline_math", master.toggleChecked()); rebuild(); });
         card.add(master);
+        card.add(toggle(c, "tap_currency", "Суммы в сообщениях", "Amounts in messages",
+                "Нажмите на $10 млн или 25 € в чате. Курсы обновляются через open.er-api.com.",
+                "Tap $10 million or €25 in a chat. Rates come from open.er-api.com."));
+        String[] codes = NebulaInlineCurrency.COMMON;
+        CharSequence[] currencies = new CharSequence[codes.length + 1];
+        currencies[0] = text("Авто — по номеру телефона", "Auto — by phone number");
+        int selected = 0;
+        for (int i = 0; i < codes.length; i++) {
+            currencies[i + 1] = codes[i] + " · " + NebulaInlineCurrency.label(codes[i]);
+            if (codes[i].equals(NebulaInlineSettings.defaultCurrency())) selected = i + 1;
+        }
+        String current = NebulaInlineSettings.defaultCurrency().isEmpty() ? text("Авто", "Auto") + " · " + NebulaInlineSettings.resolvedCurrency(currentAccount) : NebulaInlineSettings.defaultCurrency();
+        NebulaRow currency = new NebulaRow(c).title(text("Валюта по умолчанию", "Default currency")).subtitle(current, true).trailing(NebulaRow.TRAIL_CHEVRON);
+        final int chosen = selected;
+        currency.withClick(v -> showDialog(new NebulaDialog.Builder(c).setTitle(text("Валюта по умолчанию", "Default currency")).setSelectedIndex(chosen)
+                .setItems(currencies, (d, which) -> { NebulaInlineSettings.defaultCurrency(which == 0 ? "" : codes[which - 1]); rebuild(); }).create()));
+        card.add(currency);
         content.addView(card, new LinearLayout.LayoutParams(-1, -2));
         if (!NebulaInlineSettings.enabled()) return;
 
@@ -55,20 +72,6 @@ public final class NebulaInlineResultsFragment extends BaseFragment {
         angle.withClick(v -> showDialog(new NebulaDialog.Builder(c).setTitle(text("Углы", "Angles")).setSelectedIndex(NebulaInlineSettings.angle())
                 .setItems(angles, (d, which) -> { NebulaInlineSettings.angle(which); rebuild(); }).create()));
         card.add(angle);
-        String[] codes = NebulaInlineCurrency.COMMON;
-        CharSequence[] currencies = new CharSequence[codes.length + 1];
-        currencies[0] = text("Авто — по номеру телефона", "Auto — by phone number");
-        int selected = 0;
-        for (int i = 0; i < codes.length; i++) {
-            currencies[i + 1] = codes[i] + " · " + NebulaInlineCurrency.label(codes[i]);
-            if (codes[i].equals(NebulaInlineSettings.defaultCurrency())) selected = i + 1;
-        }
-        String current = NebulaInlineSettings.defaultCurrency().isEmpty() ? text("Авто", "Auto") + " · " + NebulaInlineSettings.resolvedCurrency() : NebulaInlineSettings.defaultCurrency();
-        NebulaRow currency = new NebulaRow(c).title(text("Валюта по умолчанию", "Default currency")).subtitle(current, true).trailing(NebulaRow.TRAIL_CHEVRON);
-        final int chosen = selected;
-        currency.withClick(v -> showDialog(new NebulaDialog.Builder(c).setTitle(text("Валюта по умолчанию", "Default currency")).setSelectedIndex(chosen)
-                .setItems(currencies, (d, which) -> { NebulaInlineSettings.defaultCurrency(which == 0 ? "" : codes[which - 1]); rebuild(); }).create()));
-        card.add(currency);
         String[] systems = {text("Авто", "Auto"), text("Метрическая", "Metric"), text("Имперская", "Imperial")};
         NebulaRow system = new NebulaRow(c).title(text("Система мер", "Measurement system"))
                 .subtitle(systems[NebulaInlineSettings.measurement()] + (NebulaInlineSettings.measurement() == 0 ? " · " + systems[NebulaInlineSettings.imperial() ? 2 : 1] : ""), true).trailing(NebulaRow.TRAIL_CHEVRON);

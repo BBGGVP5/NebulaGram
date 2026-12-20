@@ -1,0 +1,213 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
+@@ -165,6 +165,24 @@
+             }
+         }
+ 
++        if (app.nebulagram.ui.NebulaExpressive.enabled() && visibleTabs > 1) {
++            float sum = 0, selected = 0;
++            for (int i = 0; i < getChildCount(); i++) {
++                View child = getChildAt(i);
++                if (!isViewVisible(child)) continue;
++                sum += tabsTextWidthWithMargin[i];
++                if (child instanceof GlassTabView) selected += ((GlassTabView) child).nebulaWeight();
++            }
++            if (selected > 0) {
++                float extra = Math.min(dp(64), Math.max(0, sum - visibleTabs * dp(44)));
++                for (int i = 0; i < getChildCount(); i++) {
++                    View child = getChildAt(i);
++                    if (!isViewVisible(child)) continue;
++                    float weight = child instanceof GlassTabView ? ((GlassTabView) child).nebulaWeight() : 0f;
++                    tabsTextWidthWithMargin[i] = (sum - extra) / visibleTabs + extra * weight / selected;
++                }
++            }
++        }
+         float naturalWidth = 0;
+         for (int a = 0; a < getChildCount(); a++) if (isViewVisible(getChildAt(a))) naturalWidth += tabsTextWidthWithMargin[a];
+         float drawnWidth = nebulaWidthMotion.resolve(naturalWidth, android.os.SystemClock.uptimeMillis(),
+@@ -370,7 +388,7 @@
+ 
+     @Override
+     protected void dispatchDraw(@NonNull Canvas canvas) {
+-        boolean liquid = app.nebulagram.ui.NebulaAppearance.liquidAnimations();
++        boolean liquid = !app.nebulagram.ui.NebulaExpressive.enabled() && app.nebulagram.ui.NebulaAppearance.liquidAnimations();
+         for (int i = 0; i < getChildCount(); i++) {
+             View child = getChildAt(i);
+             if (child instanceof GlassTabView) ((GlassTabView) child).setSkipDrawSelector(liquid || drawCustomSelector);
+@@ -399,7 +417,7 @@
+                 nebulaLens.reset();
+             }
+         }
+-        if (drawCustomSelector) {
++        if (drawCustomSelector && !app.nebulagram.ui.NebulaExpressive.enabled()) {
+             final float x = animatedLongSelectedViewCenterX + animatedLongSelectedViewOffsetX;
+             final float sWidth = getInterpolatedWidthByX(x, this);
+             final float sHeight = getHeight() - getPaddingTop() - getPaddingBottom();
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
+@@ -134,10 +134,33 @@
+     private boolean hasGestureSelectedOverride;
+     private float gestureSelectedOverride;
+     private boolean skipDrawSelector;
++    private int nebulaInk;
++    private float nebulaLabelAlpha, nebulaSlide;
++    private boolean nebulaMaterial;
++
++    public float nebulaWeight() {
++        float p = Math.max(0f, Math.min(1f, hasGestureSelectedOverride ? gestureSelectedOverride : isSelectedAnimator.getFloatValue()));
++        return p * (1f + .3f * (float) Math.sin(Math.PI * p));
++    }
++
++    @Override
++    protected boolean drawChild(Canvas canvas, android.view.View child, long time) {
++        if (!nebulaMaterial || child != imageView && child != backupImageView && child != textView) {
++            return super.drawChild(canvas, child, time);
++        }
++        if (child == textView && nebulaLabelAlpha == 0) return false;
++        int n = canvas.save();
++        float shift = child == textView ? dp(14) : -nebulaSlide;
++        canvas.translate(org.telegram.messenger.LocaleController.isRTL ? -shift : shift, (getHeight() - child.getHeight()) / 2f - child.getTop());
++        boolean drawn = super.drawChild(canvas, child, time);
++        canvas.restoreToCount(n);
++        return drawn;
++    }
+ 
+     public void setGestureSelectedOverride(float gestureSelectedOverride, boolean allow) {
+         this.gestureSelectedOverride = gestureSelectedOverride;
+         this.hasGestureSelectedOverride = allow;
++        if (app.nebulagram.ui.NebulaExpressive.enabled() && getParent() instanceof MainTabsLayout) requestLayout();
+         invalidate();
+     }
+ 
+@@ -156,7 +179,26 @@
+         final int nebulaPressSave = canvas.save();
+         final float nebulaPress = nebulaSpring.pressScale();
+         canvas.scale(nebulaPress, nebulaPress, viewWidth / 2f, getHeight() / 2f);
+-        if (selectedFactor > 0 && !skipDrawSelector) {
++        boolean wasMaterial = nebulaMaterial;
++        nebulaMaterial = getParent() instanceof MainTabsLayout && app.nebulagram.ui.NebulaExpressive.enabled();
++        int ink = 0;
++        if (nebulaMaterial) {
++            MainTabsLayout parent = (MainTabsLayout) getParent();
++            int i = parent.indexOfChild(this);
++            ink = app.nebulagram.ui.NebulaSegments.draw(canvas, this, viewWidth, selectedFactor,
++                    i == 0, i == parent.getChildCount() - 1);
++            float labelWidth = textView.getVisibility() == VISIBLE ? textView.getPaint().measureText(textView.getText().toString()) : 0f;
++            nebulaLabelAlpha = labelWidth == 0 ? 0f : Math.max(0f, Math.min(Math.min(1f, selectedFactor),
++                    (viewWidth - labelWidth - dp(36)) / dp(10)));
++            nebulaSlide = Math.min((labelWidth + dp(5)) * .5f, Math.max(0f,(viewWidth - dp(36)) * .5f))
++                    * Math.min(1f, nebulaLabelAlpha * 2f);
++        }
++        if (nebulaInk != ink) {
++            nebulaInk = ink;
++            applyColors();
++        }
++        if (nebulaMaterial || wasMaterial) textView.setAlpha(nebulaMaterial ? nebulaLabelAlpha : 1f);
++        if (!nebulaMaterial && selectedFactor > 0 && !skipDrawSelector) {
+             final float alpha = AnimatorUtils.DECELERATE_INTERPOLATOR.getInterpolation(selectedFactor);
+ 
+             paintCounterBackground.setColor(Theme.multAlpha(colorSelected, 0.09f * alpha));
+@@ -181,7 +223,8 @@
+             canvas.save();
+ 
+             final float gap = dpf2(1.33f);
+-            final float cx = viewWidth / 2f + dpf2(11);
++            final float cx = viewWidth / 2f + dpf2(11) - (nebulaMaterial
++                    ? (org.telegram.messenger.LocaleController.isRTL ? -nebulaSlide : nebulaSlide) : 0f);
+             final float cy = dpf2(10);
+             final float height = dpf2(16);
+             final float width = Math.max(height, counter.getCurrentWidth() + dp(8));
+@@ -259,6 +302,7 @@
+     @Override
+     public void onFactorChanged(int id, float factor, float fraction, FactorAnimator callee) {
+         if (id == ANIMATOR_ID_IS_SELECTED) {
++            if (app.nebulagram.ui.NebulaExpressive.enabled() && getParent() instanceof MainTabsLayout) requestLayout();
+             applyColors();
+         }
+         invalidate();
+@@ -267,8 +311,8 @@
+     private boolean needUpdateBackupViewColor;
+ 
+     private void applyColors() {
+-        final int color = ColorUtils.blendARGB(colorDefault, colorSelected, isSelectedAnimator.getFloatValue());
+-        final int colorText = ColorUtils.blendARGB(colorDefault, colorSelectedText, isSelectedAnimator.getFloatValue());
++        final int color = ColorUtils.blendARGB(colorDefault, nebulaInk == 0 ? colorSelected : nebulaInk, isSelectedAnimator.getFloatValue());
++        final int colorText = ColorUtils.blendARGB(colorDefault, nebulaInk == 0 ? colorSelectedText : nebulaInk, isSelectedAnimator.getFloatValue());
+ 
+         final PorterDuffColorFilter filter = new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN);
+         if (backupImageView != null && needUpdateBackupViewColor) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
+@@ -366,6 +366,14 @@
+                     textPaint.setColor(ColorUtils.blendARGB(color1, color2, animationValue));
+                 }
+             }
++            if (app.nebulagram.ui.NebulaExpressive.enabled()) {
++                float p = (animatingIndicator || manualScrollingToId != -1)
++                        ? (currentTab.id == id1 ? animatingIndicatorProgress : currentTab.id == id2 ? 1f - animatingIndicatorProgress : 0f)
++                        : (currentTab.id == selectedTabId ? 1f : 0f);
++                int ink = app.nebulagram.ui.NebulaSegments.draw(canvas, this, getWidth(), p,
++                        currentPosition == 0, currentPosition == tabs.size() - 1 && nebulaActionWidth == 0);
++                textPaint.setColor(ColorUtils.blendARGB(Theme.getColor(unactiveTextColorKey, resourcesProvider), ink, p));
++            }
+             emojiColorFilter = new PorterDuffColorFilter(textPaint.getColor(), PorterDuff.Mode.SRC_IN);
+ 
+             float counterWidth;
+@@ -1166,6 +1174,36 @@
+ 
+     // "Show All Chats" banner under the tabs, in the same glass pill, while a tab shows only unread chats
+     public static final int TABS_HEIGHT_DP = 36;
++    private TextView nebulaFolderButton;
++    private int nebulaActionWidth;
++
++    public void nebulaFolderAction(Runnable create) {
++        boolean show = create != null && app.nebulagram.ui.NebulaExpressive.enabled();
++        if (show && nebulaFolderButton == null) {
++            nebulaFolderButton = new TextView(getContext()) {
++                @Override protected void onDraw(Canvas canvas) {
++                    app.nebulagram.ui.NebulaSegments.draw(canvas, this, getWidth(), 0, false, true);
++                    super.onDraw(canvas);
++                }
++            };
++            nebulaFolderButton.setText("+");
++            nebulaFolderButton.setGravity(Gravity.CENTER);
++            nebulaFolderButton.setTextSize(23);
++            nebulaFolderButton.setContentDescription(app.nebulagram.ui.NebulaText.text("Новая папка", "New folder"));
++            addView(nebulaFolderButton, new FrameLayout.LayoutParams(dp(40), dp(TABS_HEIGHT_DP), Gravity.END | Gravity.TOP));
++        }
++        if (nebulaFolderButton == null) return;
++        nebulaFolderButton.setTextColor(app.nebulagram.ui.NebulaExpressive.accent(getContext()));
++        nebulaFolderButton.setVisibility(show ? VISIBLE : GONE);
++        nebulaFolderButton.setOnClickListener(v -> {
++            if (!isEditing() && create != null) create.run();
++        });
++        nebulaActionWidth = show ? dp(42) : 0;
++        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) listView.getLayoutParams();
++        lp.setMarginEnd(nebulaActionWidth);
++        listView.setLayoutParams(lp);
++        listView.invalidate();
++    }
+     public static final int UNREAD_ONLY_BANNER_HEIGHT_DP = 48;
+ 
+     private UnreadOnlyBanner unreadOnlyBanner;
+@@ -1789,7 +1827,7 @@
+                 counterVisible = tabView.tabCounterVisible;
+             }
+         }
+-        if (indicatorWidth != 0) {
++        if (indicatorWidth != 0 && !app.nebulagram.ui.NebulaExpressive.enabled()) {
+             canvas.save();
+             canvas.translate(listView.getTranslationX(), 0);
+             canvas.scale(listView.getScaleX(), 1f, listView.getPivotX() + listView.getX(), listView.getPivotY());
+@@ -1882,7 +1920,7 @@
+     @Override
+     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+         if (!tabs.isEmpty()) {
+-            final int width = MeasureSpec.getSize(widthMeasureSpec) - listViewPaddingH * 2;
++            final int width = Math.max(0, MeasureSpec.getSize(widthMeasureSpec) - listViewPaddingH * 2 - nebulaActionWidth);
+             Tab firstTab = findDefaultTab();
+             if (firstTab != null) {
+                 firstTab.setTitle(LocaleController.getString(R.string.FilterAllChats), null, false);

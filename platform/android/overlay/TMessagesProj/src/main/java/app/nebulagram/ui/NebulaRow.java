@@ -29,6 +29,8 @@ import org.telegram.messenger.Emoji;
  * knows nothing about individual settings — only how a row looks.
  */
 public class NebulaRow extends FrameLayout {
+    // Additional rows must not shift existing tg://settings/nebula links.
+    int settingsLinkIndex = -1;
 
     /** Trailing element. */
     public static final int TRAIL_NONE = 0;
@@ -227,6 +229,10 @@ public class NebulaRow extends FrameLayout {
     public NebulaRow tile(int resource, int color) {
         icon(resource);
         if (resource == 0) return this;
+        if (NebulaExpressive.enabled() && NebulaExpressive.vector()) {
+            NebulaExpressive.badge(icon,color);
+            return this;
+        }
         android.graphics.drawable.GradientDrawable background =
                 new android.graphics.drawable.GradientDrawable();
         background.setCornerRadius(NebulaShape.radius(9));

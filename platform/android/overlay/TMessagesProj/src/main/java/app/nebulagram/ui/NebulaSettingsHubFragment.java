@@ -21,6 +21,9 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
     public static final int MEDIA = 5;
 
     private final int category;
+    private ScrollView scroll;
+    private LinearLayout content;
+    private long signature;
 
     public NebulaSettingsHubFragment(int category) {
         this.category = category;
@@ -38,16 +41,36 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
             @Override public void onItemClick(int id) { if (id == -1) finishFragment(); }
         });
 
-        ScrollView scroll = new ScrollView(context);
+        scroll = new ScrollView(context);
         scroll.setFillViewport(true);
         scroll.setVerticalScrollBarEnabled(false);
         NebulaSettingsStyle.applyPageBackground(scroll);
-        LinearLayout content = new LinearLayout(context);
+        content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(12),
                 AndroidUtilities.dp(16), AndroidUtilities.dp(28));
         scroll.addView(content, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        build(context);
+        return fragmentView = NebulaSettingsLayout.wrap(context, actionBar, scroll, -1);
+    }
+
+    @Override public void onResume() {
+        super.onResume();
+        if (content == null || signature == NebulaSettingsStyle.signature(content.getContext())) return;
+        int y = scroll.getScrollY();
+        NebulaSettingsStyle.applyPageBackground(scroll);
+        actionBar.setBackgroundColor(NebulaSettingsStyle.topPageColor(content.getContext()));
+        actionBar.setTitleColor(NebulaTheme.of(content.getContext()).onSurface());
+        actionBar.setItemsColor(NebulaTheme.of(content.getContext()).onSurface(), false);
+        content.removeAllViews();
+        build(content.getContext());
+        NebulaSettingsLinks.bind(content, -1);
+        scroll.post(() -> scroll.scrollTo(0, y));
+    }
+
+    private void build(Context context) {
+        signature = NebulaSettingsStyle.signature(context);
         NebulaCard card = new NebulaCard(context);
         switch (category) {
             case GENERAL:
@@ -124,7 +147,6 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
             NebulaFormUi.group(content, NebulaText.text("Инструменты сообщений", "Message tools"), tools);
             NebulaFeatureControls.chatListAndDeletion(this, content);
         }
-        return fragmentView = NebulaSettingsLayout.wrap(context, actionBar, scroll, -1);
     }
 
     @Override

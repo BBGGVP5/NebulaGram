@@ -20,7 +20,7 @@ public final class NebulaInlineSettings {
     public static final String RATES_URL = "https://open.er-api.com/v6/latest/USD";
     private static final long DAY = 24L * 60 * 60 * 1000, RETRY = 10L * 60 * 1000;
     private static volatile SharedPreferences preferences;
-    private static volatile boolean calculator, currency, units, timezones, group, superscript, worldZones;
+    private static volatile boolean calculator, currency, tapCurrency, units, timezones, group, superscript, worldZones;
     private static volatile int angle, measurement;
     private static volatile String defaultCurrency = "";
     private static volatile Map<String, Double> rates;
@@ -37,6 +37,7 @@ public final class NebulaInlineSettings {
     private static void refresh() {
         SharedPreferences p = preferences; if (p == null) return;
         calculator = p.getBoolean("inline_calculator", true);
+        tapCurrency = p.getBoolean("tap_currency", true);
         currency = p.getBoolean("inline_currency", true);
         units = p.getBoolean("inline_units", true);
         timezones = p.getBoolean("inline_timezones", true);
@@ -49,9 +50,10 @@ public final class NebulaInlineSettings {
         defaultCurrency = code == null || !code.matches("[A-Z]{3}") ? "" : code;
     }
     public static boolean enabled() { return NebulaChatPreferences.math(); }
+    public static boolean tapCurrency() { if (preferences == null) prefs(); return tapCurrency; }
     public static boolean feature(String key) {
         if (preferences == null) prefs();
-        switch (key) { case "inline_calculator": return calculator; case "inline_currency": return currency; case "inline_units": return units; case "inline_timezones": return timezones; case "inline_superscript": return superscript; case "inline_world_zones": return worldZones; default: return group; }
+        switch (key) { case "tap_currency": return tapCurrency; case "inline_calculator": return calculator; case "inline_currency": return currency; case "inline_units": return units; case "inline_timezones": return timezones; case "inline_superscript": return superscript; case "inline_world_zones": return worldZones; default: return group; }
     }
     public static int angle() { if (preferences == null) prefs(); return angle; }
     public static int measurement() { if (preferences == null) prefs(); return measurement; }
@@ -63,11 +65,12 @@ public final class NebulaInlineSettings {
     public static void defaultCurrency(String code) { prefs().edit().putString("inline_default_currency", code == null || !code.matches("[A-Z]{3}") ? "" : code).apply(); refresh(); }
 
     /** Auto follows the account's phone number, then the device locale. */
-    public static String resolvedCurrency() {
+    public static String resolvedCurrency() { return resolvedCurrency(UserConfig.selectedAccount); }
+    public static String resolvedCurrency(int account) {
         String chosen = defaultCurrency();
         if (!chosen.isEmpty()) return chosen;
         try {
-            org.telegram.tgnet.TLRPC.User user = UserConfig.getInstance(UserConfig.selectedAccount).getCurrentUser();
+            org.telegram.tgnet.TLRPC.User user = UserConfig.getInstance(account).getCurrentUser();
             String code = user == null ? null : NebulaInlineCurrency.byPhone(user.phone);
             if (code != null) return code;
         } catch (RuntimeException ignored) { }
@@ -102,13 +105,33 @@ public final class NebulaInlineSettings {
         return rates;
     }
     public static long ratesTime() { return ratesTime; }
-    public static void load(Runnable done) {
+    // A single visible tooltip can join the calculator's pending rate request.
+    // These callbacks live on the main thread. Never pass the selected amount
+    // or the account to the HTTP worker.
+    private static Runnable pending;
+    static Map<String, Double> cachedRates() { return rates; }
+    static void requestRates(Runnable callback) {
+        Map<String, Double> current = rates();
+        if (current != null || !loading) callback.run();
+        else pending = callback;
+    }
+    static void cancelRates(Runnable callback) {
+        if (pending == callback) pending = null;
+    }
+    private static void completed() {
+        loading = false;
+        Runnable listener = pending;
+        pending = null;
+        if (listener != null) listener.run();
+    }
+    public static synchronized void load(Runnable done) {
         long now = System.currentTimeMillis();
         if (loading || now - attempt < RETRY) return;
         loading = true; attempt = now;
         new Thread(() -> {
+            HttpURLConnection c = null;
             try {
-                HttpURLConnection c = (HttpURLConnection) new URL(RATES_URL).openConnection();
+                c = (HttpURLConnection) new URL(RATES_URL).openConnection();
                 c.setConnectTimeout(10000); c.setReadTimeout(10000);
                 if (c.getResponseCode() == 200) {
                     ByteArrayOutputStream out = new ByteArrayOutputStream(); byte[] buffer = new byte[8192];
@@ -121,9 +144,11 @@ public final class NebulaInlineSettings {
                         if (done != null) org.telegram.messenger.AndroidUtilities.runOnUIThread(done);
                     }
                 }
-                c.disconnect();
             } catch (Exception ignored) {
-            } finally { loading = false; }
+            } finally {
+                if (c != null) c.disconnect();
+                org.telegram.messenger.AndroidUtilities.runOnUIThread(NebulaInlineSettings::completed);
+            }
         }, "NebulaRates").start();
     }
     static Map<String, Double> parse(String body) throws org.json.JSONException {

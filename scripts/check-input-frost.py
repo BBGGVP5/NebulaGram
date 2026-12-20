@@ -12,12 +12,34 @@ assert 'field.addTextChangedListener(watcher)' in source
 assert 'field.removeTextChangedListener(watcher)' in source
 assert 'if (!moving(field))' in source and 'NebulaWinter.moving' in ios
 growth = source[source.index('    static final class Growth {'):source.index('    public static void composer(')]
+rim = source[source.index('        private void paintReplyRim('):source.index('        private void paintSurface(')]
 test = """public class VerifyGrowth {
+    static class Canvas {}
+    static class View {}
+    static class Rect {int height; Rect(int h){height=h;}}
+    int paints, extent;
+    void paintSurface(Canvas c, View p, Rect bounds, int alpha) {
+        paints++;
+        extent=bounds.height;
+    }
+""" + rim + """
+    void checkJoined() {
+        for (int h : new int[]{44, 58, 72, 92, 161, 225}) {
+            for (float joined : new float[]{0f, .15f, .6f, 1f}) {
+                paints=0;
+                int preview=(int)(48*joined);
+                if (joined>0) paintReplyRim(null, null, new Rect(h+preview), Math.round(joined*255), preview);
+                paintCapsule(null, null, new Rect(h), 255, joined);
+                if (paints!=1 || extent!=h+preview) throw new AssertionError("reply frost seam");
+            }
+        }
+    }
 """ + growth + """
     static void near(float v, float expected) {
         if (Math.abs(v - expected) > 0.00001f) throw new AssertionError(v + " vs " + expected);
     }
     public static void main(String[] args) {
+        new VerifyGrowth().checkJoined();
         Growth g = new Growth();
         near(g.sample(0), 1f);
         float last = 1f;

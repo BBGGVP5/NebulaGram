@@ -92,7 +92,7 @@ public final class NebulaMediaFeaturesFragment extends BaseFragment {
         }
         player.add(stylesGrid);
         selectTrack.run();
-        android.widget.SeekBar speed = new android.widget.SeekBar(c);
+        android.widget.SeekBar speed = new NebulaMaterialSlider(c, step -> Integer.toString(step + 5));
         speed.setMax(55);
         speed.setProgress(prefs.getInt("seek_speed", 22) - 5);
         speed.setMinHeight(org.telegram.messenger.AndroidUtilities.dp(44));

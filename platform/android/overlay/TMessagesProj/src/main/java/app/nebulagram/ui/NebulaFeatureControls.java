@@ -201,7 +201,7 @@ public final class NebulaFeatureControls {
         label.setTextColor(NebulaTheme.of(context).onSurface());
         label.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(12), AndroidUtilities.dp(20), 0);
         column.addView(label);
-        android.widget.SeekBar slider = new android.widget.SeekBar(context);
+        android.widget.SeekBar slider = new NebulaMaterialSlider(context, step -> (NebulaMediaSize.minimum() + step) + "%");
         slider.setMax(NebulaMediaSize.maximum() - NebulaMediaSize.minimum());
         slider.setProgress(value - NebulaMediaSize.minimum());
         slider.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(4),
@@ -232,7 +232,15 @@ public final class NebulaFeatureControls {
         if (android.os.Build.VERSION.SDK_INT >= 30) card.add(NebulaMediaControls.toggle(parent.getContext(), "prefer_device_pin", false, "Предпочитать системный PIN или пароль", "Prefer device PIN or passcode"));
         if (android.os.Build.VERSION.SDK_INT >= 29) card.add(new NebulaRow(parent.getContext()).title(text("Проверить защиту", "Test authentication"))
                 .subtitle(text("Проверка без удаления данных", "Test without deleting data"), false).trailing(NebulaRow.TRAIL_CHEVRON).withClick(v -> NebulaDeleteAuthentication.test(host)));
-        card.add(toggle(parent, "hide_archive", "Скрыть архив", "Hide archive", "Скрывает строку архива, сохраняя все чаты внутри", "Hides the archive row while keeping its chats"));
+        NebulaRow hiddenArchive = new NebulaRow(parent.getContext()).title(text("Скрыть архив", "Hide archive"))
+                .subtitle(text("Потяните список вниз или введите «архив» в поиске", "Pull down in Chats or search for “archive”"), false)
+                .trailing(NebulaRow.TRAIL_SWITCH).checked(org.telegram.messenger.SharedConfig.archiveHidden);
+        hiddenArchive.withClick(v -> {
+            if (hiddenArchive.toggleChecked() != org.telegram.messenger.SharedConfig.archiveHidden) {
+                org.telegram.messenger.SharedConfig.toggleArchiveHidden();
+            }
+        });
+        card.add(hiddenArchive);
         card.add(new NebulaRow(parent.getContext()).icon(R.drawable.files_folder).title(text("Открыть архив", "Open archive"))
                 .trailing(NebulaRow.TRAIL_CHEVRON).withClick(v -> {
                     Bundle args = new Bundle(); args.putInt("folderId", 1);

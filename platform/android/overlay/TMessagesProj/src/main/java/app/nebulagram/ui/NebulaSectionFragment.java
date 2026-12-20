@@ -48,7 +48,8 @@ public class NebulaSectionFragment extends BaseFragment {
     public NebulaSectionFragment focusRowIndex(int index) { focusIndex = Math.max(0, index); return this; }
     private void focusRowIndex(View view, int[] index, int target) {
         if (view instanceof NebulaRow) {
-            if (index[0]++ == target) focusView(view);
+            int pinned = ((NebulaRow) view).settingsLinkIndex;
+            if ((pinned >= 0 ? pinned : index[0]++) == target) focusView(view);
         } else if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount() && index[0] <= target; i++) {
@@ -236,6 +237,7 @@ public class NebulaSectionFragment extends BaseFragment {
     }
 
     private void buildAppearance(Context context, NebulaTheme theme) {
+        NebulaExpressivePicker.add(content, getParentActivity(), this::refreshPalette);
         NebulaCard glass = new NebulaCard(context);
         glass.add(new NebulaRow(context).icon(R.drawable.msg_theme)
                 .title(NebulaText.text("Стекло", "Glass"))
@@ -799,6 +801,19 @@ public class NebulaSectionFragment extends BaseFragment {
                 "Профиль как в iOS", "iOS-style profile"));
         card.add(preference(context, R.drawable.msg_gift_premium, NebulaGiftOrbit.KEY, true,
                 "Подарки на орбите", "Orbiting gifts"));
+        final String[] ornaments = NebulaProfileDecor.titles();
+        NebulaRow decor = new NebulaRow(context).icon(R.drawable.msg_gift_premium)
+                .title(NebulaText.text("Украшения моего профиля", "My profile ornaments"))
+                .subtitle(ornaments[NebulaExpressive.gift()], true).trailing(NebulaRow.TRAIL_CHEVRON);
+        decor.withClick(v -> showDialog(new NebulaDialog.Builder(context)
+                .setTitle(NebulaText.text("Только на этом устройстве", "Only on this device"))
+                .setSelectedIndex(NebulaExpressive.gift())
+                .setItems(ornaments, (dialog, which) -> {
+                    NebulaExpressive.set(NebulaExpressive.GIFT, which);
+                    decor.subtitle(ornaments[which], true);
+                }).create()));
+        decor.settingsLinkIndex = 1001;
+        card.add(decor);
         NebulaRow defaultTab = new NebulaRow(context).icon(R.drawable.msg_media)
                 .title(NebulaText.text("Вкладка по умолчанию", "Default tab"))
                 .subtitle(NebulaProfileTabs.title(), true).trailing(NebulaRow.TRAIL_CHEVRON);
@@ -1244,6 +1259,7 @@ public class NebulaSectionFragment extends BaseFragment {
         actionBar.setTitleColor(theme.onSurface());
         actionBar.setItemsColor(theme.onSurface(), false);
         build(context, theme);
+        NebulaSettingsLinks.bind(content, section);
         scroll.post(() -> scroll.scrollTo(0, y));
     }
 

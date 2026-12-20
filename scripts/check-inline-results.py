@@ -63,6 +63,18 @@ public class Check {
   NebulaInlineResults.Options noCurrency=options();noCurrency.currency=false;is(noCurrency,"100€ =","");
   check("RUB".equals(NebulaInlineCurrency.byPhone("79161234567"))&&"KZT".equals(NebulaInlineCurrency.byPhone("+7 701 123 45 67"))&&"UAH".equals(NebulaInlineCurrency.byPhone("380501234567"))
     &&"USD".equals(NebulaInlineCurrency.byPhone("12025550100"))&&"EUR".equals(NebulaInlineCurrency.byPhone("4915112345678"))&&NebulaInlineCurrency.byPhone("")==null,"currency by phone prefix");
+  java.util.Map<String,Double> usd=new java.util.HashMap<>();
+  usd.put("USD",1d);usd.put("RUB",82.9997557);usd.put("EUR",.8);
+  NebulaMoney hit=NebulaMoney.find("заработала $10 млн призовых",13);
+  check(hit!=null&&hit.label.equals("$10 млн")&&hit.start==11&&hit.end==18,"russian multiplier");
+  check("≈ 829 997 557 ₽".equals(hit.convert(usd,"RUB").replace(NebulaMath.GROUP,' ')),"currency tooltip");
+  check(hit.convert(null,"RUB")==null&&hit.convert(usd,"USD")==null&&hit.convert(usd,"JPY")==null,"missing rate");
+  check("≈ 15.63 $".equals(NebulaMoney.find("12,5€",3).convert(usd,"USD")),"comma decimal");
+  check("≈ -2500 $".equals(NebulaMoney.find("−2 тыс. евро",3).convert(usd,"USD").replace(String.valueOf(NebulaMath.GROUP),"")),"minus");
+  check(NebulaMoney.find("@USD500",3)==null&&NebulaMoney.find("12:20",0)==null&&NebulaMoney.find("за $25",0)==null,"not amount");
+  check("HUF".equals(NebulaMoney.find("1 000 HUF",2).source),"ISO rate outside the picker");
+  check("≈ 2000 $".equals(NebulaMoney.find("1,600.00 EUR",2).convert(usd,"USD").replace(String.valueOf(NebulaMath.GROUP),"")),"thousands and cents");
+  check("≈ 1250 $".equals(NebulaMoney.find("€1k",1).convert(usd,"USD").replace(String.valueOf(NebulaMath.GROUP),"")),"short prefix");
   // Units: explicit targets, "in" as both inch and connector, and the other system without a target.
   is("5 km =","3.10686 mi");is("5 km to mi =","3.10686 mi");is("5 in to cm =","12.7 cm");is("5 in in cm =","12.7 cm");is("6 ft to cm =","182.88 cm");is("70 kg =","154.324 lb");
   is("70 kg in lb =","154.324 lb");is("5 pounds to kg =","2.26796 kg");is("100°F =","37.7778°C");is("100 F to C =","37.7778°C");is("0 K to c =","-273.15°C");is("-300 C to K =","");
@@ -126,7 +138,7 @@ with tempfile.TemporaryDirectory(prefix='nebula-inline-results-') as work:
         path = work / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(source.encode('utf-8'))
-    sources = [str(ui / (name + '.java')) for name in ['NebulaMath', 'NebulaInlineResults', 'NebulaInlineCurrency', 'NebulaInlineUnits', 'NebulaInlineTime', 'NebulaWorldZones', 'NebulaMathHint']]
+    sources = [str(ui / (name + '.java')) for name in ['NebulaMath', 'NebulaMoney', 'NebulaInlineResults', 'NebulaInlineCurrency', 'NebulaInlineUnits', 'NebulaInlineTime', 'NebulaWorldZones', 'NebulaMathHint']]
     subprocess.run([javac, '-encoding', 'UTF-8', '-implicit:none', '-d', str(work), *map(str, work.rglob('*.java')), *sources], check=True)
     subprocess.run([java, '-Dstdout.encoding=UTF-8', '-cp', str(work), 'Check'], check=True)
 

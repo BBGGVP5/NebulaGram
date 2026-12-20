@@ -147,7 +147,7 @@ final class NebulaProgressPicker extends LinearLayout {
         TextView caption = label(c, title + " · " + value, 14, NebulaTheme.of(c).onSurface());
         caption.setPadding(dp(16), dp(10), dp(16), 0);
         column.addView(caption);
-        android.widget.SeekBar bar = new android.widget.SeekBar(c);
+        android.widget.SeekBar bar = new NebulaMaterialSlider(c, step -> Integer.toString(min + step));
         bar.setContentDescription(title);
         bar.setMinHeight(dp(44));
         bar.setMax(max - min);

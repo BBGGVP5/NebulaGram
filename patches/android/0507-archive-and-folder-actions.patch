@@ -1,0 +1,221 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+@@ -3628,6 +3628,7 @@
+                 }
+             };
+             filterTabsView.setVisibility(View.GONE);
++            nebulaUpdateFolderButton();
+             canShowFilterTabsView = false;
+             animatorFilterTabsVisible.setValue(false, false);
+             filterTabsView.setDelegate(new FilterTabsView.FilterTabsViewDelegate() {
+@@ -7237,6 +7238,7 @@
+     @Override
+     public void onResume() {
+         super.onResume();
++        nebulaUpdateFolderButton();
+         listViewTick();
+         updateNebulaAiShortcut();
+         if (fragmentView != null) fragmentView.post(() -> glassEngine.invalidate());
+@@ -7414,6 +7416,17 @@
+             }
+         }
+         showFiltersHint();
++        if (viewPages != null && initialDialogsType == DIALOGS_TYPE_DEFAULT && !onlySelect && folderId == 0 && communityId == 0) {
++            for (ViewPage page : viewPages) {
++                if (page == null || page.dialogsType != 0 || page.listView == null) continue;
++                if (SharedConfig.archiveHidden == (page.archivePullViewState != ARCHIVE_ITEM_STATE_PINNED)) continue;
++                page.listView.updatePullState();
++                if (!SharedConfig.archiveHidden && page.layoutManager.findFirstVisibleItemPosition() == 1
++                        && getMessagesController().dialogs_dict.get(DialogObject.makeFolderDialogId(1)) != null) {
++                    page.layoutManager.scrollToPositionWithOffset(0, (int) scrollYOffset);
++                }
++            }
++        }
+         if (viewPages != null) {
+             for (int a = 0; a < viewPages.length; a++) {
+                 if (viewPages[a].dialogsType == 0 && viewPages[a].archivePullViewState == ARCHIVE_ITEM_STATE_HIDDEN && viewPages[a].layoutManager.findFirstVisibleItemPosition() == 0 && hasHiddenArchive()) {
+@@ -7643,6 +7656,108 @@
+             storyHint.show();
+         }
+         AndroidUtilities.runOnUIThread(this::createSearchViewPager, 200);
++    }
++
++    private void nebulaUpdateFolderButton() {
++        if (filterTabsView != null && !onlySelect && initialDialogsType == DIALOGS_TYPE_DEFAULT
++                && communityId == 0 && folderId == 0) {
++            filterTabsView.nebulaFolderAction(() -> presentFragment(new FilterCreateActivity()));
++        }
++    }
++
++    private boolean nebulaCanRemoveArchived(long did, long owner) {
++        TLRPC.Dialog d = getMessagesController().dialogs_dict.get(did);
++        if (d == null || d.folder_id != 1 || did == 0 || did == owner || DialogObject.isFolderDialogId(did)
++                || getMessagesController().isPromoDialog(did, true)
++                || app.nebulagram.ui.NebulaChatLocks.protectedChat(currentAccount, did)) return false;
++        if (DialogObject.isUserDialog(did)) return getMessagesController().getUser(did) != null;
++        if (DialogObject.isEncryptedDialog(did)) {
++            return getMessagesController().getEncryptedChat(DialogObject.getEncryptedChatId(did)) != null;
++        }
++        return DialogObject.isChatDialog(did) && getMessagesController().getChat(-did) != null;
++    }
++
++    // Only a complete, explicitly requested archive may reach confirmation. Dismissing stops pagination.
++    private void nebulaLoadArchive() {
++        if (!isArchive() || onlySelect || communityId != 0 || getParentActivity() == null) return;
++        final MessagesController mc = getMessagesController();
++        final long owner = getUserConfig().getClientUserId();
++        final int account = currentAccount;
++        if (owner == 0) return;
++        final AlertDialog progress = new AlertDialog(getParentActivity(), AlertDialog.ALERT_TYPE_SPINNER);
++        progress.setCancelable(true);
++        showDialog(progress);
++        AndroidUtilities.runOnUIThread(new Runnable() {
++            final long deadline = android.os.SystemClock.uptimeMillis() + 45000L;
++            long nextLoad;
++            @Override public void run() {
++                if (!progress.isShowing()) return;
++                if (isPaused() || isFinishing() || currentAccount != account || getUserConfig().getClientUserId() != owner) {
++                    progress.dismiss();
++                    return;
++                }
++                long now = android.os.SystemClock.uptimeMillis();
++                if (now >= deadline) {
++                    progress.dismiss();
++                    android.widget.Toast.makeText(getContext(), app.nebulagram.ui.NebulaText.text(
++                            "Архив не загрузился целиком. Повторите позже.", "Could not load the entire archive. Try again later."),
++                            android.widget.Toast.LENGTH_LONG).show();
++                    return;
++                }
++                boolean cached = mc.isDialogsEndReached(1);
++                if (mc.isLoadingDialogs(1) || !cached || !mc.isServerDialogsEndReached(1)) {
++                    if (!mc.isLoadingDialogs(1) && now >= nextLoad) {
++                        nextLoad = now + 800;
++                        mc.loadDialogs(1, -1, 100, !cached);
++                    }
++                    AndroidUtilities.runOnUIThread(this, 200);
++                    return;
++                }
++                progress.dismiss();
++                ArrayList<Long> ids = new ArrayList<>();
++                for (TLRPC.Dialog d : mc.getDialogs(1)) {
++                    if (d != null && nebulaCanRemoveArchived(d.id, owner)) ids.add(d.id);
++                }
++                if (ids.isEmpty()) {
++                    android.widget.Toast.makeText(getContext(), app.nebulagram.ui.NebulaText.text(
++                            "Нет доступных чатов для удаления", "No eligible chats to delete"), android.widget.Toast.LENGTH_SHORT).show();
++                    return;
++                }
++                nebulaConfirmArchive(ids, account, owner);
++            }
++        });
++    }
++
++    private void nebulaConfirmArchive(ArrayList<Long> ids, int account, long owner) {
++        if (!isArchive() || isFinishing() || currentAccount != account || getUserConfig().getClientUserId() != owner) return;
++        if (app.nebulagram.ui.NebulaDeleteAuthentication.guard(this, () -> nebulaConfirmArchive(ids, account, owner))) return;
++        String title = app.nebulagram.ui.NebulaText.text("Удалить чаты из архива?", "Delete archived chats?");
++        String message = app.nebulagram.ui.NebulaText.text(
++                "Чатов к удалению — " + ids.size() + ". Вы выйдете из групп и каналов. Защищённые чаты и чаты вне архива останутся.",
++                "Chats to delete — " + ids.size() + ". You will leave groups and channels. Protected and unarchived chats will stay.");
++        AlertsCreator.showSimpleConfirmAlert(this, title, message, getString(R.string.Delete), true, () -> {
++            if (!isArchive() || isFinishing() || currentAccount != account || getUserConfig().getClientUserId() != owner) return;
++            ArrayList<Long> pending = new ArrayList<>();
++            for (long did : ids) if (nebulaCanRemoveArchived(did, owner)) pending.add(did);
++            if (pending.isEmpty()) return;
++            UndoView undo = getUndoView();
++            if (undo == null) return;
++            undo.showWithAction(pending, UndoView.ACTION_DELETE_FEW, null, null, () -> {
++                if (currentAccount != account || getUserConfig().getClientUserId() != owner) return;
++                MessagesController mc = getMessagesController();
++                mc.setDialogsInTransaction(true);
++                try {
++                    for (long did : pending) {
++                        if (!nebulaCanRemoveArchived(did, owner)) continue;
++                        TLRPC.Chat chat = DialogObject.isChatDialog(did) ? mc.getChat(-did) : null;
++                        performDeleteOrClearDialogAction(delete, did, chat, false, false);
++                    }
++                } finally {
++                    mc.setDialogsInTransaction(false);
++                    mc.checkIfFolderEmpty(1);
++                }
++            }, null);
++        });
+     }
+ 
+     private void showArchiveHelp() {
+@@ -11502,14 +11617,14 @@
+     @NonNull
+     public ArrayList<TLRPC.Dialog> getDialogsArray(int currentAccount, int dialogsType, int folderId, boolean frozen) {
+         if (frozen && frozenDialogsList != null) {
+-            return app.nebulagram.ui.NebulaFeatureSettings.visibleDialogs(frozenDialogsList, folderId);
++            return frozenDialogsList;
+         }
+         MessagesController messagesController = AccountInstance.getInstance(currentAccount).getMessagesController();
+         if (dialogsType == DIALOGS_TYPE_DEFAULT) {
+             if (folderId == 0 && isAllChatsUnreadOnlyList()) {
+-                return app.nebulagram.ui.NebulaFeatureSettings.visibleDialogs(messagesController.dialogsUnreadOnly, folderId);
+-            }
+-            return app.nebulagram.ui.NebulaFeatureSettings.visibleDialogs(messagesController.getDialogs(folderId), folderId);
++                return messagesController.dialogsUnreadOnly;
++            }
++            return messagesController.getDialogs(folderId);
+         } else if (dialogsType == DIALOGS_TYPE_WIDGET || dialogsType == DIALOGS_TYPE_IMPORT_HISTORY) {
+             return messagesController.dialogsServerOnly;
+         } else if (dialogsType == DIALOGS_TYPE_ADD_USERS_TO) {
+@@ -13926,11 +14041,25 @@
+         if (isArchive()) {
+             io.add(R.drawable.msg_customize, getString(R.string.ArchiveSettings), () -> presentFragment(new ArchiveSettingsActivity()));
+             io.add(R.drawable.msg_help, getString(R.string.HowDoesItWork), this::showArchiveHelp);
++            if (!onlySelect && communityId == 0) {
++                io.add(R.drawable.msg_delete, app.nebulagram.ui.NebulaText.text("Удалить все чаты", "Delete all chats"),
++                        true, this::nebulaLoadArchive);
++            }
+             io.show();
+             io.setTranslationY(-dp(64));
+             return;
+         }
+ 
++        if (folderId == 0 && !onlySelect && communityId == 0 && initialDialogsType == DIALOGS_TYPE_DEFAULT
++                && viewPages != null && viewPages[0].dialogsType == 0
++                && getMessagesController().dialogs_dict.get(DialogObject.makeFolderDialogId(1)) != null) {
++            io.addChecked(SharedConfig.archiveHidden, app.nebulagram.ui.NebulaText.text("Скрытый архив", "Hidden archive"), () -> {
++                if (viewPages == null || viewPages[0].dialogsType != 0) return;
++                ViewPage page = viewPages[0];
++                page.listView.toggleArchiveHidden(true, findArchiveDialogCell(page));
++                page.listView.updatePullState();
++            });
++        }
+         final boolean isCurrentThemeDark;
+         if (resourceProvider != null) {
+             isCurrentThemeDark = resourceProvider.isDark();
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SharedConfig.java b/TMessagesProj/src/main/java/org/telegram/messenger/SharedConfig.java
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/SharedConfig.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/SharedConfig.java
+@@ -640,6 +640,14 @@
+             directShareHash = preferences.getString("directShareHash2", null);
+             useThreeLinesLayout = preferences.getBoolean("useThreeLinesLayout", false);
+             archiveHidden = preferences.getBoolean("archiveHidden", false);
++            SharedPreferences nebulaPrefs = ApplicationLoader.applicationContext.getSharedPreferences("nebulagram", Activity.MODE_PRIVATE);
++            if (nebulaPrefs.contains("hide_archive")) {
++                if (nebulaPrefs.getBoolean("hide_archive", false) && !archiveHidden) {
++                    archiveHidden = true;
++                    preferences.edit().putBoolean("archiveHidden", true).apply();
++                }
++                nebulaPrefs.edit().remove("hide_archive").apply();
++            }
+             distanceSystemType = preferences.getInt("distanceSystemType", 0);
+             keepMedia = preferences.getInt("keep_media", CacheByChatsController.KEEP_MEDIA_ONE_MONTH);
+             debugWebView = preferences.getBoolean("debugWebView", false);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchAdapter.java b/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchAdapter.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchAdapter.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchAdapter.java
+@@ -984,7 +984,7 @@
+             updateSearchResults(resultArray, resultArrayNames, encUsers, contacts, searchId);
+             FiltersView.fillTipDates(q, localTipDates);
+             localTipArchive = false;
+-            if (q.length() >= 3 && (LocaleController.getString(R.string.ArchiveSearchFilter).toLowerCase().startsWith(q) || "archive".startsWith(query))) {
++            if (q.length() >= 3 && (LocaleController.getString(R.string.ArchiveSearchFilter).toLowerCase().startsWith(q) || "archive".startsWith(q) || "архив".startsWith(q))) {
+                 localTipArchive = true;
+             }
+             AndroidUtilities.runOnUIThread(() -> {

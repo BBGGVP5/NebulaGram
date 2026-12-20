@@ -34,7 +34,8 @@ public final class NebulaSnow {
         NebulaSnow scene=effects.get(v);
         if(scene==null){scene=new NebulaSnow();effects.put(v,scene);}
         scene.frame(v,c,preview,kind);
-        v.postInvalidateOnAnimation();
+        if (NebulaExpressive.light()) v.postInvalidateDelayed(32);
+        else v.postInvalidateOnAnimation();
     }
     private void frame(View view, Canvas c, boolean preview, int mode) {
         float w=view.getWidth(),h=view.getHeight(),d=view.getResources().getDisplayMetrics().density;
@@ -53,6 +54,7 @@ public final class NebulaSnow {
         p.setColor(preview && !NebulaTheme.of(view.getContext()).isDark()?0xff578ac4:0xffe6f4ff);
         p.setStrokeCap(Paint.Cap.ROUND);
         int n=preview?28:snow?76:96;
+        if (NebulaExpressive.light()) n=Math.max(12,n/2);
         for(int i=0;i<n;i++){
             float z=seed[i*3], phase=seed[i*3+1];
             float cycle=t*(snow?32+z*46:440+z*410)*d/(h+32*d)+phase;

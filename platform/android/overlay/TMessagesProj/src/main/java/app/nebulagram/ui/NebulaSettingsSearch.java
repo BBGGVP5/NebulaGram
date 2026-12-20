@@ -300,6 +300,10 @@ public final class NebulaSettingsSearch {
         result.add(new Entry(12, NebulaText.text("Параметры материала", "Material controls"), NebulaText.text("Тонкая настройка стекла: прозрачность, размытие, блики, глубина и преломление", "Glass fine tuning: transparency, blur, highlights, depth and refraction"), R.drawable.msg_customize));
         result.add(new Entry(12, NebulaText.text("Стиль стекла", "Glass style"), NebulaText.text("Сбалансированный, прозрачный, матовый", "Balanced, clear, frosted"), R.drawable.msg_customize));
         result.add(android.os.Build.VERSION.SDK_INT >= 31 ? new Entry(12, NebulaText.text("Стекло Telegram", "Telegram glass"), NebulaText.text("Размытие и преломление на панелях и кнопках", "Blur and refraction on controls"), R.drawable.msg_customize) : null);
+        result.add(new Entry(0, "Material 3 Expressive", NebulaText.text("Стиль, палитра и векторные значки", "Style, palette and vector icons"), R.drawable.msg_customize));
+        result.add(new Entry(0, NebulaText.text("Фоны чатов", "Chat backgrounds"), NebulaText.text("10 цветовых градиентов", "10 gradients"), R.drawable.msg_theme));
+        result.add(new Entry(0, NebulaText.text("Плавность до 120 Гц", "Up to 120 Hz"), NebulaText.text("Снег и экономия памяти", "Snow and memory saver"), R.drawable.msg_theme));
+        result.add(new Entry(-62, NebulaText.text("Суммы в сообщениях", "Amounts in messages"), NebulaText.text("Валюта и курсы по нажатию", "Tap to convert currency"), R.drawable.msg_customize));
         return result;
     }
 

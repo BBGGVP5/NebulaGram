@@ -165,7 +165,6 @@ public final class NebulaWinter {
         private void clear() {
             pulse=0;
             layer=null;
-            replyLayer=null;
             if (installed) {
                 installed=false;
                 for (EditText field : fields) field.removeTextChangedListener(watcher);
@@ -223,14 +222,11 @@ public final class NebulaWinter {
             private float reach;
             private float tail;
             Rime(float w,float h,float r,boolean mirror,boolean paired) {
-                this(w,h,r,mirror,paired,false);
-            }
-            Rime(float w,float h,float r,boolean mirror,boolean paired,boolean topOnly) {
                 width=w; height=h; radius=r; rtl=mirror; this.paired=paired;
                 shell.addRoundRect(.5f,.5f,w-.5f,h-.5f,r-.5f,r-.5f,android.graphics.Path.Direction.CW);
                 for (int i=0;i<shapes.length;i++) shapes[i]=new android.graphics.Path();
                 corner(true);
-                if (!topOnly) corner(false);
+                corner(false);
                 if (paired) {
                     android.graphics.Matrix reflection = new android.graphics.Matrix();
                     reflection.setScale(-1f, 1f, w * .5f, 0f);
@@ -321,50 +317,51 @@ public final class NebulaWinter {
                 }
             }
         }
-        private Rime layer, replyLayer;
-        private final android.graphics.Path replyEdge = new android.graphics.Path();
+        private Rime layer;
+        private final android.graphics.Path outline = new android.graphics.Path();
+        private final android.graphics.Path fringe = new android.graphics.Path();
+        private float fringeW, fringeH, fringeR;
 
+        // Both callbacks see the same surface in a reply. Only the complete outer
+        // capsule owns the ice, including while its top edge is moving.
         private void paintReplyRim(Canvas c, View parent, Rect bounds, int alpha, int visibleHeight) {
-            drawingParent = parent;
-            if (!installed || alpha <= 0 || bounds.isEmpty()) return;
-            final float w = bounds.width() / scale;
-            final float h = bounds.height() / scale;
-            final float shown = visibleHeight / scale;
-            if (w < 70f || shown < 3f) return;
-            final float radius = Math.min(h * .5f, dp(22f) / scale);
-            // Cache one top-only crystal pattern per width/radius. Only the clip,
-            // not the random shapes, changes as the native reply slides in and out.
-            final float depth = 60f;
-            if (replyLayer == null || replyLayer.width != w || replyLayer.radius != radius || replyLayer.rtl != LocaleController.isRTL) {
-                replyLayer = new Rime(w, depth, radius, LocaleController.isRTL, true, true);
-            }
-            final int save = c.save();
-            c.translate(bounds.left, bounds.top);
-            c.scale(scale, scale);
-            c.clipRect(0f, 0f, w, shown);
-            c.clipPath(replyLayer.shell);
-            replyEdge.rewind();
-            // The native label starts 6dp down. Outside that gutter, use only
-            // the two side edges so text, thumbnails and controls remain clean.
-            replyEdge.addRect(0f, 0f, w, 5f, android.graphics.Path.Direction.CW);
-            replyEdge.addRect(0f, 5f, 7f, Math.max(5f, shown), android.graphics.Path.Direction.CW);
-            replyEdge.addRect(w - 7f, 5f, w, Math.max(5f, shown), android.graphics.Path.Direction.CW);
-            c.clipPath(replyEdge);
-            p.setColor(ice);
-            replyLayer.apply(c, p, Math.round(alpha * .90f));
-            c.restoreToCount(save);
+            paintSurface(c, parent, bounds, alpha);
         }
 
         private void paintCapsule(Canvas c, View parent, Rect bounds, int alpha, float joinedTop) {
+            if (joinedTop <= 0f) paintSurface(c, parent, bounds, alpha);
+        }
+
+        private void paintSurface(Canvas c, View parent, Rect bounds, int alpha) {
             drawingParent = parent;
             if (!installed || alpha <= 0 || bounds.isEmpty()) return;
             int save = c.save();
             c.translate(bounds.left, bounds.top);
-            // Fade only the iced top edge at the shared seam; keep the two
-            // bottom ends, the field animation and its own growth unchanged.
-            if (joinedTop > 0f) c.clipRect(0, dp(13f) * joinedTop, bounds.width(), bounds.height());
             paintTrim(c, bounds.width(), bounds.height(), alpha);
             c.restoreToCount(save);
+        }
+
+        // A narrow continuous film bridges the corner clusters. Keep it inside
+        // the outer 3dp, clear of the text, preview image and action icons.
+        private void prepareFringe(float w, float h, float radius) {
+            if (w == fringeW && h == fringeH && radius == fringeR) return;
+            fringeW = w; fringeH = h; fringeR = radius;
+            outline.rewind();
+            outline.addRoundRect(1f, 1f, w - 1f, h - 1f, radius - 1f, radius - 1f, android.graphics.Path.Direction.CW);
+            fringe.rewind();
+            int seed = 8943;
+            for (int axis = 0; axis < 2; axis++) {
+                float length = axis == 0 ? w : h;
+                for (float a = radius; a < length - radius; ) {
+                    seed = seed * 1664525 + 1013904223;
+                    float depth = 1f + ((seed >>> 16) & 255) * .006f;
+                    float size = .19f + ((seed >>> 8) & 255) * .0018f;
+                    float x = axis == 0 ? a : depth, y = axis == 0 ? depth : a;
+                    fringe.addCircle(x, y, size, android.graphics.Path.Direction.CW);
+                    fringe.addCircle(w - x, h - y, size, android.graphics.Path.Direction.CW);
+                    a += .85f + (seed & 255) * .009f;
+                }
+            }
         }
 
         @Override public void draw(Canvas c) {
@@ -383,11 +380,16 @@ public final class NebulaWinter {
             int alpha=host.isEnabled()?opacity:opacity/2;
             float radius=Math.min(.5f*h,composer ? dp(22)/scale : host instanceof NebulaButton ? 14f : 21f);
             boolean paired = !fields.isEmpty();
-            if (layer==null || layer.width!=w || layer.height!=h || layer.rtl!=LocaleController.isRTL
+            // Reuse both crystal clusters throughout reply and multi-line expansion.
+            float patternH = composer && h >= 72f ? 72f : h;
+            if (layer==null || layer.width!=w || layer.height!=patternH || layer.rtl!=LocaleController.isRTL
                     || layer.paired!=paired || layer.radius!=radius) {
-                layer=new Rime(w,h,radius,LocaleController.isRTL,paired);
+                layer=new Rime(w,patternH,radius,LocaleController.isRTL,paired);
             }
-            c.clipPath(layer.shell);
+            if (composer) {
+                prepareFringe(w,h,radius);
+                c.clipPath(outline);
+            } else c.clipPath(layer.shell);
             long now = SystemClock.uptimeMillis();
             if (growth.running(now)) {
                 if (moving(host)) repaint();
@@ -405,7 +407,27 @@ public final class NebulaWinter {
                     if (Build.VERSION.SDK_INT >= 26) c.clipOutPath(core);
                     else c.clipPath(core, android.graphics.Region.Op.DIFFERENCE);
                 }
-                layer.apply(c,p,Math.round(alpha * (paired ? .86f : 1f) * Math.min(1f, coverage * 1.65f)));
+                int strength = Math.round(alpha * (paired ? .86f : 1f) * Math.min(1f, coverage * 1.65f));
+                if (composer) {
+                    p.setStyle(Paint.Style.STROKE);
+                    p.setAlpha(Math.round(strength * .28f));
+                    c.drawPath(outline,p);
+                    p.setStyle(Paint.Style.FILL);
+                    p.setAlpha(Math.round(strength * .48f));
+                    c.drawPath(fringe,p);
+                }
+                if (patternH < h) {
+                    // The cached pattern has an empty band between y=34 and y=47.
+                    int top = c.save();
+                    c.clipRect(0f,0f,w,38f);
+                    layer.apply(c,p,strength);
+                    c.restoreToCount(top);
+                    int bottom = c.save();
+                    c.translate(0f,h-patternH);
+                    c.clipRect(0f,38f,w,patternH);
+                    layer.apply(c,p,strength);
+                    c.restoreToCount(bottom);
+                } else layer.apply(c,p,strength);
                 c.restoreToCount(rim);
             }
             if (pulse!=0) {

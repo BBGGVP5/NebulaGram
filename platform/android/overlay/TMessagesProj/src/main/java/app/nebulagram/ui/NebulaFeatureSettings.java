@@ -47,12 +47,6 @@ public final class NebulaFeatureSettings {
         return NebulaFeaturePolicy.silenceUnknown(true, id, contact,
                 id == UserConfig.getInstance(account).getClientUserId() || UserObject.isService(id));
     }
-    public static java.util.ArrayList<TLRPC.Dialog> visibleDialogs(java.util.ArrayList<TLRPC.Dialog> dialogs, int folder) {
-        if (folder != 0 || !enabled("hide_archive")) return dialogs;
-        java.util.ArrayList<TLRPC.Dialog> visible = new java.util.ArrayList<>(dialogs.size());
-        for (TLRPC.Dialog dialog : dialogs) if (!(dialog instanceof TLRPC.TL_dialogFolder)) visible.add(dialog);
-        return visible;
-    }
     private static final Set<String> pendingStories = new HashSet<>();
     public static void archiveStories(int account, StoriesController controller, ArrayList<TL_stories.PeerStories> stories) {
         if (!enabled("auto_archive_stories")) return;

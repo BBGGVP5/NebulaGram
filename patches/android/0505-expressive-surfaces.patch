@@ -1,0 +1,168 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -31982,6 +31982,9 @@
+     @Override
+     public void onResume() {
+         super.onResume();
++        if (themeDelegate != null && (nebulaAppliedWallpaper != null || app.nebulagram.ui.NebulaExpressive.wallpaper() != 0)) {
++            updateBackground();
++        }
+         boolean transcriptionEnabled = app.nebulagram.ui.NebulaTranscription.selected();
+         if (nebulaTranscriptionEnabled != transcriptionEnabled) {
+             nebulaTranscriptionEnabled = transcriptionEnabled;
+@@ -45827,6 +45830,13 @@
+     public Runnable onThemeChange;
+ 
+     public class ThemeDelegate implements Theme.ResourcesProvider, ChatActionCell.ThemeDelegate, MessagePreviewView.ResourcesDelegate {
++        private final app.nebulagram.ui.NebulaWallpapers nebulaWalls = new app.nebulagram.ui.NebulaWallpapers();
++
++        private Drawable nebulaWallpaper() {
++            if (backgroundDrawable != null || chatTheme != null || wallpaper != null || isCompactMode()) return null;
++            return nebulaWalls.current(isDark());
++        }
++
+ 
+         private final HashMap<String, Drawable> currentDrawables = new HashMap<>();
+         private final HashMap<String, Paint> currentPaints = new HashMap<>();
+@@ -46036,12 +46046,14 @@
+ 
+         @Override
+         public Drawable getWallpaperDrawable() {
++            Drawable local = nebulaWallpaper();
++            if (local != null) return local;
+             return backgroundDrawable != null ? backgroundDrawable : Theme.getCachedWallpaperNonBlocking();
+         }
+ 
+         @Override
+         public boolean isWallpaperMotion() {
+-            return chatTheme != null ? false : Theme.isWallpaperMotion();
++            return chatTheme == null && nebulaWallpaper() == null && Theme.isWallpaperMotion();
+         }
+ 
+         public void setCurrentTheme(final EmojiThemes chatTheme, TLRPC.WallPaper newWallpaper, boolean animated, Boolean forceDark) {
+@@ -46683,6 +46695,8 @@
+         }
+     }
+ 
++    private Drawable nebulaAppliedWallpaper;
++
+     private void updateBackground() {
+         if (contentView == null || parentThemeDelegate != null) {
+             return;
+@@ -46690,7 +46704,15 @@
+         if (themeDelegate.backgroundDrawable != null && contentView.getBackgroundImage() != null) {
+             return;
+         }
+-        if (contentView.getBackgroundImage() == null || AndroidUtilities.isTablet()) {
++        Drawable local = themeDelegate.nebulaWallpaper();
++        if (local != null) {
++            if (contentView.getBackgroundImage() != local) contentView.setBackgroundImage(local, false);
++            nebulaAppliedWallpaper = local;
++            return;
++        }
++        boolean restore = nebulaAppliedWallpaper != null && contentView.getBackgroundImage() == nebulaAppliedWallpaper;
++        nebulaAppliedWallpaper = null;
++        if (restore || contentView.getBackgroundImage() == null || AndroidUtilities.isTablet()) {
+             // compact mode starts with its plain background, a chat drawn by the pull-down transition never swaps it in
+             final Drawable drawable = isCompactMode() ? contentView.getCompactBackground() : Theme.getCachedWallpaper();
+             contentView.setBackgroundImage(drawable, !isCompactMode() && Theme.isWallpaperMotion());
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+@@ -7275,6 +7275,7 @@
+     @Override
+     protected void onResume() {
+         super.onResume();
++        app.nebulagram.ui.NebulaExpressive.refreshRate(this);
+         WidgetMedia.onAppPaused(false);
+         app.nebulagram.ui.NebulaSettingsSync.get().start(currentAccount);
+         app.nebulagram.ui.NebulaStorySchedule.onWake();
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java b/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
+@@ -765,6 +765,7 @@
+     }
+     @Override public void onTrimMemory(int level) {
+         super.onTrimMemory(level);
++        app.nebulagram.ui.NebulaExpressive.background(level);
+         app.nebulagram.ui.NebulaMemoryWarning.onPressure(level);
+     }
+     @Override public void onLowMemory() {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -12688,6 +12688,9 @@
+             }
+             hasCustomPhoto = user.photo != null && user.photo.personal;
+             try {
++                if (user.id == getUserConfig().getClientUserId()) {
++                    newString = app.nebulagram.ui.NebulaProfileDecor.name(newString);
++                }
+                 newString = Emoji.replaceEmoji(newString, nameTextView.getPaint().getFontMetricsInt(), false);
+             } catch (Exception ignore) {
+             }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java
+@@ -753,6 +753,11 @@
+     private float nebulaClipBottom;
+     private View nebulaFront;
+ 
++    private boolean nebulaDecorated() {
++        return app.nebulagram.ui.NebulaExpressive.gift() != 0
++            && dialogId == org.telegram.messenger.UserConfig.getInstance(currentAccount).getClientUserId();
++    }
++
+     /** Слой поверх аватарки: ближние пузыри и схваченный; касания уходят в этот view. */
+     public View nebulaFrontLayer(android.content.Context context) {
+         if (nebulaFront == null) {
+@@ -764,6 +769,10 @@
+                         canvas.clipRect(0, 0, getWidth(), expandY);
+                         nebulaRing.drawRim(canvas, nebulaRingX, nebulaRingY, nebulaRingR, dp(2.5f),
+                                 nebulaRingAlpha, nebulaRingAngle);
++                        if (nebulaDecorated() && gifts.isEmpty()) {
++                            app.nebulagram.ui.NebulaProfileDecor.draw(canvas, nebulaRingX, nebulaRingY, nebulaRingR,
++                                    nebulaRingAlpha, nebulaRingAngle);
++                        }
+                         canvas.restore();
+                     }
+                     nebulaDrawLayer(canvas, true);
+@@ -794,7 +803,7 @@
+     private void nebulaPrepareRing() {
+         nebulaRingAlpha = 0f;
+         nebulaRingMoving = false;
+-        if (dialogId <= 0 || !app.nebulagram.ui.NebulaProfileArt.iosProfile() || avatarContainer.getWidth() <= 0) return;
++        if (dialogId <= 0 || (!app.nebulagram.ui.NebulaProfileArt.iosProfile() && !nebulaDecorated()) || avatarContainer.getWidth() <= 0) return;
+         final float w = avatarContainer.getWidth() * avatarContainer.getScaleX();
+         final float h = avatarContainer.getHeight() * avatarContainer.getScaleY();
+         nebulaRingX = avatarContainer.getX() + w / 2f;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/AvatarDrawable.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/AvatarDrawable.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/AvatarDrawable.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/AvatarDrawable.java
+@@ -62,6 +62,8 @@
+     private float scaleSize = 1f;
+     private StringBuilder stringBuilder = new StringBuilder(5);
+     private int roundRadius = -1;
++    private android.graphics.Path nebulaBadge;
++    private int nebulaBadgeSize;
+ 
+     private int gradientTop, gradientBottom;
+     private int gradientColor1, gradientColor2;
+@@ -647,7 +649,15 @@
+                 canvas.save();
+                 canvas.rotate(-45, size / 2.0f, size / 2.0f);
+             }
+-            if (roundRadius > 0) {
++            if (avatarType == AVATAR_TYPE_NORMAL && size >= AndroidUtilities.dp(28)
++                    && app.nebulagram.ui.NebulaExpressive.enabled() && roundRadius <= 0) {
++                if (nebulaBadge == null) nebulaBadge = new android.graphics.Path();
++                if (nebulaBadgeSize != size) {
++                    app.nebulagram.ui.NebulaExpressive.cookie(nebulaBadge, size / 2f, size / 2f, size / 2f);
++                    nebulaBadgeSize = size;
++                }
++                canvas.drawPath(nebulaBadge, backgroundPaint);
++            } else if (roundRadius > 0) {
+                 AndroidUtilities.rectTmp.set(0, 0, size, size);
+                 canvas.drawRoundRect(AndroidUtilities.rectTmp, roundRadius, roundRadius, backgroundPaint);
+             } else {

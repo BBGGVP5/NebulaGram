@@ -20,7 +20,7 @@ public final class NebulaSettingsLinks {
     private static void bind(View view, int section, int[] rowIndex) {
         if (view instanceof NebulaRow) {
             NebulaRow row = (NebulaRow) view;
-            int index = rowIndex[0]++;
+            int index = row.settingsLinkIndex >= 0 ? row.settingsLinkIndex : rowIndex[0]++;
             row.bindSettingsLinkLongClick(v -> {
                 String title = row.linkTitle();
                 int target = destination(section, title);

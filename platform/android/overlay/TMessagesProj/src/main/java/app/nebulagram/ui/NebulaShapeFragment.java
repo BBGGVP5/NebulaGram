@@ -84,7 +84,7 @@ public final class NebulaShapeFragment extends BaseFragment {
         value.setPadding(dp(20), dp(14), dp(20), dp(2));
         details.addView(value);
 
-        SeekBar slider = new SeekBar(context);
+        SeekBar slider = new NebulaMaterialSlider(context);
         slider.setMax(100);
         slider.setProgress(NebulaShape.roundness());
         slider.setPadding(dp(20), dp(8), dp(20), dp(4));
@@ -134,7 +134,7 @@ public final class NebulaShapeFragment extends BaseFragment {
         gapValue.setTextColor(NebulaTheme.of(context).primary());
         gapValue.setPadding(dp(20), dp(14), dp(20), dp(2));
         density.add(gapValue);
-        SeekBar gap = new SeekBar(context);
+        SeekBar gap = new NebulaMaterialSlider(context);
         gap.setMax(6);
         gap.setProgress(NebulaShape.sectionGap());
         gap.setPadding(dp(20), dp(8), dp(20), dp(14));
