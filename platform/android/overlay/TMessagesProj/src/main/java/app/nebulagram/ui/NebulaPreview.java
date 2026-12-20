@@ -106,12 +106,14 @@ public class NebulaPreview extends View {
     // --- шапка чата ---------------------------------------------------------
 
     private void drawHeader(Canvas canvas) {
+        boolean material = NebulaExpressive.enabled();
         boolean floating = NebulaAppearance.chatHeader();
+        if (material) canvas.drawColor(NebulaExpressive.bar(getContext()));
         float top = AndroidUtilities.dp(14), height = AndroidUtilities.dp(44);
         float centerY = top + height / 2;
         float backWidth = NebulaHeaderCounter.backWidth();
         rect.set(AndroidUtilities.dp(6), top, backWidth - AndroidUtilities.dp(6), top + height);
-        drawGlassSurface(canvas, rect, height / 2);
+        if (!material) drawGlassSurface(canvas, rect, height / 2);
         int arrowHalf = AndroidUtilities.dp(12);
         int arrowX = AndroidUtilities.dp(29);
         backArrow.setColorFilter(theme.onSurface(), PorterDuff.Mode.SRC_IN);
@@ -127,19 +129,20 @@ public class NebulaPreview extends View {
                 capsuleLeft + capsuleWidth - AndroidUtilities.dp(6), top + height);
         if (floating) drawGlassSurface(canvas, rect, height / 2);
 
-        float avatarX = floating ? getWidth() - AndroidUtilities.dp(29) : capsuleLeft + AndroidUtilities.dp(30);
+        float r = AndroidUtilities.dp(material ? NebulaExpressive.CHAT_AVATAR_DP / 2 : 20);
+        float avatarX = material ? backWidth + r : floating ? getWidth() - AndroidUtilities.dp(29) : capsuleLeft + AndroidUtilities.dp(30);
         if (floating) drawGlassCircle(canvas, avatarX, centerY, height / 2);
-        float r = AndroidUtilities.dp(20);
         avatar.setRoundRadius((int) r);
         avatar.setImageCoords(avatarX - r, centerY - r, r * 2, r * 2);
         avatar.draw(canvas);
         if (!floating) {
             float menuX = getWidth() - AndroidUtilities.dp(29);
-            drawGlassCircle(canvas, menuX, centerY, height / 2);
+            if (!material) drawGlassCircle(canvas, menuX, centerY, height / 2);
             paint.setColor(theme.onSurface());
             for (int i = -1; i <= 1; i++) canvas.drawCircle(menuX, centerY + AndroidUtilities.dp(6) * i, AndroidUtilities.dpf2(1.6f), paint);
         }
-        float textX = floating ? capsuleLeft + capsuleWidth / 2 : avatarX + AndroidUtilities.dp(30);
+        float textX = material ? backWidth + AndroidUtilities.dp(NebulaExpressive.CHAT_TEXT_START_DP)
+                : floating ? capsuleLeft + capsuleWidth / 2 : avatarX + AndroidUtilities.dp(30);
         float textWidth = capsuleWidth - AndroidUtilities.dp(floating ? 40 : 68);
         paint.setTextSize(AndroidUtilities.dp(17.5f));
         drawLabel(canvas, accountName, textX, centerY - AndroidUtilities.dp(2), Math.max(0, textWidth),

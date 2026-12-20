@@ -1,0 +1,191 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
+@@ -264,7 +264,7 @@
+             }
+         }
+         avatarImageView.setContentDescription(getString(R.string.AccDescrProfilePicture));
+-        avatarImageView.setRoundRadius(dp(21));
++        avatarImageView.setRoundRadius(dp(app.nebulagram.ui.NebulaExpressive.enabled() ? 23 : 21));
+         addView(avatarImageView);
+         if (avatarClickable) {
+             final TLRPC.Chat chat = parentFragment != null ? parentFragment.getCurrentChat() : null;
+@@ -713,6 +713,9 @@
+      */
+     private int nebulaHeaderColor(int key) {
+         final int color = getThemedColor(key);
++        if (app.nebulagram.ui.NebulaExpressive.enabled()) {
++            return app.nebulagram.ui.NebulaChatColors.foreground(color, app.nebulagram.ui.NebulaExpressive.bar(getContext()));
++        }
+         if (!app.nebulagram.ui.NebulaMenuStyle.enabled()) {
+             return color;
+         }
+@@ -732,10 +735,15 @@
+     @Override
+     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+         final int width = MeasureSpec.getSize(widthMeasureSpec);
+-        final int availableWidth = nebulaCenteredTitle
++        final boolean material = glassMode && !nebulaCenteredTitle && app.nebulagram.ui.NebulaExpressive.enabled();
++        final int avatarSize = material ? dp(app.nebulagram.ui.NebulaExpressive.CHAT_AVATAR_DP) : dp(avatarSizeInDp) - 2;
++        final int availableWidth = material
++                ? Math.max(0, width - leftPadding - rightAvatarPadding
++                        - dp(avatarImageView.getVisibility() == VISIBLE ? app.nebulagram.ui.NebulaExpressive.CHAT_TEXT_START_DP : 13))
++                : nebulaCenteredTitle
+                 ? Math.max(0, width - dp(156))
+                 : width - dp(avatarImageView.getVisibility() == VISIBLE ? 54 : 16);
+-        avatarImageView.measure(MeasureSpec.makeMeasureSpec(dp(avatarSizeInDp) - 2, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(avatarSizeInDp) - 2, MeasureSpec.EXACTLY));
++        avatarImageView.measure(MeasureSpec.makeMeasureSpec(avatarSize, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(avatarSize, MeasureSpec.EXACTLY));
+         titleTextView.measure(MeasureSpec.makeMeasureSpec(availableWidth, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(24 + 8), MeasureSpec.AT_MOST));
+         if (subtitleTextView != null) {
+             subtitleTextView.measure(MeasureSpec.makeMeasureSpec(availableWidth, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.AT_MOST));
+@@ -919,8 +927,11 @@
+     @Override
+     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+         final int actionBarHeight = ActionBar.getCurrentActionBarHeight();
+-        final int viewTop = (actionBarHeight - avatarImageView.getMeasuredHeight() - 2) / 2 + (occupyStatusBar ? AndroidUtilities.statusBarHeight : 0);
+-        final int subtitleTop = viewTop + dp(glassMode ? 23.66f : 24);
++        final boolean material = glassMode && !nebulaCenteredTitle && app.nebulagram.ui.NebulaExpressive.enabled();
++        final int inset = material ? 0 : 1;
++        final int viewTop = (actionBarHeight - avatarImageView.getMeasuredHeight() - 2 * inset) / 2
++                + (occupyStatusBar ? AndroidUtilities.statusBarHeight : 0);
++        final int subtitleTop = viewTop + dp(material ? 26 : glassMode ? 23.66f : 24);
+ 
+         if (nebulaCenteredTitle) {
+             // Всё считаем от собственной ширины: ActionBar растягивает
+@@ -973,8 +984,9 @@
+             return;
+         }
+ 
+-        avatarImageView.layout(1 + leftPadding, 1 + viewTop, 1 + leftPadding + avatarImageView.getMeasuredWidth(), 1 + viewTop + avatarImageView.getMeasuredHeight());
+-        int l = leftPadding + (avatarImageView.getVisibility() == VISIBLE ? dp(glassMode ? 49.66f : 55) : dp(glassMode ? 13 : 1)) + rightAvatarPadding;
++        avatarImageView.layout(inset + leftPadding, inset + viewTop, inset + leftPadding + avatarImageView.getMeasuredWidth(), inset + viewTop + avatarImageView.getMeasuredHeight());
++        int textStart = material ? dp(app.nebulagram.ui.NebulaExpressive.CHAT_TEXT_START_DP) : dp(glassMode ? 49.66f : 55);
++        int l = leftPadding + (avatarImageView.getVisibility() == VISIBLE ? textStart : dp(glassMode ? 13 : 1)) + rightAvatarPadding;
+         SimpleTextView titleTextLargerCopyView = this.titleTextLargerCopyView.get();
+         if (getSubtitleTextView().getVisibility() != GONE) {
+             titleTextView.layout(l, viewTop + dp(1.66f) - titleTextView.getPaddingTop(), l + titleTextView.getMeasuredWidth(), viewTop + titleTextView.getTextHeight() + dp(1.66f) - titleTextView.getPaddingTop() + titleTextView.getPaddingBottom());
+@@ -987,26 +999,27 @@
+                 titleTextLargerCopyView.layout(l, viewTop + dp(10), l + titleTextLargerCopyView.getMeasuredWidth(), viewTop + titleTextLargerCopyView.getTextHeight() + dp(10));
+             }
+         }
++        final int badgeOffset = material ? dp(app.nebulagram.ui.NebulaExpressive.CHAT_AVATAR_DP - avatarSizeInDp) : 0;
+         if (communityItem != null) {
+             communityItem.layout(
+-                leftPadding + dp(29f),
+-                viewTop + dp(27.33f),
+-                leftPadding + dp(29f) + communityItem.getMeasuredWidth(),
+-                viewTop + dp(27.33f) + communityItem.getMeasuredHeight());
++                leftPadding + badgeOffset + dp(29f),
++                viewTop + badgeOffset + dp(27.33f),
++                leftPadding + badgeOffset + dp(29f) + communityItem.getMeasuredWidth(),
++                viewTop + badgeOffset + dp(27.33f) + communityItem.getMeasuredHeight());
+         }
+         if (timeItem != null) {
+             timeItem.layout(
+-                leftPadding + dp(19.333f),
++                leftPadding + badgeOffset + dp(19.333f),
+                 viewTop - dp(8),
+-                leftPadding + dp(19.333f) + timeItem.getMeasuredWidth(),
++                leftPadding + badgeOffset + dp(19.333f) + timeItem.getMeasuredWidth(),
+                 viewTop - dp(8) + timeItem.getMeasuredHeight()
+             );
+         }
+         if (starBgItem != null) {
+-            starBgItem.layout(leftPadding + dp(28), viewTop + dp(24), leftPadding + dp(28) + starBgItem.getMeasuredWidth(), viewTop + dp(24) + starBgItem.getMeasuredHeight());
++            starBgItem.layout(leftPadding + badgeOffset + dp(28), viewTop + badgeOffset + dp(24), leftPadding + badgeOffset + dp(28) + starBgItem.getMeasuredWidth(), viewTop + badgeOffset + dp(24) + starBgItem.getMeasuredHeight());
+         }
+         if (starFgItem != null) {
+-            starFgItem.layout(leftPadding + dp(28), viewTop + dp(24), leftPadding + dp(28) + starFgItem.getMeasuredWidth(), viewTop + dp(24) + starFgItem.getMeasuredHeight());
++            starFgItem.layout(leftPadding + badgeOffset + dp(28), viewTop + badgeOffset + dp(24), leftPadding + badgeOffset + dp(28) + starFgItem.getMeasuredWidth(), viewTop + badgeOffset + dp(24) + starFgItem.getMeasuredHeight());
+         }
+         if (subtitleTextView != null) {
+             subtitleTextView.layout(l, subtitleTop, l + subtitleTextView.getMeasuredWidth(), subtitleTop + subtitleTextView.getTextHeight());
+@@ -1602,7 +1615,7 @@
+         avatarDrawable.setInfo(currentAccount, chat);
+         if (avatarImageView != null) {
+             avatarImageView.setForUserOrChat(chat, avatarDrawable);
+-            avatarImageView.setRoundRadius(ChatObject.isForum(chat) ? dp(ChatObject.hasStories(chat) ? 11 : 16) : dp(21));
++            avatarImageView.setRoundRadius(ChatObject.isForum(chat) ? dp(ChatObject.hasStories(chat) ? 11 : 16) : dp(app.nebulagram.ui.NebulaExpressive.enabled() ? 23 : 21));
+         }
+     }
+ 
+@@ -1710,7 +1723,7 @@
+                 avatarImageView.setAnimatedEmojiDrawable(null);
+                 ForumUtilities.setMonoForumAvatar(currentAccount, chat, avatarDrawable, avatarImageView);
+             }
+-            avatarImageView.setRoundRadius(dp(21));
++            avatarImageView.setRoundRadius(dp(app.nebulagram.ui.NebulaExpressive.enabled() ? 23 : 21));
+         } else if (chat != null) {
+             avatarDrawable.setScaleSize(1f);
+             avatarDrawable.setInfo(currentAccount, chat);
+@@ -1718,7 +1731,7 @@
+             if (avatarImageView != null) {
+                 avatarImageView.setAnimatedEmojiDrawable(null);
+                 avatarImageView.setForUserOrChat(chat, avatarDrawable);
+-                avatarImageView.setRoundRadius(chat.forum ? dp(ChatObject.hasStories(chat) ? 11 : 16) : dp(21));
++                avatarImageView.setRoundRadius(chat.forum ? dp(ChatObject.hasStories(chat) ? 11 : 16) : dp(app.nebulagram.ui.NebulaExpressive.enabled() ? 23 : 21));
+             }
+         }
+     }
+@@ -1924,8 +1937,9 @@
+     /** also called on every theme update (Theme.Colorable) */
+     @Override
+     public void updateColors() {
+-        if (app.nebulagram.ui.NebulaMenuStyle.enabled()) {
+-            int background = app.nebulagram.ui.NebulaMenuStyle.surface(resourcesProvider);
++        if (app.nebulagram.ui.NebulaExpressive.enabled() || app.nebulagram.ui.NebulaMenuStyle.enabled()) {
++            int background = app.nebulagram.ui.NebulaExpressive.enabled()
++                    ? app.nebulagram.ui.NebulaExpressive.bar(getContext()) : app.nebulagram.ui.NebulaMenuStyle.surface(resourcesProvider);
+             int title = app.nebulagram.ui.NebulaChatColors.foreground(getThemedColor(Theme.key_actionBarDefaultTitle), background);
+             int subtitle = app.nebulagram.ui.NebulaChatColors.foreground(getThemedColor(lastSubtitleColorKey >= 0 ? lastSubtitleColorKey : Theme.key_actionBarDefaultSubtitle), background);
+             titleTextView.setTextColor(title);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
+@@ -2034,6 +2034,13 @@
+             if (child.getVisibility() == GONE || child == titleTextView[0] || child == titleTextView[1] || child == additionalSubTitleOverlayContainer || child == subtitleTextView || child == menu || child == backButtonImageView || child == additionalSubtitleTextView || child == avatarSearchImageView) {
+                 continue;
+             }
++            if (child == nebulaChatAvatarContainer && nebulaClassicSavedHeader
++                    && app.nebulagram.ui.NebulaExpressive.enabled() && !isSearchFieldVisible) {
++                // Use the actions Telegram actually measured, including optional call/search buttons.
++                LayoutParams params = (LayoutParams) child.getLayoutParams();
++                int actions = menu != null && menu.getVisibility() == VISIBLE ? menu.getMeasuredWidth() : 0;
++                params.rightMargin = Math.max(dp(52), actions + dp(4));
++            }
+             if (child == nebulaChatAvatarContainer && nebulaFloatingChatHeader) {
+                 // ChatActivity updates margins during transitions; do not request a
+                 // second layout from onMeasure while restoring the island geometry.
+@@ -3236,7 +3243,7 @@
+             }
+         }
+ 
+-        if (blurredBackground && actionBarColor != Color.TRANSPARENT) {
++        if (blurredBackground && !nebulaSolidBar && actionBarColor != Color.TRANSPARENT) {
+             rectTmp.set(0, 0, getMeasuredWidth(), getMeasuredHeight());
+             blurScrimPaint.setColor(actionBarColor);
+             blurredBackgroundDrawer.drawBlurRect(canvas, getY(), rectTmp, blurScrimPaint);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
+@@ -868,7 +868,7 @@
+             nebulaSolidPaint.setAlpha(getAlpha());
+             if (nebulaInput) {
+                 final Rect r = boundProps.boundsWithPadding;
+-                final float corner = Math.min(dpf2(16), Math.min(r.width(), r.height()) * .5f);
++                final float corner = Math.min(dpf2(app.nebulagram.ui.NebulaExpressive.INPUT_RADIUS_DP), Math.min(r.width(), r.height()) * .5f);
+                 canvas.drawRoundRect(r.left, r.top, r.right, r.bottom, corner, corner, nebulaSolidPaint);
+             } else {
+                 boundProps.draw(canvas, nebulaSolidPaint);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -30199,7 +30199,7 @@
+     private boolean nebulaDiscussionShown;
+ 
+     private boolean hasNebulaDiscussion() {
+-        return app.nebulagram.ui.NebulaAppearance.iosComposer() && chatMode == 0
++        return app.nebulagram.ui.NebulaAppearance.prefersSplitComposer() && chatMode == 0
+                 && !isThreadChat() && !isComments && ChatObject.isChannelAndNotMegaGroup(currentChat)
+                 && !ChatObject.isNotInChat(currentChat) && chatInfo != null && chatInfo.linked_chat_id != 0;
+     }

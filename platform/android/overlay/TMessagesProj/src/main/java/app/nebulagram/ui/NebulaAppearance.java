@@ -12,6 +12,11 @@ public final class NebulaAppearance {
     }
 
     public static boolean iosComposer() {
+        return !NebulaExpressive.enabled() && prefersSplitComposer();
+    }
+
+    /** Channel discussion shortcuts follow the saved choice independently of the visible field. */
+    public static boolean prefersSplitComposer() {
         return preferences().getBoolean("ios_composer", true);
     }
 
@@ -20,7 +25,7 @@ public final class NebulaAppearance {
     }
 
     public static boolean chatHeader() {
-        return preferences().getBoolean("floating_chat_header_v2", false);
+        return !NebulaExpressive.enabled() && preferences().getBoolean("floating_chat_header_v2", false);
     }
 
     public static void setChatHeader(boolean enabled) {

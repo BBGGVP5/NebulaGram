@@ -370,25 +370,27 @@ public class NebulaSectionFragment extends BaseFragment {
 
     private void buildChats(Context context) {
         NebulaCard header = new NebulaCard(context);
-        // Centring and capsule width only describe the adaptive header, so they
-        // appear with it instead of sitting next to it as dead switches.
-        final NebulaRow centered = toggle(context, R.drawable.msg_customize,
-                R.string.NebulaCenterHeader, R.string.NebulaCenterHeaderInfo,
-                NebulaAppearance.centeredHeader(), NebulaAppearance::setCenteredHeader);
-        final NebulaRow capsuleWidth = toggle(context, R.drawable.msg_photo_settings,
-                R.string.NebulaAdaptiveHeader, R.string.NebulaAdaptiveHeaderInfo,
-                NebulaAppearance.adaptiveHeader(), NebulaAppearance::setAdaptiveHeader);
-        header.add(toggle(context, R.drawable.msg_customize,
-                R.string.NebulaFloatingHeader, R.string.NebulaFloatingHeaderInfo,
-                NebulaAppearance.chatHeader(), value -> {
-                    NebulaAppearance.setChatHeader(value);
-                    centered.setVisibility(value ? View.VISIBLE : View.GONE);
-                    capsuleWidth.setVisibility(value ? View.VISIBLE : View.GONE);
-                }));
-        centered.setVisibility(NebulaAppearance.chatHeader() ? View.VISIBLE : View.GONE);
-        capsuleWidth.setVisibility(NebulaAppearance.chatHeader() ? View.VISIBLE : View.GONE);
-        header.add(centered);
-        header.add(capsuleWidth);
+        if (!NebulaExpressive.enabled()) {
+            // Centring and capsule width only describe the adaptive header, so they
+            // appear with it instead of sitting next to it as dead switches.
+            final NebulaRow centered = toggle(context, R.drawable.msg_customize,
+                    R.string.NebulaCenterHeader, R.string.NebulaCenterHeaderInfo,
+                    NebulaAppearance.centeredHeader(), NebulaAppearance::setCenteredHeader);
+            final NebulaRow capsuleWidth = toggle(context, R.drawable.msg_photo_settings,
+                    R.string.NebulaAdaptiveHeader, R.string.NebulaAdaptiveHeaderInfo,
+                    NebulaAppearance.adaptiveHeader(), NebulaAppearance::setAdaptiveHeader);
+            header.add(toggle(context, R.drawable.msg_customize,
+                    R.string.NebulaFloatingHeader, R.string.NebulaFloatingHeaderInfo,
+                    NebulaAppearance.chatHeader(), value -> {
+                        NebulaAppearance.setChatHeader(value);
+                        centered.setVisibility(value ? View.VISIBLE : View.GONE);
+                        capsuleWidth.setVisibility(value ? View.VISIBLE : View.GONE);
+                    }));
+            centered.setVisibility(NebulaAppearance.chatHeader() ? View.VISIBLE : View.GONE);
+            capsuleWidth.setVisibility(NebulaAppearance.chatHeader() ? View.VISIBLE : View.GONE);
+            header.add(centered);
+            header.add(capsuleWidth);
+        }
         final NebulaRow iosCount = toggle(context, R.drawable.msg_customize,
                 R.string.NebulaUnreadIos, R.string.NebulaUnreadIosInfo,
                 NebulaAppearance.iosUnread(), NebulaAppearance::setIosUnread);
@@ -400,12 +402,14 @@ public class NebulaSectionFragment extends BaseFragment {
                 }));
         iosCount.setVisibility(NebulaAppearance.headerUnread() ? View.VISIBLE : View.GONE);
         header.add(iosCount);
-        header.add(toggle(context, R.drawable.msg_customize,
-                R.string.NebulaHighlights, R.string.NebulaHighlightsInfo,
-                NebulaAppearance.glassHighlights(), value -> {
-                    NebulaAppearance.setGlassHighlights(value);
-                    org.telegram.ui.ActionBar.Theme.reloadAllResources(context);
-                }));
+        if (!NebulaExpressive.enabled()) {
+            header.add(toggle(context, R.drawable.msg_customize,
+                    R.string.NebulaHighlights, R.string.NebulaHighlightsInfo,
+                    NebulaAppearance.glassHighlights(), value -> {
+                        NebulaAppearance.setGlassHighlights(value);
+                        org.telegram.ui.ActionBar.Theme.reloadAllResources(context);
+                    }));
+        }
         expandablePreview(context, "header", R.string.NebulaChatHeaderSection, headerPreview(context), header);
 
         content.addView(NebulaCard.header(context, NebulaText.text("Пузыри сообщений", "Message bubbles")));
@@ -441,22 +445,28 @@ public class NebulaSectionFragment extends BaseFragment {
 
         composerPreview = new NebulaComposerPreview(context);
         NebulaCard composer = new NebulaCard(context);
-        // Три вида поля ввода одной строкой: переключатель с третьим состоянием
-        // врать не умеет, а выбор из списка показывает все варианты сразу.
-        String[] composerStyles = {"Telegram", NebulaText.text("Expressive", "Expressive"),
-                NebulaText.text("Кнопки", "Buttons")};
-        NebulaRow composerStyle = new NebulaRow(context).icon(R.drawable.msg_edit)
-                .title(NebulaText.text("Поле ввода", "Composer"))
-                .subtitle(NebulaComposer.title(), true).trailing(NebulaRow.TRAIL_CHEVRON);
-        composerStyle.withClick(v -> showDialog(new NebulaDialog.Builder(context)
-                .setTitle(NebulaText.text("Поле ввода", "Composer"))
-                .setSelectedIndex(NebulaComposer.style())
-                .setItems(composerStyles, (dialog, which) -> {
-                    NebulaComposer.setStyle(which);
-                    composerStyle.subtitle(NebulaComposer.title(), true);
-                    if (composerPreview != null) composerPreview.invalidate();
-                }).create()));
-        composer.add(composerStyle);
+        if (!NebulaExpressive.enabled()) {
+            // Три вида поля ввода одной строкой: переключатель с третьим состоянием
+            // врать не умеет, а выбор из списка показывает все варианты сразу.
+            String[] composerStyles = {"Telegram", NebulaText.text("Expressive", "Expressive"),
+                    NebulaText.text("Кнопки", "Buttons")};
+            NebulaRow composerStyle = new NebulaRow(context).icon(R.drawable.msg_edit)
+                    .title(NebulaText.text("Поле ввода", "Composer"))
+                    .subtitle(NebulaComposer.title(), true).trailing(NebulaRow.TRAIL_CHEVRON);
+            composerStyle.withClick(v -> showDialog(new NebulaDialog.Builder(context)
+                    .setTitle(NebulaText.text("Поле ввода", "Composer"))
+                    .setSelectedIndex(NebulaComposer.style())
+                    .setItems(composerStyles, (dialog, which) -> {
+                        NebulaComposer.setStyle(which);
+                        composerStyle.subtitle(NebulaComposer.title(), true);
+                        if (composerPreview != null) composerPreview.invalidate();
+                    }).create()));
+            composer.add(composerStyle);
+        } else {
+            composer.add(new NebulaRow(context).icon(R.drawable.msg_edit)
+                    .title(NebulaText.text("Поле ввода", "Composer"))
+                    .subtitle("Material 3 Expressive", true));
+        }
         composer.add(new NebulaRow(context).icon(R.drawable.msg_edit)
                 .title(NebulaText.text("Панель форматирования", "Formatting toolbar"))
                 .subtitle(NebulaText.text("Над полем ввода: выделите текст и выберите оформление", "Above the input field: select text, then choose a format"), false)

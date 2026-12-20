@@ -30,7 +30,11 @@ while depth:
 editor_draw = native[start:end]
 
 
+appearance = (root / 'platform/android/overlay/TMessagesProj/src/main/java/app/nebulagram/ui/NebulaAppearance.java').read_text(encoding='utf-8')
+effective = '\n'.join(appearance[appearance.index('public static boolean ' + name + '('):].split('    }',1)[0] + '}'
+                      for name in ('iosComposer','prefersSplitComposer','chatHeader'))
 stubs = {
+'app/nebulagram/ui/NebulaExpressive.java': 'package app.nebulagram.ui; public class NebulaExpressive {public static boolean material;public static boolean enabled(){return material;}}',
 'app/nebulagram/ui/NebulaTheme.java': 'package app.nebulagram.ui; public class NebulaTheme {public static boolean enabled=true;public static boolean materialYouEnabled(){return enabled;}}',
 
 'org/telegram/messenger/Utilities.java': 'package org.telegram.messenger;public class Utilities {public interface Callback0Return<T> {T run();}}',
@@ -74,7 +78,7 @@ public static class MarginLayoutParams {public int width,height,leftMargin,right
 'android/widget/ImageView.java': 'package android.widget; public class ImageView extends android.view.View {public ImageView(android.content.Context c){super(c);}}',
 'org/telegram/messenger/AndroidUtilities.java': 'package org.telegram.messenger; public class AndroidUtilities {public static android.graphics.RectF rectTmp=new android.graphics.RectF();public static float density=1; public static int dp(float v){return (int)Math.ceil(v*density);}}',
 'app/nebulagram/ui/NebulaHeaderCounter.java': 'package app.nebulagram.ui; public class NebulaHeaderCounter {public static int backWidth(){return org.telegram.messenger.AndroidUtilities.dp(58);}}',
-'app/nebulagram/ui/NebulaAppearance.java': 'package app.nebulagram.ui; public class NebulaAppearance {public static boolean enabled=true,homeGlass,chatsTitle; public static boolean iosComposer(){return enabled;} public static boolean chatHeader(){return enabled;} public static boolean adaptiveHeader(){return true;} public static boolean centeredHeader(){return true;} public static boolean folderTitle(){return enabled;} public static boolean homeGlassHeader(){return homeGlass;} public static boolean homeChatsTitle(){return chatsTitle;}}',
+'app/nebulagram/ui/NebulaAppearance.java': 'package app.nebulagram.ui; public class NebulaAppearance {public static boolean enabled=true,homeGlass,chatsTitle; static NebulaAppearance preferences(){return new NebulaAppearance();} boolean getBoolean(String name,boolean fallback){return enabled;} ' + effective + '  public static boolean adaptiveHeader(){return true;} public static boolean centeredHeader(){return true;} public static boolean folderTitle(){return enabled;} public static boolean homeGlassHeader(){return homeGlass;} public static boolean homeChatsTitle(){return chatsTitle;}}',
 'app/nebulagram/ui/NebulaComposer.java': 'package app.nebulagram.ui; public class NebulaComposer {public static boolean field=true; public static boolean fieldSurface(){return field;}}',
 'app/nebulagram/ui/NebulaText.java': 'package app.nebulagram.ui; public class NebulaText {public static String text(String ru,String en){return ru;}}',
 'org/telegram/ui/ActionBar/ActionBar.java': 'package org.telegram.ui.ActionBar; public class ActionBar {public SimpleTextView title=new SimpleTextView();public SimpleTextView getTitleTextView(){return title;} public SimpleTextView getTitleTextView2(){return null;} public void setTitleAnimated(CharSequence text,boolean bottom,long duration,Object interpolator){title.setText(text);} public void setTitle(CharSequence text,android.graphics.drawable.Drawable icon){title.setText(text);}public void setNebulaTitle(CharSequence text,android.graphics.drawable.Drawable icon,boolean animated){setTitle(text,icon);}public void requestLayout(){} public boolean floating,hidden,savedClassic;public void setNebulaClassicSavedHeader(boolean v){savedClassic=v;}public void setNebulaFloatingChatHeader(boolean a,boolean b,boolean c){floating=a;hidden=b;}}',
@@ -166,6 +170,19 @@ for(boolean adaptive:new boolean[]{false,true})for(boolean material:new boolean[
  check(bar.savedClassic==(normal&&saved&&!adaptive),"Saved Messages keeps the classic layout only without the adaptive header");
  check(bar.floating==(normal&&(!saved||adaptive)),"The adaptive header covers Saved Messages too");
  check(bar.hidden==(normal&&adaptive),"The avatar opens the menu in every adaptive chat");
+}
+for(boolean saved:new boolean[]{false,true})for(boolean preference:new boolean[]{false,true}) {
+ NebulaAppearance.enabled=preference;
+ org.telegram.ui.ActionBar.ActionBar bar=new org.telegram.ui.ActionBar.ActionBar();
+ for(boolean expressive:new boolean[]{false,true,false}){
+  app.nebulagram.ui.NebulaExpressive.material=expressive;
+  NebulaChatStyle.header(bar,true,saved);
+  check(NebulaAppearance.prefersSplitComposer()==preference,"switching styles changed stored layout");
+  check(NebulaAppearance.iosComposer()==(!expressive&&preference),"Material composer was split");
+  check(NebulaAppearance.chatHeader()==(!expressive&&preference),"Material avatar opens menu");
+  check(bar.savedClassic==(expressive||saved&&!preference)&&bar.hidden==(!expressive&&preference),"leading avatar and overflow");
+  check(bar.floating==(!expressive&&(!saved||preference)),"floating header not restored");
+ }
 }
 NebulaAppearance.enabled=true;
 app.nebulagram.ui.NebulaTheme.enabled=true;
@@ -313,6 +330,9 @@ check(rim.count==beforeButtons+1,"frost leaked over the pull hint");
 int shortHeader=NebulaChatStyle.headerWidth(w,dp(120));int longHeader=NebulaChatStyle.headerWidth(w,dp(1000));
 check(shortHeader<=longHeader&&longHeader==w-dp(58)-dp(70),"dynamic header width");
 check((w-shortHeader)/2>=dp(64)-1,"header collides with back/avatar");
+style.restoreInsets();app.nebulagram.ui.NebulaExpressive.material=true;
+style.prepare(host,editor,host.getWidth(),true);check(!style.isActive()&&!style.ownsRecordingIsland(),"Material restored an island");
+app.nebulagram.ui.NebulaExpressive.material=false;
 style.restoreInsets();NebulaAppearance.enabled=false;style.prepare(host,editor,host.getWidth(),true);style.layout(emoji,attach,null,ai,expand);
 check(ai.getTop()==dp(1)&&expand.getTop()==dp(1),"accessory position not restored");
 check(editParams.leftMargin==0&&editParams.rightMargin==dp(48),"media edit native margins not restored");

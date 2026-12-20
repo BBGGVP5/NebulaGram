@@ -27,13 +27,14 @@ header = (java / 'Components/ChatAvatarContainer.java').read_text(encoding='utf-
 camera = (java / 'Components/ChatAttachAlertPhotoLayout.java').read_text(encoding='utf-8')
 adapter = camera[camera.index('private class PhotoAttachAdapter'):]
 layout = method(header, 'protected void onLayout(')
-center = layout.index('        if (nebulaCenteredTitle)')
-layout = layout[:center] + method(layout[center:], 'if (nebulaCenteredTitle)') + '\n}'
 header_methods = '\n'.join(method(header, signature) for signature in [
     'protected void onMeasure(', 'public int getNebulaCenteredHeaderWidth()'])
 if 'private int measureNebulaHeaderWidth(' in header:
     header_methods += '\n' + method(header, 'private int measureNebulaHeaderWidth(')
 header_methods += '\n' + layout
+header_methods = header_methods.replace('app.nebulagram.ui.NebulaExpressive.', 'Material.')
+constants = (root/'platform/android/overlay/TMessagesProj/src/main/java/app/nebulagram/ui/NebulaExpressive.java').read_text(encoding='utf-8')
+constants = '\n'.join(l for l in constants.splitlines() if 'public static final int CHAT_' in l)
 simple = (java / 'ActionBar/SimpleTextView.java').read_text(encoding='utf-8')
 draw = method(simple, 'protected void onDraw(')
 start = draw.index('        if (rightDrawable != null && rightDrawableOutside)')
@@ -81,7 +82,9 @@ static class AndroidUtilities {static int statusBarHeight=0;}
 static int headerLeft(int width,int capsule){return floating?(width-capsule)/2:dp(58);}
 static int headerTextLeft(int width,int capsule,int text){return floating?(width-text)/2:dp(58)+dp(54);}
 static int headerWidth(int barWidth,int content){if(!floating)return barWidth-dp(58)-dp(58);return Math.max(0,Math.min(Math.max(dp(112),content+dp(40)),barWidth-dp(128)));}
+static class Material {static boolean on;static boolean enabled(){return on;} MATERIAL_CONSTANTS}
 static class Header extends View {
+ int leftPadding=dp(8),rightAvatarPadding;
  boolean nebulaCenteredTitle=true,glassMode=true,occupyStatusBar=false;
  int avatarSizeInDp=44,lastWidth=-1,largerWidth,nebulaHeaderWidth;
  SimpleTextView titleTextView=new SimpleTextView(0),subtitleTextView=new SimpleTextView(0),animatedSubtitleTextView;
@@ -134,6 +137,18 @@ public static void main(String[] args){
   check((second?t.rightDrawable2:t.rightDrawable).right==t.getMeasuredWidth()-t.paddingRight,"centered status clips past the edge");
   if(second)check(t.rightDrawable2.left==t.rightDrawable.right+4,"scaled status icons overlap");
  }
+ Material.on=true;
+ for(float d:new float[]{1,2.25f,3})for(int width:new int[]{320,360,600})for(int actions:new int[]{52,96,132}){
+  density=d;Header h=new Header();h.nebulaCenteredTitle=false;
+  h.titleTextView.naturalWidth=dp(800);h.subtitleTextView.naturalWidth=dp(800);
+  int content=dp(width)-dp(62)-dp(actions);
+  h.measure(MeasureSpec.makeMeasureSpec(content,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(dp(56),MeasureSpec.EXACTLY));
+  h.layout(0,0,content,dp(56));
+  check(h.avatarImageView.l==dp(8)&&h.avatarImageView.mw==dp(46),"Material avatar is not leading");
+  check(h.titleTextView.l==h.subtitleTextView.l && h.titleTextView.l>=h.avatarImageView.r+dp(10),"Material text hits avatar");
+  check(h.titleTextView.r<=content && h.subtitleTextView.r<=content,"Material header overlaps actions");
+ }
+ Material.on=false;
  for(boolean layoutFloating:new boolean[]{false,true})for(float d:new float[]{1,2.25f,3})for(int width:new int[]{320,360,448,800})for(int title:new int[]{12,100,600})for(int status:new int[]{0,80,650}){
   density=d;floating=layoutFloating;Header h=new Header();h.subtitleTextView.setGravity(floating?1:3);h.titleTextView.naturalWidth=dp(title);h.subtitleTextView.naturalWidth=dp(status);h.subtitleTextView.visibility=status==0?GONE:VISIBLE;
   for(int w:new int[]{width,width-30,width}){
@@ -166,7 +181,7 @@ public static void main(String[] args){
  }
  System.out.println(headers+" header measurements and "+cameras+" camera-grid cases plus 24 status-icon cases passed");
 }}
-'''.replace('HEADER_METHODS', header_methods).replace('CAMERA_METHODS', camera_methods).replace('STATUS_DRAW', status_draw)
+'''.replace('MATERIAL_CONSTANTS',constants).replace('HEADER_METHODS', header_methods).replace('CAMERA_METHODS', camera_methods).replace('STATUS_DRAW', status_draw)
 target = work / 'CheckChatNative.java'
 target.write_text(source, encoding='utf-8')
 subprocess.run(['javac','-encoding','UTF-8','-d',str(work),str(target)], check=True)

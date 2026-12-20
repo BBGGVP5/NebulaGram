@@ -378,7 +378,7 @@ public final class NebulaWinter {
             p.setStrokeWidth(.80f);
             p.setStrokeCap(Paint.Cap.ROUND);
             int alpha=host.isEnabled()?opacity:opacity/2;
-            float radius=Math.min(.5f*h,composer ? dp(NebulaExpressive.enabled() ? 16 : 22)/scale : host instanceof NebulaButton ? 14f : 21f);
+            float radius=Math.min(.5f*h,composer ? dp(NebulaExpressive.enabled() ? NebulaExpressive.INPUT_RADIUS_DP : 22)/scale : host instanceof NebulaButton ? 14f : 21f);
             boolean paired = !fields.isEmpty();
             // Reuse both crystal clusters throughout reply and multi-line expansion.
             float patternH = composer && h >= 72f ? 72f : h;

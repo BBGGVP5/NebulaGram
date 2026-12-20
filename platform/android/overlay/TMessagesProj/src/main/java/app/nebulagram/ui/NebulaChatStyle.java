@@ -10,7 +10,7 @@ import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.ui.Components.AvatarDrawable;
 
-/** Controls only the optional centred Liquid Glass layout of a normal chat. */
+/** Geometry and layout selection for conversation headers. */
 public final class NebulaChatStyle {
     private NebulaChatStyle() { }
 
@@ -39,17 +39,15 @@ public final class NebulaChatStyle {
                 - AndroidUtilities.dp(12) / 2 + (capsuleWidth - textWidth) / 2;
     }
 
-    /**
-     * The adaptive header covers every conversation with a title container,
-     * Saved Messages included: back with the unread counter, a centred title
-     * capsule and the round avatar that opens the chat menu. Without it Saved
-     * Messages keeps its classic layout.
-     */
+    /** Material always uses a leading avatar. NebulaGram also supports a floating title. */
     public static void header(ActionBar bar, boolean normalChat, boolean savedMessages) {
         if (bar != null) {
-            boolean adaptive = normalChat && NebulaAppearance.chatHeader();
-            bar.setNebulaClassicSavedHeader(normalChat && savedMessages && !adaptive);
-            boolean enabled = normalChat && (!savedMessages || adaptive);
+            // The native leading layout already keeps the unread badge and overflow
+            // separate from the avatar. Never send avatar taps to overflow in Material.
+            boolean material = normalChat && NebulaExpressive.enabled();
+            boolean adaptive = normalChat && !material && NebulaAppearance.chatHeader();
+            bar.setNebulaClassicSavedHeader(material || (normalChat && savedMessages && !adaptive));
+            boolean enabled = normalChat && !material && (!savedMessages || adaptive);
             bar.setNebulaFloatingChatHeader(enabled, adaptive, false);
         }
     }

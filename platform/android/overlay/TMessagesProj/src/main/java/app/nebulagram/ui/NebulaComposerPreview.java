@@ -68,6 +68,7 @@ public final class NebulaComposerPreview extends FrameLayout {
             surfaces[i] = factory.create(this, colors);
             surfaces[i].setRadius(AndroidUtilities.dp(22));
             surfaces[i].setPadding(AndroidUtilities.dp(7));
+            if (i == 1) surfaces[i].setNebulaInputSurface();
         }
         refresh();
     }
@@ -88,10 +89,14 @@ public final class NebulaComposerPreview extends FrameLayout {
         attachment.setImageResource(R.drawable.msg_input_attach2);
         microphone.setImageResource(R.drawable.input_mic);
         emoji.setState(ChatActivityEnterViewAnimatedIconView.State.SMILE, false);
-        int background = Theme.getColor(Theme.key_chat_messagePanelBackground);
+        boolean material = NebulaExpressive.enabled();
+        int background = material ? NebulaExpressive.surface(getContext()) : Theme.getColor(Theme.key_chat_messagePanelBackground);
         int color = NebulaChatColors.foreground(Theme.getColor(Theme.key_glass_defaultIcon), background);
         attachment.setColorFilter(color, PorterDuff.Mode.SRC_IN);
-        microphone.setColorFilter(color, PorterDuff.Mode.SRC_IN);
+        int accent = Theme.getColor(Theme.key_chat_messagePanelSend) | 0xff000000;
+        microphone.setColorFilter(material ? NebulaExpressive.ink(accent) : color, PorterDuff.Mode.SRC_IN);
+        microphone.setBackground(material ? new android.graphics.drawable.InsetDrawable(
+                Theme.createCircleDrawable(AndroidUtilities.dp(38), accent), AndroidUtilities.dp(3)) : null);
         emoji.setColorFilter(color, PorterDuff.Mode.SRC_IN);
         hint.setTextColor(Theme.getColor(Theme.key_chat_messagePanelHint));
         requestLayout();

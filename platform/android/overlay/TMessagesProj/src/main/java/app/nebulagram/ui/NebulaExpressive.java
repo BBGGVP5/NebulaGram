@@ -21,6 +21,9 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 
 public final class NebulaExpressive {
     private NebulaExpressive() {}
+    public static final int CHAT_AVATAR_DP = 46;
+    public static final int CHAT_TEXT_START_DP = CHAT_AVATAR_DP + 11;
+    public static final int INPUT_RADIUS_DP = 24;
     public static final String STYLE = "expressive_design", COLOR = "expressive_color",
             VECTOR = "expressive_vectors", FAST = "expressive_120hz", LIGHT = "expressive_low_memory",
             WALL = "expressive_wallpaper", GIFT = "expressive_profile_gift";
