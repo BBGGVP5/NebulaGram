@@ -8,7 +8,7 @@ import TelegramPresentationData
 /// Presentation only. Native controls, previews and their state remain owned by callers.
 public enum NebulaSettingsStyle {
     private static var usesGlass: Bool {
-        NebulaSettingsStore.shared.liquidAnimations && NebulaSettingsStore.shared.glassQuality != 2 &&
+        !NebulaExpressive.enabled && NebulaSettingsStore.shared.liquidAnimations && NebulaSettingsStore.shared.glassQuality != 2 &&
             !UIAccessibility.isReduceTransparencyEnabled
     }
 

@@ -1,0 +1,116 @@
+diff --git a/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift b/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
+--- a/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
++++ b/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
+@@ -856,14 +856,21 @@
+     func update(size: CGSize, shape: Shape, isDark: Bool, tintColor: TintColor, isInteractive: Bool = false, isVisible: Bool = true, transition: ComponentTransition) {
+         nebulaSize = size
+         nebulaFeedbackRecognizer.isEnabled = isInteractive && isVisible && NebulaSettingsStore.shared.glassHaptics
++        let material = NebulaExpressive.enabled
+         let reduced = !self.nebulaInNativeContainer && NebulaGlassPolicy.reduced(mode: NebulaSettingsStore.shared.glassQuality,
+             lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
+             hot: ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue,
+-            reduceTransparency: UIAccessibility.isReduceTransparencyEnabled)
++            reduceTransparency: UIAccessibility.isReduceTransparencyEnabled) || material
+         if nebulaReduced != reduced { self.params = nil; nebulaReduced = reduced }
+         nebulaFallback.frame = CGRect(origin: .zero, size: size)
+         nebulaFallbackClip.update(shape: shape, size: size, transition: transition)
+-        nebulaFallback.backgroundColor = UIColor(white: isDark ? 0.12 : 0.96, alpha: UIAccessibility.isReduceTransparencyEnabled ? 1.0 : 0.85)
++        if material {
++            let tone = NebulaExpressive.accent(.systemBlue, dark: isDark)
++            let surface = UIColor(white: isDark ? 0.115 : 0.98, alpha: 1.0)
++            nebulaFallback.backgroundColor = surface.mixedWith(tone, alpha: isDark ? 0.12 : 0.075).withAlphaComponent(1.0)
++        } else {
++            nebulaFallback.backgroundColor = UIColor(white: isDark ? 0.12 : 0.96, alpha: UIAccessibility.isReduceTransparencyEnabled ? 1.0 : 0.85)
++        }
+         nebulaFallback.isHidden = !reduced || !isVisible
+         legacyView?.isHidden = reduced
+ 
+@@ -1066,7 +1073,7 @@
+                         }
+ 
+                         if nebulaReduced {
+-                            nativeView.effect = isVisible && !UIAccessibility.isReduceTransparencyEnabled ? UIBlurEffect(style: isDark ? .systemMaterialDark : .systemMaterialLight) : nil
++                            nativeView.effect = !material && isVisible && !UIAccessibility.isReduceTransparencyEnabled ? UIBlurEffect(style: isDark ? .systemMaterialDark : .systemMaterialLight) : nil
+                         }
+                     }
+                 }
+@@ -1074,19 +1081,19 @@
+         }
+         
+         let nebulaStyle = NebulaSettingsStore.shared.iosGlassStyle
+-        let nebulaCustom = nebulaStyle != 0 && !nebulaInNativeContainer
++        let nebulaCustom = !material && nebulaStyle != 0 && !nebulaInNativeContainer
+         transition.setAlpha(view: nebulaMaterial, alpha: UIAccessibility.isReduceTransparencyEnabled ? 1.0 : CGFloat(NebulaSettingsStore.shared.glassOpacity) / 100.0)
+         nebulaMaterial.isHidden = !nebulaCustom || !isVisible
+-        if nebulaCustom { nativeView?.effect = nil }
++        if nebulaCustom || material { nativeView?.effect = nil }
+         legacyView?.isHidden = nebulaCustom || reduced
+-        foregroundView?.isHidden = nebulaCustom
++        foregroundView?.isHidden = nebulaCustom || material
+         let nebulaHighlights = NebulaSettingsStore.shared.glassHighlights && !reduced
+         legacyHighlightContainerView?.isHidden = nebulaCustom || !nebulaHighlights || !drawsMaterialBorder
+         nebulaMaterial.layer.borderWidth = drawsMaterialBorder && nebulaCustom && nebulaHighlights ? 0.8 : 0.0
+         nebulaMaterial.layer.borderColor = UIColor.white.withAlphaComponent(isDark ? 0.22 : 0.70).cgColor
+         let nebulaDepth = NebulaSettingsStore.shared.glassDepthEnabled ? CGFloat(NebulaSettingsStore.shared.glassDepth) / 100.0 : 0.0
+         if let shadowView = self.shadowView {
+-            shadowView.alpha = isVisible && !nebulaCustom ? nebulaDepth : 0.0
++            shadowView.alpha = !material && isVisible && !nebulaCustom ? nebulaDepth : 0.0
+         }
+         nebulaDepthView.isHidden = !nebulaCustom || !isVisible || nebulaDepth <= 0.0
+         if !nebulaDepthView.isHidden {
+diff --git a/submodules/TelegramUI/Components/ChatListHeaderComponent/Sources/ChatListNavigationBar.swift b/submodules/TelegramUI/Components/ChatListHeaderComponent/Sources/ChatListNavigationBar.swift
+--- a/submodules/TelegramUI/Components/ChatListHeaderComponent/Sources/ChatListNavigationBar.swift
++++ b/submodules/TelegramUI/Components/ChatListHeaderComponent/Sources/ChatListNavigationBar.swift
+@@ -691,14 +691,14 @@
+             
+             // One native material covers status bar, title, search and folders.
+             // Reuse the glass component's theme, quality and accessibility policy.
+-            let usesHeaderGlass = NebulaSettingsStore.shared.iosGlassStyle != 0 && component.activeSearch == nil
++            let usesHeaderGlass = NebulaExpressive.enabled || (NebulaSettingsStore.shared.iosGlassStyle != 0 && component.activeSearch == nil)
+             self.nebulaHeaderGlass.isHidden = !usesHeaderGlass
+             self.edgeEffectView.isHidden = usesHeaderGlass || !component.hasEdgeEffect
+             if usesHeaderGlass {
+                 let glassSize = CGSize(width: visibleSize.width, height: max(0.0, visibleSize.height))
+                 transition.setFrame(view: self.nebulaHeaderGlass, frame: CGRect(origin: .zero, size: glassSize))
+                 self.nebulaHeaderGlass.update(size: glassSize,
+-                    cornerRadii: .init(topLeft: 0.0, topRight: 0.0, bottomLeft: 22.0, bottomRight: 22.0),
++                    cornerRadii: .init(topLeft: 0.0, topRight: 0.0, bottomLeft: NebulaExpressive.enabled ? 0 : 22.0, bottomRight: NebulaExpressive.enabled ? 0 : 22.0),
+                     isDark: component.theme.overallDarkAppearance,
+                     tintColor: .init(kind: .custom(style: .default, color: component.theme.rootController.navigationBar.blurredBackgroundColor)),
+                     isInteractive: false, isVisible: true, transition: transition)
+diff --git a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
+--- a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
+@@ -3832,7 +3832,7 @@
+         // send button at its trailing end) moves on that curve, and would be cut off by a shape lagging behind.
+         let textInputContainerBackgroundTransition = chatInputDictationComponentTransition(transition)
+         let isTextInputGlassInteractive = !(isAgentLayout && self.isAgentMenuActive)
+-        let nebulaFieldRadius: CGFloat = (isAgentLayout && !isAgentCollapsed) ? 20.0 : floor(minimalInputHeight * 0.5)
++        let nebulaFieldRadius: CGFloat = NebulaExpressive.enabled ? min(16.0, floor(minimalInputHeight * 0.5)) : ((isAgentLayout && !isAgentCollapsed) ? 20.0 : floor(minimalInputHeight * 0.5))
+         self.nebulaInputFrost.inputCornerRadius = nebulaFieldRadius
+         self.textInputContainerBackgroundView.update(size: textInputContainerBackgroundFrame.size, cornerRadius: nebulaFieldRadius, isDark: interfaceState.theme.overallDarkAppearance, tintColor: defaultGlassTintColor, isInteractive: isTextInputGlassInteractive, transition: textInputContainerBackgroundTransition)
+         if isTextInputGlassInteractive != self.isTextInputGlassInteractive {
+diff --git a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift
+--- a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift
++++ b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift
+@@ -1186,7 +1186,7 @@
+         self.backgroundView.isHidden = !NebulaSettingsStore.shared.floatingChatHeader
+         let componentTransition = ComponentTransition(transition)
+         componentTransition.setFrame(view: self.backgroundView, frame: backgroundFrame)
+-        self.backgroundView.update(size: backgroundFrame.size, cornerRadius: backgroundFrame.height * 0.5, isDark: self.theme.overallDarkAppearance, tintColor: .init(kind: .panel), isInteractive: false, transition: componentTransition)
++        self.backgroundView.update(size: backgroundFrame.size, cornerRadius: NebulaExpressive.enabled ? min(14.0, backgroundFrame.height * 0.5) : backgroundFrame.height * 0.5, isDark: self.theme.overallDarkAppearance, tintColor: .init(kind: .panel), isInteractive: false, transition: componentTransition)
+         
+         return availableSize
+     }
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/ListItems/PeerInfoScreenLabeledValueItem.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/ListItems/PeerInfoScreenLabeledValueItem.swift
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/ListItems/PeerInfoScreenLabeledValueItem.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/ListItems/PeerInfoScreenLabeledValueItem.swift
+@@ -310,7 +310,7 @@
+                 return false
+             }
+             
+-            if self.linkItemAtPoint(point) != nil {
++            if self.linkHitAtPoint(point) != nil {
+                 return false
+             }
+             

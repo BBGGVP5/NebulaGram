@@ -597,7 +597,8 @@ def main():
         glass_preview = (temp / 'submodules/SettingsUI/Sources/NebulaGlassController.swift').read_text(encoding='utf-8')
         assert 'GlassBackgroundView(frame: .zero)' in glass_preview and 'glass.update(size:' in glass_preview
         assert '"ios_glass_tint"' in glass_preview and '"ios_glass_style"' in glass_preview
-        assert 'if nebulaCustom { nativeView?.effect = nil }' in glass
+        assert 'if nebulaCustom || material { nativeView?.effect = nil }' in glass
+        assert 'let nebulaCustom = !material' in glass and 'foregroundView?.isHidden = nebulaCustom || material' in glass
         assert 'nativeParamsView?.isHidden = nebulaCustom' not in glass  # Must keep labels/buttons visible.
         assert 'nebulaMaterialState != state' in glass  # No effect allocation on every pan frame.
         zoom = (temp / 'submodules/TelegramUI/Components/VideoMessageCameraScreen/Sources/NebulaVideoZoomSlider.swift').read_text(encoding='utf-8')
