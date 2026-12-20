@@ -593,6 +593,12 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
             }
             return false
         }
+        if store.expressive {
+            entries.removeAll { entry in
+                if case .glass = entry { return true }
+                return false
+            }
+        }
         let searching = !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         if page == 0 {
             let rootEntries: [NebulaSettingsEntry] = [

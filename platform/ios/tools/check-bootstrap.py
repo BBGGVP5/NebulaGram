@@ -412,6 +412,9 @@ def main():
         home_controller = (temp / 'submodules/ChatListUI/Sources/ChatListController.swift').read_text(encoding='utf-8')
         assert home_controller.count('.nebulaVisibleFolderTabs') == 2
         modern_tabs = (temp / 'submodules/TelegramUI/Components/HorizontalTabsComponent/Sources/HorizontalTabsComponent.swift').read_text(encoding='utf-8')
+        assert 'let style = material ? 1 : component.nebulaPanelStyle' in modern_tabs
+        assert 'self.nebulaSelection.isHidden = material ||' in modern_tabs and 'NebulaExpressive.tabSurface(' in modern_tabs
+        assert 'AnyHashable("nebula.createFolder")' in modern_tabs and 'NebulaExpressive.enabled && !isEditing' in home_layout
         assert 'self.scrollView.superview !== scrollParent' in modern_tabs and 'self.nebulaSelection.isUserInteractionEnabled = false' in modern_tabs
         filter_counts = (temp / 'submodules/ChatListUI/Sources/TabBarChatListFilterController.swift').read_text(encoding='utf-8')
         assert 'unmutedOnly ? unmutedUnreadCount : count' in filter_counts
@@ -467,7 +470,17 @@ def main():
             '            let availableSize = CGSize(width: isSystemLayout ? availableSize.width : min(preferredWidth, availableSize.width), height: availableSize.height)\n', 1)
         expected_tab = expected_tab.replace('                alphaTransition.setAlpha(view: titleView, alpha: (component.isSearchActive || !component.showsTitle) ? 0.0 : 1.0)\n',
             '                alphaTransition.setAlpha(view: titleView, alpha: (component.isSearchActive || !component.showsTitle || !NebulaSettingsStore.shared.showTabLabels) ? 0.0 : 1.0)\n', 1)
-        tab_style = '                NebulaExpressive.styleTab(itemComponentView, selected: selectedItemComponentView, active: isItemSelected, edge: index == 0 || index == component.items.count - 1, height: itemFrame.height, base: component.theme.list.itemAccentColor, dark: component.theme.overallDarkAppearance)\n'
+        expected_tab = expected_tab.replace('            let tabsSize = itemsLayout.size\n',
+            '            let tabsSize = itemsLayout.size\n            let material = NebulaExpressive.enabled\n            self.liquidLensView.isHidden = material\n', 1)
+        layout, items = expected_tab.split('            let material = NebulaExpressive.enabled', 1)
+        items = items.replace('isSelected: false,', 'isSelected: material && isItemSelected,', 1)
+        items = items.replace('                    if itemComponentView.superview == nil {',
+            '                    let itemHost: UIView = material ? self.contextGestureContainerView : self.liquidLensView.contentView\n                    if itemComponentView.superview !== itemHost {', 1)
+        items = items.replace('self.liquidLensView.contentView.addSubview(itemComponentView)', 'itemHost.addSubview(itemComponentView)', 1)
+        lens_line = next(line for line in items.splitlines() if 'self.liquidLensView.update(size: lensSize,' in line)
+        items = items.replace(lens_line, '            if !material {\n    ' + lens_line + '\n            }', 1)
+        expected_tab = layout + '            let material = NebulaExpressive.enabled' + items
+        tab_style = '                    NebulaExpressive.styleTab(itemComponentView, selected: selectedItemComponentView, active: isItemSelected, edge: index == 0 || index == component.items.count - 1, height: itemFrame.height, base: component.theme.list.itemAccentColor, dark: component.theme.overallDarkAppearance)\n'
         tab_anchor = '                itemTransition.setBounds(view: selectedItemComponentView, bounds: CGRect(origin: CGPoint(), size: itemFrame.size))\n'
         assert native_tab == expected_tab.replace(tab_anchor, tab_anchor + tab_style, 1)
         assert native_tab.count(tab_style) == 1

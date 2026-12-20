@@ -55,13 +55,25 @@ public enum NebulaExpressive {
             return UIColor(red: r * factor + offset, green: g * factor + offset, blue: b * factor + offset, alpha: 1).cgColor
         }
     }
+    /// Blend once into an opaque surface so scrolling content never shows through.
+    public static func tabSurface(_ tone: UIColor, active: Bool, dark: Bool) -> UIColor {
+        let surface: CGFloat = dark ? 0.125 : 0.985
+        let strength: CGFloat = active ? (dark ? 0.30 : 0.19) : (dark ? 0.09 : 0.06)
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        guard tone.getRed(&r, green: &g, blue: &b, alpha: &a) else {
+            return UIColor(white: surface, alpha: 1.0)
+        }
+        let base = surface * (1.0 - strength)
+        return UIColor(red: base + strength * r, green: base + strength * g, blue: base + strength * b, alpha: 1.0)
+    }
+
     public static func styleTab(_ item: UIView, selected: UIView, active: Bool, edge: Bool, height: CGFloat, base: UIColor, dark: Bool) {
         if enabled {
             let tone = accent(base, dark: dark)
             item.layer.cornerRadius = edge || active ? height * 0.5 : 8
-            item.backgroundColor = tone.withAlphaComponent(active ? 0.19 : 0.08)
+            item.backgroundColor = tabSurface(tone, active: active, dark: dark)
             selected.layer.cornerRadius = height * 0.5
-            selected.backgroundColor = tone.withAlphaComponent(0.22)
+            selected.backgroundColor = tabSurface(tone, active: true, dark: dark)
         } else if item.backgroundColor != nil {
             item.backgroundColor = nil
             selected.backgroundColor = nil

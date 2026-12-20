@@ -19,7 +19,40 @@ diff --git a/submodules/TelegramUI/Components/HorizontalTabsComponent/Sources/Ho
  import Display
  import ComponentFlow
  import TelegramPresentationData
-@@ -1017,6 +1018,8 @@
+@@ -836,19 +837,21 @@
+                 isLifted = false
+             }
+             let lensSize = layoutData.lensSize
+-            let style = component.nebulaPanelStyle
++            let material = NebulaExpressive.enabled
++            let style = material ? 1 : component.nebulaPanelStyle
+             self.lensView.isHidden = style != 0
+             self.plainContainer.isHidden = style == 0
+             let scrollParent = style == 0 ? self.lensView.contentView : self.plainContainer
+             if self.scrollView.superview !== scrollParent { scrollParent.addSubview(self.scrollView) }
+             let selectionFrame = CGRect(x: 3.0 - self.scrollView.contentOffset.x + layoutData.selectedItemFrame.minX, y: 3.0,
+                 width: layoutData.selectedItemFrame.width, height: layoutData.size.height - 6.0)
+-            self.nebulaSelection.isHidden = style == 0 && !component.nebulaOutline
++            self.nebulaSelection.isHidden = material || (style == 0 && !component.nebulaOutline)
+             self.nebulaSelection.backgroundColor = style == 2 ? component.theme.list.itemAccentColor : style == 1 ? component.theme.list.itemAccentColor.withAlphaComponent(0.12) : .clear
+             self.nebulaSelection.layer.cornerRadius = style == 2 ? 1.5 : selectionFrame.height * 0.5
+             self.nebulaSelection.layer.borderWidth = component.nebulaOutline && style != 2 ? 1.0 : 0.0
+             self.nebulaSelection.layer.borderColor = component.theme.list.itemAccentColor.withAlphaComponent(0.4).cgColor
+             transition.setFrame(view: self.nebulaSelection, frame: style == 2 ? CGRect(x: selectionFrame.minX + 8.0, y: selectionFrame.maxY - 3.0, width: max(0, selectionFrame.width - 16.0), height: 3.0) : selectionFrame)
++            if material { return }
+             self.lensView.update(size: lensSize, selectionOrigin: CGPoint(x:  -self.scrollView.contentOffset.x + layoutData.selectedItemFrame.minX, y: 0.0), selectionSize: CGSize(width: layoutData.selectedItemFrame.width, height: lensSize.height), inset: 0.0, liftedInset: 6.0, isDark: component.theme.overallDarkAppearance, isLifted: isLifted, isCollapsed: layoutData.isSelectionHidden, transition: transition)
+             
+             transition.setPosition(view: self.selectedScrollView, position: CGRect(origin: CGPoint(), size: lensSize).center)
+@@ -951,7 +954,7 @@
+                         context: component.context,
+                         theme: component.theme,
+                         tab: tab,
+-                        isSelected: component.nebulaPanelStyle != 0 && tabId == component.selectedTab,
++                        isSelected: (NebulaExpressive.enabled || component.nebulaPanelStyle != 0) && tabId == component.selectedTab,
+                         editing: itemEditing,
+                         tintsTitles: component.tintsTitles
+                     )),
+@@ -1017,6 +1020,8 @@
                  scrollContentWidth = contentWidth
              }
              
@@ -28,32 +61,97 @@ diff --git a/submodules/TelegramUI/Components/HorizontalTabsComponent/Sources/Ho
              for (tabId, itemView, _, itemTransition) in items {
                  let itemFrame = itemView.frame
                  
-@@ -1035,7 +1038,13 @@
+@@ -1033,9 +1038,13 @@
+                     }
+                     itemTransition.setFrame(view: itemRegularView, frame: itemFrame)
                      itemTransition.setFrame(view: itemSelectedView, frame: itemFrame)
-                     // NebulaGram "Profile tabs as buttons": every tab gets its own tinted capsule under
-                     // the label; the native lens still marks the selected one and moves as before.
+-                    // NebulaGram "Profile tabs as buttons": every tab gets its own tinted capsule under
+-                    // the label; the native lens still marks the selected one and moves as before.
 -                    if component.nebulaTabButtons {
-+                    itemSelectedView.backgroundColor = material ? tone.withAlphaComponent(0.24) : nil
-+                itemSelectedView.layer.cornerRadius = material ? itemFrame.height * 0.5 : 0
-+                if material {
-+                    itemRegularView.backgroundColor = tone.withAlphaComponent(tabId == component.selectedTab ? 0.20 : 0.09)
-+                    let end = tabId == items.first?.tabId || tabId == items.last?.tabId
-+                    itemRegularView.layer.cornerRadius = end || tabId == component.selectedTab ? itemFrame.height * 0.5 : 6
-+                } else if component.nebulaTabButtons {
++                    // Material uses only the regular scroll view and has no floating lens.
++                    if material {
++                        let active = tabId == component.selectedTab
++                        itemRegularView.backgroundColor = NebulaExpressive.tabSurface(tone, active: active, dark: component.theme.overallDarkAppearance)
++                        let end = tabId == items.first?.tabId || tabId == items.last?.tabId
++                        itemRegularView.layer.cornerRadius = end || active ? itemFrame.height * 0.5 : 6
++                    } else if component.nebulaTabButtons {
                          itemRegularView.backgroundColor = component.theme.list.itemPrimaryTextColor.withAlphaComponent(0.06)
                          itemRegularView.layer.cornerRadius = itemFrame.height * 0.5
                      } else if itemRegularView.backgroundColor != nil {
+@@ -1362,7 +1371,8 @@
+             self.containerView.isGestureEnabled = component.editing == nil
+             self.tapRecognizer?.isEnabled = component.editing == nil
+             
+-            let sideInset: CGFloat = 16.0
++            let folderAction = component.tab.id == AnyHashable("nebula.createFolder")
++            let sideInset: CGFloat = folderAction ? 12.0 : 16.0
+             let badgeSpacing: CGFloat = 5.0
+             
+             var size = CGSize(width: sideInset, height: availableSize.height)
+@@ -1377,7 +1387,7 @@
+                     self.titleContent = titleContent
+                 }
+                 
+-                let font = Font.medium(15.0)
++                let font = Font.medium(folderAction ? 20.0 : 15.0)
+                 
+                 let rawAttributedString = ChatTextInputStateText(text: title.text, attributes: title.entities.compactMap { entity -> ChatTextInputStateTextAttribute? in
+                     if case let .CustomEmoji(_, fileId) = entity.type {
 diff --git a/submodules/TelegramUI/Components/TabBarComponent/Sources/TabBarComponent.swift b/submodules/TelegramUI/Components/TabBarComponent/Sources/TabBarComponent.swift
 --- a/submodules/TelegramUI/Components/TabBarComponent/Sources/TabBarComponent.swift
 +++ b/submodules/TelegramUI/Components/TabBarComponent/Sources/TabBarComponent.swift
-@@ -1063,6 +1063,7 @@
+@@ -960,6 +960,8 @@
+                 itemsLayout = tabBarItemsLayout(axis: component.axis, isCompact: component.isCompact, unboundItemWidths: titleWidths.map { $0 + 10.0 * 2.0 }, availableLength: availableLength)
+             }
+             let tabsSize = itemsLayout.size
++            let material = NebulaExpressive.enabled
++            self.liquidLensView.isHidden = material
+ 
+             var selectedItemFrame: CGRect?
+             for index in 0 ..< component.items.count {
+@@ -1001,7 +1003,7 @@
+                         theme: component.theme,
+                         isSearchActive: search?.isActive == true,
+                         showsTitle: !component.isCompact,
+-                        isSelected: false,
++                        isSelected: material && isItemSelected,
+                         tintSelectedItem: component.tintSelectedItem,
+                         isSystemLayout: isSystemLayout,
+                         isUnconstrained: false
+@@ -1032,11 +1034,12 @@
+                 if let itemComponentView = itemView.view as? ItemComponent.View, let selectedItemComponentView = selectedItemView.view as? ItemComponent.View {
+                     let itemAlphaTransition: ComponentTransition = transition.animation.isImmediate ? .immediate : .easeInOut(duration: 0.25)
+ 
+-                    if itemComponentView.superview == nil {
++                    let itemHost: UIView = material ? self.contextGestureContainerView : self.liquidLensView.contentView
++                    if itemComponentView.superview !== itemHost {
+                         itemComponentView.isUserInteractionEnabled = false
+                         selectedItemComponentView.isUserInteractionEnabled = false
+ 
+-                        self.liquidLensView.contentView.addSubview(itemComponentView)
++                        itemHost.addSubview(itemComponentView)
+                         self.liquidLensView.selectedContentView.addSubview(selectedItemComponentView)
+                     }
+ 
+@@ -1063,6 +1066,7 @@
                      itemTransition.setFrame(view: itemComponentView, frame: itemFrame)
                      itemTransition.setPosition(view: selectedItemComponentView, position: itemFrame.center)
                      itemTransition.setBounds(view: selectedItemComponentView, bounds: CGRect(origin: CGPoint(), size: itemFrame.size))
-+                NebulaExpressive.styleTab(itemComponentView, selected: selectedItemComponentView, active: isItemSelected, edge: index == 0 || index == component.items.count - 1, height: itemFrame.height, base: component.theme.list.itemAccentColor, dark: component.theme.overallDarkAppearance)
++                    NebulaExpressive.styleTab(itemComponentView, selected: selectedItemComponentView, active: isItemSelected, edge: index == 0 || index == component.items.count - 1, height: itemFrame.height, base: component.theme.list.itemAccentColor, dark: component.theme.overallDarkAppearance)
                      itemTransition.setScale(view: selectedItemComponentView, scale: (self.selectionGestureState != nil && component.isLiftedStateEnabled) ? 1.15 : 1.0)
                      
                      if let previousComponent, previousComponent.selectedId != item.id, isItemSelected {
+@@ -1110,7 +1114,9 @@
+                 lensSelectionFrame = CGRect(x: 0.0, y: 0.0, width: 48.0, height: 48.0)
+             }
+             
+-            self.liquidLensView.update(size: lensSize, cornerRadius: component.axis == .vertical ? lensSize.width * 0.5 : nil, selectionOrigin: lensSelectionFrame.origin, selectionSize: lensSelectionFrame.size, inset: 4.0, isDark: component.theme.overallDarkAppearance, isLifted: self.selectionGestureState != nil && component.isLiftedStateEnabled, isCollapsed: isLensCollapsed, transition: transition)
++            if !material {
++                self.liquidLensView.update(size: lensSize, cornerRadius: component.axis == .vertical ? lensSize.width * 0.5 : nil, selectionOrigin: lensSelectionFrame.origin, selectionSize: lensSelectionFrame.size, inset: 4.0, isDark: component.theme.overallDarkAppearance, isLifted: self.selectionGestureState != nil && component.isLiftedStateEnabled, isCollapsed: isLensCollapsed, transition: transition)
++            }
+ 
+             var size = tabsSize
+ 
 diff --git a/submodules/AvatarNode/Sources/AvatarNode.swift b/submodules/AvatarNode/Sources/AvatarNode.swift
 --- a/submodules/AvatarNode/Sources/AvatarNode.swift
 +++ b/submodules/AvatarNode/Sources/AvatarNode.swift
