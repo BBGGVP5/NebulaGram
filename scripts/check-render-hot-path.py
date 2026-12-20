@@ -20,6 +20,78 @@ def method(text, signature):
 with tempfile.TemporaryDirectory(prefix='nebula-render-hot-path-') as folder:
     work = Path(folder)
     ui = root/'platform/android/overlay/TMessagesProj/src/main/java/app/nebulagram/ui'
+    # Rebuild the settings header after a style change. AndroidX blendARGB truncates
+    # each float channel to int, including alpha even when both inputs are opaque.
+    expressive = (ui/'NebulaExpressive.java').read_text(encoding='utf-8')
+    style = (ui/'NebulaSettingsStyle.java').read_text(encoding='utf-8')
+    colors = expressive[expressive.index('    public static int tone('):expressive.index('    public static int control(')]
+    palettes = expressive[expressive.index('    private static final int[] NIGHT'):expressive.index('    private static synchronized void init()')]
+    settings = '\n'.join(method(style, 'public static int ' + name + '(') for name in
+                         ('accent', 'basePageColor', 'cardFillColor', 'headerTextColor'))
+    check = '''class MaterialContrastCheck {
+ static class Context {}
+ static class Color {static final int WHITE=0xffffffff, BLACK=0xff000000;}
+ static class ColorUtils {
+  static int blendARGB(int from,int to,float ratio) {
+   int result=0;
+   for(int shift=0;shift<=24;shift+=8) {
+    float channel=((from>>>shift)&255)*(1f-ratio)+((to>>>shift)&255)*ratio;
+    result|=(int)channel<<shift;
+   }
+   return result;
+  }
+  static double calculateContrast(int fg,int bg) {
+   if ((bg>>>24)!=255) throw new IllegalArgumentException("background can not be translucent: #"+Integer.toHexString(bg));
+   return 1.0; // Exercise the fallback contrast check too.
+  }
+ }
+ static class Theme {
+  static int key_windowBackgroundWhiteBlueHeader;
+  static Object getActiveTheme(){return null;}
+  static int getColor(int key){return 0;}
+ }
+ static class NebulaTheme {
+  static final NebulaTheme theme=new NebulaTheme();
+  static NebulaTheme of(Context c){return theme;}
+  boolean dark; int container;
+  boolean isDark(){return dark;}
+  int surfaceContainer(){return container;}
+  int surface(){return dark ? 0x66000000 : 0x99ffffff;}
+  int primary(){return 0xff61afe9;}
+  int onSurface(){return dark ? Color.WHITE : Color.BLACK;}
+  int onSurfaceVariant(){return onSurface();}
+ }
+ static class NebulaExpressive {
+  static boolean material; static int color;
+  static boolean enabled(){return material;}
+  PALETTE
+  COLORS
+ }
+ SETTINGS
+ public static void main(String[] args) {
+  NebulaTheme theme=NebulaTheme.theme;
+  int cases=0;
+  for(boolean dark:new boolean[]{true,false}) for(int base:new int[]{0xff191919,0xfe242a2f,0x00112233,0xffffffff,0xff000000})
+   for(int index=0;index<5;index++) for(boolean material:new boolean[]{false,true,false}) {
+    theme.dark=dark;theme.container=base;NebulaExpressive.color=index;NebulaExpressive.material=material;
+    headerTextColor(null);
+    int fill=cardFillColor(null);
+    if((fill>>>24)!=255 || (NebulaExpressive.bar(null)>>>24)!=255) throw new AssertionError("translucent surface");
+    if(material && dark && base==0xff191919 && index==0 && fill!=0xff242a2f) throw new AssertionError(Integer.toHexString(fill));
+    cases++;
+   }
+  for(int frame=0;frame<=1000;frame++) {
+   int segment=NebulaExpressive.blendOpaque(0xff242a2f,0xff8bc4ee,frame/1000f);
+   if((segment>>>24)!=255) throw new AssertionError("translucent tab at frame "+frame);
+  }
+  System.out.println("Material opacity passed for "+cases+" style and palette changes and 1001 tab frames");
+ }
+}'''.replace('PALETTE',palettes).replace('COLORS',colors).replace('SETTINGS',settings)
+    p = work/'MaterialContrastCheck.java'
+    p.write_text(check, encoding='utf-8')
+    subprocess.run(['javac','-encoding','UTF-8',str(p)],check=True)
+    subprocess.run(['java','-cp',str(work),'MaterialContrastCheck'],check=True)
+
     bubbles = (ui/'NebulaMessageBlur.java').read_text(encoding='utf-8')
     files = {
         'app/nebulagram/ui/NebulaMessageBlur.java': '''package app.nebulagram.ui;

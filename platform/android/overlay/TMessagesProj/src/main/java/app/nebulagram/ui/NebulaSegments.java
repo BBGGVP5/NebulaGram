@@ -6,8 +6,6 @@ import android.graphics.Path;
 import android.graphics.RectF;
 import android.view.View;
 
-import androidx.core.graphics.ColorUtils;
-
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 /** Shared by folder chips and bottom navigation. UI thread only. */
@@ -31,7 +29,7 @@ public final class NebulaSegments {
             corners[2] = corners[3] = corners[4] = corners[5] = last ? end : joint;
             path.rewind();
             path.addRoundRect(rect, corners, Path.Direction.CW);
-            paint.setColor(ColorUtils.blendARGB(NebulaExpressive.surface(view.getContext()), accent | 0xff000000, t));
+            paint.setColor(NebulaExpressive.blendOpaque(NebulaExpressive.surface(view.getContext()), accent, t));
             canvas.drawPath(path, paint);
         }
         return NebulaExpressive.ink(accent);

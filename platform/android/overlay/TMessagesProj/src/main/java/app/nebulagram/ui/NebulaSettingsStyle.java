@@ -158,9 +158,10 @@ public final class NebulaSettingsStyle {
         int header = Theme.getActiveTheme() != null
                 ? (Theme.getColor(Theme.key_windowBackgroundWhiteBlueHeader) | 0xFF000000)
                 : accent(context);
-        if (ColorUtils.calculateContrast(header, cardFillColor(context)) < 2.8) {
+        final int background = cardFillColor(context) | 0xFF000000;
+        if (ColorUtils.calculateContrast(header, background) < 2.8) {
             int primary = accent(context);
-            return ColorUtils.calculateContrast(primary, cardFillColor(context)) >= 2.8
+            return ColorUtils.calculateContrast(primary, background) >= 2.8
                     ? primary : theme.onSurfaceVariant();
         }
         return header;

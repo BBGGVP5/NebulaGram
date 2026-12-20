@@ -75,17 +75,20 @@ public final class NebulaExpressive {
         NebulaTheme theme = NebulaTheme.of(c);
         return tone(theme.primary(), theme.isDark());
     }
-    /** All Material surfaces are opaque before any view/transition alpha is applied. */
+    // blendARGB truncates the interpolated alpha. At .105f even 255 -> 255
+    // becomes 254. Keep transitions on the view, never on its contrast surface.
+    static int blendOpaque(int base, int tint, float fraction) {
+        return ColorUtils.blendARGB(base, tint, fraction) | 0xff000000;
+    }
+
     public static int surface(Context context) {
         NebulaTheme theme = NebulaTheme.of(context);
-        return ColorUtils.blendARGB(theme.surfaceContainer() | 0xff000000,
-                accent(context) | 0xff000000, theme.isDark() ? .105f : .07f);
+        return blendOpaque(theme.surfaceContainer(), accent(context), theme.isDark() ? .105f : .07f);
     }
 
     public static int bar(Context context) {
         NebulaTheme theme = NebulaTheme.of(context);
-        return ColorUtils.blendARGB(theme.surface() | 0xff000000,
-                accent(context) | 0xff000000, theme.isDark() ? .085f : .052f);
+        return blendOpaque(theme.surface(), accent(context), theme.isDark() ? .085f : .052f);
     }
 
     /** Retain actual coloured action fills such as the send button. */
