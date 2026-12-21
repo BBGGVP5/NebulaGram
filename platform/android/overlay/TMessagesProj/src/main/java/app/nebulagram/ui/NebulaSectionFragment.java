@@ -273,7 +273,7 @@ public class NebulaSectionFragment extends BaseFragment {
                 NebulaAppearance.hideDividers(), NebulaAppearance::setHideDividers));
         card.add(new NebulaRow(context).icon(R.drawable.msg_speed)
                 .title(NebulaText.text("Анимация переходов", "Transition animation"))
-                .subtitle(transitionName(NebulaTransitions.style()), false)
+                .value(transitionName(NebulaTransitions.style()))
                 .trailing(NebulaRow.TRAIL_CHEVRON)
                 .withClick(v -> new NebulaDialog.Builder(context)
                         .setTitle(NebulaText.text("Анимация переходов", "Transition animation"))
@@ -284,7 +284,7 @@ public class NebulaSectionFragment extends BaseFragment {
                         }, (dialog, which) -> {
                             context.getSharedPreferences("nebulagram", Context.MODE_PRIVATE)
                                     .edit().putInt("fragment_transition_style", which).apply();
-                            ((NebulaRow) v).subtitle(transitionName(which), false);
+                            ((NebulaRow) v).value(transitionName(which));
                             dialog.dismiss();
                         }).setNegativeButton(NebulaText.text("Отмена", "Cancel"), null).show()));
         content.addView(card, cardParams());
@@ -307,12 +307,12 @@ public class NebulaSectionFragment extends BaseFragment {
         NebulaCard motion = new NebulaCard(context);
         NebulaRow progress = new NebulaRow(context).icon(R.drawable.msg_download)
                 .title(NebulaText.text("Анимация загрузки", "Loading animation"))
-                .subtitle(NebulaShapeProgress.selected().label(), false)
+                .value(NebulaShapeProgress.selected().label())
                 .trailing(NebulaRow.TRAIL_CHEVRON);
         NebulaProgressPicker.Preview sample = new NebulaProgressPicker.Preview(context, NebulaTheme.of(context).primary());
         sample.setMinimumHeight(AndroidUtilities.dp(80));
         progress.withClick(v -> NebulaProgressPicker.show(context, style -> {
-            progress.subtitle(style.label(), false);
+            progress.value(style.label());
             sample.restart();
         }));
         motion.add(sample);
@@ -320,13 +320,13 @@ public class NebulaSectionFragment extends BaseFragment {
 
         String title = NebulaText.text("Переход между папками", "Folder switch");
         NebulaRow folders = new NebulaRow(context).icon(R.drawable.msg_folders).title(title)
-                .subtitle(NebulaFolderSwitch.names()[NebulaFolderSwitch.style()], true)
+                .value(NebulaFolderSwitch.names()[NebulaFolderSwitch.style()])
                 .trailing(NebulaRow.TRAIL_CHEVRON);
         folders.withClick(v -> new NebulaDialog.Builder(context).setTitle(title)
                 .setSelectedIndex(NebulaFolderSwitch.style())
                 .setItems(NebulaFolderSwitch.names(), (dialog, which) -> {
                     NebulaFolderSwitch.setStyle(which);
-                    folders.subtitle(NebulaFolderSwitch.names()[which], true);
+                    folders.value(NebulaFolderSwitch.names()[which]);
                     dialog.dismiss();
                 }).setNegativeButton(NebulaText.text("Отмена", "Cancel"), null).show());
         motion.add(folders);
@@ -340,7 +340,7 @@ public class NebulaSectionFragment extends BaseFragment {
     private void addPictureAccent(Context context, NebulaCard card) {
         String title = NebulaText.text("Цвета из аватарки / обоев", "Colours from avatar / wallpaper");
         NebulaRow row = new NebulaRow(context).icon(R.drawable.msg_photos).title(title)
-                .subtitle(NebulaPictureTheme.names()[NebulaPictureTheme.source()], true)
+                .value(NebulaPictureTheme.names()[NebulaPictureTheme.source()])
                 .trailing(NebulaRow.TRAIL_CHEVRON);
         NebulaPictureAccentPreview preview = new NebulaPictureAccentPreview(context);
         preview.setOnChanged(() -> {
@@ -350,7 +350,7 @@ public class NebulaSectionFragment extends BaseFragment {
                 .setSelectedIndex(NebulaPictureTheme.source())
                 .setItems(NebulaPictureTheme.names(), (dialog, which) -> {
                     NebulaPictureTheme.setSource(context, which);
-                    row.subtitle(NebulaPictureTheme.names()[which], true);
+                    row.value(NebulaPictureTheme.names()[which]);
                     dialog.dismiss();
                     refreshPalette(); // shows or hides the preview
                 }).setNegativeButton(NebulaText.text("Отмена", "Cancel"), null).show());
@@ -418,7 +418,7 @@ public class NebulaSectionFragment extends BaseFragment {
         final String[] tintLabels = {NebulaText.text("Слабый", "Light"), NebulaText.text("Средний", "Medium"), NebulaText.text("Плотный", "Dense")};
         final NebulaRow tintRow = new NebulaRow(context).icon(R.drawable.msg_customize)
                 .title(NebulaText.text("Цвет поверх размытия", "Colour over the blur"))
-                .subtitle(blurTintLabel(tintValues, tintLabels), true).trailing(NebulaRow.TRAIL_CHEVRON);
+                .value(blurTintLabel(tintValues, tintLabels)).trailing(NebulaRow.TRAIL_CHEVRON);
         tintRow.withClick(v -> {
             int selected = 1;
             for (int i = 0; i < tintValues.length; i++) if (tintValues[i] == NebulaMessageBlur.tintPercent()) selected = i;
@@ -427,7 +427,7 @@ public class NebulaSectionFragment extends BaseFragment {
                     .setSelectedIndex(selected)
                     .setItems(tintLabels, (dialog, which) -> {
                         NebulaMessageBlur.setTintPercent(tintValues[which]);
-                        tintRow.subtitle(tintLabels[which], true);
+                        tintRow.value(tintLabels[which]);
                     }).create());
         });
         bubbles.add(new NebulaRow(context).icon(R.drawable.msg_photo_settings)
@@ -452,13 +452,13 @@ public class NebulaSectionFragment extends BaseFragment {
                     NebulaText.text("Кнопки", "Buttons")};
             NebulaRow composerStyle = new NebulaRow(context).icon(R.drawable.msg_edit)
                     .title(NebulaText.text("Поле ввода", "Composer"))
-                    .subtitle(NebulaComposer.title(), true).trailing(NebulaRow.TRAIL_CHEVRON);
+                    .value(NebulaComposer.title()).trailing(NebulaRow.TRAIL_CHEVRON);
             composerStyle.withClick(v -> showDialog(new NebulaDialog.Builder(context)
                     .setTitle(NebulaText.text("Поле ввода", "Composer"))
                     .setSelectedIndex(NebulaComposer.style())
                     .setItems(composerStyles, (dialog, which) -> {
                         NebulaComposer.setStyle(which);
-                        composerStyle.subtitle(NebulaComposer.title(), true);
+                        composerStyle.value(NebulaComposer.title());
                         if (composerPreview != null) composerPreview.invalidate();
                     }).create()));
             composer.add(composerStyle);
@@ -506,13 +506,13 @@ public class NebulaSectionFragment extends BaseFragment {
         if (NebulaProgressiveBlur.supported()) {
             NebulaRow headerBlur = new NebulaRow(context).icon(R.drawable.msg_photo_settings)
                     .title(NebulaText.text("Размытие под шапкой", "Header blur"))
-                    .subtitle(NebulaProgressiveBlur.titles()[NebulaProgressiveBlur.style()], true).trailing(NebulaRow.TRAIL_CHEVRON);
+                    .value(NebulaProgressiveBlur.titles()[NebulaProgressiveBlur.style()]).trailing(NebulaRow.TRAIL_CHEVRON);
             headerBlur.withClick(v -> showDialog(new NebulaDialog.Builder(context)
                     .setTitle(NebulaText.text("Размытие под шапкой", "Header blur"))
                     .setSelectedIndex(NebulaProgressiveBlur.style())
                     .setItems(NebulaProgressiveBlur.titles(), (dialog, which) -> {
                         NebulaProgressiveBlur.setStyle(which);
-                        headerBlur.subtitle(NebulaProgressiveBlur.titles()[NebulaProgressiveBlur.style()], true);
+                        headerBlur.value(NebulaProgressiveBlur.titles()[NebulaProgressiveBlur.style()]);
                     }).create()));
             behaviour.add(headerBlur);
         }
@@ -636,33 +636,25 @@ public class NebulaSectionFragment extends BaseFragment {
 
     private void buildSwitches(Context context) {
         String[] styles = {"Material", "iOS", "One UI", "Android", NebulaText.text("Компактный", "Compact")};
-        int[] platformIcons = {R.drawable.nebula_platform_material, R.drawable.nebula_platform_apple, R.drawable.nebula_platform_oneui, R.drawable.nebula_platform_android, R.drawable.msg_customize};
-        for (int i = 0; i < styles.length; i++) {
-            final int style = i;
-            NebulaCard card = new NebulaCard(context);
-            NebulaRow row = new NebulaRow(context).icon(platformIcons[i]).title(styles[i]);
-            if (NebulaAppearance.switchStyle() == i) {
-                android.widget.ImageView check = new android.widget.ImageView(context); check.setImageResource(R.drawable.msg_check_s);
-                check.setColorFilter(NebulaTheme.of(context).primary());
-                row.addView(check, org.telegram.ui.Components.LayoutHelper.createFrame(22, 22, android.view.Gravity.RIGHT | android.view.Gravity.CENTER_VERTICAL, 0, 0, 18, 0));
-                row.setContentDescription(styles[i] + NebulaText.text(", выбрано", ", selected"));
-            }
-            row.setOnClickListener(v -> { NebulaAppearance.setSwitchStyle(style); refreshPalette(); });
-            card.add(row);
-            android.widget.LinearLayout samples = new android.widget.LinearLayout(context);
-            samples.setGravity(android.view.Gravity.CENTER);
-            samples.setPadding(0, AndroidUtilities.dp(8), 0, AndroidUtilities.dp(16));
-            for (boolean on : new boolean[] {false, true}) {
-                NebulaSwitch control = new NebulaSwitch(context);
-                control.setPreviewStyle(style);
-                control.setChecked(on, false);
-                android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(AndroidUtilities.dp(52), AndroidUtilities.dp(32));
-                lp.leftMargin = lp.rightMargin = AndroidUtilities.dp(16);
-                samples.addView(control, lp);
-            }
-            card.add(samples);
-            content.addView(card, cardParams());
-        }
+        content.addView(new NebulaChoiceGrid(context, styles, NebulaAppearance.switchStyle(), 2, 78, style -> {
+            NebulaSwitch sample = new NebulaSwitch(context);
+            sample.setPreviewStyle(style);
+            return new View(context) {
+                @Override protected void onDraw(android.graphics.Canvas canvas) {
+                    int width = Math.min(AndroidUtilities.dp(44), (getWidth() - AndroidUtilities.dp(20)) / 2);
+                    if (width <= 0) return;
+                    canvas.save();
+                    canvas.translate(getWidth() / 2f - width - AndroidUtilities.dp(4), AndroidUtilities.dp(30));
+                    sample.drawNative(canvas, 0, width, AndroidUtilities.dp(32));
+                    canvas.translate(width + AndroidUtilities.dp(8), 0);
+                    sample.drawNative(canvas, 1, width, AndroidUtilities.dp(32));
+                    canvas.restore();
+                }
+            };
+        }, style -> {
+            NebulaAppearance.setSwitchStyle(style);
+            refreshPalette();
+        }));
     }
 
     private void buildFolders(Context context) {
@@ -811,25 +803,25 @@ public class NebulaSectionFragment extends BaseFragment {
         final String[] ornaments = NebulaProfileDecor.titles();
         NebulaRow decor = new NebulaRow(context).icon(R.drawable.msg_gift_premium)
                 .title(NebulaText.text("Украшения моего профиля", "My profile ornaments"))
-                .subtitle(ornaments[NebulaExpressive.gift()], true).trailing(NebulaRow.TRAIL_CHEVRON);
+                .value(ornaments[NebulaExpressive.gift()]).trailing(NebulaRow.TRAIL_CHEVRON);
         decor.withClick(v -> showDialog(new NebulaDialog.Builder(context)
                 .setTitle(NebulaText.text("Только на этом устройстве", "Only on this device"))
                 .setSelectedIndex(NebulaExpressive.gift())
                 .setItems(ornaments, (dialog, which) -> {
                     NebulaExpressive.set(NebulaExpressive.GIFT, which);
-                    decor.subtitle(ornaments[which], true);
+                    decor.value(ornaments[which]);
                 }).create()));
         decor.settingsLinkIndex = 1001;
         card.add(decor);
         NebulaRow defaultTab = new NebulaRow(context).icon(R.drawable.msg_media)
                 .title(NebulaText.text("Вкладка по умолчанию", "Default tab"))
-                .subtitle(NebulaProfileTabs.title(), true).trailing(NebulaRow.TRAIL_CHEVRON);
+                .value(NebulaProfileTabs.title()).trailing(NebulaRow.TRAIL_CHEVRON);
         defaultTab.withClick(v -> showDialog(new NebulaDialog.Builder(context)
                 .setTitle(NebulaText.text("Вкладка по умолчанию", "Default tab"))
                 .setSelectedIndex(NebulaProfileTabs.mode())
                 .setItems(NebulaProfileTabs.titles(), (dialog, which) -> {
                     NebulaProfileTabs.setMode(which);
-                    defaultTab.subtitle(NebulaProfileTabs.title(), true);
+                    defaultTab.value(NebulaProfileTabs.title());
                 }).create()));
         card.add(defaultTab);
         card.add(preference(context, R.drawable.msg_photos, NebulaPhotoCounter.KEY, false,
@@ -998,13 +990,13 @@ public class NebulaSectionFragment extends BaseFragment {
         NebulaCard tablet = new NebulaCard(context);
         NebulaRow tabletMode = new NebulaRow(context).icon(R.drawable.msg_media)
                 .title(NebulaText.text("Раскладка планшета", "Tablet layout"))
-                .subtitle(NebulaTabletMode.titles()[NebulaTabletMode.mode()], true).trailing(NebulaRow.TRAIL_CHEVRON);
+                .value(NebulaTabletMode.titles()[NebulaTabletMode.mode()]).trailing(NebulaRow.TRAIL_CHEVRON);
         tabletMode.withClick(v -> showDialog(new NebulaDialog.Builder(context)
                 .setTitle(NebulaText.text("Раскладка планшета", "Tablet layout"))
                 .setSelectedIndex(NebulaTabletMode.mode())
                 .setItems(NebulaTabletMode.titles(), (dialog, which) -> {
                     NebulaTabletMode.setMode(which);
-                    tabletMode.subtitle(NebulaTabletMode.titles()[NebulaTabletMode.mode()], true);
+                    tabletMode.value(NebulaTabletMode.titles()[NebulaTabletMode.mode()]);
                 }).create()));
         tablet.add(tabletMode);
         tablet.add(new NebulaRow(context).icon(R.drawable.msg_stats)

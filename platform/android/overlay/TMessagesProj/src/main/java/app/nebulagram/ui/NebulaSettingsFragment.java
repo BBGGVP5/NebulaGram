@@ -293,38 +293,44 @@ public class NebulaSettingsFragment extends BaseFragment {
 
     private void buildSections(Context context) {
         NebulaCard main = new NebulaCard(context);
-        main.sectionTitle(NebulaText.text("Категории", "Categories"));
+        sections.addView(NebulaCard.header(context, NebulaText.text("Категории", "Categories")));
         main.add(new NebulaRow(context).icon(R.drawable.nebula_link_shield)
-                .title("NebulaLink").settingsLandingSize().trailing(NebulaRow.TRAIL_CHEVRON)
+                .title("NebulaLink").subtitle(NebulaText.text("Серверы и подключение", "Servers and connection"), false)
+                .settingsLandingSize().trailing(NebulaRow.TRAIL_CHEVRON)
                 .withClick(v -> presentFragment(new NebulaMenuFragment())));
         main.add(hub(context, R.drawable.nebula_set_general, "Основные", "General",
                 "Аккаунты, боты, истории и поведение", "Accounts, bots, stories and behavior", NebulaSettingsHubFragment.GENERAL));
+        sections.addView(main, new LinearLayout.LayoutParams(-1, -2));
+
+        sections.addView(NebulaCard.header(context, NebulaText.text("Интерфейс", "Interface")));
+        main = new NebulaCard(context);
         main.add(hub(context, R.drawable.nebula_set_appearance, "Внешний вид", "Appearance",
                 "Тема, стекло, иконки и анимации", "Theme, glass, icons and motion", NebulaSettingsHubFragment.APPEARANCE));
         main.add(hub(context, R.drawable.nebula_set_chats, "Чаты", "Chats",
                 "Шапка, пузыри, поле ввода и меню сообщений", "Header, bubbles, composer and message menu", NebulaSettingsHubFragment.CHATS));
-        main.add(hub(context, R.drawable.msg_filled_data_music, "Медиа", "Media",
-                "Плеер, загрузка, камера и документы", "Player, downloads, camera and documents", NebulaSettingsHubFragment.MEDIA));
         main.add(hub(context, R.drawable.nebula_set_navigation, "Навигация", "Navigation",
                 "Нижняя панель и папки", "Bottom bar and folders", NebulaSettingsHubFragment.NAVIGATION));
+        sections.addView(main, new LinearLayout.LayoutParams(-1, -2));
+
+        sections.addView(NebulaCard.header(context, NebulaText.text("Функции", "Features")));
+        main = new NebulaCard(context);
+        main.add(hub(context, R.drawable.msg_filled_data_music, "Медиа", "Media",
+                "Плеер, загрузка, камера и документы", "Player, downloads, camera and documents", NebulaSettingsHubFragment.MEDIA));
         main.add(hub(context, R.drawable.nebula_set_ai, "ИИ и перевод", "AI and translation",
                 "Ассистент, локальные модели, перевод и голоса", "Assistant, local models, translation and voices", NebulaSettingsHubFragment.TOOLS));
-        main.add(new NebulaRow(context).artwork(R.drawable.nebula_set_about).title(NebulaText.text("О приложении", "About"))
+        sections.addView(main, new LinearLayout.LayoutParams(-1, -2));
+
+        sections.addView(NebulaCard.header(context, NebulaText.text("Ссылки", "Links")));
+        NebulaCard about = new NebulaCard(context);
+        about.add(new NebulaRow(context).artwork(R.drawable.nebula_set_about).title(NebulaText.text("О приложении", "About"))
                 .settingsLandingSize().trailing(NebulaRow.TRAIL_CHEVRON)
                 .withClick(v -> presentFragment(new NebulaAboutFragment())));
-        sections.addView(main, cardParams());
-
-        NebulaCard about = new NebulaCard(context);
-        about.sectionTitle(NebulaText.text("Ссылки", "Links"));
-        // Здесь только то, что существует. Канал у проекта один; бета-канал,
-        // форум и аккаунт разработчика появятся, когда появятся сами, а не
-        // ссылками в никуда.
         about.add(new NebulaRow(context).artwork(R.drawable.nebula_set_channel)
                 .title(NebulaText.text("Канал", "Channel"))
                 .subtitle("@ngram_official", true).settingsLandingSize()
                 .withClick(v -> org.telegram.messenger.browser.Browser.openUrl(
                         context, "https://t.me/ngram_official")));
-        sections.addView(about, cardParams());
+        sections.addView(about, new LinearLayout.LayoutParams(-1, -2));
     }
 
     private NebulaRow hub(Context context, int artwork, String titleRu, String titleEn,
@@ -332,7 +338,7 @@ public class NebulaSettingsFragment extends BaseFragment {
         NebulaRow row = new NebulaRow(context);
         if (category == NebulaSettingsHubFragment.MEDIA) row.icon(artwork);
         else row.artwork(artwork);
-        row.setContentDescription(NebulaText.text(titleRu, titleEn) + ". " + NebulaText.text(detailRu, detailEn));
+        row.subtitle(NebulaText.text(detailRu, detailEn), false);
         return row.title(NebulaText.text(titleRu, titleEn)).settingsLandingSize().trailing(NebulaRow.TRAIL_CHEVRON)
                 .withClick(v -> {
                     if (category == NebulaSettingsHubFragment.GENERAL) {

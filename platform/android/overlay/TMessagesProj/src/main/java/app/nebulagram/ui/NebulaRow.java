@@ -101,6 +101,7 @@ public class NebulaRow extends FrameLayout {
         subtitle = new TextView(context);
         subtitle.setTextColor(theme.onSurfaceVariant());
         subtitle.setLineSpacing(AndroidUtilities.dp(1), 1f);
+        subtitle.setPadding(0, AndroidUtilities.dp(2), 0, 0);
         subtitle.setVisibility(GONE);
         text.addView(subtitle, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -109,7 +110,7 @@ public class NebulaRow extends FrameLayout {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         textParams.gravity = Gravity.CENTER_VERTICAL;
         textParams.setMarginStart(0);
-        textParams.setMarginEnd(AndroidUtilities.dp(36));
+        textParams.setMarginEnd(AndroidUtilities.dp(28));
         addView(text, textParams);
         // Nested screens and runtime-created rows must use the hub scale too.
         settingsLandingSize();
@@ -117,7 +118,7 @@ public class NebulaRow extends FrameLayout {
 
     /** Отступ текста под значок — только когда значок действительно есть. */
     private void indent(boolean leading) {
-        indentDp(leading ? (compactRow ? 41 : 48) : 0);
+        indentDp(leading ? (compactRow ? 41 : 44) : 0);
     }
 
     private void indentDp(int dp) {
@@ -198,7 +199,7 @@ public class NebulaRow extends FrameLayout {
 
     /** Leading divider inset in dp matching the text start of this row. */
     public int dividerInsetDp() {
-        return (compactRow ? 14 : 15) + (hasLeadingIcon() ? (compactRow ? 41 : 48) : 0);
+        return (compactRow ? 14 : 15) + (hasLeadingIcon() ? (compactRow ? 41 : 44) : 0);
     }
 
     private android.animation.ValueAnimator highlightAnimation;
@@ -419,9 +420,11 @@ public class NebulaRow extends FrameLayout {
         badge.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
         badge.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(6), AndroidUtilities.dp(10), AndroidUtilities.dp(6));
         badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        badge.setSingleLine(false);
+        badge.setMaxLines(2);
         badge.setGravity(Gravity.CENTER);
         LayoutParams params = (LayoutParams) badge.getLayoutParams();
-        params.setMarginEnd(AndroidUtilities.dp(22));
+        params.setMarginEnd(AndroidUtilities.dp(21));
         badge.setLayoutParams(params);
         return this;
     }
@@ -467,7 +470,7 @@ public class NebulaRow extends FrameLayout {
         setPaddingRelative(AndroidUtilities.dp(15), AndroidUtilities.dp(10),
                 AndroidUtilities.dp(15), AndroidUtilities.dp(10));
         LayoutParams size = (LayoutParams) icon.getLayoutParams();
-        size.width = size.height = AndroidUtilities.dp(36);
+        size.width = size.height = AndroidUtilities.dp(32);
         icon.setLayoutParams(size);
         indent(hasLeadingIcon());
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
@@ -550,7 +553,7 @@ public class NebulaRow extends FrameLayout {
             chevron.setColorFilter(customMuted != 0 ? customMuted : theme.onSurfaceVariant(), PorterDuff.Mode.SRC_IN);
             chevron.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
             chevronView = chevron;
-            LayoutParams params = new LayoutParams(AndroidUtilities.dp(24), AndroidUtilities.dp(24));
+            LayoutParams params = new LayoutParams(AndroidUtilities.dp(20), AndroidUtilities.dp(20));
             params.gravity = Gravity.CENTER_VERTICAL | Gravity.END;
             addView(chevron, params);
         } else if (kind == TRAIL_SWITCH) {

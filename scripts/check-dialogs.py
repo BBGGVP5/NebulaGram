@@ -71,13 +71,23 @@ public class View {
  public int getWidth(){return 24;}public int getHeight(){return 24;}public Object getWindowToken(){return this;}
  protected void onDraw(Canvas c){}public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info){}
 }''',
+    'android/widget/FrameLayout.java': '''package android.widget;
+public class FrameLayout extends LinearLayout {public FrameLayout(android.content.Context c){super(c);}}
+''',
+    'app/nebulagram/ui/NebulaChoiceGrid.java': '''package app.nebulagram.ui;
+public class NebulaChoiceGrid {
+ public static Boolean panel(android.content.Context context,boolean checked,int radius){
+  if(radius<=0)throw new AssertionError("choice panel has no corners");
+  return checked;
+ }
+}''',
     'android/widget/LinearLayout.java': '''package android.widget;
 import android.content.Context;import android.view.View;
 public class LinearLayout extends View {
  public static final int VERTICAL=1;public java.util.List<View> children=new java.util.ArrayList<>();
  public LinearLayout(Context c){super(c);}public void setOrientation(int v){}public void setGravity(int v){}
  public void addView(View v){children.add(v);}public void addView(View v,LayoutParams p){children.add(v);}
- public static class LayoutParams {public LayoutParams(int w,int h){}public LayoutParams(int w,int h,float weight){}public void setMarginStart(int v){}}
+ public static class LayoutParams {public LayoutParams(int w,int h){}public LayoutParams(int w,int h,float weight){}public void setMarginStart(int v){} public void setMargins(int l,int t,int r,int b){}}
 }''',
     'android/widget/TextView.java': '''package android.widget;import android.content.Context;
 public class TextView extends android.view.View {
@@ -171,6 +181,13 @@ import org.telegram.ui.Cells.RadioColorCell;
 import android.graphics.drawable.*;import android.view.accessibility.*;import org.telegram.ui.ActionBar.*;
 import org.telegram.messenger.*;
 public class DialogCheck {
+ static RadioColorCell choice(LinearLayout list,int index){
+   FrameLayout panel=(FrameLayout)list.children.get(index);
+   check(panel.children.size()==1,"one option per tile");
+   RadioColorCell item=(RadioColorCell)panel.children.get(0);
+   check(Boolean.valueOf(item.checked).equals(panel.background),"selection and panel agree");
+   return item;
+ }
  static void check(boolean b,String message){if(!b)throw new AssertionError(message);}
  static void popup(AlertDialog d,Theme.ResourcesProvider p){
   check(d.dim&&d.alpha>=.5f&&d.alpha<=.7f,"dim surrounding screen");
@@ -186,18 +203,18 @@ public class DialogCheck {
     .setDescriptions(new CharSequence[]{"Front lens",null,"Rear lens"}).setNegativeButton("Cancel",null).show();popup(d,palette);
    LinearLayout content=(LinearLayout)d.content;
    check(content.children.size()==2,"null choices skipped without changing indices");
-   RadioColorCell cell=(RadioColorCell)content.children.get(0);
+   RadioColorCell cell=choice(content,0);
    check("Front".contentEquals(cell.text)&&"Front lens".contentEquals(cell.text2),"a described choice keeps both lines");
    // Выбран индекс 1, а это пропущенный элемент: отмеченных строк быть не
    // должно, и индексы при этом не съезжают — следующая проверка про это.
-   check(!cell.checked&&!((RadioColorCell)content.children.get(1)).checked,"a selection pointing at a skipped item marks nothing");
+   check(!cell.checked&&!choice(content,1).checked,"a selection pointing at a skipped item marks nothing");
    check(cell.checkedColor==Theme.getColor(Theme.key_dialogRadioBackgroundChecked,palette),"radio colours come from the palette in use");
    check(((GradientDrawable)cell.background).color==Theme.getColor(Theme.key_listSelector,palette),"rows take Telegram list ripple");
-   content.children.get(1).performClick();check(selected[0]==2&&!d.visible,"selection returns original index and dismisses");
+   choice(content,1).performClick();check(selected[0]==2&&!d.visible,"selection returns original index and dismisses");
    // Роль для озвучки теперь приходит вместе с ячейкой Telegram, поэтому
    // проверяется то, что передали в неё мы: отмеченность выбранной строки.
    d=new NebulaDialog.Builder(context,palette).setSelectedIndex(0).setItems(new String[]{"Selected"},null).create();
-   check(((RadioColorCell)((LinearLayout)d.content).children.get(0)).checked,"the selected option is handed over as checked");
+   check(choice((LinearLayout)d.content,0).checked,"the selected option is handed over as checked");
    // Без выбора кружка быть не должно: это список действий, а не переключатель.
    d=new NebulaDialog.Builder(context,palette).setItems(new String[]{"Delete"},null).create();
    check(((LinearLayout)d.content).children.get(0) instanceof TextView,"a plain action list shows no radio");
@@ -207,8 +224,8 @@ public class DialogCheck {
    check(content.children.size()==4,"the section heading sits between the rows it splits");
    TextView heading=(TextView)content.children.get(2);
    check(heading.color==Theme.getColor(Theme.key_dialogTextGray,palette),"section label uses Telegram palette");
-   check(((RadioColorCell)content.children.get(3)).checked,"checked state survives the section split");
-   content.children.get(3).performClick();check(selected[0]==2&&!d.visible,"section does not shift callback index");
+   check(choice(content,3).checked,"checked state survives the section split");
+   choice(content,3).performClick();check(selected[0]==2&&!d.visible,"section does not shift callback index");
    EditText editor=new EditText(context);d=new NebulaDialog.Builder(context,palette).setView(editor).create();
    check(d.offset==12,"native margin remains in dp at every density");
    check(editor.background==Theme.editTextDrawable,"the field is underlined by Telegram, not filled by us");

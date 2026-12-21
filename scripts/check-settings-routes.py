@@ -90,8 +90,8 @@ with tempfile.TemporaryDirectory(prefix='nebula-settings-routes-') as work:
  # shortcuts must resolve to the *same* destinations as actually touching them.
  groups=[]
  for fname,expected in [
-    ('NebulaSettingsFragment.java',[4,0,-66,-67,-75,-31]),
-    ('NebulaSettingsHubFragment.java',[4,-18,0,-70,-20,1,6,-28,-71,-73,-72,7,2,5,-32,-79,-12,-80,-68,-23,-30,-26,-87,-88,-89,-76,-17,-77,-16,-78,-33,-19])]:
+    ('NebulaSettingsFragment.java',[4,0,-66,-75,-67,-31]),
+    ('NebulaSettingsHubFragment.java',[4,-18,0,-70,-20,1,6,-28,-71,-73,-72,7,2,5,-32,-79,-12,-80,-68,-23,-30,-87,-88,-89,-26,-76,-17,-77,-16,-78,-33,-19])]:
   labels=re.findall(r'(?:hub|row|section)\(context, R.drawable.\w+, "([^"]+)", "([^"]+)"',(ui/fname).read_text(encoding='utf-8'))
   assert len(labels)==len(expected),(fname,labels)
   groups.extend(zip(labels,expected))

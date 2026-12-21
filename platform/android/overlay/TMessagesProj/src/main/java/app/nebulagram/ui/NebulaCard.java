@@ -88,7 +88,7 @@ public class NebulaCard extends LinearLayout {
             LayoutParams dividerParams = (LayoutParams) divider.getLayoutParams();
             int insetDp = row instanceof NebulaRow ? ((NebulaRow) row).dividerInsetDp() : 16;
             dividerParams.setMarginStart(AndroidUtilities.dp(insetDp));
-            dividerParams.setMarginEnd(0);
+            dividerParams.setMarginEnd(AndroidUtilities.dp(14));
             divider.setLayoutParams(dividerParams);
             divider.setTag("nebula-divider");
             addView(divider);
@@ -135,13 +135,12 @@ public class NebulaCard extends LinearLayout {
         return !hasRows;
     }
 
-    /** Cherrygram-style accented section label rendered cleanly inside the top of a card. */
+    /** Heading for groups that own a shared surface. */
     public NebulaCard sectionTitle(CharSequence text) {
-        suppressDividers = true;
         TextView view = new TextView(getContext());
         view.setText(text);
-        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        view.setTextColor(NebulaSettingsStyle.headerTextColor(getContext()));
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        view.setTextColor(theme.onSurface());
         view.setTypeface(AndroidUtilities.bold());
         view.setAllCaps(false);
         view.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(14),
@@ -170,10 +169,6 @@ public class NebulaCard extends LinearLayout {
         super.onMeasure(width, height);
     }
 
-    /**
-     * The label above a card. Material 3 sets section headers in the accent
-     * colour at label-small size, which is also how they read in the mockup.
-     */
     public static View header(Context context, CharSequence text) {
         TextView view = new Header(context);
         view.setText(text);

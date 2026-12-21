@@ -131,7 +131,13 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
         }
         if (category == MEDIA) {
             NebulaCard media = new NebulaCard(context);
-            media.add(row(context, R.drawable.msg_videocall, "Камера", "Camera", "Съёмка и кружки", "Capture and round videos", () -> presentFragment(new NebulaCameraFragment())));
+            NebulaMiniPlayer sample = NebulaMiniPlayer.preview(context, null, 0);
+            android.widget.FrameLayout preview = new android.widget.FrameLayout(context);
+            preview.setContentDescription(NebulaText.text("Настроить мини-плеер", "Customize mini player"));
+            preview.setOnClickListener(v -> presentFragment(new NebulaPlayerSettings(NebulaPlayerSettings.MINI_PAGE)));
+            sample.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            preview.addView(sample, new android.widget.FrameLayout.LayoutParams(-1, -1));
+            content.addView(preview, new LinearLayout.LayoutParams(-1, AndroidUtilities.dp(58)));
             media.add(row(context, R.drawable.msg_filled_data_music, "Мини-плеер", "Mini player",
                 "Капсула в чате, обложка и прогресс", "Chat capsule, artwork and progress",
                 () -> presentFragment(new NebulaPlayerSettings(NebulaPlayerSettings.MINI_PAGE))));
@@ -141,8 +147,11 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
             media.add(row(context, R.drawable.msg_customize, "Жесты плеера", "Player gestures",
                 "Свайпы и двойное касание", "Swipes and double tap",
                 () -> presentFragment(new NebulaPlayerSettings(NebulaPlayerSettings.GESTURES))));
-            media.add(row(context, R.drawable.msg_filled_data_music, "Музыка и документы", "Music and documents", "Плеер, тексты песен и просмотр PDF", "Player, lyrics and PDF viewer", () -> presentFragment(new NebulaMediaFeaturesFragment())));
-            NebulaFormUi.group(content, NebulaText.text("Воспроизведение и съёмка", "Playback and capture"), media);
+            NebulaFormUi.group(content, NebulaText.text("Музыка", "Music"), media);
+            NebulaCard files = new NebulaCard(context);
+            files.add(row(context, R.drawable.msg_videocall, "Камера", "Camera", "Съёмка и кружки", "Capture and round videos", () -> presentFragment(new NebulaCameraFragment())));
+            files.add(row(context, R.drawable.msg_filled_data_music, "Музыка и документы", "Music and documents", "Плеер, тексты песен и просмотр PDF", "Player, lyrics and PDF viewer", () -> presentFragment(new NebulaMediaFeaturesFragment())));
+            NebulaFormUi.group(content, NebulaText.text("Камера и файлы", "Camera and files"), files);
             NebulaProgressPicker.addControls(content);
         }
         if (category == CHATS) {
@@ -182,7 +191,7 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
     private NebulaRow row(Context context, int icon, String titleRu, String titleEn,
                           String detailRu, String detailEn, Runnable open) {
         NebulaRow row = new NebulaRow(context).icon(icon).title(NebulaText.text(titleRu, titleEn));
-        row.setContentDescription(NebulaText.text(titleRu, titleEn) + ". " + NebulaText.text(detailRu, detailEn));
+        row.subtitle(NebulaText.text(detailRu, detailEn), false);
         return row.settingsLandingSize().trailing(NebulaRow.TRAIL_CHEVRON).withClick(v -> open.run());
     }
 
