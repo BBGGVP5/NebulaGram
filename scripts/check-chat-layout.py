@@ -87,6 +87,8 @@ public static class MarginLayoutParams {public int width,height,leftMargin,right
 'org/telegram/ui/Components/ChatActivityEnterView.java': '''package org.telegram.ui.Components;
 import android.graphics.Canvas;import org.telegram.messenger.AndroidUtilities;import org.telegram.messenger.Utilities;import static org.telegram.messenger.AndroidUtilities.dp;
 public class ChatActivityEnterView extends android.widget.FrameLayout {
+public boolean inRecorder;
+public boolean isRecordingAudioVideo(){return inRecorder;}
  public int rowHeight;
  public int getNebulaInputRowHeight(){return rowHeight;}
  public android.view.View attachButton;public app.nebulagram.ui.NebulaComposerStyle nebulaComposerStyle;
@@ -272,7 +274,10 @@ for(boolean previewMode:new boolean[]{false,true}) {
  check(((FrameLayout.LayoutParams)close.getLayoutParams()).width==d,"dismiss target changed during recording");
  bg.nodes.clear();bg.surfaces.clear();check(style.draw(new Canvas(),bg,root),"recording falls back to joined pill");
  check(bg.surfaces.size()==(height==92?4:3)&&new java.util.HashSet<>(bg.nodes).size()==bg.nodes.size(),"recording nodes must be distinct");
-check(rim.count==1,"field frost leaked over recording or audio preview");
+ check(rim.count==(previewMode?3:2) && rim.opacity==255,"recording/draft frost missing or duplicated");
+ Rect frost=height==92?rim.replyBounds:rim.bounds;
+ check(frost.left==pill.left && frost.right==pill.right && frost.top==pill.top && frost.bottom==pill.bottom,
+    "recording frost moved away from the editor capsule");
  check(rim.replyCount==(height==92?(previewMode?3:2):0),"visible reply rim is independent of the recorder");
  Rect circle=bg.surfaces.get(0),main=bg.surfaces.get(1);
  check(circle.width()==d&&circle.height()==d,"dot/delete material must be circular");
@@ -297,6 +302,19 @@ recordingPanel.setVisibility(View.VISIBLE);
 check(host.drawMessageEditText(new Canvas(),()->{editorDraws[0]++;return true;})&&editorDraws[0]==3,"unsupported recording contexts retain the native editor");
 style.setRecordingPanels(recordingPanel,recordedPanel,true);NebulaAppearance.enabled=false;
 check(host.drawMessageEditText(new Canvas(),()->{editorDraws[0]++;return true;})&&editorDraws[0]==4,"disabling islands retains native editor transitions");
+// Classic and Material share a single background even while their editor is hidden.
+for(int phase=0; phase<4; phase++) {
+ recordingPanel.setVisibility(phase==0?View.VISIBLE:View.GONE);
+ recordedPanel.setVisibility(phase==1?View.VISIBLE:View.GONE);
+ host.inRecorder=phase==2;
+ editor.setAlpha(0f);
+ int before=rim.count;
+ boolean drawn=style.draw(new Canvas(),bg,root);
+ check(drawn==(phase<3) && rim.count==before+(phase<3?1:0),"joined input recording or preview lost frost");
+ if(drawn) check(rim.bounds.left==original.left+dp(7) && rim.bounds.right==original.right-dp(7)
+        && rim.opacity==255,"joined recording rim misaligned");
+}
+editor.setAlpha(1f);
 NebulaAppearance.enabled=true;recordingPanel.setVisibility(View.GONE);style.setRecordingPanels(recordingPanel,recordedPanel,false);
 attach.setAlpha(0); // Restore the native typing state used by the fallback test.
 check(!style.draw(new Canvas(),bg,root),"unsupported contexts must use native fallback");

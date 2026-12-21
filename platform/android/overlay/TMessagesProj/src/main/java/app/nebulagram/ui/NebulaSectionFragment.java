@@ -380,6 +380,9 @@ public class NebulaSectionFragment extends BaseFragment {
 
     private void buildChats(Context context) {
         NebulaCard header = new NebulaCard(context);
+        final NebulaRow iosCount = toggle(context, R.drawable.msg_customize,
+                R.string.NebulaUnreadIos, R.string.NebulaUnreadIosInfo,
+                NebulaAppearance.iosUnread(), NebulaAppearance::setIosUnread);
         if (!NebulaExpressive.enabled()) {
             // Centring and capsule width only describe the adaptive header, so they
             // appear with it instead of sitting next to it as dead switches.
@@ -395,22 +398,20 @@ public class NebulaSectionFragment extends BaseFragment {
                         NebulaAppearance.setChatHeader(value);
                         centered.setVisibility(value ? View.VISIBLE : View.GONE);
                         capsuleWidth.setVisibility(value ? View.VISIBLE : View.GONE);
+                        iosCount.setVisibility(value && NebulaAppearance.headerUnread() ? View.VISIBLE : View.GONE);
                     }));
             centered.setVisibility(NebulaAppearance.chatHeader() ? View.VISIBLE : View.GONE);
             capsuleWidth.setVisibility(NebulaAppearance.chatHeader() ? View.VISIBLE : View.GONE);
             header.add(centered);
             header.add(capsuleWidth);
         }
-        final NebulaRow iosCount = toggle(context, R.drawable.msg_customize,
-                R.string.NebulaUnreadIos, R.string.NebulaUnreadIosInfo,
-                NebulaAppearance.iosUnread(), NebulaAppearance::setIosUnread);
         header.add(toggle(context, R.drawable.msg_msgbubble,
                 R.string.NebulaUnread, R.string.NebulaUnreadInfo,
                 NebulaAppearance.headerUnread(), value -> {
                     NebulaAppearance.setHeaderUnread(value);
-                    iosCount.setVisibility(value ? View.VISIBLE : View.GONE);
+                    iosCount.setVisibility(value && NebulaAppearance.chatHeader() ? View.VISIBLE : View.GONE);
                 }));
-        iosCount.setVisibility(NebulaAppearance.headerUnread() ? View.VISIBLE : View.GONE);
+        iosCount.setVisibility(NebulaAppearance.headerUnread() && NebulaAppearance.chatHeader() ? View.VISIBLE : View.GONE);
         header.add(iosCount);
         if (!NebulaExpressive.enabled()) {
             header.add(toggle(context, R.drawable.msg_customize,

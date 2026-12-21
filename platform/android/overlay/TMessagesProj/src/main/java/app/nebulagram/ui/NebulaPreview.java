@@ -114,6 +114,10 @@ public class NebulaPreview extends View {
         float backWidth = NebulaHeaderCounter.backWidth();
         rect.set(AndroidUtilities.dp(6), top, backWidth - AndroidUtilities.dp(6), top + height);
         if (!material) drawGlassSurface(canvas, rect, height / 2);
+        else {
+            paint.setColor(NebulaExpressive.surface(getContext()));
+            canvas.drawCircle(rect.centerX(), centerY, AndroidUtilities.dp(21), paint);
+        }
         int arrowHalf = AndroidUtilities.dp(12);
         int arrowX = AndroidUtilities.dp(29);
         backArrow.setColorFilter(theme.onSurface(), PorterDuff.Mode.SRC_IN);

@@ -33,9 +33,14 @@ public class CheckMenuState {
   static int dp(float v){return (int)Math.ceil(v*density);}
  }
  static class NebulaAppearance {
-  static boolean unread,ios;
+  static boolean unread,ios,floating;
+  static boolean chatHeader(){return floating;}
   static boolean headerUnread(){return unread;}
   static boolean iosUnread(){return ios;}
+ }
+ static class NebulaExpressive {
+  static boolean material;
+  static boolean enabled(){return material;}
  }
  COUNTER
  WIDTH
@@ -51,11 +56,16 @@ public class CheckMenuState {
   for(float density:new float[]{1f,1.5f,2f,2.75f,3f}) {
    AndroidUtilities.density=density;
    for(boolean show:new boolean[]{false,true})
+   for(boolean material:new boolean[]{false,true})
+   for(boolean floating:new boolean[]{false,true})
    for(boolean ios:new boolean[]{false,true}) {
+    NebulaExpressive.material=material; NebulaAppearance.floating=floating;
+    NebulaAppearance.ios=ios;
+    check(inline()==(!material && floating && ios),"inline badge leaked to another header");
     NebulaAppearance.unread=show;NebulaAppearance.ios=ios;
     check(backWidth(0)==AndroidUtilities.dp(58),"zero unread must be circular");
     check(backWidth(-1)==backWidth(0),"negative count must not expand");
-    check(backWidth(1)==AndroidUtilities.dp(show&&ios?68:58),"positive count width");
+    check(backWidth(1)==AndroidUtilities.dp(show&&!material&&floating&&ios?68:58),"positive count width");
     check(backWidth(100)==backWidth(1),"99+ must fit the same compact capsule");
     check(backWidth()==backWidth(1),"preview geometry must match positive counter");
    }
@@ -75,10 +85,10 @@ public class CheckMenuState {
   check(m.resolve(180,521,false)==180,"disabled animation must snap");
   m.reset();
   check(m.resolve(90,600,true)==90,"reattached layout must discard old width");
-  System.out.println("20 counter configurations and interrupted width transitions passed");
+  System.out.println("80 counter configurations and interrupted width transitions passed");
  }
 }
-""".replace("COUNTER", method(counter, "public static int backWidth()") + "\n" +
+""".replace("COUNTER", method(counter, "static boolean inline()") + "\n" + method(counter, "public static int backWidth()") + "\n" +
             method(counter, "public static int backWidth(int count)")).replace("WIDTH", width)
 target = work / "CheckMenuState.java"
 target.write_text(source, encoding="utf-8")

@@ -46,15 +46,25 @@ public final class NebulaComposerStyle {
     void setFieldRim(FieldRim rim) { fieldRim = rim; }
     void setReplyRim(ReplyRim rim) { replyRim = rim; }
 
+    // A recorder replaces the editor's contents, not its surface. Panel alpha may
+    // pass through zero during the hand-off to a draft or back to typing.
+    private boolean hasComposerSurface() {
+        return fieldVisible || recordingSupported && (host.isRecordingAudioVideo()
+                || recordPanel != null && recordPanel.getVisibility() == View.VISIBLE
+                || recordedPanel != null && recordedPanel.getVisibility() == View.VISIBLE);
+    }
+
     private void drawFieldRim(Canvas canvas, View parent, BlurredBackgroundDrawable field, float joinedTop) {
-        if (fieldRim == null || !fieldVisible || pullProgress > 0f || !visiblePanel(measuredEditor)
-                || visiblePanel(recordPanel) || visiblePanel(recordedPanel)) return;
-        fieldRim.paint(canvas, parent, effectBounds(field.getPaddedBounds()), field.getAlpha(), joinedTop);
+        if (fieldRim == null || !hasComposerSurface() || pullProgress > 0f) return;
+        // The text row may already have collapsed while the glass is still animating.
+        // Keep a single continuous outline on the actual drawable through that interval.
+        fieldRim.paint(canvas, parent, joinedTop > 0f ? effectBounds(field.getPaddedBounds())
+                : field.getPaddedBounds(), field.getAlpha(), joinedTop);
     }
 
     private float drawReplyRim(Canvas canvas, View parent, BlurredBackgroundDrawable field,
                                int left, int right) {
-        if (replyRim == null || !fieldVisible || pullProgress > 0f || field.getAlpha() <= 0) return 0f;
+        if (replyRim == null || !hasComposerSurface() || pullProgress > 0f || field.getAlpha() <= 0) return 0f;
         final View preview = visiblePreview(replyPreview, parent) ? replyPreview
                 : visiblePreview(editPreview, parent) && editPreview.getWidth() > AndroidUtilities.dp(96) ? editPreview : null;
         final int top = padded.top;
@@ -66,7 +76,7 @@ public final class NebulaComposerStyle {
         if (visibleHeight < AndroidUtilities.dp(3) || previewTop > top + AndroidUtilities.dp(12)) return 0f;
         float joined = Math.min(1f, visibleHeight / (float) AndroidUtilities.dp(23));
         replyGlass.set(left, top, right, padded.bottom);
-        replyRim.paint(canvas, parent, replyGlass, Math.round(field.getAlpha() * joined), split - top);
+        replyRim.paint(canvas, parent, replyGlass, field.getAlpha(), split - top);
         return joined;
     }
 
@@ -294,7 +304,7 @@ public final class NebulaComposerStyle {
         if (padded.isEmpty() || pullProgress >= 1f) return false;
         final boolean recording = ownsRecordingIsland();
         if (!active && !recording) {
-            if (fieldRim == null || !fieldVisible || pullProgress > 0f) return false;
+            if (fieldRim == null || !hasComposerSurface() || pullProgress > 0f) return false;
             background.draw(canvas);
             inputRow.set(padded.left, Math.max(padded.top, padded.bottom - host.getNebulaInputRowHeight()),
                     padded.right, padded.bottom);

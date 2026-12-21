@@ -349,8 +349,8 @@ public final class NebulaWinter {
             outline.rewind();
             outline.addRoundRect(1f, 1f, w - 1f, h - 1f, radius - 1f, radius - 1f, android.graphics.Path.Direction.CW);
             fringe.rewind();
-            int seed = 8943;
             for (int axis = 0; axis < 2; axis++) {
+                int seed = axis == 0 ? 8943 : 6079;
                 float length = axis == 0 ? w : h;
                 for (float a = radius; a < length - radius; ) {
                     seed = seed * 1664525 + 1013904223;
@@ -377,11 +377,13 @@ public final class NebulaWinter {
             p.setColor(ice);
             p.setStrokeWidth(.80f);
             p.setStrokeCap(Paint.Cap.ROUND);
-            int alpha=host.isEnabled()?opacity:opacity/2;
+            int alpha=composer || host.isEnabled()?opacity:opacity/2;
             float radius=Math.min(.5f*h,composer ? dp(NebulaExpressive.enabled() ? NebulaExpressive.INPUT_RADIUS_DP : 22)/scale : host instanceof NebulaButton ? 14f : 21f);
             boolean paired = !fields.isEmpty();
             // Reuse both crystal clusters throughout reply and multi-line expansion.
-            float patternH = composer && h >= 72f ? 72f : h;
+            // Build the same four corners for a compact input, a recording and an
+            // expanded reply. Clip the inner tails instead of reseeding on every resize.
+            float patternH = composer ? 72f : h;
             if (layer==null || layer.width!=w || layer.height!=patternH || layer.rtl!=LocaleController.isRTL
                     || layer.paired!=paired || layer.radius!=radius) {
                 layer=new Rime(w,patternH,radius,LocaleController.isRTL,paired);
@@ -416,15 +418,15 @@ public final class NebulaWinter {
                     p.setAlpha(Math.round(strength * .48f));
                     c.drawPath(fringe,p);
                 }
-                if (patternH < h) {
-                    // The cached pattern has an empty band between y=34 and y=47.
+                if (patternH != h) {
+                    float seam = Math.min(38f, h * .55f);
                     int top = c.save();
-                    c.clipRect(0f,0f,w,38f);
+                    c.clipRect(0f,0f,w,seam);
                     layer.apply(c,p,strength);
                     c.restoreToCount(top);
                     int bottom = c.save();
+                    c.clipRect(0f,Math.max(seam, h - 34f),w,h);
                     c.translate(0f,h-patternH);
-                    c.clipRect(0f,38f,w,patternH);
                     layer.apply(c,p,strength);
                     c.restoreToCount(bottom);
                 } else layer.apply(c,p,strength);
