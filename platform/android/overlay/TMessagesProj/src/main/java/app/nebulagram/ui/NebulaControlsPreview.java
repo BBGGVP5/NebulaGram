@@ -208,12 +208,13 @@ public final class NebulaControlsPreview extends View {
         String[] labels = {NebulaText.text("Чат", "Chat"), NebulaText.text("Звонок", "Call"), NebulaText.text("Звук", "Sound")};
         for (int i = 0; i < actions.length; i++) {
             float x = w * (i + .5f) / actions.length;
+            float half = NebulaProfileArt.wideButtons() ? Math.max(dp(24), w / 6f - dp(5)) : dp(24);
             paint.setColor(light ? 0x55202933 : 0x15000000);
-            c.drawCircle(x, dp(208), dp(24), paint);
+            c.drawRoundRect(x - half, dp(184), x + half, dp(232), dp(24), dp(24), paint);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(dp(.8f));
             paint.setColor(light ? 0x44ffffff : 0x25000000);
-            c.drawCircle(x, dp(208), dp(24), paint);
+            c.drawRoundRect(x - half, dp(184), x + half, dp(232), dp(24), dp(24), paint);
             paint.setStyle(Paint.Style.FILL);
             icon(c, actions[i], x, dp(208), title);
             c.save();

@@ -61,7 +61,9 @@ art = open(ROOT / 'platform/android/overlay/TMessagesProj/src/main/java/app/nebu
 assert 'profilePhotoBanner() && !iosProfile()' not in art, 'banner setting is honoured in the iOS profile'
 art = (UI / 'NebulaProfileArt.java').read_text(encoding='utf-8')
 icon_surface = method(art, 'protected void drawActionIconBackground(')
-assert 'iconCircle.set(cx - radius, cy - radius, cx + radius, cy + radius)' in icon_surface
+assert 'float half = wide ? Math.max(radius, Math.min(cx - cell.left, cell.right - cx) - dp(1)) : radius;' in icon_surface
+assert 'iconCircle.set(cx - half, cy - radius, cx + half, cy + radius)' in icon_surface
+assert 'if (wide) canvas.drawRoundRect(iconCircle, radius, radius, actionFill)' in icon_surface
 assert 'KEY_MESSAGE' not in icon_surface
 assert 'if (iosProfile()) return;' in method(art, 'protected void drawActionSurface(')
 assert 'return dp(iosProfile() ? 98 : 74);' in art

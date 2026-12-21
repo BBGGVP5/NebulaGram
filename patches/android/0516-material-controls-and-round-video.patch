@@ -1,0 +1,320 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
+@@ -3042,6 +3042,29 @@
+         final int t = getHeight() - extraHeight - (getCurrentActionBarHeight() + s) / 2 - p;
+         final int b = t + s + p * 2;
+ 
++        // Follow the actual toolbar controls. Selection, search and overflow keep their native hit targets.
++        if (nebulaSolidBar && !nebulaHomeLayout && !nebulaHomeTabsGlass && !nebulaHomeGlass
++                && actionModeFactor < 1f && searchFactor < 1f) {
++            float visibility = 1f - Math.max(actionModeFactor, searchFactor);
++            int surface = app.nebulagram.ui.NebulaExpressive.surface(getContext());
++            int fill = Theme.multAlpha(surface, visibility * .97f);
++            float cy = (t + b) * .5f;
++            float radius = dp(21);
++            if (hasBackButton) {
++                float cx = backButtonImageView.getX() + backButtonImageView.getWidth() * .5f;
++                float right = nebulaBackWidth > dp(58) ? Math.max(cx + radius, nebulaBackWidth - dp(5)) : cx + radius;
++                canvas.drawRoundRect(cx - radius, cy - radius, right, cy + radius,
++                    radius, radius, Theme.fillingPaint(Theme.multAlpha(fill, backButtonImageView.getAlpha())));
++            }
++            if (menuWidth > 0 && menu != null && menu.getVisibility() == VISIBLE && !glassOnlyBack
++                    && !doNotDrawGlassMenu && !isMenuPillInOverlay()) {
++                float right = getWidth() - p;
++                float left = right - Math.max(2 * radius, menuWidth);
++                canvas.drawRoundRect(left, cy - radius, right, cy + radius, radius, radius,
++                    Theme.fillingPaint(Theme.multAlpha(fill, menu.getAlpha() * animatorHasMenuItems.getFloatValue())));
++            }
++        }
++
+         if (glassDrawable != null && !glassOnlyBack && drawGlassTitle) {
+             if (centerTitleAndGlass && titleTextView[0] != null && titleTextView[0].getVisibility() == View.VISIBLE) {
+                 int titleWidth = (int) Math.ceil(titleTextView[0].getTextWidth()) + p * 2 + dp(48);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
+@@ -810,7 +810,8 @@
+ 
+         @Override
+         public void onPreviewReady(long durationMs, long trimStartMs, long trimEndMs) {
+-            progressView.setProgress(durationMs / 60_000f);
++            long limit = stateInfo == null ? 0 : stateInfo.getMaximumDurationMs();
++            progressView.setProgress(durationMs / (float) Math.max(1L, limit > 0 ? limit : durationMs));
+             muted = false;
+             muteImageView.setAlpha(0f);
+             // A send deferred while pausing finishes right away; the host already left the
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/RoundVideoProgressView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/RoundVideoProgressView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/RoundVideoProgressView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/RoundVideoProgressView.java
+@@ -20,6 +20,7 @@
+             invalidate();
+         }
+     };
++    private final Paint marker = new Paint(Paint.ANTI_ALIAS_FLAG);
+     private final RectF arcBounds = new RectF();
+     private final float strokeWidth;
+     private final float ringInset;
+@@ -58,8 +59,26 @@
+                 getWidth() - ringInset,
+                 getHeight() - ringInset
+         );
++        if (progressPaint.getAlpha() == 0 || arcBounds.isEmpty()) return;
+         canvas.drawOval(arcBounds, backgroundPaint);
++        if (progress <= 0f) return;
++        int original = progressPaint.getColor();
++        int alpha = progressPaint.getAlpha();
++        int accent = app.nebulagram.ui.NebulaExpressive.accent(getContext());
++        progressPaint.setColor(accent);
++        progressPaint.setAlpha(alpha);
++        progressPaint.setStrokeCap(Paint.Cap.ROUND);
+         canvas.drawArc(arcBounds, -90f, progress * 360f, false, progressPaint);
++        double angle = progress * Math.PI * 2;
++        float x = arcBounds.centerX() + (float) Math.sin(angle) * arcBounds.width() * .5f;
++        float y = arcBounds.centerY() - (float) Math.cos(angle) * arcBounds.height() * .5f;
++        marker.setColor(accent);
++        marker.setAlpha(alpha);
++        canvas.drawCircle(x, y, AndroidUtilities.dpf2(4.5f), marker);
++        marker.setColor(Color.WHITE);
++        marker.setAlpha(alpha);
++        canvas.drawCircle(x, y, AndroidUtilities.dpf2(2.5f), marker);
++        progressPaint.setColor(original);
+     }
+ 
+     private static void configureStroke(Paint paint, float alpha) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+@@ -12847,6 +12847,15 @@
+         int paintAlpha = Theme.chat_radialProgressPaint.getAlpha();
+         float paintWidth = Theme.chat_radialProgressPaint.getStrokeWidth();
+         float audioProgress = roundProgressAlpha == 1f ? currentMessageObject.audioProgress : lastDrawingAudioProgress;
++        int previousRingColor = Theme.chat_radialProgressPaint.getColor();
++        Paint.Cap previousRingCap = Theme.chat_radialProgressPaint.getStrokeCap();
++        if (app.nebulagram.ui.NebulaExpressive.enabled()) {
++            Theme.chat_radialProgressPaint.setColor(app.nebulagram.ui.NebulaExpressive.accent(getContext()));
++            Theme.chat_radialProgressPaint.setAlpha(Math.round(paintAlpha * .22f * (1f - roundToPauseProgress)));
++            canvas.drawOval(rect, Theme.chat_radialProgressPaint);
++            Theme.chat_radialProgressPaint.setAlpha(paintAlpha);
++            Theme.chat_radialProgressPaint.setStrokeCap(Paint.Cap.ROUND);
++        }
+         if (pauseProgress > 0) {
+             float radius = rect.width() / 2f;
+             Theme.chat_radialProgressPaint.setStrokeWidth(paintWidth + paintWidth * 0.5f * roundToPauseProgress);
+@@ -12879,6 +12888,8 @@
+         } else {
+             canvas.drawArc(rect, -90, 360 * audioProgress, false, Theme.chat_radialProgressPaint);
+         }
++        Theme.chat_radialProgressPaint.setColor(previousRingColor);
++        Theme.chat_radialProgressPaint.setStrokeCap(previousRingCap);
+         if (oldAplha != -1) {
+             Theme.chat_radialProgressPaint.setAlpha(oldAplha);
+         }
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java b/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java
+@@ -262,7 +262,7 @@
+ 
+     public static Typeface bold() {
+         if (mediumTypeface == null) {
+-            if (SharedConfig.useSystemBoldFont && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
++            if (SharedConfig.useSystemBoldFont && !app.nebulagram.ui.NebulaFont.customEnabled() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                 mediumTypeface = Typeface.create(null, 500, false);
+             } else {
+                 mediumTypeface = getTypeface(TYPEFACE_ROBOTO_MEDIUM);
+@@ -2525,6 +2525,7 @@
+      */
+     public static void nebulaClearTypefaces() {
+         synchronized (typefaceCache) {
++            mediumTypeface = null;
+             typefaceCache.clear();
+         }
+     }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/SeekBarView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/SeekBarView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/SeekBarView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/SeekBarView.java
+@@ -453,6 +453,12 @@
+         return pressed;
+     }
+ 
++    private boolean nebulaMaterialSlider;
++    public void setNebulaMaterialSlider(boolean enabled) {
++        nebulaMaterialSlider = enabled;
++        invalidate();
++    }
++
+     @Override
+     protected void onDraw(Canvas canvas) {
+         int thumbX = this.thumbX;
+@@ -470,6 +476,18 @@
+         float left = selectorWidth / 2f, right = getMeasuredWidth() - selectorWidth / 2;
+         float top = centerY - AndroidUtilities.dp(lineWidthDp) / 2f, bottom = centerY + AndroidUtilities.dp(lineWidthDp) / 2f;
+ 
++        if (nebulaMaterialSlider && app.nebulagram.ui.NebulaExpressive.enabled()) {
++            float x = left + thumbX, half = AndroidUtilities.dpf2(3.5f), gap = AndroidUtilities.dpf2(5);
++            float bar = AndroidUtilities.dpf2(1.5f);
++            float handle = AndroidUtilities.dpf2(pressed ? 13 : 11);
++            int previous = outerPaint1.getColor();
++            outerPaint1.setColor(app.nebulagram.ui.NebulaExpressive.accent(getContext()));
++            if (x - gap > left) canvas.drawRoundRect(left, centerY - half, x - gap, centerY + half, half, half, outerPaint1);
++            if (x + gap < right) canvas.drawRoundRect(x + gap, centerY - half, right, centerY + half, half, half, innerPaint1);
++            canvas.drawRoundRect(x - bar, centerY - handle, x + bar, centerY + handle, bar, bar, outerPaint1);
++            outerPaint1.setColor(previous);
++            return;
++        }
+         rect.set(left, top, right, bottom);
+         drawProgressBar(canvas, rect, innerPaint1);
+         if (bufferedProgress > 0) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ThemeActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ThemeActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ThemeActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ThemeActivity.java
+@@ -322,6 +322,7 @@
+             textPaint.setTextSize(dp(16));
+ 
+             sizeBar = new SeekBarView(context);
++            sizeBar.setNebulaMaterialSlider(true);
+             sizeBar.setReportChanges(true);
+             sizeBar.setSeparatorsCount(endFontSize - startFontSize + 1);
+             sizeBar.setDelegate(new SeekBarView.SeekBarViewDelegate() {
+@@ -451,6 +452,7 @@
+             textPaint.setTextSize(dp(16));
+ 
+             sizeBar = new SeekBarView(context);
++            sizeBar.setNebulaMaterialSlider(true);
+             sizeBar.setReportChanges(true);
+             sizeBar.setSeparatorsCount(endRadius - startRadius + 1);
+             sizeBar.setDelegate(new SeekBarView.SeekBarViewDelegate() {
+@@ -1214,6 +1216,7 @@
+             app.nebulagram.ui.NebulaProfileStyle.sectionsPage(listView, getResourceProvider()); // NebulaGram
+         } else {
+             listView.setSections();
++        listView.useNebulaSettingsMaterial();
+             listView.setSectionsDrawBackground(true);
+         }
+         listView.useNebulaSettingsMaterial();
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
+@@ -1294,6 +1294,8 @@
+         private final TextView valueView;
+         private final boolean mini;
+         private boolean hasBackground = true;
++        private int nebulaIconHue;
++        private final android.graphics.drawable.GradientDrawable nebulaCircle = new android.graphics.drawable.GradientDrawable();
+ 
+         public SettingCell(Context context, Theme.ResourcesProvider resourcesProvider) {
+             this(context, resourcesProvider, false);
+@@ -1343,6 +1345,18 @@
+             titleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider));
+             subtitleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
+             valueView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText, resourcesProvider));
++            if (hasBackground && app.nebulagram.ui.NebulaExpressive.enabled()) {
++                int hue = androidx.core.graphics.ColorUtils.blendARGB(nebulaIconHue | 0xff000000, 0xffffffff, .49f);
++                nebulaCircle.setShape(android.graphics.drawable.GradientDrawable.OVAL);
++                nebulaCircle.setColor(hue);
++                iconLayout.setBackground(nebulaCircle);
++                iconView.setColorFilter(androidx.core.graphics.ColorUtils.blendARGB(nebulaIconHue | 0xff000000, 0xff000000, .63f));
++                iconView.setPadding(dp(3), dp(3), dp(3), dp(3));
++            } else if (iconLayout.getBackground() == nebulaCircle) {
++                iconLayout.setBackground(iconBackground);
++                iconView.clearColorFilter();
++                iconView.setPadding(0, 0, 0, 0);
++            }
+             iconBackground.setDrawBorder(hasBackground && (resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark()));
+         }
+         @Override
+@@ -1377,6 +1391,7 @@
+             titleView.setTranslationX(icon == 0 ? dp(2) : 0);
+             subtitleView.setTranslationX(icon == 0 ? dp(2) : 0);
+ 
++            nebulaIconHue = iconColorTop != 0 ? iconColorTop : iconColorBottom;
+             iconBackground.setColor(iconColorTop, iconColorBottom);
+             iconView.setImageResource(app.nebulagram.ui.NebulaSettingsIcons.telegramResource(icon));
+             titleView.setText(title);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
+@@ -3518,7 +3518,15 @@
+ 
+     /** Only settings screens opt in. Keep profile grouping and its custom drawer:
+      * captured sections normally paint a flat bitmap instead of calling it. */
++    private boolean nebulaSettingsRows;
++
++    boolean nebulaUsesMaterialRows() {
++        return nebulaSettingsRows && app.nebulagram.ui.NebulaExpressive.enabled()
++            && !app.nebulagram.ui.NebulaShape.iosSections() && !ownSectionsBackground;
++    }
++
+     public void useNebulaSettingsMaterial() {
++        nebulaSettingsRows = true;
+         if (drawSectionBackground == null || ownSectionsBackground
+                 || !app.nebulagram.ui.NebulaSectionGlass.enabled()) return;
+         if (app.nebulagram.ui.NebulaSectionGlass.installSettingsBackdrop(this, resourcesProvider)) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/BitmapSectionsItemDecoration.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/BitmapSectionsItemDecoration.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/BitmapSectionsItemDecoration.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/BitmapSectionsItemDecoration.java
+@@ -160,6 +160,25 @@
+     public void onDraw(@NonNull Canvas canvas, @NonNull RecyclerView recyclerView, @NonNull RecyclerView.State state) {
+         if (recyclerView != parent) return;
+         updateBackgroundColor();
++        if (parent.nebulaUsesMaterialRows()) {
++            if (drawBackground) canvas.drawRect(0, 0, parent.getWidth(), parent.getHeight(), backgroundPaint);
++            float outer = AndroidUtilities.dp(24), inner = AndroidUtilities.dp(4);
++            final int count = parent.getChildCount();
++            for (int i = 0; i < count; ++i) {
++                View item = parent.getChildAt(i);
++                if (!isSectionItem(item) || item.getVisibility() != View.VISIBLE) continue;
++                boolean before = i > 0 ? isSectionItem(parent.getChildAt(i - 1)) : hasAbove(item, i);
++                boolean after = i + 1 < count ? isSectionItem(parent.getChildAt(i + 1)) : hasBelow(item, i);
++                float y = RecyclerListView.top(item) + (before ? AndroidUtilities.dp(1) : 0);
++                float end = RecyclerListView.bottom(item) - (after ? AndroidUtilities.dp(1) : 0);
++                if (item instanceof JoinToSendSettingsView) end -= ((JoinToSendSettingsView) item).getBottomInfoMargin();
++                if (end <= y) continue;
++                backgroundRect.set(item.getLeft(), y, item.getRight(), end);
++                float cap = Math.min(outer, (end - y) * .5f);
++                drawSectionBackground.run(canvas, backgroundRect, before ? inner : cap, after ? inner : cap, item.getAlpha());
++            }
++            return;
++        }
+         if (!drawBackground) {
+             drawSectionsBackgrounds(canvas);
+             return;
+@@ -687,7 +706,7 @@
+ 
+     @Override
+     public void onDrawOver(@NonNull Canvas canvas, @NonNull RecyclerView recyclerView, @NonNull RecyclerView.State state) {
+-        if (recyclerView != parent || radius <= 0.0f || ownCorners) return;
++        if (recyclerView != parent || radius <= 0.0f || ownCorners || parent.nebulaUsesMaterialRows()) return;
+         updateBackgroundColor();
+         ensureBitmaps();
+         final int saveCount = clipOutContentAboveTops(canvas);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
+@@ -2756,7 +2756,14 @@
+         BlurredBackgroundDrawable tabsViewBackground = iBlur3FactoryLiquidGlass.create(buttonsRecyclerViewWrapper, app.nebulagram.ui.NebulaMenuStyle.enabled() ? app.nebulagram.ui.NebulaMenuStyle.provider(resourcesProvider) : BlurredBackgroundProviderImpl.mainTabs(resourcesProvider));
+         tabsViewBackground.setRadius(dp(56 / 2f));
+         tabsViewBackground.setPadding(dp(7));
+-        buttonsRecyclerViewWrapper.setBackground(tabsViewBackground);
++        if (app.nebulagram.ui.NebulaExpressive.enabled()) {
++            android.graphics.drawable.GradientDrawable rail = new android.graphics.drawable.GradientDrawable();
++            rail.setColor(app.nebulagram.ui.NebulaExpressive.surface(context));
++            rail.setCornerRadius(dp(28));
++            buttonsRecyclerViewWrapper.setBackground(new android.graphics.drawable.InsetDrawable(rail, dp(7)));
++        } else {
++            buttonsRecyclerViewWrapper.setBackground(tabsViewBackground);
++        }
+         buttonsRecyclerView.setPadding(dp(11), dp(11), dp(11), dp(11));
+         buttonsRecyclerView.setClipToOutline(true);
+         buttonsRecyclerView.setOutlineProvider(ViewOutlineProviderImpl.boundsWithPaddingRoundRect(dp(11), dp(56 / 2f)));
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
+@@ -7790,6 +7790,7 @@
+             chat_msgTextPaintOneEmoji.setTextSize(dp(28 + 18));
+             chat_msgTextPaintTwoEmoji.setTextSize(dp(24 + 14));
+             chat_msgTextPaintThreeEmoji.setTextSize(dp(20 + 10));
++            chat_msgTextPaint.setTypeface(app.nebulagram.ui.NebulaFont.substitute("fonts/rregular.ttf"));
+             chat_msgTextPaint.setTextSize(dp(SharedConfig.fontSize));
+             chat_msgGameTextPaint.setTextSize(dp(14));
+             chat_msgBotButtonPaint.setTextSize(dp(15));

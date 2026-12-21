@@ -43,4 +43,40 @@ public final class NebulaFontFile {
         }
         if (!cmap || !head) throw new IOException("Missing required font tables");
     }
+
+    /** Read typographic family, falling back to the legacy family name. Never use names as paths. */
+    static String family(byte[] data) {
+        ByteBuffer b = ByteBuffer.wrap(data).order(ByteOrder.BIG_ENDIAN);
+        int tables = b.getShort(4) & 0xffff;
+        for (int i = 0; i < tables; i++) {
+            int record = 12 + 16 * i;
+            if (b.getInt(record) != 0x6e616d65) continue;
+            // read() has validated the bounds of each top-level table.
+            int start = b.getInt(record + 8), length = b.getInt(record + 12);
+            if (length < 6) return null;
+            int count = b.getShort(start + 2) & 0xffff;
+            int storage = b.getShort(start + 4) & 0xffff;
+            if (6 + 12 * count > storage || storage > length) return null;
+            String best = null;
+            int score = 0;
+            for (int j = 0; j < count; j++) {
+                int pos = start + 6 + 12 * j;
+                int platform = b.getShort(pos), id = b.getShort(pos + 6);
+                if ((platform != 0 && platform != 3) || (id != 16 && id != 1)) continue;
+                int rank = (id == 16 ? 3 : 1) + (b.getShort(pos + 4) == 0x409 ? 1 : 0);
+                if (rank <= score) continue;
+                int size = b.getShort(pos + 8) & 0xffff;
+                int offset = storage + (b.getShort(pos + 10) & 0xffff);
+                if (size == 0 || size > 256 || size % 2 != 0 || offset + size > length) continue;
+                String name = new String(data, start + offset, size, java.nio.charset.StandardCharsets.UTF_16BE)
+                        .replaceAll("[\\p{Cntrl}\\p{Cf}]", "").trim();
+                if (!name.isEmpty()) {
+                    best = name;
+                    score = rank;
+                }
+            }
+            return best;
+        }
+        return null;
+    }
 }

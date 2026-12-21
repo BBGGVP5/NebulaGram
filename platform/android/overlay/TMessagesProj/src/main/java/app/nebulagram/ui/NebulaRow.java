@@ -40,6 +40,7 @@ public class NebulaRow extends FrameLayout {
 
     private final NebulaTheme theme;
     private final TextView title;
+    private TextView fontSample;
     private final TextView subtitle;
     private final ImageView icon;
     private final LinearLayout text;
@@ -193,7 +194,7 @@ public class NebulaRow extends FrameLayout {
 
     /** Dividers align with the text, including rows without a leading tile. */
     public boolean hasLeadingIcon() {
-        return icon.getVisibility() == VISIBLE || (emojiIcon != null && emojiIcon.getVisibility() == VISIBLE)
+        return fontSample != null || icon.getVisibility() == VISIBLE || (emojiIcon != null && emojiIcon.getVisibility() == VISIBLE)
                 || (animatedEmoji != null && animatedEmoji.getVisibility() == VISIBLE);
     }
 
@@ -358,6 +359,27 @@ public class NebulaRow extends FrameLayout {
             params.gravity = Gravity.CENTER_VERTICAL | Gravity.START; addView(animatedEmoji, params);
         } else animatedEmoji.setEmoji(emoji);
         animatedEmoji.setVisibility(VISIBLE); indent(true); return this;
+    }
+
+    NebulaRow fontSample(android.graphics.Typeface face) {
+        if (fontSample == null) {
+            fontSample = new TextView(getContext());
+            fontSample.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            fontSample.setText("Aa");
+            fontSample.setTextSize(17);
+            fontSample.setTextColor(theme.onSurface());
+            fontSample.setGravity(Gravity.CENTER);
+            GradientDrawable tile = new GradientDrawable();
+            tile.setColor(NebulaTheme.stateLayer(theme.onSurface(), .065f));
+            tile.setCornerRadius(AndroidUtilities.dp(12));
+            fontSample.setBackground(tile);
+            int side = AndroidUtilities.dp(36);
+            addView(fontSample, new LayoutParams(side, side, Gravity.CENTER_VERTICAL | Gravity.START));
+            indent(true);
+        }
+        fontSample.setTypeface(face);
+        title.setTypeface(face);
+        return this;
     }
 
     /** The row owns interaction and accessibility; its radio is a visual indicator. */

@@ -1,6 +1,11 @@
 package app.nebulagram.ui;
 
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
+import android.graphics.Shader;
 import android.view.View;
 
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
@@ -13,6 +18,8 @@ public final class NebulaChatBackdrop implements BlurredBackgroundColorProvider 
     private final BlurredBackgroundDrawable drawable;
     private int tint;
     private float radius;
+    private Paint fade;
+    private int fadeTop, fadeBottom;
 
     public NebulaChatBackdrop(View owner, BlurredBackgroundDrawableViewFactory frosted) {
         drawable = frosted.create(owner, this).setRadius(0);
@@ -45,7 +52,26 @@ public final class NebulaChatBackdrop implements BlurredBackgroundColorProvider 
             radius = corner;
             drawable.setRadius(corner);
         }
-        drawable.draw(canvas);
+        if (corner > 0) {
+            drawable.draw(canvas);
+        } else {
+            // Fade only the header capture. A separate layer keeps DST_IN off the messages.
+            if (fade == null) {
+                fade = new Paint();
+                fade.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
+            }
+            if (fadeTop != top || fadeBottom != bottom) {
+                fadeTop = top;
+                fadeBottom = bottom;
+                fade.setShader(new LinearGradient(0, top, 0, bottom,
+                        new int[]{0xffffffff, 0xffffffff, 0xe0ffffff, 0x00ffffff},
+                        new float[]{0f, .62f, .82f, 1f}, Shader.TileMode.CLAMP));
+            }
+            int layer = canvas.saveLayer(left, top, right, bottom, null);
+            drawable.draw(canvas);
+            canvas.drawRect(left, top, right, bottom, fade);
+            canvas.restoreToCount(layer);
+        }
         return true;
     }
 

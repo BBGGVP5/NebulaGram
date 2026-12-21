@@ -34,17 +34,17 @@ public final class NebulaRoundCameraPanelHost extends Dialog {
             if (completed) return;
             completed = true;
             dismiss(); selected.accept(index);
-        }, this::dismiss);
+        });
         card.setOnClickListener(v -> { });
-        FrameLayout.LayoutParams bounds = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
-        bounds.leftMargin = bounds.rightMargin = dp(12);
+        FrameLayout.LayoutParams bounds = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.RIGHT);
+        bounds.rightMargin = dp(10);
         root.addView(card, bounds); setContentView(root);
         Window window = getWindow();
         if (window != null) {
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             WindowManager.LayoutParams attributes = window.getAttributes();
-            attributes.dimAmount = .55f; attributes.gravity = Gravity.TOP;
+            attributes.dimAmount = .10f; attributes.gravity = Gravity.TOP;
             window.setAttributes(attributes);
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
         }
@@ -68,11 +68,17 @@ public final class NebulaRoundCameraPanelHost extends Dialog {
         anchor.getLocationOnScreen(inputPosition); root.getLocationOnScreen(rootPosition);
         int top = Math.max(dp(12), Math.min(root.getHeight(), inputPosition[1] - rootPosition[1] - dp(8)));
         int available = Math.max(0, top - dp(12));
-        card.measure(View.MeasureSpec.makeMeasureSpec(Math.max(0, root.getWidth() - dp(24)), View.MeasureSpec.EXACTLY),
+        int right = Math.max(dp(10), root.getWidth() - (inputPosition[0] - rootPosition[0] + anchor.getWidth()) + dp(10));
+        int preferred = dp(186 * Math.min(1.65f, Math.max(1f, root.getResources().getConfiguration().fontScale)));
+        int width = Math.min(preferred, Math.max(0, root.getWidth() - right - dp(10)));
+        card.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(available, View.MeasureSpec.AT_MOST));
         FrameLayout.LayoutParams bounds = (FrameLayout.LayoutParams) card.getLayoutParams();
         int bottom = root.getHeight() - top;
-        if (bounds.bottomMargin != bottom || bounds.height != card.getMeasuredHeight()) {
+        if (bounds.bottomMargin != bottom || bounds.height != card.getMeasuredHeight()
+                || bounds.width != width || bounds.rightMargin != right) {
+            bounds.width = width;
+            bounds.rightMargin = right;
             bounds.bottomMargin = bottom; bounds.height = card.getMeasuredHeight(); card.setLayoutParams(bounds);
         }
         return true;

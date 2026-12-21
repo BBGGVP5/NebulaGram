@@ -342,6 +342,10 @@ public final class NebulaProfileArt {
      * ними, стеклянный ободок у аватарки, заголовки секций без плашек. Работает
      * поверх стиля профиля NebulaGram.
      */
+    public static boolean wideButtons() {
+        return NebulaMessagePreferences.enabled("profile_wide_actions", false);
+    }
+
     public static boolean iosProfile() {
         try {
             return NebulaAppearance.profileStyle() && NebulaMessagePreferences.enabled("profile_ios", true);
@@ -409,7 +413,7 @@ public final class NebulaProfileArt {
             }
             float gap = inset * .5f;
             width = Math.max(0f, (available - 2f * inset - gap * (n - 1)) / n);
-            if (round && owner) width = Math.min(width, dp(76));
+            if (round && owner && !wideButtons()) width = Math.min(width, dp(76));
             step = width + gap;
             start = (available - width * n - gap * (n - 1)) * .5f;
             if (round && rtl) {
@@ -458,7 +462,7 @@ public final class NebulaProfileArt {
             reservedDiameter = Math.max(dp(48), (int) room);
         }
         private int diameter() {
-            int preferred = dp(mode == MODE_MY_PROFILE ? 66 : 60);
+            int preferred = dp(wideButtons() ? 54 : mode == MODE_MY_PROFILE ? 66 : 60);
             return reservedDiameter > 0 ? Math.min(reservedDiameter, preferred) : preferred;
         }
 
@@ -491,7 +495,9 @@ public final class NebulaProfileArt {
             final float radius = actionCircleRadius(Math.min(roomY, cell.width() * .5f - dp(1)),
                     Math.max(bounds.width(), bounds.height()));
             if (radius <= 0f) return;
-            iconCircle.set(cx - radius, cy - radius, cx + radius, cy + radius);
+            boolean wide = wideButtons();
+            float half = wide ? Math.max(radius, Math.min(cx - cell.left, cell.right - cx) - dp(1)) : radius;
+            iconCircle.set(cx - half, cy - radius, cx + half, cy + radius);
             final boolean tinted = bannerActive || nativeHasColorById;
             if (bannerReady && glass != null && canvas.isHardwareAccelerated() && NebulaProfileGlass.supported()) {
                 glass.draw(canvas, iconCircle, key, radius, alpha, getX(), getY());
@@ -499,14 +505,19 @@ public final class NebulaProfileArt {
                 actionFill.setColor(bannerActive ? 0xb022282f : nativeHasColorById
                         ? (dark(provider) ? 0x620b0004 : 0x66000000) : surface(provider));
                 actionFill.setAlpha(Math.round(Color.alpha(actionFill.getColor()) * alpha));
-                canvas.drawCircle(cx, cy, radius, actionFill);
+                if (wide) canvas.drawRoundRect(iconCircle, radius, radius, actionFill);
+                else canvas.drawCircle(cx, cy, radius, actionFill);
             }
             actionRim.setStyle(Paint.Style.STROKE);
             final float stroke = Math.max(1f, dp(1));
             actionRim.setStrokeWidth(stroke);
             actionRim.setColor(tinted ? Color.WHITE : ink(provider));
             actionRim.setAlpha(Math.round((nativeHasColorById && !bannerActive ? 8 : tinted ? 44 : 20) * alpha));
-            canvas.drawCircle(cx, cy, Math.max(0f, radius - stroke / 2f), actionRim);
+            float rim = Math.max(0f, radius - stroke / 2f);
+            if (wide) {
+                iconCircle.set(cx - half + stroke / 2f, cy - rim, cx + half - stroke / 2f, cy + rim);
+                canvas.drawRoundRect(iconCircle, rim, rim, actionRim);
+            } else canvas.drawCircle(cx, cy, rim, actionRim);
         }
         @Override protected int actionTextColor(int color) {
             if (materialButtons() && !bannerActive && !nativeHasColorById) return materialOnTonal(provider);

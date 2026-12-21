@@ -257,7 +257,11 @@ root = (ui / 'NebulaSettingsFragment.java').read_text(encoding='utf-8')
 # The user chose plain theme-coloured icons on the root over coloured tiles (2026-11-04).
 assert 'NebulaRow.TILE_' not in root and '.tile(' not in root, 'root sections use plain icons, not coloured tiles'
 sheet = (ui / 'NebulaRoundCameraSheet.java').read_text(encoding='utf-8')
-assert 'RadioColorCell' in sheet, 'the camera choice is a choice, so it shows Telegram radios'
+assert 'new FacingIcon(index == 0, ink)' in sheet and 'item.setMinHeight(dp(48))' in sheet
+assert 'selected.accept(facing)' in sheet and 'item.setSelected(front == (index == 0))' in sheet
+camera_host = (ui / 'NebulaRoundCameraPanelHost.java').read_text(encoding='utf-8')
+assert 'Gravity.BOTTOM | Gravity.RIGHT' in camera_host and 'bounds.rightMargin = right;' in camera_host
+assert 'root.setOnClickListener(v -> dismiss())' in camera_host and 'inputPosition[1] - rootPosition[1] - dp(8)' in camera_host
 assert 'key_dialogBackground' in sheet, 'the camera card must take the dialog surface'
 dlg = (ui / 'NebulaDialog.java').read_text(encoding='utf-8')
 assert 'RadioColorCell' in dlg, 'choice dialogs must use the cell Telegram builds its own choices from'

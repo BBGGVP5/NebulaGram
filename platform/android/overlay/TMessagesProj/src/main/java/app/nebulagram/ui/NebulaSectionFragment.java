@@ -250,6 +250,9 @@ public class NebulaSectionFragment extends BaseFragment {
         NebulaExtras.appearance(this, content);
         content.addView(NebulaCard.header(context, NebulaText.text("Оформление интерфейса", "Interface appearance")));
         NebulaCard card = new NebulaCard(context);
+        card.add(new NebulaRow(context).icon(R.drawable.msg_edit)
+                .title(NebulaText.text("Шрифты", "Fonts")).subtitle(NebulaFont.title(), true)
+                .trailing(NebulaRow.TRAIL_CHEVRON).withClick(v -> presentFragment(new NebulaFontFragment())));
         card.add(link(context, R.drawable.msg_customize, R.string.NebulaSwitches, R.string.NebulaSwitchesInfo, SECTION_SWITCHES));
 
         // Material You имеет смысл только там, где система отдаёт палитру;
@@ -805,6 +808,8 @@ public class NebulaSectionFragment extends BaseFragment {
                 "Кнопки Material 3", "Material 3 buttons"));
         card.add(preference(context, R.drawable.msg_openprofile, "profile_ios", true,
                 "Профиль как в iOS", "iOS-style profile"));
+        card.add(preference(context, R.drawable.msg_customize, "profile_wide_actions", false,
+                "Широкие кнопки профиля", "Wide profile buttons"));
         card.add(preference(context, R.drawable.msg_gift_premium, NebulaGiftOrbit.KEY, true,
                 "Подарки на орбите", "Orbiting gifts"));
         final String[] ornaments = NebulaProfileDecor.titles();

@@ -3,6 +3,12 @@ package app.nebulagram.ui;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
 import android.os.Build;
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.TreeMap;
 
 import org.telegram.messenger.ApplicationLoader;
 
@@ -21,42 +27,145 @@ import org.telegram.messenger.ApplicationLoader;
 public final class NebulaFont {
     private static final String PREFS = "nebulagram";
     private static final String KEY = "font_system";
-    private static volatile Typeface custom;
-    private static volatile boolean customLoaded;
+    private static final String SELECTED = "active";
+    private static final String LEGACY = "legacy";
+    private static final HashMap<String, Typeface> cache = new HashMap<>();
+    private static Map<String, Family> library;
+
+    static final class Family {
+        final String name;
+        final ArrayList<Face> faces = new ArrayList<>();
+        Family(String name) { this.name = name; }
+        Typeface sample() { return resolve(this, 400, false); }
+        String id() { return faces.get(0).id; }
+        int count() { return faces.size(); }
+    }
+
+    private static final class Face {
+        final String id;
+        final int weight;
+        final boolean italic;
+        Face(String id, int weight, boolean italic) {
+            this.id = id;
+            this.weight = weight;
+            this.italic = italic;
+        }
+    }
+
+    private static File fontFile(String id) {
+        File base = ApplicationLoader.applicationContext.getFilesDir();
+        return LEGACY.equals(id) ? new File(base, "nebula-custom-font.sfnt")
+                : new File(base, "nebula-font-" + id + ".sfnt");
+    }
+
+    private static SharedPreferences index() {
+        return ApplicationLoader.applicationContext.getSharedPreferences("nebula_font_library", 0);
+    }
 
     public static boolean customEnabled() { return prefs().getBoolean("font_custom", false); }
-    public static boolean hasCustom() { return fontFile().exists(); }
-    private static java.io.File fontFile() {
-        return new java.io.File(ApplicationLoader.applicationContext.getFilesDir(), "nebula-custom-font.sfnt");
+    public static boolean hasCustom() { return selected() != null; }
+
+    private static synchronized Map<String, Family> library() {
+        if (library != null) return library;
+        Map<String, Family> result = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        if (fontFile(LEGACY).exists()) {
+            Family old = new Family(NebulaText.text("Свой шрифт", "Custom font"));
+            old.faces.add(new Face(LEGACY, 400, false));
+            result.put(old.name, old);
+        }
+        for (Map.Entry<String, ?> item : index().getAll().entrySet()) {
+            String id = item.getKey();
+            if (!(item.getValue() instanceof String) || !id.matches("[0-9a-f]{64}") || !fontFile(id).isFile()) continue;
+            String[] parts = ((String) item.getValue()).split(" ", 3);
+            if (parts.length != 3 || !parts[0].matches("[0-9]{1,4}")) continue;
+            Family family = result.get(parts[2]);
+            if (family == null) result.put(parts[2], family = new Family(parts[2]));
+            family.faces.add(new Face(id, Integer.parseInt(parts[0]), parts[1].equals("i")));
+        }
+        return library = result;
     }
+
+    static synchronized ArrayList<Family> families() { return new ArrayList<>(library().values()); }
+
+    static synchronized Family selected() {
+        String id = index().getString(SELECTED, LEGACY);
+        for (Family family : library().values()) {
+            for (Face face : family.faces) if (face.id.equals(id)) return family;
+        }
+        return null;
+    }
+
+    static void select(String id) {
+        index().edit().putString(SELECTED, id).apply();
+        choose(2);
+    }
+
+    private static String identifier(byte[] data) {
+        try {
+            byte[] digest = java.security.MessageDigest.getInstance("SHA-256").digest(data);
+            StringBuilder id = new StringBuilder(64);
+            for (byte b : digest) id.append(Character.forDigit((b >> 4) & 15, 16)).append(Character.forDigit(b & 15, 16));
+            return id.toString();
+        } catch (java.security.NoSuchAlgorithmException impossible) {
+            throw new AssertionError(impossible);
+        }
+    }
+
     /** Validate in a temporary file before replacing the last working font. Run off UI. */
-    public static synchronized void install(java.io.InputStream input) throws java.io.IOException {
+    public static String install(java.io.InputStream input) throws java.io.IOException {
         byte[] data = NebulaFontFile.read(input);
+        String id = identifier(data);
+        if (index().contains(id) && fontFile(id).isFile()) return id;
         java.io.File temporary = java.io.File.createTempFile("nebula-font-", ".sfnt", ApplicationLoader.applicationContext.getCacheDir());
         final Typeface checked;
         try {
             try (java.io.FileOutputStream out = new java.io.FileOutputStream(temporary)) { out.write(data); }
             try { checked = Typeface.createFromFile(temporary); }
             catch (RuntimeException error) { throw new java.io.IOException("Unreadable font", error); }
-            android.util.AtomicFile store = new android.util.AtomicFile(fontFile());
+            android.util.AtomicFile store = new android.util.AtomicFile(fontFile(id));
             java.io.FileOutputStream out = null;
             try { out = store.startWrite(); out.write(data); store.finishWrite(out); }
             catch (java.io.IOException error) { if (out != null) store.failWrite(out); throw error; }
             try (java.io.InputStream stored = store.openRead()) {
                 if (!java.util.Arrays.equals(data, NebulaFontFile.read(stored))) throw new java.io.IOException("Font installation did not complete");
             }
-            custom = checked; customLoaded = true;
+            String family = NebulaFontFile.family(data);
+            if (family == null) family = "Font " + id.substring(0, 8);
+            int weight = Build.VERSION.SDK_INT >= 28 ? checked.getWeight() : checked.isBold() ? 700 : 400;
+            String info = weight + (checked.isItalic() ? " i " : " n ") + family;
+            if (!index().edit().putString(id, info).commit()) throw new IOException("Font index write failed");
+            synchronized (NebulaFont.class) {
+                cache.put(id, checked);
+                library = null;
+            }
+            return id;
         } finally { temporary.delete(); }
     }
     public static void choose(int mode) {
         prefs().edit().putBoolean(KEY, mode == 1).putBoolean("font_custom", mode == 2 && hasCustom()).apply();
     }
-    private static synchronized Typeface customTypeface() {
-        if (!customLoaded) {
-            customLoaded = true;
-            try { custom = Typeface.createFromFile(fontFile()); } catch (RuntimeException ignored) { custom = null; }
+    private static synchronized Typeface resolve(Family family, int weight, boolean italic) {
+        if (family == null) return null;
+        Face best = null;
+        int distance = Integer.MAX_VALUE;
+        for (Face face : family.faces) {
+            int diff = Math.abs(weight - face.weight) + (face.italic == italic ? 0 : 1000);
+            if (diff < distance) {
+                best = face;
+                distance = diff;
+            }
         }
-        return custom;
+        if (best == null) return null;
+        Typeface type = cache.get(best.id);
+        if (type == null) {
+            try {
+                type = Typeface.createFromFile(fontFile(best.id));
+                cache.put(best.id, type);
+            } catch (RuntimeException error) { return null; }
+        }
+        if (distance == 0) return type;
+        if (Build.VERSION.SDK_INT >= 28) return Typeface.create(type, weight, italic);
+        return Typeface.create(type, (weight >= 600 ? Typeface.BOLD : 0) | (italic ? Typeface.ITALIC : 0));
     }
 
     private NebulaFont() { }
@@ -70,7 +179,8 @@ public final class NebulaFont {
     }
 
     public static String title() {
-        if (customEnabled() && hasCustom()) return NebulaText.text("Свой шрифт", "Custom font");
+        Family active = customEnabled() ? selected() : null;
+        if (active != null) return active.name;
         return system() ? NebulaText.text("Системный", "System")
                 : NebulaText.text("Telegram", "Telegram");
     }
@@ -88,8 +198,8 @@ public final class NebulaFont {
             }
             final int weight = assetPath.contains("rextrabold") ? 800
                     : assetPath.contains("medium") || assetPath.contains("rbold") ? 700 : 400;
-            Typeface base = customEnabled() ? customTypeface() : Typeface.DEFAULT;
-            if (base == null) return null;
+            if (customEnabled()) return resolve(selected(), weight, italic);
+            Typeface base = Typeface.DEFAULT;
             if (Build.VERSION.SDK_INT >= 28) {
                 return Typeface.create(base, weight, italic);
             }
