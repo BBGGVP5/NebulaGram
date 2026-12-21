@@ -69,7 +69,13 @@ final class NebulaChoiceController: UITableViewController, UISearchResultsUpdati
         if subtitles.indices.contains(index) { cell.detailTextLabel?.text = subtitles[index] }
         cell.textLabel?.text = choices[index]
         cell.accessoryType = .none
-        if index == selected { cell.accessibilityTraits.insert(.selected) }
+        let isSelected = index == selected
+        if isSelected { cell.accessibilityTraits.insert(.selected) }
+        let mark = UIImageView(image: UIImage(systemName: isSelected ? "checkmark.circle.fill" : "circle"))
+        mark.contentMode = .scaleAspectFit
+        mark.frame = CGRect(x: 0, y: 0, width: 21, height: 21)
+        mark.tintColor = isSelected ? view.tintColor : .tertiaryLabel
+        cell.accessoryView = mark
         NebulaSettingsStyle.finish(cell, theme: theme)
         if index == selected {
             cell.backgroundColor = view.tintColor.withAlphaComponent(0.18)

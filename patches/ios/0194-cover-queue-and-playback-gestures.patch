@@ -1,0 +1,189 @@
+diff --git a/submodules/TelegramUI/Sources/OverlayAudioPlayerControlsNode.swift b/submodules/TelegramUI/Sources/OverlayAudioPlayerControlsNode.swift
+--- a/submodules/TelegramUI/Sources/OverlayAudioPlayerControlsNode.swift
++++ b/submodules/TelegramUI/Sources/OverlayAudioPlayerControlsNode.swift
+@@ -1,3 +1,4 @@
++import NebulaSettingsContract
+ import Foundation
+ import UIKit
+ import AsyncDisplayKit
+@@ -146,6 +147,33 @@
+     private let source: ChatHistoryListSource
+     
+     private let nebulaLight = CAGradientLayer()
++    private let nebulaBackdrop = CALayer()
++    private var nebulaArtExtent: CGFloat = 0
++
++    private func nebulaLabelOrigin(width: CGFloat, start: CGFloat, end: CGFloat) -> CGFloat {
++        guard nebulaArtExtent > 0 else { return start }
++        switch NebulaPlaybackLook.alignment.value {
++        case 0: return start
++        case 2: return max(start, end - width)
++        default: return max(start, floor((start + end - width) / 2))
++        }
++    }
++
++    @objc private func nebulaGesture(_ g: UIGestureRecognizer) {
++        guard g.state == .ended else { return }
++        let action: Int
++        if let swipe = g as? UISwipeGestureRecognizer {
++            action = swipe.direction == .left ? NebulaPlaybackLook.fullLeft.value : NebulaPlaybackLook.fullRight.value
++        } else {
++            action = NebulaPlaybackLook.doubleTap.value
++        }
++        switch action {
++        case 0: self.forwardPressed()
++        case 1: self.backwardPressed()
++        case 2: self.playPausePressed()
++        default: break
++        }
++    }
+     private let backgroundNode: ASImageNode
+     
+     let albumArtNode: TransformImageNode
+@@ -610,14 +638,32 @@
+     override func didLoad() {
+         super.didLoad()
+         
+-        self.albumArtNode.view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(self.albumArtTap(_:))))
++        let albumTap = UITapGestureRecognizer(target: self, action: #selector(self.albumArtTap(_:)))
++        self.albumArtNode.view.addGestureRecognizer(albumTap)
++        if NebulaPlaybackLook.doubleTap.value != 3 {
++            let double = UITapGestureRecognizer(target: self, action: #selector(self.nebulaGesture(_:)))
++            double.numberOfTapsRequired = 2
++            albumTap.require(toFail: double)
++            self.albumArtNode.view.addGestureRecognizer(double)
++        }
++        for direction in [UISwipeGestureRecognizer.Direction.left, .right] {
++            let swipe = UISwipeGestureRecognizer(target: self, action: #selector(self.nebulaGesture(_:)))
++            swipe.direction = direction
++            self.albumArtNode.view.addGestureRecognizer(swipe)
++        }
+         self.albumArtNode.view.addGestureRecognizer(UILongPressGestureRecognizer(target: self, action: #selector(self.nebulaTogglePlayer(_:))))
+         self.nebulaLight.colors = [UIColor(red: 0.38, green: 0.55, blue: 1, alpha: 0.28).cgColor, UIColor.clear.cgColor, UIColor(red: 0.89, green: 0.31, blue: 0.68, alpha: 0.19).cgColor]
+         self.nebulaLight.startPoint = CGPoint(x: 0.1, y: 0)
+         self.nebulaLight.endPoint = CGPoint(x: 0.86, y: 1)
+         self.nebulaLight.cornerRadius = 18
+         self.nebulaLight.frame = self.backgroundNode.bounds
++        self.nebulaBackdrop.contentsGravity = .resizeAspectFill
++        self.nebulaBackdrop.masksToBounds = true
++        self.nebulaBackdrop.cornerRadius = 18
++        self.nebulaBackdrop.opacity = 0.13
++        self.backgroundNode.layer.addSublayer(self.nebulaBackdrop)
+         self.backgroundNode.layer.addSublayer(self.nebulaLight)
++        NotificationCenter.default.addObserver(self, selector: #selector(self.nebulaUpdatePlayer), name: NebulaPlayingArt.changed, object: nil)
+         self.nebulaUpdatePlayer()
+         
+         let backwardLongPressGestureRecognizer = UILongPressGestureRecognizer(target: self, action: #selector(self.seekBackwardLongPress(_:)))
+@@ -788,10 +834,10 @@
+         
+         let sideInset: CGFloat = 20.0
+         
+-        let infoLabelsLeftInset: CGFloat = 53.0
++        let infoLabelsLeftInset: CGFloat = nebulaArtExtent > 0 ? 32.0 : 53.0
+         let infoLabelsRightInset: CGFloat = 32.0
+         
+-        let infoVerticalOrigin: CGFloat = 21.0
++        let infoVerticalOrigin: CGFloat = 21.0 + self.nebulaArtExtent
+         
+         let (titleString, descriptionString, hasArtist, caption) = stringsForDisplayData(self.displayData, presentationData: self.presentationData)
+         
+@@ -823,16 +869,16 @@
+             titleView.isAccessibilityElement = !titleText.isEmpty
+             titleView.accessibilityLabel = titleText
+             titleView.accessibilityTraits = [.staticText]
+-            transition.updateFrame(view: titleView, frame: CGRect(origin: CGPoint(x: self.isExpanded ? floor((width - titleSize.width) / 2.0) : (leftInset + sideInset + infoLabelsLeftInset), y: infoVerticalOrigin), size: titleSize))
++            transition.updateFrame(view: titleView, frame: CGRect(origin: CGPoint(x: self.nebulaLabelOrigin(width: titleSize.width, start: leftInset + sideInset + infoLabelsLeftInset, end: width - rightInset - sideInset - infoLabelsRightInset), y: infoVerticalOrigin), size: titleSize))
+         }
+         
+         let makeDescriptionLayout = TextNode.asyncLayout(self.descriptionNode)
+         let (descriptionLayout, descriptionApply) = makeDescriptionLayout(TextNodeLayoutArguments(attributedString: descriptionString, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: width - sideInset * 2.0 - leftInset - rightInset - infoLabelsLeftInset - infoLabelsRightInset, height: CGFloat.greatestFiniteMagnitude), alignment: .left, lineSpacing: 0.0, cutout: nil, insets: UIEdgeInsets()))
+         
+-        transition.updateFrame(node: self.titleNode, frame: CGRect(origin: CGPoint(x: self.isExpanded ? floor((width - titleLayout.size.width) / 2.0) : (leftInset + sideInset + infoLabelsLeftInset), y: infoVerticalOrigin + 1.0), size: titleLayout.size))
++        transition.updateFrame(node: self.titleNode, frame: CGRect(origin: CGPoint(x: self.nebulaLabelOrigin(width: titleLayout.size.width, start: leftInset + sideInset + infoLabelsLeftInset, end: width - rightInset - sideInset - infoLabelsRightInset), y: infoVerticalOrigin + 1.0), size: titleLayout.size))
+         let _ = titleApply()
+         
+-        let descriptionFrame = CGRect(origin: CGPoint(x: self.isExpanded ? floor((width - descriptionLayout.size.width) / 2.0) : (leftInset + sideInset + infoLabelsLeftInset), y: infoVerticalOrigin + 24.0), size: descriptionLayout.size)
++        let descriptionFrame = CGRect(origin: CGPoint(x: self.nebulaLabelOrigin(width: descriptionLayout.size.width, start: leftInset + sideInset + infoLabelsLeftInset, end: width - rightInset - sideInset - infoLabelsRightInset), y: infoVerticalOrigin + 24.0), size: descriptionLayout.size)
+         transition.updateFrame(node: self.descriptionNode, frame: descriptionFrame)
+         let _ = descriptionApply()
+         
+@@ -855,7 +901,7 @@
+         if self.currentAlbumArt != albumArt || !self.currentAlbumArtInitialized {
+             self.currentAlbumArtInitialized = true
+             self.currentAlbumArt = albumArt
+-            self.albumArtNode.setSignal(playerAlbumArt(engine: self.engine, fileReference: self.currentFileReference, albumArt: albumArt, thumbnail: true))
++            self.albumArtNode.setSignal(playerAlbumArt(engine: self.engine, fileReference: self.currentFileReference, albumArt: albumArt, thumbnail: self.nebulaArtExtent == 0))
+             self.requestAlbumArtDisplay?(nil)
+         }
+     }
+@@ -951,25 +997,30 @@
+             transition = .immediate
+         }
+         
+-        let finalPanelHeight = OverlayAudioPlayerControlsNode.heightForLayout(width: width, leftInset: leftInset, rightInset: rightInset, bottomInset: bottomInset, maxHeight: maxHeight, isExpanded: self.isExpanded, savedMusic: savedMusic)
+-        let panelHeight = OverlayAudioPlayerControlsNode.heightForLayout(width: width, leftInset: leftInset, rightInset: rightInset, bottomInset: bottomInset, maxHeight: maxHeight, isExpanded: self.isExpanded, savedMusic: nil)
++        let artWidth = NebulaPlaybackLook.artworkHeight(width: width - leftInset - rightInset, height: maxHeight)
++        self.nebulaArtExtent = artWidth >= 100 ? artWidth + 18 : 0
++        let finalPanelHeight = self.nebulaArtExtent + OverlayAudioPlayerControlsNode.heightForLayout(width: width, leftInset: leftInset, rightInset: rightInset, bottomInset: bottomInset, maxHeight: maxHeight, isExpanded: self.isExpanded, savedMusic: savedMusic)
++        let panelHeight = self.nebulaArtExtent + OverlayAudioPlayerControlsNode.heightForLayout(width: width, leftInset: leftInset, rightInset: rightInset, bottomInset: bottomInset, maxHeight: maxHeight, isExpanded: self.isExpanded, savedMusic: nil)
+         
+         transition.updateFrame(node: self.separatorNode, frame: CGRect(origin: CGPoint(x: 0.0, y: panelHeight), size: CGSize(width: width, height: UIScreenPixel)))
+                 
+         let sideInset: CGFloat = 16.0
+         let sideButtonsInset: CGFloat = sideInset + 60.0
+         
+-        let infoVerticalOrigin: CGFloat = 21.0
++        let infoVerticalOrigin: CGFloat = 21.0 + self.nebulaArtExtent
+         
+         self.updateLabels(transition: transition)
+         
+         transition.updateFrame(node: self.shareNode, frame: CGRect(origin: CGPoint(x: width - rightInset - sideInset - 34.0, y: infoVerticalOrigin), size: CGSize(width: 42.0, height: 42.0)))
+         
+-        let albumArtSize = CGSize(width: 46.0, height: 46.0)
++        let largeArt = self.nebulaArtExtent > 0
++        let albumArtSize = largeArt ? CGSize(width: artWidth, height: artWidth) : CGSize(width: 46.0, height: 46.0)
++        let artRadius: CGFloat = NebulaPlaybackLook.cover.value == 1 ? albumArtSize.width * 0.5 : (largeArt ? 22 : 10)
+         let makeAlbumArtLayout = self.albumArtNode.asyncLayout()
+-        let applyAlbumArt = makeAlbumArtLayout(TransformImageArguments(corners: ImageCorners(radius: 10.0), imageSize: albumArtSize, boundingSize: albumArtSize, intrinsicInsets: UIEdgeInsets()))
++        let applyAlbumArt = makeAlbumArtLayout(TransformImageArguments(corners: ImageCorners(radius: artRadius), imageSize: albumArtSize, boundingSize: albumArtSize, intrinsicInsets: UIEdgeInsets()))
+         applyAlbumArt()
+-        let albumArtFrame = CGRect(origin: CGPoint(x: leftInset + sideInset, y: infoVerticalOrigin - 3.0), size: albumArtSize)
++        let artOrigin = largeArt ? CGPoint(x: leftInset + floor((width - leftInset - rightInset - artWidth) / 2), y: 18) : CGPoint(x: leftInset + sideInset, y: infoVerticalOrigin - 3.0)
++        let albumArtFrame = CGRect(origin: artOrigin, size: albumArtSize)
+         transition.updateFrame(node: self.albumArtNode, frame: albumArtFrame)
+         
+         let scrubberVerticalOrigin: CGFloat = infoVerticalOrigin + 58.0
+@@ -998,6 +1049,10 @@
+         
+         transition.updateFrame(node: self.backgroundNode, frame: CGRect(origin: CGPoint(x: 0.0, y: -8.0), size: CGSize(width: width, height: finalPanelHeight + 8.0)))
+         self.nebulaLight.frame = CGRect(x: 0, y: 8, width: width, height: finalPanelHeight)
++        self.nebulaBackdrop.frame = self.nebulaLight.frame
++        let playStyle = NebulaPlaybackLook.play.value
++        self.playPauseButton.cornerRadius = playStyle == 0 ? 32 : 14
++        self.playPauseButton.backgroundColor = playStyle == 2 ? .clear : self.presentationData.theme.list.itemAccentColor.withAlphaComponent(0.18)
+         
+         let buttonSize = CGSize(width: 64.0, height: 64.0)
+         let buttonsWidth = min(width - leftInset - rightInset - sideButtonsInset * 2.0, 320.0)
+@@ -1345,7 +1400,7 @@
+         let plain = self.nebulaLight.opacity > 0
+         let label = plain ? (ru ? "Обычный плеер" : "Classic player") : (ru ? "Сияние" : "Glow")
+         menu.addAction(UIAlertAction(title: label, style: .default) { [weak self] _ in
+-            UserDefaults.standard.set(plain, forKey: "nebulaPlayerPlain")
++            NebulaPlaybackLook.background.select(plain ? 2 : 0)
+             self?.nebulaUpdatePlayer()
+         })
+         menu.addAction(UIAlertAction(title: ru ? "Отмена" : "Cancel", style: .cancel))
+@@ -1354,7 +1409,12 @@
+         host.present(menu, animated: true)
+     }
+ 
+-    private func nebulaUpdatePlayer() {
++    @objc private func nebulaUpdatePlayer() {
++        let style = NebulaPlaybackLook.background.value
++        let tint = NebulaPlayingArt.tint ?? self.presentationData.theme.list.itemAccentColor
++        self.nebulaBackdrop.contents = style == 1 ? NebulaPlayingArt.image?.cgImage : nil
++        self.nebulaLight.colors = [tint.withAlphaComponent(0.36).cgColor, UIColor.clear.cgColor,
++            (style == 3 ? self.presentationData.theme.list.itemAccentColor.withAlphaComponent(0.2) : UIColor.clear).cgColor]
+         let plain = UserDefaults.standard.bool(forKey: "nebulaPlayerPlain")
+         self.nebulaLight.opacity = plain ? 0 : 1
+         self.nebulaLight.removeAnimation(forKey: "light")

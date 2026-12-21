@@ -711,6 +711,16 @@ precondition(NebulaSettingsSearch.matches("MODEL provider", in: "Provider, model
 precondition(NebulaSettingsSearch.matches("", in: "Anything"))
 precondition(!NebulaSettingsSearch.matches("glass contacts", in: "Contacts in bottom bar"))
 precondition(!NebulaSettingsSearch.matches("Несуществующий параметр", in: "Папки чатов"))
+for option in NebulaPlaybackLook.allCases {
+    precondition(option.labels(false).count == option.labels(true).count)
+    precondition(option.labels(true).indices.contains(option.value))
+}
+for width: CGFloat in [280, 320, 390, 430, 768] {
+    for height: CGFloat in [375, 540, 667, 844, 1024] {
+        let art = NebulaPlaybackLook.artworkHeight(width: width, height: height)
+        precondition(art >= 0 && art < width && art <= max(0, height - 425))
+    }
+}
 print("OK: embedded catalog and Bazel-side Foundation store compiled and ran")
 for width: CGFloat in [320, 350, 375, 390, 430, 568, 812, 1024] {
     let margin = max(16, floor((width - 674) / 2))
@@ -884,7 +894,7 @@ public class ASDisplayNode: NSObject {
                           'NebulaResultLanguage.swift', 'NebulaMessageToolsController.swift', 'NebulaTasksController.swift',
                           'NebulaCommunity.swift', 'NebulaSupportController.swift', 'NebulaAiServicesController.swift',
                           'NebulaAiRolesController.swift', 'NebulaAnimatedSettingsEmoji.swift', 'NebulaBuildInfoController.swift',
-                          'NebulaSettingsIntroItem.swift', 'NebulaLinkPresentation.swift', 'NebulaAiEditorController.swift', 'NebulaMediaProgressPicker.swift',
+                          'NebulaSettingsIntroItem.swift', 'NebulaPlaybackController.swift', 'NebulaLinkPresentation.swift', 'NebulaAiEditorController.swift', 'NebulaMediaProgressPicker.swift',
                           'NebulaEditorSegments.swift', 'NebulaDraftTranslation.swift', 'NebulaBrowserController.swift', 'NebulaMessageControlsController.swift', 'NebulaMessageFilterController.swift', 'NebulaPresentationPreviewController.swift', 'NebulaImportedIcons.swift', 'NebulaIconPacksController.swift']
             # These views now use Telegram's PresentationTheme module. Parse them
             # here, then typecheck against the real module graph in ios-native.yml.

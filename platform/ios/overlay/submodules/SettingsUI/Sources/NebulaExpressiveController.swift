@@ -54,7 +54,7 @@ final class NebulaExpressiveController: UITableViewController {
     override func numberOfSections(in tableView: UITableView) -> Int { 6 }
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { section == 2 ? controls.count : 1 }
     override func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
-        [CGFloat(142), 64, 56, 136, 78, 56][indexPath.section]
+        [CGFloat(142), 212, 56, 136, 78, 56][indexPath.section]
     }
     override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
         [t("Стиль интерфейса","Interface style"), t("Палитра","Palette"), t("Поведение","Behavior"),
@@ -118,8 +118,48 @@ final class NebulaExpressiveController: UITableViewController {
             size = CGSize(width: 142, height: 118)
         case 1:
             labels = ru ? ["Авто", "Голубой", "Сакура", "Мята", "Сирень", "Лагуна", "Дюна", "Эвкалипт", "Янтарь", "Коралл", "Туман", "Ирис"] : ["Auto", "Blue", "Cherry", "Mint", "Lilac", "Lagoon", "Dune", "Eucalyptus", "Amber", "Coral", "Mist", "Iris"]
-            current = store.expressiveColor
-            size = CGSize(width: 44, height: 44)
+            let grid = UIStackView()
+            grid.axis = .vertical
+            grid.distribution = .fillEqually
+            grid.spacing = 6
+            grid.translatesAutoresizingMaskIntoConstraints = false
+            cell.contentView.addSubview(grid)
+            NSLayoutConstraint.activate([
+                grid.topAnchor.constraint(equalTo: cell.contentView.topAnchor, constant: 8),
+                grid.leadingAnchor.constraint(equalTo: cell.contentView.leadingAnchor, constant: 8),
+                grid.trailingAnchor.constraint(equalTo: cell.contentView.trailingAnchor, constant: -8),
+                grid.bottomAnchor.constraint(equalTo: cell.contentView.bottomAnchor, constant: -8)
+            ])
+            for row in 0 ..< 4 {
+                let line = UIStackView()
+                line.spacing = 6
+                line.distribution = .fillEqually
+                grid.addArrangedSubview(line)
+                for column in 0 ..< 3 {
+                    let i = row * 3 + column
+                    let color = NebulaExpressive.accent(theme.list.itemAccentColor, dark: theme.overallDarkAppearance, index: i)
+                    let selected = store.expressiveColor == i
+                    let button = UIButton(type: .custom)
+                    button.tag = 100 + i
+                    button.addTarget(self, action: #selector(choose(_:)), for: .touchUpInside)
+                    button.accessibilityLabel = labels[i]
+                    if selected { button.accessibilityTraits.insert(.selected) }
+                    button.backgroundColor = accent.withAlphaComponent(selected ? 0.16 : 0.06)
+                    button.layer.cornerRadius = 11
+                    button.layer.borderWidth = selected ? 2 : 1
+                    button.layer.borderColor = (selected ? accent : theme.list.itemPrimaryTextColor.withAlphaComponent(0.10)).cgColor
+                    let symbol = selected ? "checkmark.square.fill" : "square.fill"
+                    button.setImage(UIImage(systemName: symbol), for: .normal)
+                    button.tintColor = color
+                    button.setTitle(" " + labels[i], for: .normal)
+                    button.setTitleColor(theme.list.itemPrimaryTextColor, for: .normal)
+                    button.titleLabel?.font = .systemFont(ofSize: 12, weight: selected ? .semibold : .regular)
+                    button.titleLabel?.adjustsFontSizeToFitWidth = true
+                    button.titleLabel?.minimumScaleFactor = 0.72
+                    line.addArrangedSubview(button)
+                }
+            }
+            return cell
         case 3:
             labels = ru ? ["Тема","Волна","Персик","Небо","Закат","Лес","Сирень","Север","Песок","Дымка","Ягода"] : ["Theme","Wave","Peach","Sky","Sunset","Forest","Lilac","North","Sand","Mist","Berry"]
             current = store.expressiveWallpaper
@@ -135,7 +175,7 @@ final class NebulaExpressiveController: UITableViewController {
         cell.contentView.addSubview(strip)
         for (index, label) in labels.enumerated() {
             let button = UIButton(type: .custom)
-            button.frame = CGRect(x: 12 + CGFloat(index) * (size.width + 8), y: section == 1 ? 10 : 12, width: size.width, height: size.height)
+            button.frame = CGRect(x: 12 + CGFloat(index) * (size.width + 8), y: 12, width: size.width, height: size.height)
             button.accessibilityLabel = label
             button.tag = section * 100 + index
             button.addTarget(self, action: #selector(choose(_:)), for: .touchUpInside)
@@ -143,12 +183,12 @@ final class NebulaExpressiveController: UITableViewController {
             if active { button.accessibilityTraits.insert(.selected) }
             let image = UIGraphicsImageRenderer(size: size).image { _ in
                 let bounds = CGRect(origin: .zero, size: size)
-                let tile = UIBezierPath(roundedRect: bounds.insetBy(dx: 2, dy: 2), cornerRadius: section == 1 ? 22 : 15)
-                let color = section == 1 ? NebulaExpressive.accent(theme.list.itemAccentColor, dark: theme.overallDarkAppearance, index: index) : accent
-                (section == 1 ? color : color.withAlphaComponent(0.13)).setFill()
+                let tile = UIBezierPath(roundedRect: bounds.insetBy(dx: 2, dy: 2), cornerRadius: 15)
+                let color = accent
+                color.withAlphaComponent(0.13).setFill()
                 tile.fill()
                 let dark = theme.overallDarkAppearance
-                var caption = label
+                let caption = label
                 var ink = theme.list.itemPrimaryTextColor
                 if section == 0 {
                     for row in 0 ..< 3 {
@@ -163,9 +203,6 @@ final class NebulaExpressiveController: UITableViewController {
                         NebulaExpressive.ink(color).setFill()
                         UIBezierPath(ovalIn: CGRect(x: row == 1 ? 103 : 113, y: y + 7, width: 10, height: 10)).fill()
                     }
-                } else if section == 1 {
-                    ink = NebulaExpressive.ink(color)
-                    caption = active ? "✓" : (index == 0 ? "A" : "")
                 } else if section == 3 {
                     if index > 0 {
                         let layer = CAGradientLayer()
@@ -186,7 +223,7 @@ final class NebulaExpressiveController: UITableViewController {
                     UIColor.black.withAlphaComponent(0.35).setFill()
                     UIBezierPath(roundedRect: CGRect(x: 23, y: 45, width: 53, height: 17), cornerRadius: 7).fill()
                 }
-                let font = UIFont.systemFont(ofSize: section == 1 || section == 4 && index != 0 ? 18 : 11, weight: .semibold)
+                let font = UIFont.systemFont(ofSize: section == 4 && index != 0 ? 18 : 11, weight: .semibold)
                 let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: ink]
                 let textSize = (caption as NSString).size(withAttributes: attributes)
                 (caption as NSString).draw(at: CGPoint(x: (size.width - textSize.width) / 2, y: (section == 0 || section == 3 ? size.height - 18 : size.height / 2) - textSize.height / 2), withAttributes: attributes)

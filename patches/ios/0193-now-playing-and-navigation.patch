@@ -1,0 +1,163 @@
+diff --git a/submodules/TelegramUI/Sources/MediaManager.swift b/submodules/TelegramUI/Sources/MediaManager.swift
+--- a/submodules/TelegramUI/Sources/MediaManager.swift
++++ b/submodules/TelegramUI/Sources/MediaManager.swift
+@@ -1,3 +1,4 @@
++import NebulaSettingsContract
+ import Foundation
+ import SwiftSignalKit
+ import AVFoundation
+@@ -285,6 +286,7 @@
+             if let (account, stateOrLoading, type) = stateAndType, type == .music, case let .state(state) = stateOrLoading, let displayData = state.item.displayData {
+                 if previousDisplayData != displayData {
+                     previousDisplayData = displayData
++                    NebulaPlayingArt.update(nil)
+                     
+                     var nowPlayingInfo: [String: Any] = [:]
+                     
+@@ -329,6 +331,7 @@
+                 if baseNowPlayingInfo != nil {
+                     baseNowPlayingInfo = nil
+                     MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
++                    NebulaPlayingArt.update(nil)
+                 }
+             }
+             
+@@ -378,6 +381,7 @@
+             }
+         } |> deliverOnMainQueue).startStrict(next: { image in
+             if var nowPlayingInfo = baseNowPlayingInfo {
++                NebulaPlayingArt.update(image)
+                 if let image = image {
+                     if #available(iOSApplicationExtension 10.0, iOS 10.0, *) {
+                         nowPlayingInfo[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: image.size, requestHandler: { size in
+diff --git a/submodules/TelegramUI/Components/MediaPlaybackHeaderPanelComponent/BUILD b/submodules/TelegramUI/Components/MediaPlaybackHeaderPanelComponent/BUILD
+--- a/submodules/TelegramUI/Components/MediaPlaybackHeaderPanelComponent/BUILD
++++ b/submodules/TelegramUI/Components/MediaPlaybackHeaderPanelComponent/BUILD
+@@ -11,6 +11,7 @@
+     ],
+     deps = [
+         "//submodules/Display",
++        "//submodules/NebulaSettingsContract:NebulaSettingsContract",
+         "//submodules/AsyncDisplayKit",
+         "//submodules/TelegramPresentationData",
+         "//submodules/AccountContext",
+diff --git a/submodules/TelegramUI/Components/MediaPlaybackHeaderPanelComponent/Sources/MediaNavigationAccessoryHeaderNode.swift b/submodules/TelegramUI/Components/MediaPlaybackHeaderPanelComponent/Sources/MediaNavigationAccessoryHeaderNode.swift
+--- a/submodules/TelegramUI/Components/MediaPlaybackHeaderPanelComponent/Sources/MediaNavigationAccessoryHeaderNode.swift
++++ b/submodules/TelegramUI/Components/MediaPlaybackHeaderPanelComponent/Sources/MediaNavigationAccessoryHeaderNode.swift
+@@ -1,3 +1,4 @@
++import NebulaSettingsContract
+ import Foundation
+ import UIKit
+ import AsyncDisplayKit
+@@ -163,6 +164,10 @@
+     private let rateButton: AudioRateButton
+     private let accessibilityAreaNode: AccessibilityAreaNode
+     
++    private var nebulaPanel: NebulaTrackPanel?
++    private var nebulaProgress: CGFloat = 0
++    private var nebulaRemaining: TimeInterval = 0
++    private var nebulaPaused = true
+     private let scrubbingNode: MediaPlayerScrubbingNode
+     
+     private var validLayout: (CGSize, CGFloat, CGFloat)?
+@@ -324,6 +329,14 @@
+                 return
+             }
+             if let status = status {
++                let length = Double(status.duration)
++                let position = Double(status.timestamp)
++                strongSelf.nebulaProgress = length > 0 ? CGFloat(position / length) : 0
++                strongSelf.nebulaRemaining = 0
++                if case .playing = status.status {
++                    strongSelf.nebulaRemaining = max(0, length - position) / max(0.1, Double(status.baseRate))
++                }
++                strongSelf.nebulaPanel?.setProgress(strongSelf.nebulaProgress, remaining: strongSelf.nebulaRemaining)
+                 strongSelf.playbackBaseRate = AudioPlaybackRate(status.baseRate)
+             } else {
+                 strongSelf.playbackBaseRate = .x1
+@@ -345,7 +358,9 @@
+                 } else {
+                     paused = true
+                 }
+-                strongSelf.playPauseIconNode.enqueueState(paused ? .play : .pause, animated: true)
++                strongSelf.nebulaPaused = paused
++            strongSelf.nebulaPanel?.paused = paused
++            strongSelf.playPauseIconNode.enqueueState(paused ? .play : .pause, animated: true)
+                 strongSelf.actionButton.accessibilityLabel = paused ? strongSelf.strings.VoiceOver_Media_PlaybackPlay : strongSelf.strings.VoiceOver_Media_PlaybackPause
+             }
+         }
+@@ -489,6 +504,44 @@
+         transition.updateFrame(node: self.scrubbingNode, frame: CGRect(origin: CGPoint(x: 0.0, y: 40.0 - 2.0), size: CGSize(width: size.width, height: 2.0)))
+         
+         self.accessibilityAreaNode.frame = CGRect(origin: CGPoint(x: self.actionButton.frame.maxX, y: 0.0), size: CGSize(width: self.rateButton.frame.minX - self.actionButton.frame.maxX, height: minHeight))
++        // Keep the native speed menu and scrubbing for spoken and long-form media.
++        var usePanel = false
++        if let data = self.playbackItems?.0?.displayData, case let .music(_, _, _, long, _) = data {
++            usePanel = !long
++        }
++        self.tapRecognizer?.isEnabled = !usePanel
++        for node in [self.actionButton, self.closeButton, self.leftMaskNode, self.rightMaskNode,
++                     self.scrollNode, self.accessibilityAreaNode] as [ASDisplayNode] {
++            node.isHidden = usePanel
++        }
++        self.scrubbingNode.isHidden = usePanel || !self.displayScrubber
++        self.nebulaPanel?.isHidden = !usePanel
++        if usePanel {
++            let panel: NebulaTrackPanel
++            if let current = self.nebulaPanel {
++                panel = current
++            } else {
++                panel = NebulaTrackPanel(frame: .zero)
++                self.nebulaPanel = panel
++                self.view.addSubview(panel)
++                panel.performAction = { [weak self] action in
++                    switch action {
++                    case 0: self?.playNext?()
++                    case 1: self?.playPrevious?()
++                    case 2: self?.togglePlayPause?()
++                    case 4: self?.close?()
++                    case 5: self?.tapAction?()
++                    default: break
++                    }
++                }
++                panel.setProgress(self.nebulaProgress, remaining: self.nebulaRemaining)
++            }
++            panel.paused = self.nebulaPaused
++            panel.frame = CGRect(x: leftInset + 4, y: 0, width: max(0, size.width - leftInset - rightInset - 8), height: min(40, size.height))
++            panel.configure(title: titleString?.string ?? "", artist: subtitleString?.string ?? "",
++                            dark: self.theme.overallDarkAppearance, accent: self.theme.list.itemAccentColor,
++                            russian: self.strings.baseLanguageCode.hasPrefix("ru"))
++        }
+     }
+     
+     @objc public func closeButtonPressed() {
+diff --git a/submodules/TabBarUI/Sources/TabBarContollerNode.swift b/submodules/TabBarUI/Sources/TabBarContollerNode.swift
+--- a/submodules/TabBarUI/Sources/TabBarContollerNode.swift
++++ b/submodules/TabBarUI/Sources/TabBarContollerNode.swift
+@@ -327,6 +327,17 @@
+         if self.tabBarView.view == nil {
+             tabBarTransition = .immediate
+         }
++        // A search field and the wide-screen sidebar always get the native safe width.
++        let dock = self.currentController?.tabBarSearchState?.isActive == true ? 0 : NebulaPlaybackLook.dock.value
++        let availableWidth = params.layout.size.width - tabBarSideInset * 2.0
++        let minimumWidth = CGFloat(self.tabBarItems.count) * 50 + 8
++        let dockWidth: CGFloat
++        switch dock {
++        case 1: dockWidth = max(minimumWidth, availableWidth - 16)
++        case 2: dockWidth = max(minimumWidth, min(availableWidth - 30, CGFloat(self.tabBarItems.count) * 85 + 14))
++        case 3: dockWidth = max(minimumWidth, CGFloat(self.tabBarItems.count) * 65 + 8)
++        default: dockWidth = availableWidth
++        }
+         let tabBarSize = self.tabBarView.update(
+             transition: tabBarTransition,
+             component: AnyComponent(TabBarComponent(
+@@ -389,7 +400,7 @@
+                 usesSystemLayout: !isWide
+             )),
+             environment: {},
+-            containerSize: sidePlacement?.frame.size ?? CGSize(width: params.layout.size.width - tabBarSideInset * 2.0, height: 100.0)
++            containerSize: sidePlacement?.frame.size ?? CGSize(width: min(availableWidth, dockWidth), height: 100.0)
+         )
+         let tabBarFrame: CGRect
+         if let sidePlacement {

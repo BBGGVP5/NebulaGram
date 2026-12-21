@@ -119,6 +119,8 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
         case .introduction: return -3
         case let .group(_, index, _, _, _): return [2, 3, 7, 30, 31, 1, 18].firstIndex(of: index) ?? index
         case .category(38, _, _, _): return 48
+        case .category(39, _, _, _): return 49
+        case .category(40, _, _, _): return 44
         case let .category(index, _, _, _): return index == 35 ? 110 : index == 34 ? 115 : index == 33 ? 95 : index == 30 ? 35 : index == 7 ? 45 : index == 31 ? 48 : index == 8 ? 35 : index * 10
         case .search: return -2
         case .empty: return -1
@@ -309,10 +311,17 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
             dateTimeFormat: presentationData.dateTimeFormat)
 
         func disclosure(_ title: String, _ detail: String, _ symbol: String, _ action: (() -> Void)?) -> ListViewItem {
+            // Reserve the trailing pill for short selected values. Descriptions keep the full row width.
+            let setting: Bool
+            switch self {
+            case .category(38, _, _, _), .category(40, _, _, _), .folderStyle, .transitions, .glass: setting = true
+            default: setting = false
+            }
+            let badge = setting && !detail.isEmpty && detail.count <= 14 && title.count + detail.count < 30
             return ItemListDisclosureItem(presentationData: controlData, systemStyle: .glass,
                 icon: NebulaSettingsStyle.icon(symbol: symbol, prominent: true), title: title,
                 titleFont: .bold,
-                label: detail, labelStyle: .multilineDetailText, sectionId: section,
+                label: detail, labelStyle: badge ? .semitransparentBadge(presentationData.theme.list.itemAccentColor) : .multilineDetailText, sectionId: section,
                 style: .blocks, action: action)
         }
         switch self {
@@ -348,7 +357,7 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
         case let .empty(text):
             return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: section)
         case let .chatHeader(_, text), let .header(text), let .transferHeader(text), let .toolsHeader(text), let .appearanceHeader(text):
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: text, sectionId: section)
+            return ItemListSectionHeaderItem(presentationData: controlData, text: text, sectionId: section)
         case let .hideCounters(title, value, enabled):
             return ItemListSwitchItem(presentationData: controlData, systemStyle: .glass, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: arguments.update)
         case let .folderStyle(title, detail):
@@ -481,6 +490,8 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
             .glass(ru ? "Адаптивное стекло" : "Adaptive glass", modes[max(0, min(2, store.glassQuality))]),
             .icons(ru ? "Иконка приложения" : "App icon"),
             .transitions(ru ? "Анимация переходов" : "Transition animation", transitionModes[store.transitionStyle]),
+            .category(39, ru ? "Плеер и мини-плеер" : "Player and mini player", ru ? "Обложка, кнопки, прогресс и жесты" : "Artwork, controls, progress and gestures", "music.note"),
+            .category(40, ru ? "Стиль нижней панели" : "Tab bar style", NebulaPlaybackLook.dock.labels(ru)[NebulaPlaybackLook.dock.value], "rectangle.bottomthird.inset.filled"),
             .category(38, ru ? "Анимация загрузки" : "Loading animation", mediaStyle.title(russian: ru), "arrow.down.circle"),
             .navigation(ru ? "Порядок нижних вкладок" : "Bottom tab order", (ru ? "Сначала: " : "First: ") + tabName),
             .contacts(ru ? "Контакты на нижней панели" : "Contacts in bottom bar", store.showContactsTab, !store.hasLoadError),
@@ -579,7 +590,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
         }
         func isNavigationOption(_ entry: NebulaSettingsEntry) -> Bool {
             switch entry {
-            case .navigation, .contacts, .category(4, _, _, _): return true
+            case .navigation, .contacts, .category(4, _, _, _), .category(40, _, _, _): return true
             case let .navigationToggle(key, _, _, _):
                 return ["bottom_bar", "bottom_bar_profile", "bottom_bar_settings", "tab_labels", "compact_bottom_bar",
                     "hide_home_camera", "hide_home_compose", "home_nebulalink", "tabs_hide_on_scroll"].contains(key)
@@ -733,6 +744,13 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
     transfer.host = controller
     arguments.openCategory = { [weak controller] index in
         guard let controller else { return }
+        if index == 39 || index == 40 {
+            guard controller.presentedViewController == nil else { return }
+            let data = context.sharedContext.currentPresentationData.with { $0 }
+            let picker = NebulaPlaybackController(russian: data.strings.baseLanguageCode.hasPrefix("ru"), theme: data.theme, navigationOnly: index == 40)
+            controller.present(UINavigationController(rootViewController: picker), animated: true)
+            return
+        }
         if index == 38 {
             guard controller.presentedViewController == nil else { return }
             let data = context.sharedContext.currentPresentationData.with { $0 }

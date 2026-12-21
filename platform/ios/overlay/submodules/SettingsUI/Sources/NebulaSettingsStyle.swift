@@ -100,7 +100,7 @@ public enum NebulaSettingsStyle {
 
     static func icon(symbol: String, color: UIColor? = nil, prominent: Bool) -> UIImage? {
         let pack = NebulaSettingsStore.shared.iconPack
-        let side: CGFloat = prominent ? 34 : 30
+        let side: CGFloat = prominent ? 32 : 30
         let size = CGSize(width: side, height: side)
         let material = NebulaExpressive.vector
         if !material, pack == 0, let native = nativeSettingsIcon(symbol: symbol) {
@@ -194,7 +194,7 @@ public enum NebulaSettingsStyle {
 
     static func finish(_ cell: UITableViewCell, theme: PresentationTheme? = nil) {
         let glass = usesGlass
-        let rowRadius: CGFloat = 14
+        let rowRadius: CGFloat = 16
         let fill = theme?.list.itemBlocksBackgroundColor ?? .secondarySystemGroupedBackground
         if glass {
             let surface = (cell.backgroundView as? NebulaSettingsGlass) ?? NebulaSettingsGlass(frame: .zero)
@@ -223,10 +223,11 @@ public enum NebulaSettingsStyle {
         selection.layer.cornerRadius = rowRadius
         selection.backgroundColor = (theme?.list.itemAccentColor ?? .systemBlue).withAlphaComponent(0.12)
         cell.selectedBackgroundView = selection
-        cell.textLabel?.font = .preferredFont(forTextStyle: .body)
+        cell.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 11, leading: 16, bottom: 11, trailing: 16)
+        cell.textLabel?.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: .systemFont(ofSize: 16, weight: .semibold))
         cell.textLabel?.adjustsFontForContentSizeCategory = true
         cell.textLabel?.numberOfLines = 0
-        cell.detailTextLabel?.font = .preferredFont(forTextStyle: .subheadline)
+        cell.detailTextLabel?.font = .preferredFont(forTextStyle: .footnote)
         cell.detailTextLabel?.adjustsFontForContentSizeCategory = true
         cell.detailTextLabel?.numberOfLines = 0
         if cell.accessoryView is NebulaSwitchControl { cell.imageView?.image = nil }
