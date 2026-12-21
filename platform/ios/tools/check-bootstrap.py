@@ -172,6 +172,20 @@ def main():
         assert 'insertSubview(glass, belowSubview: self.itemContainerNode.view)' in section
         assert 'UIAccessibility.isReduceTransparencyEnabled' in section
         assert 'UIAccessibility.isReduceMotionEnabled ? .immediate : transition' in section
+        assert 'self.updateSectionClip(frame: backgroundFrame' in section
+        assert 'profileTint.map' in section and 'color: surface.withAlphaComponent(opacity)' in section
+        assert 'self.headerNode.nebulaUsesPeerArtwork ? page :' in profile_screen
+        assert 'hasPhoto: nebulaHasPhoto && (!self.nebulaUsesPeerArtwork || self.isAvatarExpanded)' in profile_header
+        assert profile_screen.count('sideInsets.sectionLeft + sectionExtra') == 2
+        assert profile_screen.count('sideInsets.sectionRight + sectionExtra') == 2
+        gifts_cover = module_source('TelegramUI/Components/PeerInfo/PeerInfoCoverComponent', 'PeerInfoGiftsCoverComponent')
+        assert 'let footprint = component.giftBubbles' in gifts_cover
+        assert 'iconLayer.updateBubble(component.giftBubbles)' in gifts_cover
+        assert 'giftBubbles: nebulaStore.profileStyle' in profile_header
+        assert 'self.controller?.additionalSectionInset' in module_source('ItemListUI', 'ItemListControllerNode')
+        assert 'controller?.additionalSectionInset = NebulaExpressive.iosSections' in module_source('SettingsUI', 'NebulaSettingsController')
+        assert 'NebulaExpressive.iosSections = sender.isOn' in module_source('SettingsUI', 'NebulaExpressiveController')
+        print('OK: inset settings, profile card masks and tints, profile backgrounds and gift bubbles', flush=True)
         for component in ('ChatMessageStickerItemNode', 'ChatMessageAnimatedStickerItemNode'):
             media_source = (media_root / component / 'Sources' / (component + '.swift')).read_text(encoding='utf-8')
             assert 'NebulaSettingsStore.shared.stickerPercent' in media_source
@@ -680,13 +694,18 @@ def main():
         panels = (temp / 'submodules/TelegramUI/Components/HeaderPanelContainerComponent/Sources/HeaderPanelContainerComponent.swift').read_text(encoding='utf-8')
         assert 'self.backgroundView.isHidden = NebulaExpressive.enabled || !NebulaSettingsStore.shared.floatingChatHeader' in chat_title
         assert 'nebulaPanelStyle: materialChatBar ? 3 : 0' in chat_node
-        assert 'let sharedBackdrop = component.nebulaPanelStyle == 3' in panels
+        assert 'let chatBackdrop = component.nebulaPanelStyle == 3' in panels
         assert 'belowSubview: self.floatingTopicsPanelContainer.view' in chat_node
         assert 'if self.historyNode.rotated && !isOverlay && !materialChatBar' in chat_node
         assert 'UIAccessibility.isReduceTransparencyEnabled' in chat_node
         assert 'backdrop.update(style: NebulaExpressive.chatBackdrop' in chat_node
         assert 'self.nebulaChatBackdrop = nil' in chat_node
-        print('OK: live Material chat title, avatar, shared header and pin blur, context menu and composer layout', flush=True)
+        assert 'height: max(0.0, insets.top)' in chat_node
+        assert 'headerPanelsComponentView.insertSubview(pin, at: 0)' in chat_node
+        assert 'pin.layer.cornerRadius = min(16.0, frame.height * 0.5)' in chat_node
+        assert 'materialChatBar ? 11.0 : 8.0' in chat_node
+        assert 'headerPanelsSize != nil ? headerPanelSpacing : 8.0' in chat_node
+        print('OK: live Material chat title, avatar, separate header and pin blur, context menu and composer layout', flush=True)
         print('OK: composer frost follows native text-field visibility through recording and draft preview', flush=True)
 
         draft_preview = (temp / 'submodules/TelegramUI/Components/Chat/ChatRecordingPreviewInputPanelNode/Sources/ChatRecordingPreviewInputPanelNode.swift').read_text(encoding='utf-8')

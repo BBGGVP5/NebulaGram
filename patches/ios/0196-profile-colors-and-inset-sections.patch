@@ -1,0 +1,341 @@
+diff --git a/submodules/ItemListUI/Sources/ItemListController.swift b/submodules/ItemListUI/Sources/ItemListController.swift
+--- a/submodules/ItemListUI/Sources/ItemListController.swift
++++ b/submodules/ItemListUI/Sources/ItemListController.swift
+@@ -150,6 +150,13 @@
+     private var validLayout: ContainerViewLayout?
+     
+     public var additionalInsets: UIEdgeInsets = UIEdgeInsets()
++    public var additionalSectionInset: CGFloat = 0.0 {
++        didSet {
++            if oldValue != self.additionalSectionInset, self.validLayout != nil {
++                self.requestLayout(transition: .immediate)
++            }
++        }
++    }
+     
+     private var didPlayPresentationAnimation = false
+     public private(set) var didAppearOnce = false
+diff --git a/submodules/ItemListUI/Sources/ItemListControllerNode.swift b/submodules/ItemListUI/Sources/ItemListControllerNode.swift
+--- a/submodules/ItemListUI/Sources/ItemListControllerNode.swift
++++ b/submodules/ItemListUI/Sources/ItemListControllerNode.swift
+@@ -754,7 +754,7 @@
+     /// 16pt clear of the strip.
+     private func listSideMargins(layout: ContainerViewLayout) -> (left: CGFloat, right: CGFloat) {
+         let base: CGFloat = layout.size.width >= 320.0 ? max(16.0, floor((layout.size.width - 674.0) / 2.0)) : 0.0
+-        return layout.listSideMargins(base: base)
++        return layout.listSideMargins(base: base + (self.controller?.additionalSectionInset ?? 0.0))
+     }
+     
+     /// The side column's edge and lowest point, for the bottom panels' band rule.
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
+@@ -5761,6 +5761,7 @@
+         
+         let sideInsets = peerInfoSideInsets(layout: layout)
+         let headerInset = sideInsets.base
++        let sectionExtra: CGFloat = NebulaExpressive.iosSections ? 3.0 : 0.0
+         
+         let _ = self.updateNavigationButtonSets(layout: layout)
+         let headerHeight = self.headerNode.update(width: layout.size.width, containerHeight: layout.size.height, containerInset: headerInset, sideInsets: sideInsets, statusBarHeight: layout.navigationBarStatusBarHeight ?? 0.0, navigationHeight: navigationHeight, presentedInFormSheet: layout.presentedInFormSheet, isMediaOnly: self.isMediaOnly, contentOffset: self.isMediaOnly ? 212.0 : self.scrollNode.view.contentOffset.y, paneContainerY: self.paneContainerNode.frame.minY, presentationData: self.presentationData, peer: self.data?.savedMessagesPeer ?? self.data?.peer, cachedData: self.data?.cachedData, threadData: self.data?.threadData, peerNotificationSettings: self.data?.peerNotificationSettings, threadNotificationSettings: self.data?.threadNotificationSettings, globalNotificationSettings: self.data?.globalNotificationSettings, statusData: self.data?.status, panelStatusData: self.customStatusData, isSecretChat: self.peerId.namespace == Namespaces.Peer.SecretChat, isContact: self.data?.isContact ?? false, isSettings: self.isSettings, state: self.state, profileGiftsContext: self.data?.profileGiftsContext, screenData: self.data, isSearching: self.searchDisplayController != nil, metrics: layout.metrics, deviceMetrics: layout.deviceMetrics, transition: transition, additive: additive, animateHeader: transition.isAnimated)
+@@ -5778,8 +5779,8 @@
+         var validRegularSections: [AnyHashable] = []
+         if !self.isMediaOnly {
+             var insets = UIEdgeInsets()
+-            insets.left += sideInsets.sectionLeft
+-            insets.right += sideInsets.sectionRight
++            insets.left += sideInsets.sectionLeft + sectionExtra
++            insets.right += sideInsets.sectionRight + sectionExtra
+             
+             let items = self.isSettings ? settingsItems(data: self.data, context: self.context, presentationData: self.presentationData, interaction: self.interaction, isExpanded: self.headerNode.isAvatarExpanded) : infoItems(data: self.data, context: self.context, presentationData: self.presentationData, interaction: self.interaction, reactionSourceMessageId: self.reactionSourceMessageId, canDeleteReaction: self.canDeleteReaction, callMessages: self.callMessages, chatLocation: self.chatLocation, isOpenedFromChat: self.isOpenedFromChat, isMyProfile: self.isMyProfile)
+             
+@@ -5817,7 +5818,8 @@
+                         contentHeight -= 16.0
+                     }
+                 }
+-                let sectionHeight = sectionNode.update(context: self.context, width: sectionWidth, safeInsets: UIEdgeInsets(), hasCorners: !insets.left.isZero, presentationData: self.presentationData, items: sectionItems, transition: fadesIn ? .immediate : transition)
++                let profileTint = self.isSettings ? nil : self.headerNode.nebulaPageColor
++                let sectionHeight = sectionNode.update(context: self.context, width: sectionWidth, safeInsets: UIEdgeInsets(), hasCorners: !insets.left.isZero, presentationData: self.presentationData, items: sectionItems, transition: fadesIn ? .immediate : transition, profileTint: profileTint)
+                 let sectionFrame = CGRect(origin: CGPoint(x: insets.left, y: contentHeight), size: CGSize(width: sectionWidth, height: sectionHeight))
+                 if fadesIn {
+                     sectionNode.frame = sectionFrame
+@@ -5862,8 +5864,8 @@
+ 
+             for (sectionId, sectionItems) in editItems {
+                 var insets = UIEdgeInsets()
+-                insets.left += sideInsets.sectionLeft
+-                insets.right += sideInsets.sectionRight
++                insets.left += sideInsets.sectionLeft + sectionExtra
++                insets.right += sideInsets.sectionRight + sectionExtra
+ 
+                 validEditingSections.append(sectionId)
+                 
+@@ -6136,7 +6138,9 @@
+         }
+         // Cherrygram-style page: the profile colour runs on under the cards and the media tabs.
+         let nebulaPage = self.headerNode.nebulaPageColor
+-        let nebulaPaneColor = nebulaPage.map { NebulaProfilePage.bottom($0, base: color, dark: self.presentationData.theme.overallDarkAppearance) }
++        let nebulaPaneColor = nebulaPage.map { page in
++            self.headerNode.nebulaUsesPeerArtwork ? page : NebulaProfilePage.bottom(page, base: color, dark: self.presentationData.theme.overallDarkAppearance)
++        }
+         self.paneContainerNode.nebulaPageColor = nebulaPaneColor
+         CATransaction.begin()
+         CATransaction.setDisableActions(true)
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
+@@ -133,6 +133,7 @@
+     private let nebulaPage = NebulaProfilePage()
+     /// The Cherrygram-style page colour below the header; nil keeps Telegram's background.
+     private(set) var nebulaPageColor: UIColor?
++    private(set) var nebulaUsesPeerArtwork = false
+     let avatarClippingNode: SparseNode
+     let avatarListNode: PeerInfoAvatarListNode
+     
+@@ -1113,7 +1114,11 @@
+                 navigationContentsCanBeExpanded = true
+             }
+             
+-            contentButtonBackgroundColor = regularContentButtonBackgroundColor
++            if hasCoverColor && NebulaSettingsStore.shared.profileStyle && presentationData.theme.overallDarkAppearance {
++                contentButtonBackgroundColor = regularContentButtonBackgroundColor.mixedWith(.black, alpha: 0.21)
++            } else {
++                contentButtonBackgroundColor = regularContentButtonBackgroundColor
++            }
+             contentButtonForegroundColor = regularContentButtonForegroundColor
+             
+             headerButtonBackgroundColor = regularHeaderButtonBackgroundColor.mixedWith(collapsedHeaderButtonBackgroundColor, alpha: effectiveTransitionFraction)
+@@ -2656,6 +2661,7 @@
+             nebulaPeerColor = colors.secondary ?? colors.main
+         }
+         let nebulaStore = NebulaSettingsStore.shared
++        self.nebulaUsesPeerArtwork = nebulaStore.profileStyle && nebulaStore.profileBackground && nebulaPeerColor != nil
+         self.nebulaPageColor = self.nebulaPage.color(
+             source: NebulaProfilePagePolicy.source(style: nebulaStore.profileStyle, background: nebulaStore.profileBackground,
+                 photoBanner: nebulaStore.profilePhotoBanner, hasPeerColor: nebulaPeerColor != nil,
+@@ -2664,7 +2670,7 @@
+             dark: presentationData.theme.overallDarkAppearance)
+         self.nebulaUpdateBanner(width: width, bottom: apparentBackgroundHeight,
+             protectedBottom: self.isAvatarExpanded ? 0.0 : apparentAvatarFrame.maxY,
+-            hasPhoto: nebulaHasPhoto,
++            hasPhoto: nebulaHasPhoto && (!self.nebulaUsesPeerArtwork || self.isAvatarExpanded),
+             editing: state.isEditing, color: self.nebulaPageColor ?? presentationData.theme.list.blocksBackgroundColor,
+             transition: transition)
+         
+@@ -2729,6 +2735,7 @@
+                     peerId: peer.id,
+                     giftsContext: profileGiftsContext,
+                     hasBackground: hasBackground,
++                    giftBubbles: nebulaStore.profileStyle,
+                     avatarCenter: apparentAvatarFrame.center,
+                     avatarSize: apparentAvatarFrame.size,
+                     defaultHeight: backgroundDefaultHeight,
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenItemSectionContainerNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenItemSectionContainerNode.swift
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenItemSectionContainerNode.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenItemSectionContainerNode.swift
+@@ -14,6 +14,42 @@
+     private let topSeparatorNode: ASDisplayNode
+     private let bottomSeparatorNode: ASDisplayNode
+     private let itemContainerNode: ASDisplayNode
++    private var nebulaClip: (frame: CGRect, height: CGFloat, radius: CGFloat)?
++
++    // The native row masks paint theme-coloured corners. On a coloured page the
++    // cutouts must show the actual page. Leave headers and footnotes outside the clip.
++    private func updateSectionClip(frame: CGRect, height: CGFloat, radius: CGFloat) {
++        if let clip = self.nebulaClip, clip.frame == frame, clip.height == height, clip.radius == radius {
++            return
++        }
++        let container = self.itemContainerNode.layer
++        if radius == 0.0 || frame.isEmpty {
++            if self.nebulaClip != nil {
++                container.mask = nil
++                container.cornerRadius = 0.0
++                self.nebulaClip = nil
++            }
++            return
++        }
++        self.nebulaClip = (frame, height, radius)
++        if frame.minY == 0.0 && frame.height == height {
++            container.mask = nil
++            container.cornerRadius = radius
++        } else {
++            container.cornerRadius = 0.0
++            let path = UIBezierPath(roundedRect: frame, cornerRadius: radius)
++            if frame.minY > 0.0 {
++                path.append(UIBezierPath(rect: CGRect(x: 0.0, y: 0.0, width: frame.width, height: frame.minY)))
++            }
++            if height > frame.maxY {
++                path.append(UIBezierPath(rect: CGRect(x: 0.0, y: frame.maxY, width: frame.width, height: height - frame.maxY)))
++            }
++            let mask = CAShapeLayer()
++            mask.frame = CGRect(x: 0.0, y: 0.0, width: frame.width, height: height)
++            mask.path = path.cgPath
++            container.mask = mask
++        }
++    }
+     
+     private var currentItems: [PeerInfoScreenItem] = []
+     var itemNodes: [AnyHashable: PeerInfoScreenItemNode] = [:]
+@@ -39,13 +75,16 @@
+         self.addSubnode(self.bottomSeparatorNode)
+     }
+     
+-    func update(context: AccountContext, width: CGFloat, safeInsets: UIEdgeInsets, hasCorners: Bool, presentationData: PresentationData, items: [PeerInfoScreenItem], transition: ContainedViewLayoutTransition) -> CGFloat {
+-        self.backgroundNode.backgroundColor = presentationData.theme.list.itemBlocksBackgroundColor
++    func update(context: AccountContext, width: CGFloat, safeInsets: UIEdgeInsets, hasCorners: Bool, presentationData: PresentationData, items: [PeerInfoScreenItem], transition: ContainedViewLayoutTransition, profileTint: UIColor? = nil) -> CGFloat {
++        let inset = NebulaExpressive.iosSections
++        let dark = presentationData.theme.overallDarkAppearance
++        let surface = profileTint.map { $0.mixedWith(dark ? UIColor.black : UIColor.white, alpha: dark ? 0.54 : 0.91) } ?? presentationData.theme.list.itemBlocksBackgroundColor
++        self.backgroundNode.backgroundColor = surface
+         self.topSeparatorNode.backgroundColor = presentationData.theme.list.itemBlocksSeparatorColor
+         self.bottomSeparatorNode.backgroundColor = presentationData.theme.list.itemBlocksSeparatorColor
+         
+         let glassSettings = NebulaSettingsStore.shared
+-        let usesGlass = glassSettings.liquidAnimations && glassSettings.glassQuality != 2 && !UIAccessibility.isReduceTransparencyEnabled
++        let usesGlass = !NebulaExpressive.enabled && glassSettings.liquidAnimations && glassSettings.glassQuality != 2 && !UIAccessibility.isReduceTransparencyEnabled
+         self.topSeparatorNode.isHidden = hasCorners || usesGlass
+         self.bottomSeparatorNode.isHidden = hasCorners || usesGlass
+         
+@@ -131,6 +170,9 @@
+         transition.updateFrame(node: self.itemContainerNode, frame: CGRect(origin: CGPoint(), size: CGSize(width: width, height: contentHeight)))
+         let backgroundFrame = CGRect(x: 0.0, y: contentWithBackgroundOffset, width: width,
+             height: max(0.0, contentWithBackgroundHeight - contentWithBackgroundOffset))
++        let radius: CGFloat = hasCorners && (inset || profileTint != nil) ? min(inset ? 30.0 : 26.0, backgroundFrame.height * 0.5) : 0.0
++        self.updateSectionClip(frame: backgroundFrame, height: contentHeight, radius: radius)
++        self.backgroundNode.cornerRadius = radius
+         transition.updateFrame(node: self.backgroundNode, frame: backgroundFrame)
+         self.backgroundNode.isHidden = usesGlass && !backgroundFrame.isEmpty
+         if usesGlass && !backgroundFrame.isEmpty {
+@@ -144,13 +186,13 @@
+                 self.glassBackground = glass
+             }
+             let glassTransition: ContainedViewLayoutTransition = UIAccessibility.isReduceMotionEnabled ? .immediate : transition
+-            glass.drawsMaterialBorder = glassSettings.glassHighlights
++            glass.drawsMaterialBorder = profileTint == nil && glassSettings.glassHighlights
+             glassTransition.updateFrame(view: glass, frame: backgroundFrame)
+             let theme = presentationData.theme
+-            let opacity: CGFloat = theme.overallDarkAppearance ? 0.48 : 0.72
+-            glass.update(size: backgroundFrame.size, cornerRadius: min(22.0, backgroundFrame.height * 0.5),
++            let opacity: CGFloat = profileTint != nil ? 0.88 : (theme.overallDarkAppearance ? 0.48 : 0.72)
++            glass.update(size: backgroundFrame.size, cornerRadius: radius > 0.0 ? radius : min(22.0, backgroundFrame.height * 0.5),
+                 isDark: theme.overallDarkAppearance,
+-                tintColor: .init(kind: .custom(style: .default, color: theme.list.itemBlocksBackgroundColor.withAlphaComponent(opacity))),
++                tintColor: .init(kind: .custom(style: .default, color: surface.withAlphaComponent(opacity))),
+                 isInteractive: false, isVisible: true, transition: ComponentTransition(glassTransition))
+         } else if let glass = self.glassBackground {
+             glass.removeFromSuperview()
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderButtonNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderButtonNode.swift
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderButtonNode.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderButtonNode.swift
+@@ -328,7 +328,7 @@
+             transition.updateFrame(view: self.nebulaGlass, frame: backgroundFrame)
+             transition.updateCornerRadius(layer: self.nebulaGlass.layer, cornerRadius: radius)
+             self.nebulaGlass.layer.borderWidth = 1.0 / max(1.0, self.nebulaGlass.traitCollection.displayScale)
+-            self.nebulaGlass.layer.borderColor = foregroundColor.withAlphaComponent(0.16).cgColor
++            self.nebulaGlass.layer.borderColor = foregroundColor.withAlphaComponent(foregroundColor.isEqual(UIColor.white) ? 0.04 : 0.16).cgColor
+             self.nebulaGlass.update(size: backgroundFrame.size, cornerRadius: radius,
+                 isDark: presentationData.theme.overallDarkAppearance,
+                 tintColor: .init(kind: .custom(style: .default, color: backgroundColor)),
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoCoverComponent/Sources/PeerInfoGiftsCoverComponent.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoCoverComponent/Sources/PeerInfoGiftsCoverComponent.swift
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoCoverComponent/Sources/PeerInfoGiftsCoverComponent.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoCoverComponent/Sources/PeerInfoGiftsCoverComponent.swift
+@@ -21,6 +21,7 @@
+     public let peerId: EnginePeer.Id
+     public let giftsContext: ProfileGiftsContext
+     public let hasBackground: Bool
++    public let giftBubbles: Bool
+     public let avatarCenter: CGPoint
+     public let avatarSize: CGSize
+     public let defaultHeight: CGFloat
+@@ -41,6 +42,7 @@
+         peerId: EnginePeer.Id,
+         giftsContext: ProfileGiftsContext,
+         hasBackground: Bool,
++        giftBubbles: Bool = false,
+         avatarCenter: CGPoint,
+         avatarSize: CGSize,
+         defaultHeight: CGFloat,
+@@ -58,6 +60,7 @@
+         self.peerId = peerId
+         self.giftsContext = giftsContext
+         self.hasBackground = hasBackground
++        self.giftBubbles = giftBubbles
+         self.avatarCenter = avatarCenter
+         self.avatarSize = avatarSize
+         self.defaultHeight = defaultHeight
+@@ -79,7 +82,7 @@
+         if lhs.peerId != rhs.peerId {
+             return false
+         }
+-        if lhs.hasBackground != rhs.hasBackground {
++        if lhs.hasBackground != rhs.hasBackground || lhs.giftBubbles != rhs.giftBubbles {
+             return false
+         }
+         if lhs.avatarCenter != rhs.avatarCenter {
+@@ -300,7 +303,7 @@
+                 }
+             }
+             
+-            if !giftIds.isEmpty && (self.iconPositions.isEmpty || previousCurrentSize?.width != availableSize.width || (previousComponent != nil && (previousComponent?.sideInsets.stripLeft != component.sideInsets.stripLeft || previousComponent?.sideInsets.stripRight != component.sideInsets.stripRight)) || (previousComponent != nil && previousComponent?.hasBackground != component.hasBackground) || self.appliedGiftIds != giftIds) {
++            if !giftIds.isEmpty && (self.iconPositions.isEmpty || previousCurrentSize?.width != availableSize.width || (previousComponent != nil && (previousComponent?.sideInsets.stripLeft != component.sideInsets.stripLeft || previousComponent?.sideInsets.stripRight != component.sideInsets.stripRight)) || (previousComponent != nil && previousComponent?.hasBackground != component.hasBackground) || previousComponent?.giftBubbles != component.giftBubbles || self.appliedGiftIds != giftIds) {
+                 var avatarCenter = component.avatarCenter
+                 if avatarCenter.y < 0.0 {
+                     avatarCenter.y = component.statusBarHeight + 75.0
+@@ -325,7 +328,9 @@
+                     seed: self.seed
+                 )
+                 
+-                self.iconPositions = positionGenerator.generatePositions(count: 12, itemSize: iconSize)
++                // Reserve the translucent rim and the floating animation around each sticker.
++                let footprint = component.giftBubbles ? CGSize(width: 42, height: 42) : iconSize
++                self.iconPositions = positionGenerator.generatePositions(count: 12, itemSize: footprint)
+             }
+             self.appliedGiftIds = giftIds
+             
+@@ -397,6 +402,7 @@
+                     iconLayer.startAnimations(index: index)
+                 }
+                 iconLayer.glowing = component.hasBackground
++                iconLayer.updateBubble(component.giftBubbles)
+                 
+                 let itemDistanceFraction = max(0.0, min(0.5, (iconPosition.distance - component.avatarSize.width / 2.0) / 144.0))
+                 let itemScaleFraction = patternScaleValueAt(fraction: min(1.0, component.avatarTransitionFraction * 1.33), t: itemDistanceFraction, reverse: false)
+@@ -549,6 +555,30 @@
+         }
+     }
+     
++    private var bubble: CAGradientLayer?
++
++    func updateBubble(_ visible: Bool) {
++        guard visible else {
++            self.bubble?.removeFromSuperlayer()
++            self.bubble = nil
++            return
++        }
++        guard self.bubble == nil else { return }
++        let color = self.shadowLayer.layerTintColor.map { UIColor(cgColor: $0) } ?? UIColor.white
++        let rim = CAGradientLayer()
++        rim.frame = CGRect(origin: .zero, size: self.size).insetBy(dx: -4.0, dy: -4.0)
++        rim.cornerRadius = rim.bounds.width * 0.5
++        rim.colors = [
++            color.mixedWith(.white, alpha: 0.28).withAlphaComponent(0.7).cgColor,
++            color.withAlphaComponent(0.48).cgColor,
++            color.mixedWith(.white, alpha: 0.15).withAlphaComponent(0.6).cgColor
++        ]
++        rim.borderWidth = 0.75
++        rim.borderColor = UIColor.white.withAlphaComponent(0.4).cgColor
++        self.insertSublayer(rim, above: self.shadowLayer)
++        self.bubble = rim
++    }
++
+     let shadowLayer = SimpleLayer()
+     let starsLayer = StarsEffectLayer()
+     let animationLayer: InlineStickerItemLayer
+@@ -616,6 +646,7 @@
+         self.addSublayer(self.shadowLayer)
+         self.addSublayer(self.starsLayer)
+         self.addSublayer(self.animationLayer)
++        self.updateBubble(layer.bubble != nil)
+     }
+     
+     init(

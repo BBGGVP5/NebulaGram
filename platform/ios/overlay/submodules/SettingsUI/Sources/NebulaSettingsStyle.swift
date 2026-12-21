@@ -12,8 +12,17 @@ public enum NebulaSettingsStyle {
             !UIAccessibility.isReduceTransparencyEnabled
     }
 
+    static func applySectionInsets(to table: UITableView) {
+        guard table.style == .insetGrouped else { return }
+        let margin: CGFloat = NebulaExpressive.iosSections ? 23 : 20
+        table.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 0, leading: margin, bottom: 0, trailing: margin)
+    }
+
     static func apply(theme: PresentationTheme?, to controller: UIViewController) {
         guard let theme else { return }
+        if let list = controller as? UITableViewController {
+            applySectionInsets(to: list.tableView)
+        }
         controller.overrideUserInterfaceStyle = theme.overallDarkAppearance ? .dark : .light
         controller.view.backgroundColor = theme.list.blocksBackgroundColor.withAlphaComponent(1)
         controller.view.tintColor = theme.list.itemAccentColor
@@ -194,7 +203,9 @@ public enum NebulaSettingsStyle {
 
     static func finish(_ cell: UITableViewCell, theme: PresentationTheme? = nil) {
         let glass = usesGlass
-        let rowRadius: CGFloat = 16
+        let inset = NebulaExpressive.iosSections
+        let rowRadius: CGFloat = inset ? 26 : 16
+        let margin: CGFloat = inset ? 19 : 16
         let fill = theme?.list.itemBlocksBackgroundColor ?? .secondarySystemGroupedBackground
         if glass {
             let surface = (cell.backgroundView as? NebulaSettingsGlass) ?? NebulaSettingsGlass(frame: .zero)
@@ -223,7 +234,7 @@ public enum NebulaSettingsStyle {
         selection.layer.cornerRadius = rowRadius
         selection.backgroundColor = (theme?.list.itemAccentColor ?? .systemBlue).withAlphaComponent(0.12)
         cell.selectedBackgroundView = selection
-        cell.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 11, leading: 16, bottom: 11, trailing: 16)
+        cell.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 11, leading: margin, bottom: 11, trailing: margin)
         cell.textLabel?.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: .systemFont(ofSize: 16, weight: .semibold))
         cell.textLabel?.adjustsFontForContentSizeCategory = true
         cell.textLabel?.numberOfLines = 0
@@ -231,7 +242,7 @@ public enum NebulaSettingsStyle {
         cell.detailTextLabel?.adjustsFontForContentSizeCategory = true
         cell.detailTextLabel?.numberOfLines = 0
         if cell.accessoryView is NebulaSwitchControl { cell.imageView?.image = nil }
-        cell.separatorInset = UIEdgeInsets(top: 0, left: cell.imageView?.image == nil ? 16 : 64, bottom: 0, right: 16)
+        cell.separatorInset = UIEdgeInsets(top: 0, left: cell.imageView?.image == nil ? margin : margin + 48, bottom: 0, right: margin)
     }
 }
 

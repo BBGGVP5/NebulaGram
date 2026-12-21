@@ -9,12 +9,11 @@ diff --git a/submodules/TelegramUI/Sources/ChatControllerNode.swift b/submodules
  import ChatThemeScreen
  import ChatTextInputPanelNode
  import ChatInputAccessoryPanel
-@@ -92,6 +93,54 @@
+@@ -92,6 +93,53 @@
      }
  }
  
-+// A single backdrop beneath the navigation row and the entire animated pin stack.
-+// Keeping it outside the content views leaves the title, controls and preview sharp.
++// Independent surfaces keep a visible gap between the toolbar and the animated pin stack.
 +private final class NebulaChatBackdropView: UIView {
 +    private let blur = UIVisualEffectView(effect: nil)
 +    private var style = -1
@@ -64,15 +63,16 @@ diff --git a/submodules/TelegramUI/Sources/ChatControllerNode.swift b/submodules
  private final class ChatControllerNodeView: UITracingLayerView, WindowInputAccessoryHeightProvider {
      weak var node: ChatControllerNode?
      var inputAccessoryHeight: (() -> CGFloat)?
-@@ -311,6 +360,7 @@
+@@ -311,6 +359,8 @@
      private var headerPanelsView: ComponentView<Empty>?
      private var footerPanelsView: ComponentView<Empty>?
      
 +    private var nebulaChatBackdrop: NebulaChatBackdropView?
++    private weak var nebulaPinBackdrop: NebulaChatBackdropView?
      private var topBackgroundEdgeEffectNode: WallpaperEdgeEffectNode?
      private var bottomBackgroundEdgeEffectNode: WallpaperEdgeEffectNode?
      /// Where the bottom fade was lifted to for a recording written out over the input field.
-@@ -2084,6 +2134,12 @@
+@@ -2084,6 +2134,13 @@
          
          var floatingTopicsPanelInsets = UIEdgeInsets()
          
@@ -82,10 +82,11 @@ diff --git a/submodules/TelegramUI/Sources/ChatControllerNode.swift b/submodules
 +        } else {
 +            materialChatBar = NebulaExpressive.enabled && !isOverlay && navigationBarHeight > 0.0 && self.navigationBar?.isHidden == false
 +        }
++        let headerPanelSpacing: CGFloat = materialChatBar ? 11.0 : 8.0
          var headerPanelsSize: CGSize?
          if !headerPanels.isEmpty {
              let headerPanelsView: ComponentView<Empty>
-@@ -2100,6 +2156,7 @@
+@@ -2100,6 +2157,7 @@
                  component: AnyComponent(HeaderPanelContainerComponent(
                      theme: self.chatPresentationInterfaceState.theme,
                      preferClearGlass: self.chatPresentationInterfaceState.preferredGlassType == .clear,
@@ -93,7 +94,16 @@ diff --git a/submodules/TelegramUI/Sources/ChatControllerNode.swift b/submodules
                      tabs: nil,
                      panels: headerPanels
                  )),
-@@ -3083,7 +3140,7 @@
+@@ -2146,7 +2204,7 @@
+         }
+         
+         if floatingTopicsPanelInsets.top != 0.0 {
+-            floatingTopicsPanelInsets.top += 8.0
++            floatingTopicsPanelInsets.top += headerPanelsSize != nil ? headerPanelSpacing : 8.0
+         }
+         
+         var isSidebarOpen = false
+@@ -3083,7 +3141,7 @@
          })
          
          var topBackgroundEdgeEffectNode: WallpaperEdgeEffectNode?
@@ -102,14 +112,12 @@ diff --git a/submodules/TelegramUI/Sources/ChatControllerNode.swift b/submodules
              if let current = self.topBackgroundEdgeEffectNode {
                  topBackgroundEdgeEffectNode = current
              } else {
-@@ -3174,8 +3231,27 @@
+@@ -3174,8 +3232,25 @@
          transition.updateBounds(node: self.inputPanelOverlayNode, bounds: CGRect(origin: CGPoint(x: 0.0, y: apparentInputBackgroundFrame.origin.y), size: layout.size), beginWithCurrentState: true)
          transition.updateFrame(node: self.inputPanelBackgroundNode, frame: apparentInputBackgroundFrame, beginWithCurrentState: true)
          
-+        let headerPanelSpacing: CGFloat = 8.0
 +        if materialChatBar {
-+            let bottom = headerPanelsSize.map { sidePanelTopInset + headerPanelSpacing + $0.height + 4.0 } ?? insets.top
-+            let frame = CGRect(x: 0.0, y: 0.0, width: layout.size.width, height: max(0.0, bottom))
++            let frame = CGRect(x: 0.0, y: 0.0, width: layout.size.width, height: max(0.0, insets.top))
 +            let backdrop: NebulaChatBackdropView
 +            if let current = self.nebulaChatBackdrop {
 +                backdrop = current
@@ -131,6 +139,34 @@ diff --git a/submodules/TelegramUI/Sources/ChatControllerNode.swift b/submodules
              let headerPanelsFrame = CGRect(origin: CGPoint(x: layout.safeInsets.left, y: sidePanelTopInset), size: headerPanelsSize)
              var headerPanelsTransition = ComponentTransition(transition)
              if headerPanelsComponentView.superview == nil {
+@@ -3185,6 +3260,27 @@
+                 self.floatingTopicsPanelContainer.view.addSubview(headerPanelsComponentView)
+             }
+             headerPanelsTransition.setFrame(view: headerPanelsComponentView, frame: headerPanelsFrame)
++            if materialChatBar {
++                let frame = CGRect(origin: .zero, size: headerPanelsSize).insetBy(dx: 7.0, dy: 0.0)
++                let pin: NebulaChatBackdropView
++                if let current = self.nebulaPinBackdrop, current.superview === headerPanelsComponentView {
++                    pin = current
++                    headerPanelsTransition.setFrame(view: current, frame: frame)
++                } else {
++                    pin = NebulaChatBackdropView(frame: frame)
++                    self.nebulaPinBackdrop = pin
++                    headerPanelsComponentView.insertSubview(pin, at: 0)
++                }
++                let dark = self.chatPresentationInterfaceState.theme.overallDarkAppearance
++                pin.layer.cornerRadius = min(16.0, frame.height * 0.5)
++                pin.layer.cornerCurve = .continuous
++                pin.layer.borderWidth = 0.5
++                pin.layer.borderColor = UIColor(white: dark ? 1.0 : 0.0, alpha: 0.12).cgColor
++                pin.update(style: NebulaExpressive.chatBackdrop, dark: dark)
++            } else {
++                self.nebulaPinBackdrop?.removeFromSuperview()
++                self.nebulaPinBackdrop = nil
++            }
+             sidePanelTopInset += headerPanelsSize.height + 2.0
+         }
+         
 diff --git a/submodules/TelegramUI/Sources/ChatController.swift b/submodules/TelegramUI/Sources/ChatController.swift
 --- a/submodules/TelegramUI/Sources/ChatController.swift
 +++ b/submodules/TelegramUI/Sources/ChatController.swift
@@ -164,9 +200,9 @@ diff --git a/submodules/TelegramUI/Components/HeaderPanelContainerComponent/Sour
              self.state = state
              
 -            let sideInset: CGFloat = 16.0
-+            // The chat supplies a single full-width background underneath style 3.
-+            let sharedBackdrop = component.nebulaPanelStyle == 3
-+            let sideInset: CGFloat = sharedBackdrop ? 6.0 : 16.0
++            // Style 3 uses a separate chat backdrop underneath the panel content.
++            let chatBackdrop = component.nebulaPanelStyle == 3
++            let sideInset: CGFloat = chatBackdrop ? 7.0 : 16.0
              
              var size = CGSize(width: availableSize.width, height: 0.0)
              
@@ -175,8 +211,8 @@ diff --git a/submodules/TelegramUI/Components/HeaderPanelContainerComponent/Sour
              panelCount += component.panels.count
              var cornerRadius: CGFloat = 0.0
 -            if panelCount == 1 && backgroundFrame.height <= 50.0 {
-+            if sharedBackdrop {
-+                cornerRadius = 0.0
++            if chatBackdrop {
++                cornerRadius = min(16.0, backgroundFrame.height * 0.5)
 +            } else if panelCount == 1 && backgroundFrame.height <= 50.0 {
                  cornerRadius = backgroundFrame.height * 0.5
              } else {

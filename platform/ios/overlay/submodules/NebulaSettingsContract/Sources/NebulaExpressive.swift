@@ -5,6 +5,16 @@ import UIKit
 
 public enum NebulaExpressive {
     public static var enabled: Bool { NebulaSettingsStore.shared.expressive }
+    private static let iosSectionsKey = "nebula.ios_sections"
+    public static var iosSections: Bool {
+        get { UserDefaults.standard.bool(forKey: iosSectionsKey) }
+        set {
+            guard newValue != iosSections else { return }
+            UserDefaults.standard.set(newValue, forKey: iosSectionsKey)
+            NebulaSettingsStore.shared.refreshPresentation()
+        }
+    }
+
     private static let chatBackdropKey = "nebula.material_chat_backdrop"
     public static var chatBackdrop: Int {
         get {

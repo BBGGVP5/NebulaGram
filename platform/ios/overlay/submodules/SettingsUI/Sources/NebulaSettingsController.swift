@@ -19,6 +19,7 @@ private final class NebulaSettingsArguments {
     var openLink: (() -> Void)?
     var openNavigation: (() -> Void)?
     var openGlass: (() -> Void)?
+    var updateSectionInsets: (() -> Void)?
     var openExpressive: (() -> Void)?
     var openAi: (() -> Void)?
     var openSupport: (() -> Void)?
@@ -425,6 +426,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
     })
     let settings = Signal<Bool, NoError> { subscriber in
         let observation = store.observe {
+            arguments.updateSectionInsets?()
             subscriber.putNext(store.hideTabCounters)
         }
         subscriber.putNext(store.hideTabCounters)
@@ -741,6 +743,10 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
         return (state, (ItemListNodeState(presentationData: data, entries: entries, style: .blocks, animateChanges: false), arguments))
     }
     let controller = ItemListController(context: context, state: signal)
+    arguments.updateSectionInsets = { [weak controller] in
+        controller?.additionalSectionInset = NebulaExpressive.iosSections ? 3.0 : 0.0
+    }
+    arguments.updateSectionInsets?()
     transfer.host = controller
     arguments.openCategory = { [weak controller] index in
         guard let controller else { return }

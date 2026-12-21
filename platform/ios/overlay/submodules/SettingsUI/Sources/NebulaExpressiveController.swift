@@ -12,6 +12,7 @@ final class NebulaExpressiveController: UITableViewController {
     private var controls: [(String, String, Bool, String)] {
         [
             ("expressive_vectors", t("Фигурные значки", "Shaped icons"), store.expressiveVectors, "seal.fill"),
+            ("ios_sections", t("Секции в стиле iOS", "iOS-style sections"), NebulaExpressive.iosSections, "rectangle.stack"),
             ("expressive_120hz", t("Плавность до 120 Гц", "Up to 120 Hz"), store.expressiveFast, "speedometer"),
             ("expressive_low_memory", t("Экономия памяти", "Memory saver"), store.expressiveLowMemory, "memorychip"),
             ("tap_currency", t("Суммы в сообщениях", "Amounts in messages"), store.tapCurrency, "dollarsign.circle")
@@ -44,6 +45,10 @@ final class NebulaExpressiveController: UITableViewController {
             alert.addAction(UIAlertAction(title: "OK", style: .default))
             present(alert, animated: true)
         }
+        refreshRows()
+    }
+
+    private func refreshRows() {
         let offset = tableView.contentOffset
         tableView.tintColor = accent
         tableView.reloadData()
@@ -289,6 +294,13 @@ final class NebulaExpressiveController: UITableViewController {
     }
 
     @objc private func toggleChanged(_ sender: NebulaSwitchControl) {
-        save(.boolean(sender.isOn), controls[sender.tag].0)
+        let key = controls[sender.tag].0
+        if key == "ios_sections" {
+            NebulaExpressive.iosSections = sender.isOn
+            NebulaSettingsStyle.applySectionInsets(to: tableView)
+            refreshRows()
+        } else {
+            save(.boolean(sender.isOn), key)
+        }
     }
 }
