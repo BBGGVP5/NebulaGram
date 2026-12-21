@@ -121,7 +121,8 @@ def main():
         picker = (temp / 'submodules/SettingsUI/Sources/NebulaMediaProgressPicker.swift').read_text(encoding='utf-8')
         assert 'style.draw(in: context' in picker and 'NebulaMediaProgressStyle.current = selected' in picker
         profile_actions = (temp / 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderButtonNode.swift').read_text(encoding='utf-8')
-        assert 'width: scaledDiameter, height: scaledDiameter' in profile_actions
+        assert 'width: scaledWidth, height: scaledDiameter' in profile_actions
+        assert 'NebulaExpressive.wideProfileButtons' in profile_actions and ' : scaledDiameter' in profile_actions
         assert 'tintColor: .init(kind: .custom(style: .default, color: backgroundColor))' in profile_actions
         assert 'self.key == .message' not in profile_actions
         assert 'UIBezierPath(roundedRect: backgroundFrame, cornerRadius: radius)' in profile_actions
@@ -661,10 +662,11 @@ def main():
         assert 'nebulaPresentRecordingCamera(from: self' in recording
         assert 'self?.requestVideoRecorder(initialFrontCamera: index == 0)' in recording
         assert 'controller.modalPresentationStyle = .overFullScreen' in camera_picker
-        assert 'UIColor.black.withAlphaComponent(0.55)' in camera_picker
+        assert 'UIColor.black.withAlphaComponent(0.10)' in camera_picker
         assert 'currentInputPanelFrame()' in recording and 'inputFrame:' in recording
         assert 'guard !didChoose, !closing, view.window != nil' in camera_picker
         assert 'self.dismiss(animated: false) { if let index { action(index) } }' in camera_picker
+        assert 'choices.axis = .vertical' in camera_picker and 'anchor.maxX' in camera_picker
         assert 'choices.distribution = .fillEqually' in camera_picker and 'layer.borderWidth' not in camera_picker
         print('OK: inline recording camera card retains facing, native input anchor, dimming and cancellation', flush=True)
 

@@ -1,0 +1,101 @@
+diff --git a/submodules/TelegramUI/Sources/ChatControllerNode.swift b/submodules/TelegramUI/Sources/ChatControllerNode.swift
+--- a/submodules/TelegramUI/Sources/ChatControllerNode.swift
++++ b/submodules/TelegramUI/Sources/ChatControllerNode.swift
+@@ -96,6 +96,28 @@
+ // Independent surfaces keep a visible gap between the toolbar and the animated pin stack.
+ private final class NebulaChatBackdropView: UIView {
+     private let blur = UIVisualEffectView(effect: nil)
++    private var fade: CAGradientLayer?
++    var fadesAtBottom = false
++
++    override func layoutSubviews() {
++        super.layoutSubviews()
++        guard self.fadesAtBottom && self.blur.effect != nil else {
++            self.layer.mask = nil
++            return
++        }
++        let gradient = self.fade ?? CAGradientLayer()
++        if self.fade == nil {
++            gradient.colors = [UIColor.white.cgColor, UIColor.white.cgColor, UIColor.white.withAlphaComponent(0.88).cgColor, UIColor.clear.cgColor]
++            gradient.locations = [0, 0.62, 0.82, 1]
++            self.fade = gradient
++        }
++        CATransaction.begin()
++        CATransaction.setDisableActions(true)
++        gradient.frame = self.bounds
++        self.layer.mask = gradient
++        CATransaction.commit()
++    }
++
+     private var style = -1
+     private var dark = false
+ 
+@@ -128,6 +150,7 @@
+     }
+ 
+     @objc private func refreshEffect() {
++        self.setNeedsLayout()
+         if self.style <= 0 || UIAccessibility.isReduceTransparencyEnabled {
+             self.blur.effect = nil
+         } else {
+@@ -3240,6 +3263,7 @@
+                 transition.updateFrame(view: current, frame: frame)
+             } else {
+                 backdrop = NebulaChatBackdropView(frame: frame)
++                backdrop.fadesAtBottom = true
+                 self.nebulaChatBackdrop = backdrop
+                 self.contentContainerNode.contentNode.view.insertSubview(backdrop, belowSubview: self.floatingTopicsPanelContainer.view)
+             }
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderButtonNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderButtonNode.swift
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderButtonNode.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderButtonNode.swift
+@@ -299,7 +299,9 @@
+         let contentScale = fraction + 0.001 * (1.0 - fraction)
+         let contentY = size.height * 0.5 * (1.0 - (usesGlass ? contentScale : fraction))
+         let titleY = size.height - titleSize.height - (usesGlass ? 7.0 : 9.0)
+-        let diameter = NebulaPeerActionGeometry.circle(slot: size.width, titleY: titleY)
++        let wide = NebulaExpressive.wideProfileButtons
++        let circle = NebulaPeerActionGeometry.circle(slot: size.width, titleY: titleY)
++        let diameter = wide ? min(circle, 48.0) : circle
+         let iconY = usesGlass ? (diameter - iconSize.height) / 2.0 : 1.0
+         transition.updateFrame(node: self.containerNode, frame: CGRect(origin: .zero, size: size))
+         transition.updateFrame(node: self.contentNode, frame: CGRect(origin: CGPoint(x: 0.0, y: contentY), size: size))
+@@ -310,10 +312,11 @@
+         let radius: CGFloat
+         if usesGlass {
+             let scaledDiameter = diameter * contentScale
++            let scaledWidth = wide ? max(diameter, size.width - 2.0) * contentScale : scaledDiameter
+             let iconCenterY = contentY + size.height / 2.0 + (diameter / 2.0 - size.height / 2.0) * contentScale
+             radius = scaledDiameter / 2.0
+-            backgroundFrame = CGRect(x: (size.width - scaledDiameter) / 2.0, y: iconCenterY - radius,
+-                width: scaledDiameter, height: scaledDiameter)
++            backgroundFrame = CGRect(x: (size.width - scaledWidth) / 2.0, y: iconCenterY - radius,
++                width: scaledWidth, height: scaledDiameter)
+         } else {
+             let backgroundY = size.height * (1.0 - fraction)
+             let backgroundHeight = max(0.0, size.height - backgroundY)
+diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveInstantVideoNode/Sources/ChatMessageInteractiveInstantVideoNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveInstantVideoNode/Sources/ChatMessageInteractiveInstantVideoNode.swift
+--- a/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveInstantVideoNode/Sources/ChatMessageInteractiveInstantVideoNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveInstantVideoNode/Sources/ChatMessageInteractiveInstantVideoNode.swift
+@@ -1492,7 +1492,8 @@
+             if let current = self.playbackStatusNode {
+                 playbackStatusNode = current
+             } else {
+-                playbackStatusNode = InstantVideoRadialStatusNode(color: UIColor(white: 1.0, alpha: 0.6), hasSeek: !isViewOnceMessage, sparks: isViewOnceMessage)
++                let ringColor = isViewOnceMessage ? UIColor(white: 1.0, alpha: 0.6) : item.presentationData.theme.theme.list.itemAccentColor
++                    playbackStatusNode = InstantVideoRadialStatusNode(color: ringColor, hasSeek: !isViewOnceMessage, sparks: isViewOnceMessage)
+                 playbackStatusNode.alpha = 0.0
+                 Queue.mainQueue().after(0.15) {
+                     playbackStatusNode.alpha = 1.0
+diff --git a/submodules/TelegramUI/Components/Chat/InstantVideoRadialStatusNode/Sources/InstantVideoRadialStatusNode.swift b/submodules/TelegramUI/Components/Chat/InstantVideoRadialStatusNode/Sources/InstantVideoRadialStatusNode.swift
+--- a/submodules/TelegramUI/Components/Chat/InstantVideoRadialStatusNode/Sources/InstantVideoRadialStatusNode.swift
++++ b/submodules/TelegramUI/Components/Chat/InstantVideoRadialStatusNode/Sources/InstantVideoRadialStatusNode.swift
+@@ -453,7 +453,7 @@
+             path.stroke()
+             
+             if parameters.hasSeek {
+-                let handleSide = 16.0 * min(1.0, (parameters.dimProgress * 2.0))
++                let handleSide = (8.0 + 8.0 * min(1.0, parameters.dimProgress * 2.0)) * min(1.0, max(0.0, progress * 60.0))
+                 let handleSize = CGSize(width: handleSide, height: handleSide)
+                 let handlePosition = CGPoint(x: 0.5 * pathDiameter * cos(endAngle), y: 0.5 * pathDiameter * sin(endAngle)).offsetBy(dx: bounds.size.width / 2.0, dy: bounds.size.height / 2.0)
+                 let handleFrame = CGRect(origin: CGPoint(x: floorToScreenPixels(handlePosition.x - handleSize.width / 2.0), y: floorToScreenPixels(handlePosition.y - handleSize.height / 2.0)), size: handleSize)

@@ -15,6 +15,16 @@ public enum NebulaExpressive {
         }
     }
 
+    private static let wideProfileButtonsKey = "nebula.profile_wide_actions"
+    public static var wideProfileButtons: Bool {
+        get { UserDefaults.standard.bool(forKey: wideProfileButtonsKey) }
+        set {
+            guard newValue != wideProfileButtons else { return }
+            UserDefaults.standard.set(newValue, forKey: wideProfileButtonsKey)
+            NebulaSettingsStore.shared.refreshPresentation()
+        }
+    }
+
     private static let chatBackdropKey = "nebula.material_chat_backdrop"
     public static var chatBackdrop: Int {
         get {

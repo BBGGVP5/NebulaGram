@@ -13,6 +13,7 @@ final class NebulaExpressiveController: UITableViewController {
         [
             ("expressive_vectors", t("Фигурные значки", "Shaped icons"), store.expressiveVectors, "seal.fill"),
             ("ios_sections", t("Секции в стиле iOS", "iOS-style sections"), NebulaExpressive.iosSections, "rectangle.stack"),
+            ("profile_wide_actions", t("Широкие кнопки профиля", "Wide profile buttons"), NebulaExpressive.wideProfileButtons, "capsule"),
             ("expressive_120hz", t("Плавность до 120 Гц", "Up to 120 Hz"), store.expressiveFast, "speedometer"),
             ("expressive_low_memory", t("Экономия памяти", "Memory saver"), store.expressiveLowMemory, "memorychip"),
             ("tap_currency", t("Суммы в сообщениях", "Amounts in messages"), store.tapCurrency, "dollarsign.circle")
@@ -295,7 +296,10 @@ final class NebulaExpressiveController: UITableViewController {
 
     @objc private func toggleChanged(_ sender: NebulaSwitchControl) {
         let key = controls[sender.tag].0
-        if key == "ios_sections" {
+        if key == "profile_wide_actions" {
+            NebulaExpressive.wideProfileButtons = sender.isOn
+            refreshRows()
+        } else if key == "ios_sections" {
             NebulaExpressive.iosSections = sender.isOn
             NebulaSettingsStyle.applySectionInsets(to: tableView)
             refreshRows()

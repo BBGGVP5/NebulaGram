@@ -84,10 +84,11 @@ final class SceneDelegate:UIResponder,UIWindowSceneDelegate {
  }
  func report() {
   guard let controller=root.presentedViewController,let front=find(controller.view,"nebula.camera.front") as? UIControl,
-        let rear=find(controller.view,"nebula.camera.rear") as? UIControl,let close=find(controller.view,"nebula.camera.close") else{fatalError("Camera controls missing")}
+        let rear=find(controller.view,"nebula.camera.rear") as? UIControl else{fatalError("Camera controls missing")}
   let large=controller.traitCollection.preferredContentSizeCategory == .extraExtraExtraLarge
   guard let card=find(controller.view,"nebula.camera.card"),let backdrop=find(controller.view,"nebula.camera.backdrop") else{fatalError("Missing inline card or dim backdrop")}
-  save("layout.json",["case":name,"frontVisible":visible(front),"rearVisible":visible(rear),"closeVisible":visible(close),
+  save("layout.json",["case":name,"frontVisible":visible(front),"rearVisible":visible(rear),"vertical":front.convert(front.bounds,to:controller.view).maxY <= rear.convert(rear.bounds,to:controller.view).minY,
+       "trailing":abs(card.frame.maxX-composer.frame.maxX)<1 && (large || card.frame.width < composer.frame.width),
        "frontSelected":front.isSelected,"rearSelected":rear.isSelected,"largeFont":large,
        "frontHeight":front.bounds.height,"rearHeight":rear.bounds.height,"panelHeight":card.bounds.height,
        "aboveComposer":card.frame.maxY<=composer.frame.minY-7.5,"dimAmount":backdrop.backgroundColor?.cgColor.alpha ?? 0])
@@ -109,8 +110,7 @@ final class SceneDelegate:UIResponder,UIWindowSceneDelegate {
    self.waitForDismiss(stage:"choice",attempt:0){
    self.presentCamera()
    DispatchQueue.main.asyncAfter(deadline:.now()+1){
-    guard let controller=self.root.presentedViewController,let close=self.find(controller.view,"nebula.camera.close") as? UIControl else{fatalError("No close control")}
-    close.sendActions(for:.touchUpInside)
+    guard let controller=self.root.presentedViewController, controller.accessibilityPerformEscape() else{fatalError("Cannot dismiss camera menu")}
     self.waitForDismiss(stage:"close",attempt:0){
      self.presentCamera()
      DispatchQueue.main.asyncAfter(deadline:.now()+0.5){
@@ -154,10 +154,10 @@ final class SceneDelegate:UIResponder,UIWindowSceneDelegate {
             subprocess.run(['xcrun','simctl','terminate',device,BUNDLE],check=False)
             run('xcrun','simctl','launch',device,BUNDLE,name)
             report = wait_report(container/'layout.json',name)
-            assert all(report[k] for k in ['frontVisible','rearVisible','closeVisible']),report
+            assert all(report[k] for k in ['frontVisible','rearVisible','vertical','trailing']),report
             assert report['frontSelected']==('front' in name) and report['rearSelected']==('rear' in name),report
             assert report['largeFont']==('large' in name),report
-            assert report['aboveComposer'] and abs(report['dimAmount']-0.55)<0.01,report
+            assert report['aboveComposer'] and abs(report['dimAmount']-0.10)<0.01,report
             run('xcrun','simctl','io',device,'screenshot',images/(name+'.png'))
             (images/(name+'.json')).write_text(json.dumps(report,indent=2)+'\n')
             (container/'verify.trigger').write_text(name)
