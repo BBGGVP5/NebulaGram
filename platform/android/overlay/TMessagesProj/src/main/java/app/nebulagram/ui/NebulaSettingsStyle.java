@@ -70,7 +70,7 @@ public final class NebulaSettingsStyle {
 
     /** Subtle hairline border only when cards and page are very close in luminance. */
     public static int cardStrokeColor(Context context) {
-        if (NebulaExpressive.enabled()) return Color.TRANSPARENT;
+        if (NebulaExpressive.enabled()) return ColorUtils.setAlphaComponent(NebulaTheme.of(context).onSurface(), 22);
         NebulaTheme theme = NebulaTheme.of(context);
         int page = basePageColor(context);
         int card = cardFillColor(context);

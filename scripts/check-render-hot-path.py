@@ -72,7 +72,7 @@ with tempfile.TemporaryDirectory(prefix='nebula-render-hot-path-') as folder:
   NebulaTheme theme=NebulaTheme.theme;
   int cases=0;
   for(boolean dark:new boolean[]{true,false}) for(int base:new int[]{0xff191919,0xfe242a2f,0x00112233,0xffffffff,0xff000000})
-   for(int index=0;index<5;index++) for(boolean material:new boolean[]{false,true,false}) {
+   for(int index=0;index<NebulaExpressive.NIGHT.length;index++) for(boolean material:new boolean[]{false,true,false}) {
     theme.dark=dark;theme.container=base;NebulaExpressive.color=index;NebulaExpressive.material=material;
     headerTextColor(null);
     int fill=cardFillColor(null);

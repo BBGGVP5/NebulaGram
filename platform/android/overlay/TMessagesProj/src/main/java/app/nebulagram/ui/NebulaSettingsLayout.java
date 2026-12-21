@@ -12,6 +12,7 @@ public final class NebulaSettingsLayout extends FrameLayout {
     private boolean keepTitle;
     private final ActionBar bar;
     private final View body;
+    private final NebulaMiniPlayer dock;
     private final boolean overlayHeader;
     private final android.widget.ScrollView scroll;
     private final int initialTopPadding;
@@ -53,6 +54,8 @@ public final class NebulaSettingsLayout extends FrameLayout {
         if (body.getParent() instanceof ViewGroup) ((ViewGroup) body.getParent()).removeView(body);
         addView(body);
         addView(bar);
+        dock = scroll == null ? null : new NebulaMiniPlayer(context, true);
+        if (dock != null) addView(dock);
         android.widget.ImageView back = bar.getBackButton();
         if (back != null) {
             back.setBackground(NebulaSettingsStyle.headerCircleBackground(context));
@@ -132,13 +135,16 @@ public final class NebulaSettingsLayout extends FrameLayout {
                 MeasureSpec.makeMeasureSpec(height, MeasureSpec.AT_MOST));
         int top = bar.getVisibility() == GONE ? 0 : bar.getMeasuredHeight();
         if (overlayHeader) scroll.setPadding(scroll.getPaddingLeft(), initialTopPadding + top, scroll.getPaddingRight(), scroll.getPaddingBottom());
+        int playerHeight = dock != null && dock.getVisibility() == VISIBLE ? org.telegram.messenger.AndroidUtilities.dp(62) : 0;
+        if (playerHeight != 0) dock.measure(MeasureSpec.makeMeasureSpec(Math.max(0, width - org.telegram.messenger.AndroidUtilities.dp(16)), MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(org.telegram.messenger.AndroidUtilities.dp(56), MeasureSpec.EXACTLY));
         body.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(Math.max(0, height - (overlayHeader ? 0 : top)), MeasureSpec.EXACTLY));
+                MeasureSpec.makeMeasureSpec(Math.max(0, height - playerHeight - (overlayHeader ? 0 : top)), MeasureSpec.EXACTLY));
         int fullWidth = MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY);
         int fullHeight = MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY);
         for (int i = 0; i < getChildCount(); i++) {
             View child = getChildAt(i);
-            if (child != body && child != bar && child.getVisibility() != GONE) {
+            if (child != body && child != bar && child != dock && child.getVisibility() != GONE) {
                 child.measure(fullWidth, fullHeight);
             }
         }
@@ -150,9 +156,14 @@ public final class NebulaSettingsLayout extends FrameLayout {
         bar.layout(0, 0, getMeasuredWidth(), top);
         int bodyTop = overlayHeader ? 0 : top;
         body.layout(0, bodyTop, getMeasuredWidth(), bodyTop + body.getMeasuredHeight());
+        if (dock != null && dock.getVisibility() == VISIBLE) {
+            int x = (getMeasuredWidth() - dock.getMeasuredWidth()) / 2;
+            int y = bodyTop + body.getMeasuredHeight();
+            dock.layout(x, y, x + dock.getMeasuredWidth(), y + dock.getMeasuredHeight());
+        }
         for (int i = 0; i < getChildCount(); i++) {
             View child = getChildAt(i);
-            if (child != body && child != bar && child.getVisibility() != GONE) {
+            if (child != body && child != bar && child != dock && child.getVisibility() != GONE) {
                 child.layout(0, 0, getMeasuredWidth(), getMeasuredHeight());
             }
         }

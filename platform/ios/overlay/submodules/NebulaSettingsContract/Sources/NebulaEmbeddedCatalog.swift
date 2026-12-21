@@ -1328,7 +1328,7 @@ enum NebulaEmbeddedCatalog {
       "ios_mapping": "native",
       "default": 0,
       "min": 0,
-      "max": 4
+      "max": 11
     },
     {
       "key": "expressive_wallpaper",

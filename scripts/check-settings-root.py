@@ -48,6 +48,7 @@ sources = {
     'android/graphics/drawable/RippleDrawable.java':'package android.graphics.drawable;public class RippleDrawable extends Drawable {public RippleDrawable(Object c,Object d,Object m){}}',
     'android/graphics/drawable/InsetDrawable.java':'package android.graphics.drawable;public class InsetDrawable extends Drawable {public Drawable child;public InsetDrawable(Drawable d,int n){child=d;}protected void onBoundsChange(android.graphics.Rect r){child.setBounds(r);}}',
     'org/telegram/messenger/AndroidUtilities.java':'package org.telegram.messenger;public class AndroidUtilities {public static int dp(int n){return n;}}',
+    'app/nebulagram/ui/NebulaMiniPlayer.java':'package app.nebulagram.ui;public class NebulaMiniPlayer extends android.view.View {public NebulaMiniPlayer(android.content.Context c, boolean dock){visibility=GONE;}}',
     'app/nebulagram/ui/NebulaSettingsHero.java':'package app.nebulagram.ui;public class NebulaSettingsHero extends android.view.View {public int titleScrollAnchor(){return 140;}}',
     'android/view/ViewTreeObserver.java':'package android.view;import java.util.*;public class ViewTreeObserver {public interface OnScrollChangedListener {void onScrollChanged();}public ArrayList<OnScrollChangedListener> list=new ArrayList<>();public void addOnScrollChangedListener(OnScrollChangedListener l){list.add(l);}public void removeOnScrollChangedListener(OnScrollChangedListener l){list.remove(l);}public boolean isAlive(){return true;}}',
 
@@ -129,6 +130,11 @@ public class RootTest {
    bar.wantedHeight=barHeight;root.measure(390,800);root.layout(0,0,390,800);
    if(scroll.top!=0||scroll.h!=800||scroll.pt!=12+barHeight||scroll.pl!=16||scroll.pb!=24)throw new AssertionError("glass overlay inset accumulated or clipped content");
   }
+  View dock=((android.view.ViewGroup)root).getChildAt(2);
+  dock.visibility=View.VISIBLE;root.measure(390,800);root.layout(0,0,390,800);
+  if(scroll.h!=738||dock.w!=374||dock.h!=56||dock.top!=738||dock.left!=8)throw new AssertionError("music dock obscures settings");
+  dock.visibility=View.GONE;root.measure(390,800);root.layout(0,0,390,800);
+  if(scroll.h!=800)throw new AssertionError("stopped player retained bottom inset");
   bar.visibility=View.GONE;root.measure(390,800);root.layout(0,0,390,800);if(scroll.pt!=12)throw new AssertionError("hidden glass bar retains inset");
   bar.visibility=0;bar.wantedHeight=64;scroll=new android.widget.ScrollView();android.view.ViewGroup column=new android.view.ViewGroup();column.addView(new app.nebulagram.ui.NebulaSettingsHero());scroll.addView(column);
   android.widget.FrameLayout frame=new android.widget.FrameLayout(new android.content.Context());frame.addView(scroll);root=NebulaSettingsLayout.wrap(new android.content.Context(),bar,frame);

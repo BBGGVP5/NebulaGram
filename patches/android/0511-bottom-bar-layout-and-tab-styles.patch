@@ -1,0 +1,75 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
+@@ -89,7 +89,15 @@
+         final int height = MeasureSpec.getSize(heightMeasureSpec);
+         final int tabHeight = height - getPaddingTop() - getPaddingBottom();
+ 
+-        if (maxWidthPx > 0 && width > maxWidthPx) {
++        int shape = app.nebulagram.ui.NebulaDockStyle.style();
++        boolean wide = shape < 2;
++        if (getBackground() instanceof org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable) {
++            org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable bg =
++                (org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable) getBackground();
++            bg.setRadius(app.nebulagram.ui.NebulaDockStyle.radius(shape));
++            bg.setPadding(shape == 0 ? 0 : dp(8 - .334f));
++        }
++        if (!wide && maxWidthPx > 0 && width > maxWidthPx) {
+             width = maxWidthPx;
+         }
+ 
+@@ -99,7 +107,7 @@
+             if (isViewVisible(getChildAt(a))) visibleTabs++;
+         }
+         final int minTotalWidthForTabs = Math.min(
+-                dp(app.nebulagram.ui.NebulaBottomBar.minimumTabsWidth(visibleTabs)), maxTotalWidthForTabs);
++                wide ? maxTotalWidthForTabs : dp(app.nebulagram.ui.NebulaBottomBar.minimumTabsWidth(visibleTabs)), maxTotalWidthForTabs);
+ 
+         int chosenPass = PASS_TEXT_SIZES_DP.length - 1;
+         float lastMeasuredTextSize = -1;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
+@@ -138,6 +138,8 @@
+     private float nebulaLabelAlpha, nebulaSlide;
+     private boolean nebulaMaterial;
+ 
++    private int nebulaTabStyle;
++
+     public float nebulaWeight() {
+         float p = Math.max(0f, Math.min(1f, hasGestureSelectedOverride ? gestureSelectedOverride : isSelectedAnimator.getFloatValue()));
+         return p * (1f + .3f * (float) Math.sin(Math.PI * p));
+@@ -216,7 +218,12 @@
+             canvas.saveLayer(0, 0, viewWidth, getHeight(), null);
+         }
+ 
+-        super.dispatchDraw(canvas);
++        if (nebulaTabStyle == 2 && getParent() instanceof MainTabsLayout && selectedFactor < .5f) {
++            paintCounterBackground.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
++            canvas.drawCircle(viewWidth / 2f, getHeight() / 2f, dp(4), paintCounterBackground);
++        } else {
++            super.dispatchDraw(canvas);
++        }
+ 
+         if (hasCounter > 0) {
+             canvas.save();
+@@ -824,7 +831,18 @@
+     public void nebulaApplyLabel() {
+         nebulaUpdateSettingsIcon(nebulaSettingsAccount);
+         checkPlayAnimation(false);
+-        app.nebulagram.ui.NebulaBottomBar.applyTabLabel(backupImageView != null && backupImageView.getVisibility() == VISIBLE ? backupImageView : imageView, textView);
++        android.view.View icon = backupImageView != null && backupImageView.getVisibility() == VISIBLE ? backupImageView : imageView;
++        app.nebulagram.ui.NebulaBottomBar.applyTabLabel(icon, textView);
++        nebulaTabStyle = app.nebulagram.ui.NebulaDockStyle.tabs();
++        if (nebulaTabStyle != 0) {
++            textView.setVisibility(GONE);
++            if (icon != null && icon.getLayoutParams() instanceof FrameLayout.LayoutParams) {
++                FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) icon.getLayoutParams();
++                params.gravity = Gravity.CENTER;
++                params.topMargin = 0;
++                icon.setLayoutParams(params);
++            }
++        }
+     }
+ 
+     public void setText(CharSequence text) {

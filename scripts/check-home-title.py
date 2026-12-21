@@ -84,7 +84,7 @@ assert 'NebulaLinkShortcut.setHeaderSearchProgress(this, searchFieldVisible)' in
 assert 'showOrUpdateActionMode(0, null)' in dialogs, 'Home Edit must enter chat selection'
 assert 'selectedDialogs.isEmpty() && !nebulaHomeEditing' in dialogs, 'Edit mode must remain open with no chats selected'
 assert 'initialDialogsType == DIALOGS_TYPE_DEFAULT && nebulaHomeEditButton == null' in dialogs, 'Main glass header must omit overflow'
-assert bar.count('if (nebulaHomeLayout) textLeft = Math.max(textLeft, dp(84));') == 2, 'The wider Edit button needs matching measure and layout insets'
+assert bar.count('if (nebulaHomeLayout) textLeft = Math.max(textLeft, nebulaHomeStartInset());') == 2, 'The wider Edit button needs matching measure and layout insets'
 folder_title = (root / 'platform/android/overlay/TMessagesProj/src/main/java/app/nebulagram/ui/NebulaFolderTitleView.java').read_text(encoding='utf-8')
 assert 'AndroidUtilities.displaySize.x / 2' not in folder_title, 'Folder title must use available parent width'
 print('PASS: native title slots include status drawable and share menu/translation bounds')

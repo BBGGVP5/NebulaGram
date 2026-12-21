@@ -94,7 +94,7 @@ public class NebulaRow extends FrameLayout {
 
         title = new TextView(context);
         title.setTextColor(theme.onSurface());
-        title.setTypeface(android.graphics.Typeface.DEFAULT);
+        title.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
         text.addView(title, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -411,24 +411,25 @@ public class NebulaRow extends FrameLayout {
     public NebulaRow value(CharSequence value) {
         badge(value == null ? "" : value.toString(), theme.primary());
         valueMode = true;
-        badge.setBackground(null);
-        badge.setPadding(0, 0, 0, 0);
-        badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        badge.setGravity(Gravity.END);
+        GradientDrawable pill = new GradientDrawable();
+        pill.setCornerRadius(AndroidUtilities.dp(18));
+        pill.setColor(NebulaTheme.stateLayer(theme.onSurface(), .085f));
+        badge.setBackground(pill);
+        badge.setTextColor(theme.onSurface());
+        badge.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        badge.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(6), AndroidUtilities.dp(10), AndroidUtilities.dp(6));
+        badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        badge.setGravity(Gravity.CENTER);
         LayoutParams params = (LayoutParams) badge.getLayoutParams();
-        params.setMarginEnd(AndroidUtilities.dp(28));
+        params.setMarginEnd(AndroidUtilities.dp(22));
         badge.setLayoutParams(params);
-        icon.setVisibility(GONE);
-        if (emojiIcon != null) emojiIcon.setVisibility(GONE);
-        if (animatedEmoji != null) animatedEmoji.setVisibility(GONE);
-        indent(false);
         return this;
     }
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         if (badge != null) {
-            badge.setMaxWidth(valueMode ? Math.min(AndroidUtilities.dp(106), MeasureSpec.getSize(widthMeasureSpec) / 3)
+            badge.setMaxWidth(valueMode ? Math.min(AndroidUtilities.dp(156), MeasureSpec.getSize(widthMeasureSpec) * 2 / 5)
                     : Math.max(AndroidUtilities.dp(48), MeasureSpec.getSize(widthMeasureSpec) / 3));
             measureChildWithMargins(badge, widthMeasureSpec, 0, heightMeasureSpec, 0);
             LayoutParams params = (LayoutParams) text.getLayoutParams();

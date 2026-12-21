@@ -1,0 +1,19 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/AudioPlayerAlert.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/AudioPlayerAlert.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/AudioPlayerAlert.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/AudioPlayerAlert.java
+@@ -2872,6 +2872,15 @@
+         });
+     }
+ 
++    public boolean nebulaCanSaveMusic() {
++        return !noforwards && !isMyList();
++    }
++
++    public void nebulaSaveMusic() {
++        MessageObject track = MediaController.getInstance().getPlayingMessageObject();
++        if (track != null && track.isMusic() && nebulaCanSaveMusic()) saveToMusic(track);
++    }
++
+     private void showMenuOptions(View v) {
+         final MessageObject messageObject = MediaController.getInstance().getPlayingMessageObject();
+         if (messageObject == null) {

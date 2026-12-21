@@ -117,7 +117,7 @@ final class NebulaExpressiveController: UITableViewController {
             current = store.expressive ? 1 : 0
             size = CGSize(width: 142, height: 118)
         case 1:
-            labels = ru ? ["Авто", "Голубой", "Розовый", "Мятный", "Лавандовый"] : ["Auto", "Blue", "Pink", "Mint", "Lavender"]
+            labels = ru ? ["Авто", "Голубой", "Сакура", "Мята", "Сирень", "Лагуна", "Дюна", "Эвкалипт", "Янтарь", "Коралл", "Туман", "Ирис"] : ["Auto", "Blue", "Cherry", "Mint", "Lilac", "Lagoon", "Dune", "Eucalyptus", "Amber", "Coral", "Mist", "Iris"]
             current = store.expressiveColor
             size = CGSize(width: 44, height: 44)
         case 3:

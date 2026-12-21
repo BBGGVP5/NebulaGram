@@ -22,16 +22,12 @@ public class NebulaCard extends LinearLayout {
 
     private final NebulaTheme theme;
     private NebulaSectionGlass glass;
-    private final boolean linked = NebulaExpressive.enabled() && !NebulaShape.separateRows();
-    private final boolean separate = linked || NebulaShape.separateRows();
-    private final android.graphics.Paint panelPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-    private final android.graphics.Path panelPath = new android.graphics.Path();
-    private final float[] corners = new float[8];
+    private final boolean separate = NebulaShape.separateRows();
     private final android.graphics.RectF bounds = new android.graphics.RectF();
 
     @Override protected void onDraw(android.graphics.Canvas canvas) {
         super.onDraw(canvas);
-        if ((!linked && glass == null) || getBackground() != null) return;
+        if (glass == null || getBackground() != null) return;
         int page = NebulaSettingsStyle.basePageColor(getContext());
         int fill = NebulaSettingsStyle.cardFillColor(getContext());
         if (separate) {
@@ -41,18 +37,7 @@ public class NebulaCard extends LinearLayout {
                 if (row.getVisibility() != VISIBLE || row.getAlpha() == 0f || row.getBackground() != null) continue;
                 bounds.set(row.getX(), row.getY(), row.getX() + row.getWidth(), row.getY() + row.getHeight());
                 if (canvas.quickReject(bounds, android.graphics.Canvas.EdgeType.AA)) continue;
-                int top = linked && i>0 ? AndroidUtilities.dp(5) : radius;
-                int bottom = linked && i+1<getChildCount() ? AndroidUtilities.dp(5) : radius;
-                if (glass != null) {
-                    glass.draw(canvas, bounds, top, bottom, row.getAlpha(), page, fill, theme.isDark());
-                } else {
-                    for (int j=0;j<8;j++) corners[j]=j<4 ? top : bottom;
-                    panelPath.rewind();
-                    panelPath.addRoundRect(bounds,corners,android.graphics.Path.Direction.CW);
-                    panelPaint.setColor(fill);
-                    panelPaint.setAlpha(Math.round(row.getAlpha()*255));
-                    canvas.drawPath(panelPath,panelPaint);
-                }
+                glass.draw(canvas, bounds, radius, radius, row.getAlpha(), page, fill, theme.isDark());
             }
         } else {
             bounds.set(0, 0, getWidth(), getHeight());
@@ -68,7 +53,6 @@ public class NebulaCard extends LinearLayout {
         super(context);
         theme = NebulaTheme.of(context);
         setOrientation(VERTICAL);
-        if (linked) setWillNotDraw(false);
 
         if (separate) {
             if (NebulaSectionGlass.enabled()) {
@@ -128,7 +112,7 @@ public class NebulaCard extends LinearLayout {
      */
     private NebulaCard addSeparate(View row) {
         int radius = NebulaShape.radius(18);
-        if (glass != null || linked) {
+        if (glass != null) {
             row.setBackground(null);
             row.setOutlineProvider(new android.view.ViewOutlineProvider() {
                 @Override public void getOutline(View view, android.graphics.Outline outline) {
@@ -141,7 +125,7 @@ public class NebulaCard extends LinearLayout {
         row.setClipToOutline(true);
         LayoutParams params = new LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        if (hasRows) params.topMargin = AndroidUtilities.dp(linked ? 2 : 6);
+        if (hasRows) params.topMargin = AndroidUtilities.dp(6);
         addView(row, params);
         hasRows = true;
         return this;
@@ -193,12 +177,12 @@ public class NebulaCard extends LinearLayout {
     public static View header(Context context, CharSequence text) {
         TextView view = new Header(context);
         view.setText(text);
-        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        view.setTextColor(NebulaSettingsStyle.headerTextColor(context));
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        view.setTextColor(NebulaTheme.of(context).onSurface());
         view.setTypeface(AndroidUtilities.bold());
         view.setAllCaps(false);
-        view.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(18),
-                AndroidUtilities.dp(18), AndroidUtilities.dp(8));
+        view.setPadding(AndroidUtilities.dp(3), AndroidUtilities.dp(18),
+                AndroidUtilities.dp(3), AndroidUtilities.dp(9));
         return view;
     }
 
@@ -219,8 +203,9 @@ public class NebulaCard extends LinearLayout {
             // The introduction already owns the gap to the first setting.
             // Later group headers retain their separation from the last card.
             int top = afterIntroduction ? 0 : NebulaShape.gap(18);
-            if (getPaddingTop() != top) {
-                setPadding(getPaddingLeft(), top, getPaddingRight(), getPaddingBottom());
+            int side = AndroidUtilities.dp(getParent() instanceof NebulaCard ? 15 : 3);
+            if (getPaddingTop() != top || getPaddingLeft() != side) {
+                setPadding(side, top, side, getPaddingBottom());
             }
             super.onMeasure(width, height);
         }

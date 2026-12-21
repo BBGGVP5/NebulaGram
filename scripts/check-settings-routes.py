@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory(prefix='nebula-settings-routes-') as work:
   public SearchResult(int id,String name,String tag,int icon,Runnable action){guid=id;title=name;open=action;}
  }}}''')
  definitions='''package app.nebulagram.ui;class Target {Object[]args;String focus;int row=-1;Target(Object...args){this.args=args;}Target focus(String s){focus=s;return this;}Target focusRowIndex(int r){row=r;return this;}}\n'''
- for name in names:definitions+='class '+name+' extends Target {static final int SECTION_APPEARANCE=0,SECTION_CHATS=1,SECTION_GENERAL=4,SECTION_FOLDERS=5,SECTION_MESSAGES=6,SECTION_PROFILE=7,SECTION_GLASS=12,TOOLS=4,CHATS=2,MEDIA=5,NAVIGATION=3;static final String SCREEN_ADVANCED="advanced";'+name+'(Object...args){super(args);}}\n'
+ for name in names:definitions+='class '+name+' extends Target {static final int SECTION_APPEARANCE=0,SECTION_CHATS=1,SECTION_GENERAL=4,SECTION_FOLDERS=5,SECTION_MESSAGES=6,SECTION_PROFILE=7,SECTION_GLASS=12,TOOLS=4,CHATS=2,MEDIA=5,NAVIGATION=3,MINI_PAGE=0,FULL_PAGE=1,GESTURES=2;static final String SCREEN_ADVANCED="advanced";'+name+'(Object...args){super(args);}}\n'
  definitions+='class NebulaAiServiceEditorFragment {static Target neuroDeck(){return new Target();}}'
  definitions+='class NebulaUpdateSettingsSheet {static void show(org.telegram.ui.ActionBar.BaseFragment host){host.last="updates";}}'
  (package/'Targets.java').write_text(definitions,encoding='utf-8')
@@ -57,7 +57,7 @@ with tempfile.TemporaryDirectory(prefix='nebula-settings-routes-') as work:
  static void check(boolean b){if(!b)throw new AssertionError();}
  public static void main(String[]args){BaseFragment host=new BaseFragment();int checked=0;
  for(int id=0;id<=12;id++){check(NebulaSettingsSearch.openSection(host,id,"focus",3));Target target=(Target)host.last;check(target instanceof NebulaSectionFragment&&target.row==3&&(int)target.args[0]==id);checked++;}
- int[]ids={-1,-10,-11,-12,-13,-14,-16,-17,-18,-19,-20,-21,-22,-23,-24,-25,-26,-27,-28,-29,-30,-31,-32,-33,-34,-35,-36,-62,-63,-64,-65,-66,-67,-68,-69,-70,-71,-72,-73,-74,-75,-76,-77,-78,-79,-80,-81,-82,-83,-84,-85,-86};
+ int[]ids={-1,-10,-11,-12,-13,-14,-16,-17,-18,-19,-20,-21,-22,-23,-24,-25,-26,-27,-28,-29,-30,-31,-32,-33,-34,-35,-36,-62,-63,-64,-65,-66,-67,-68,-69,-70,-71,-72,-73,-74,-75,-76,-77,-78,-79,-80,-81,-82,-83,-84,-85,-86,-87,-88,-89};
  for(int id:ids){host.last=null;check(NebulaSettingsSearch.openSection(host,id,"focus",-1));check(host.last!=null);checked++;}
  check(NebulaSettingsSearch.openSection(host,-74,null,-1)&&host.last instanceof NebulaMessageItemsFragment);
  for(int id:new int[]{-72,-73}){check(NebulaSettingsSearch.openSection(host,id,null,-1)&&host.last instanceof NebulaChatDetails&&((Target)host.last).args[0].equals(id==-72));}
@@ -82,7 +82,8 @@ with tempfile.TemporaryDirectory(prefix='nebula-settings-routes-') as work:
  check(NebulaSettingsSearch.openSection(host,-84,null,-1)&&host.last instanceof NebulaAiHistorySettingsFragment);
  check(NebulaSettingsSearch.openSection(host,-85,null,-1)&&host.last instanceof NebulaPillsFragment);
  check(NebulaSettingsSearch.openSection(host,-86,null,-1)&&host.last instanceof NebulaExportFragment);
- for(int id:new int[]{-2,-9,-15,-37,-87,13,999,Integer.MIN_VALUE}){Object last=host.last;check(!NebulaSettingsSearch.openSection(host,id,null,-1)&&host.last==last);}
+ for(int page=0;page<3;page++)check(NebulaSettingsSearch.openSection(host,-87-page,null,-1)&&host.last instanceof NebulaPlayerSettings&&((Target)host.last).args[0].equals(page));
+ for(int id:new int[]{-2,-9,-15,-37,-90,13,999,Integer.MIN_VALUE}){Object last=host.last;check(!NebulaSettingsSearch.openSection(host,id,null,-1)&&host.last==last);}
  System.out.println(checked+" shared settings destinations, account ownership, legacy focus and unknown-route rejection passed");}}
 '''
  # Root card labels + rows inside all settings hubs, in source order. The outer
@@ -90,7 +91,7 @@ with tempfile.TemporaryDirectory(prefix='nebula-settings-routes-') as work:
  groups=[]
  for fname,expected in [
     ('NebulaSettingsFragment.java',[4,0,-66,-67,-75,-31]),
-    ('NebulaSettingsHubFragment.java',[4,-18,0,-70,-20,1,6,-28,-71,-73,-72,7,2,5,-32,-79,-12,-80,-68,-23,-30,-26,-76,-17,-77,-16,-78,-33,-19])]:
+    ('NebulaSettingsHubFragment.java',[4,-18,0,-70,-20,1,6,-28,-71,-73,-72,7,2,5,-32,-79,-12,-80,-68,-23,-30,-26,-87,-88,-89,-76,-17,-77,-16,-78,-33,-19])]:
   labels=re.findall(r'(?:hub|row|section)\(context, R.drawable.\w+, "([^"]+)", "([^"]+)"',(ui/fname).read_text(encoding='utf-8'))
   assert len(labels)==len(expected),(fname,labels)
   groups.extend(zip(labels,expected))

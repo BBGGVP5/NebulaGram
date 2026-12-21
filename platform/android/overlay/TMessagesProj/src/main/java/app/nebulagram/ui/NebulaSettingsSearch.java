@@ -71,6 +71,9 @@ public final class NebulaSettingsSearch {
         else if (section == -84) f.presentFragment(new NebulaAiHistorySettingsFragment());
         else if (section == -85) f.presentFragment(new NebulaPillsFragment());
         else if (section == -86) f.presentFragment(new NebulaExportFragment());
+        else if (section == -87) f.presentFragment(new NebulaPlayerSettings(NebulaPlayerSettings.MINI_PAGE));
+        else if (section == -88) f.presentFragment(new NebulaPlayerSettings(NebulaPlayerSettings.FULL_PAGE));
+        else if (section == -89) f.presentFragment(new NebulaPlayerSettings(NebulaPlayerSettings.GESTURES));
         else return false;
         return true;
     }
@@ -280,6 +283,9 @@ public final class NebulaSettingsSearch {
         // Append only: releasing a row above here would shift recent settings on existing installs.
         result.add(new Entry(-74, NebulaText.text("Пункты меню сообщения", "Message menu items"), NebulaText.text("Порядок, ответы и медиа", "Order, replies and media"), R.drawable.msg_list));
         result.add(new Entry(-75, NebulaText.text("Навигация", "Navigation"), NebulaText.text("Нижняя панель и папки", "Bottom bar and folders"), R.drawable.msg_list));
+        result.add(new Entry(-87, NebulaText.text("Мини-плеер", "Mini player"), NebulaText.text("Капсула в чате, обложка и прогресс", "Chat capsule, artwork and progress"), R.drawable.msg_filled_data_music));
+        result.add(new Entry(-88, NebulaText.text("Плеер", "Player"), NebulaText.text("Обложка, фон, очередь и управление", "Artwork, background, queue and controls"), R.drawable.msg_list));
+        result.add(new Entry(-89, NebulaText.text("Жесты плеера", "Player gestures"), NebulaText.text("Свайпы и двойное касание", "Swipes and double tap"), R.drawable.msg_customize));
         result.add(new Entry(-76, NebulaText.text("Музыка и документы", "Music and documents"), NebulaText.text("Плеер, перемотка, тексты песен и просмотр PDF", "Music player, seek bar, lyrics and PDF viewer"), R.drawable.msg_filled_data_music));
         result.add(new Entry(-77, NebulaText.text("Быстрые ответы", "Quick replies"), NebulaText.text("Шаблоны текущего аккаунта", "Templates for this account"), R.drawable.msg_msgbubble));
         result.add(new Entry(-78, NebulaText.text("Метки в Избранном", "Saved Messages labels"), NebulaText.text("Метки и сохранённые сообщения", "Tags and saved messages"), R.drawable.msg_saved));

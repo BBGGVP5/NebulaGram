@@ -546,17 +546,12 @@ public class NebulaSectionFragment extends BaseFragment {
         content.addView(card, cardParams());
 
         if (!NebulaBottomBar.enabled()) return;
+        NebulaDockStyle.add(content, this::refreshPalette);
         content.addView(NebulaCard.header(context,
                 LocaleController.getString(R.string.NebulaAppearanceTitle)));
         NebulaTabsEditor editor = new NebulaTabsEditor(context);
         NebulaCard appearance = new NebulaCard(context);
         appearance.add(editor);
-        appearance.add(toggle(context, R.drawable.msg_customize,
-                R.string.NebulaCompactTabs, R.string.NebulaCompactTabsInfo,
-                NebulaBottomBar.compact(), value -> {
-                    NebulaBottomBar.setCompact(value);
-                    editor.refresh();
-                }));
         appearance.add(feature(context, R.drawable.msg_customize, "tab_springs",
                 "Пружинные анимации", "Spring animations",
                 "Выбор и нажатие вкладок с лёгким отскоком", "Tab selection and presses settle with a light bounce"));

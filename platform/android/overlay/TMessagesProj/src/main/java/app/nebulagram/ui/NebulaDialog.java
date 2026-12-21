@@ -117,7 +117,17 @@ public final class NebulaDialog {
                     dialog.dismiss();
                     if (itemClick != null) itemClick.onClick(dialog, index);
                 });
-                content.addView(row, new LinearLayout.LayoutParams(-1, -2));
+                if (choices) {
+                    android.widget.FrameLayout panel = new android.widget.FrameLayout(context);
+                    panel.setBackground(NebulaChoiceGrid.panel(context, checked, 15));
+                    panel.setClipToOutline(true);
+                    panel.addView(row, new android.widget.FrameLayout.LayoutParams(-1, -2));
+                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+                    lp.setMargins(dp(14), dp(4), dp(14), dp(4));
+                    content.addView(panel, lp);
+                } else {
+                    content.addView(row, new LinearLayout.LayoutParams(-1, -2));
+                }
             }
             if (customView != null) {
                 if (customView instanceof android.widget.EditText) {

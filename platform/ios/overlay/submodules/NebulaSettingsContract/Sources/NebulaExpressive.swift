@@ -11,8 +11,8 @@ public enum NebulaExpressive {
         NebulaSettingsStore.shared.expressiveFast && !lowMemory && !ProcessInfo.processInfo.isLowPowerModeEnabled && !UIAccessibility.isReduceMotionEnabled
     }
 
-    private static let day: [UInt32] = [0, 0x275fa2, 0x9b3963, 0x246841, 0x6844a5]
-    private static let night: [UInt32] = [0, 0xa4caff, 0xffb1d0, 0x9fe5b4, 0xcfbaff]
+    private static let day: [UInt32] = [0, 0x275fa2, 0x9b3963, 0x246841, 0x6844a5, 0x146879, 0x7c4c28, 0x00664a, 0x8a4c02, 0x9e3740, 0x494e5c, 0x5058ab]
+    private static let night: [UInt32] = [0, 0xa4caff, 0xffb1d0, 0x9fe5b4, 0xcfbaff, 0x65d5e8, 0xf0c499, 0x7ce3c1, 0xffc36b, 0xffacaa, 0xbdc6da, 0xb9bfff]
     private static func color(_ rgb: UInt32) -> UIColor {
         UIColor(red: CGFloat(rgb >> 16) / 255, green: CGFloat((rgb >> 8) & 255) / 255, blue: CGFloat(rgb & 255) / 255, alpha: 1)
     }

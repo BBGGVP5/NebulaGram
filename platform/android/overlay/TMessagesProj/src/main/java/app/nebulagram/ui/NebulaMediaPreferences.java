@@ -9,12 +9,12 @@ public final class NebulaMediaPreferences {
     public static SharedPreferences prefs() {
         return ApplicationLoader.applicationContext.getSharedPreferences("nebula_media_settings", 0);
     }
-    public static boolean expressivePlayer() { return prefs().getBoolean("expressive_player", false); }
+    public static boolean expressivePlayer() { return prefs().getBoolean("expressive_player", true); }
     public static boolean lyrics() { return prefs().getBoolean("player_lyrics", false); }
-    public static boolean appleCovers() { return prefs().getBoolean("player_apple_covers", true); }
+    public static boolean appleCovers() { return prefs().getBoolean("player_apple_covers", playerStyle() != STYLE_NOW); }
     /** Вид своего плеера: 0 — Material 3 Expressive, 1 — Apple Music, 2 — Студия. */
-    public static final int STYLE_EXPRESSIVE = 0, STYLE_APPLE = 1, STYLE_LYRICS = 2;
-    public static int playerStyle() { return prefs().getInt("player_style", STYLE_EXPRESSIVE); }
+    public static final int STYLE_EXPRESSIVE = 0, STYLE_APPLE = 1, STYLE_LYRICS = 2, STYLE_NOW = 3;
+    public static int playerStyle() { return Math.max(0, Math.min(STYLE_NOW, prefs().getInt("player_style", STYLE_NOW))); }
     public static void setPlayerStyle(int value) { prefs().edit().putInt("player_style", value).apply(); }
     /** Enhanced-LRC word highlight, background vocals and duet sides. */
     public static boolean wordSync() { return prefs().getBoolean("player_word_sync", false); }
@@ -31,7 +31,7 @@ public final class NebulaMediaPreferences {
     // Preserve the older live-background preference until a specific backdrop is chosen.
     public static int playerBackground() {
         int fallback = playerStyle() == STYLE_LYRICS ? 1 : playerStyle() == STYLE_APPLE || liveBackground() ? 1 : 0;
-        return Math.max(0, Math.min(2, prefs().getInt("player_background", fallback)));
+        return Math.max(0, Math.min(3, prefs().getInt("player_background", fallback)));
     }
     public static boolean pdfViewer() { return prefs().getBoolean("pdf_viewer", true); }
     public static boolean svgViewer() { return prefs().getBoolean("svg_viewer", false); }

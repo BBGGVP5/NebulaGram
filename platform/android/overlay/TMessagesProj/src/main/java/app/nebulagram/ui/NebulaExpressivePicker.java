@@ -13,6 +13,7 @@ import android.widget.TextView;
 import androidx.core.graphics.ColorUtils;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;
+import org.telegram.ui.ActionBar.Theme;
 
 import static app.nebulagram.ui.NebulaText.text;
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -23,6 +24,14 @@ final class NebulaExpressivePicker {
     static void add(LinearLayout parent, Activity host, Runnable rebuild) {
         Context c = parent.getContext();
         boolean expressive = NebulaExpressive.enabled();
+        parent.addView(NebulaCard.header(c, text("Режим темы","Theme mode")));
+        int auto = org.telegram.ui.ActionBar.Theme.selectedAutoNightType;
+        int selected = auto == org.telegram.ui.ActionBar.Theme.AUTO_NIGHT_TYPE_SYSTEM ? 0
+            : auto != org.telegram.ui.ActionBar.Theme.AUTO_NIGHT_TYPE_NONE ? -1
+            : org.telegram.ui.ActionBar.Theme.isCurrentThemeDark() ? 1 : 2;
+        String[] modes = {text("Системная","System"),text("Тёмная","Dark"),text("Светлая","Light")};
+        parent.addView(new NebulaChoiceGrid(c,modes,selected,3,86,
+            index -> new ThemeSample(c,index), index -> setTheme(parent,index,rebuild)));
         parent.addView(NebulaCard.header(c, text("Стиль интерфейса", "Interface style")));
         LinearLayout styles = new LinearLayout(c);
         styles.setBaselineAligned(false);
@@ -56,29 +65,37 @@ final class NebulaExpressivePicker {
         }
         parent.addView(styles,new LinearLayout.LayoutParams(-1,-2));
         if (expressive) {
-            LinearLayout palette = new LinearLayout(c);
-            String[] colors={text("Из темы","Theme"),text("Голубой","Blue"),text("Розовый","Pink"),text("Мятный","Mint"),text("Лавандовый","Lavender")};
+            parent.addView(NebulaCard.header(c, text("Цветовая тема","Color theme")));
+            String[] colors={text("Из темы","Theme"),text("Голубой","Blue"),text("Сакура","Cherry"),
+                text("Мята","Mint"),text("Сирень","Lilac"),text("Лагуна","Lagoon"),
+                text("Дюна","Dune"),text("Эвкалипт","Eucalyptus"),text("Янтарь","Amber"),
+                text("Коралл","Coral"),text("Туман","Mist"),text("Ирис","Iris")};
             NebulaTheme theme = NebulaTheme.of(c);
+            int columns = c.getResources().getConfiguration().fontScale > 1.18f || c.getResources().getConfiguration().screenWidthDp < 360 ? 2 : 3;
+            LinearLayout row=null;
             for (int i=0;i<colors.length;i++) {
+                if (i % columns == 0) {
+                    row = new LinearLayout(c); row.setBaselineAligned(false);
+                    parent.addView(row,new LinearLayout.LayoutParams(-1,-2));
+                }
                 int index=i;
                 TextView swatch=new TextView(c);
-                swatch.setGravity(Gravity.CENTER);
                 swatch.setSelected(NebulaExpressive.palette()==i);
-                swatch.setContentDescription(colors[i]);
+                swatch.setText(colors[i]); swatch.setTextSize(12);
+                swatch.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+                swatch.setTextColor(theme.onSurface());
                 swatch.setFocusable(true);
                 int color=NebulaExpressive.paletteColor(theme.primary(),theme.isDark(),i);
-                GradientDrawable shape=new GradientDrawable();
-                shape.setShape(GradientDrawable.OVAL);
-                shape.setColor(color);
-                swatch.setBackground(new android.graphics.drawable.InsetDrawable(shape,dp(7)));
-                swatch.setTextColor(NebulaExpressive.ink(color));
-                swatch.setTextSize(18);
-                swatch.setText(swatch.isSelected()?"✓":i==0?"A":"");
-                swatch.setOnClickListener(v->{ NebulaExpressive.set(NebulaExpressive.COLOR,index); rebuild.run(); });
-                palette.addView(swatch,new LinearLayout.LayoutParams(dp(48),dp(48)));
+                android.graphics.drawable.GradientDrawable shape=new android.graphics.drawable.GradientDrawable();
+                shape.setColor(color); shape.setCornerRadius(dp(5)); shape.setBounds(0,0,dp(16),dp(16));
+                swatch.setCompoundDrawablesRelative(shape,null,null,null); swatch.setCompoundDrawablePadding(dp(6));
+                swatch.setBackground(NebulaChoiceGrid.panel(c,swatch.isSelected(),12));
+                swatch.setPadding(dp(9),dp(7),dp(5),dp(7)); swatch.setMinHeight(dp(43));
+                swatch.setOnClickListener(v -> { NebulaHaptics.tick(v); NebulaExpressive.set(NebulaExpressive.COLOR,index); rebuild.run(); });
+                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);
+                lp.setMargins(dp(3),dp(3),dp(3),dp(3));
+                row.addView(swatch,lp);
             }
-            palette.setGravity(Gravity.CENTER);
-            parent.addView(palette,new LinearLayout.LayoutParams(-1,dp(52)));
         }
         NebulaCard controls=new NebulaCard(c);
         if (expressive) controls.add(toggle(c,R.drawable.msg_customize,text("Векторные значки","Vector icons"),
@@ -127,6 +144,52 @@ final class NebulaExpressivePicker {
             if(rebuild!=null) rebuild.run();
         });
         return row;
+    }
+
+    private static void setTheme(View parent, int mode, Runnable rebuild) {
+        Theme.cancelAutoNightThemeCallbacks();
+        Theme.selectedAutoNightType = mode == 0 ? Theme.AUTO_NIGHT_TYPE_SYSTEM : Theme.AUTO_NIGHT_TYPE_NONE;
+        Theme.saveAutoNightThemeConfig();
+        if (mode == 0) {
+            Theme.checkAutoNightThemeConditions(true);
+        } else {
+            boolean night = mode == 1;
+            String fallback = night ? "Dark Blue" : "Blue";
+            String key = parent.getContext().getSharedPreferences("themeconfig",0)
+                .getString(night ? "lastDarkTheme" : "lastDayTheme", fallback);
+            Theme.ThemeInfo info = Theme.getTheme(key);
+            if (info == null || info.isDark() != night) info = Theme.getTheme(fallback);
+            if (info != null && Theme.getActiveTheme() != info) Theme.switchThemeWithReveal(info,false,-1,parent);
+        }
+        parent.postDelayed(() -> { if (parent.isAttachedToWindow()) rebuild.run(); }, 420);
+    }
+
+    private static final class ThemeSample extends View {
+        final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final android.graphics.Path split = new android.graphics.Path();
+        final int index;
+        ThemeSample(Context context,int index) { super(context); this.index=index; }
+        @Override protected void onDraw(Canvas c) {
+            float x=getWidth()/2f, y=dp(21);
+            for (int i=0;i<2;i++) {
+                if (index!=0 && index!=i+1) continue;
+                boolean dark=i==0;
+                int save=c.save();
+                if (index==0 && !dark) {
+                    split.rewind(); split.moveTo(0,0);split.lineTo(x+dp(15),0);split.lineTo(x-dp(13),getHeight());split.lineTo(0,getHeight());split.close();
+                    c.clipPath(split);
+                }
+                paint.setColor(dark?0xff111722:0xfff6f7fb);
+                c.drawRoundRect(x-dp(30),y,x+dp(30),y+dp(56),dp(10),dp(10),paint);
+                paint.setColor(dark?0xfff5f7ff:0xff303949);
+                c.drawRoundRect(x-dp(11),y+dp(4),x+dp(11),y+dp(7),dp(2),dp(2),paint);
+                paint.setColor(dark?0xffa4caff:0xffeea834);c.drawCircle(x+dp(17),y+dp(16),dp(5),paint);
+                if (dark) {paint.setColor(0xff111722);c.drawCircle(x+dp(19),y+dp(14),dp(4),paint);}
+                paint.setColor(dark?0xff394452:0xffd4dbe3);
+                for(int n=0;n<3;n++) c.drawRoundRect(x-dp(19),y+dp(26+7*n),x+dp(19-6*n),y+dp(29+7*n),dp(2),dp(2),paint);
+                c.restoreToCount(save);
+            }
+        }
     }
 
     private static final class Sample extends View {

@@ -122,7 +122,7 @@ public final class NebulaSettingsStore {
     public var inlineUnits: Bool { boolean("inline_units", fallback: true) }
     /// "100€ =" shows the amount in another currency (Android `NebulaInlineCurrency`).
     public var expressive: Bool { boolean("expressive_design", fallback: false) }
-    public var expressiveColor: Int { max(0, min(4, integer("expressive_color", fallback: 0))) }
+    public var expressiveColor: Int { max(0, min(11, integer("expressive_color", fallback: 0))) }
     public var expressiveVectors: Bool { boolean("expressive_vectors", fallback: true) }
     public var expressiveLowMemory: Bool { boolean("expressive_low_memory", fallback: false) }
     public var expressiveFast: Bool { boolean("expressive_120hz", fallback: false) }

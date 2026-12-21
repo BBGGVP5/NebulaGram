@@ -132,6 +132,15 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
         if (category == MEDIA) {
             NebulaCard media = new NebulaCard(context);
             media.add(row(context, R.drawable.msg_videocall, "Камера", "Camera", "Съёмка и кружки", "Capture and round videos", () -> presentFragment(new NebulaCameraFragment())));
+            media.add(row(context, R.drawable.msg_filled_data_music, "Мини-плеер", "Mini player",
+                "Капсула в чате, обложка и прогресс", "Chat capsule, artwork and progress",
+                () -> presentFragment(new NebulaPlayerSettings(NebulaPlayerSettings.MINI_PAGE))));
+            media.add(row(context, R.drawable.msg_list, "Плеер", "Player",
+                "Обложка, фон, очередь и управление", "Artwork, background, queue and controls",
+                () -> presentFragment(new NebulaPlayerSettings(NebulaPlayerSettings.FULL_PAGE))));
+            media.add(row(context, R.drawable.msg_customize, "Жесты плеера", "Player gestures",
+                "Свайпы и двойное касание", "Swipes and double tap",
+                () -> presentFragment(new NebulaPlayerSettings(NebulaPlayerSettings.GESTURES))));
             media.add(row(context, R.drawable.msg_filled_data_music, "Музыка и документы", "Music and documents", "Плеер, тексты песен и просмотр PDF", "Player, lyrics and PDF viewer", () -> presentFragment(new NebulaMediaFeaturesFragment())));
             NebulaFormUi.group(content, NebulaText.text("Воспроизведение и съёмка", "Playback and capture"), media);
             NebulaProgressPicker.addControls(content);

@@ -74,7 +74,7 @@ class HeaderTitleMotionCheck {
  SimpleTextView[] titleTextView={new SimpleTextView("Long",160),null};
  SimpleTextView additionalSubTitleOverlayContainer=new SimpleTextView("",0);
  Object titlesContainer=new Object();boolean useContainerForTitles=true,occupyStatusBar=true,verticalClip;
- int getMeasuredWidth(){return 448;}int nebulaTitleEndInset(){return 97;}int dp(int v){return v;}
+ int getMeasuredWidth(){return 448;}int nebulaHomeStartInset(){return 84;}int nebulaTitleEndInset(){return 97;}int dp(int v){return v;}
  int getMeasuredHeight(){return 80;}float getTranslationY(){return 0;}int getStatusBarInset(){return AndroidUtilities.statusBarHeight;}
  boolean shouldClipChild(Object child){return verticalClip;}
  void requestLayout(){layouts++;}

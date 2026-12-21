@@ -1,0 +1,176 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/chat/ChatInputViewsContainer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/chat/ChatInputViewsContainer.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/chat/ChatInputViewsContainer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/chat/ChatInputViewsContainer.java
+@@ -308,14 +308,6 @@
+ 
+         blurredBackgroundDrawable.setBounds(tmpRect);
+         if (drawInputBackground) {
+-            if (app.nebulagram.ui.NebulaExpressive.enabled() && blurredBackgroundDrawable.getAlpha() > 0 && !tmpRect.isEmpty()) {
+-                // Use the animated native top, including a reply, edit or multi-line draft.
+-                int tint = app.nebulagram.ui.NebulaExpressive.bar(getContext());
+-                int fill = android.graphics.Color.argb(blurredBackgroundDrawable.getAlpha(),
+-                    android.graphics.Color.red(tint), android.graphics.Color.green(tint), android.graphics.Color.blue(tint));
+-                canvas.drawRect(0, tmpRect.top + dp(1), getWidth(), getHeight(),
+-                    org.telegram.ui.ActionBar.Theme.fillingPaint(fill));
+-            }
+             Rect effectBounds = blurredBackgroundDrawable.getPaddedBounds();
+             if (nebulaSearchBackground != null && nebulaSearchView.getVisibility() == VISIBLE
+                     && nebulaSearchView.getAlpha() > 0) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityTopPanelLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityTopPanelLayout.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityTopPanelLayout.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityTopPanelLayout.java
+@@ -70,7 +70,11 @@
+ 
+         final float r = Math.min(dp(app.nebulagram.ui.NebulaAppearance.chatHeader() ? 24 : 18), Math.min(clipRectF.width(), clipRectF.height()) / 2f);
+         clipPath.rewind();
+-        clipPath.addRoundRect(clipRectF, r, r, Path.Direction.CW);
++        if (app.nebulagram.ui.NebulaExpressive.enabled()) {
++            clipPath.addRect(clipRectF, Path.Direction.CW);
++        } else {
++            clipPath.addRoundRect(clipRectF, r, r, Path.Direction.CW);
++        }
+ 
+         if (backgroundDrawable != null) {
+             backgroundDrawable.setAlpha((int) (bgAlpha * 255));
+@@ -106,7 +110,13 @@
+     protected void dispatchDraw(@NonNull Canvas canvas) {
+         if (getMetadata().getTotalVisibility() == 0) return;
+ 
+-        if (backgroundDrawable != null) {
++        if (app.nebulagram.ui.NebulaExpressive.enabled()) {
++            // Continue the app bar through the animated stack, including the side-panel inset.
++            int color = app.nebulagram.ui.NebulaExpressive.surface(getContext());
++            int alpha = Math.round(255 * Math.max(0f, Math.min(1f, getMetadata().getTotalVisibility())));
++            canvas.drawRect(Math.max(0, getPaddingLeft() - dp(7)), 0, getWidth(), clipRectF.bottom,
++                    Theme.fillingPaint((color & 0x00ffffff) | (alpha << 24)));
++        } else if (backgroundDrawable != null) {
+             backgroundDrawable.draw(canvas);
+         }
+ 
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
+@@ -477,6 +477,11 @@
+                     }
+                 } else {
+                     counterPaint.setColor(textPaint.getColor());
++                }
++                if (app.nebulagram.ui.NebulaExpressive.enabled()) {
++                    int badge = textPaint.getColor() | 0xff000000;
++                    counterPaint.setColor(badge);
++                    textCounterPaint.setColor(app.nebulagram.ui.NebulaExpressive.ink(badge));
+                 }
+ 
+                 float x;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
+@@ -277,7 +277,7 @@
+                     + view.getSideDrawablesSize() + view.getPaddingLeft() + view.getPaddingRight();
+             title = Math.max(title, width);
+         }
+-        int available = getMeasuredWidth() - dp(84) - nebulaTitleEndInset();
++        int available = getMeasuredWidth() - nebulaHomeStartInset() - nebulaTitleEndInset();
+         return Math.min(visible, app.nebulagram.ui.NebulaHomeTitleGeometry.visibleStories(
+                 nebulaHomeStoryCount, available, title, dp(34), dp(16), dp(8)));
+     }
+@@ -312,7 +312,7 @@
+     }
+ 
+     public float getNebulaHomeStoriesLeft() {
+-        return app.nebulagram.ui.NebulaHomeTitleGeometry.groupLeftFloat(getMeasuredWidth(), dp(84),
++        return app.nebulagram.ui.NebulaHomeTitleGeometry.groupLeftFloat(getMeasuredWidth(), nebulaHomeStartInset(),
+                 nebulaTitleEndInset(), nebulaHomeTitleWidth(), nebulaHomeStoryPrefix(), nebulaHomeStoryProgress);
+     }
+ 
+@@ -783,7 +783,7 @@
+         }
+         if (clipHomeTitle) {
+             // Fading wider text must not move over the plain toolbar actions.
+-            canvas.clipRect(dp(84), 0, Math.max(dp(84), getMeasuredWidth() - nebulaTitleEndInset()), getMeasuredHeight());
++            canvas.clipRect(nebulaHomeStartInset(), 0, Math.max(nebulaHomeStartInset(), getMeasuredWidth() - nebulaTitleEndInset()), getMeasuredHeight());
+         }
+         boolean result = super.drawChild(canvas, child, drawingTime);
+         if (supportsHolidayImage && !titleOverlayShown && !LocaleController.isRTL && (child == titleTextView[0] || child == titleTextView[1] || child == titlesContainer && useContainerForTitles)) {
+@@ -931,6 +931,10 @@
+     }
+ 
+     private boolean isCenterTitle;
++
++    private int nebulaHomeStartInset() {
++        return dp(app.nebulagram.ui.NebulaExpressive.enabled() ? 60 : 84);
++    }
+ 
+     private int nebulaTitleEndInset() {
+         // Titles inside the stories animation container carry a small translation.
+@@ -1903,7 +1907,7 @@
+         } else {
+             textLeft = dp(AndroidUtilities.isTablet() ? 26 : 18);
+         }
+-        if (nebulaHomeLayout) textLeft = Math.max(textLeft, dp(84));
++        if (nebulaHomeLayout) textLeft = Math.max(textLeft, nebulaHomeStartInset());
+         if (nebulaCommunityGlass) textLeft = Math.max(textLeft, nebulaCommunityTitleInset);
+         // textLeft += additionalTextLeft;
+ 
+@@ -2075,7 +2079,7 @@
+             textLeft = glassMode ? dp(24) : dp(AndroidUtilities.isTablet() ? 26 : 18);
+         }
+         textLeft += additionalTextLeft;
+-        if (nebulaHomeLayout) textLeft = Math.max(textLeft, dp(84));
++        if (nebulaHomeLayout) textLeft = Math.max(textLeft, nebulaHomeStartInset());
+         if (nebulaCommunityGlass) textLeft = Math.max(textLeft, nebulaCommunityTitleInset);
+ 
+         if (menu != null && menu.getVisibility() != GONE) {
+@@ -2996,7 +3000,9 @@
+                 || isNebulaSharedHeaderGlass() || chatAvatarContainer != null);
+         if (nebulaSolidBar) {
+             final int height = getHeight() - extraHeight;
+-            canvas.drawRect(0, 0, getWidth(), height, Theme.fillingPaint(app.nebulagram.ui.NebulaExpressive.bar(getContext())));
++            canvas.drawRect(0, 0, getWidth(), height, Theme.fillingPaint(nebulaHomeLayout
++                ? app.nebulagram.ui.NebulaExpressive.surface(getContext())
++                : app.nebulagram.ui.NebulaExpressive.bar(getContext())));
+         }
+         final float nebulaShadeFactor = nebulaSolidBar ? 0f : Math.max(0f, 1f - Math.max(getActionModeFactor(), searchFactor));
+         if ((nebulaFloatingChatHeader || nebulaClassicSavedHeader) && nebulaShadeFactor > 0f) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+@@ -941,6 +941,10 @@
+         private BlurredBackgroundDrawable nebulaMaterialHeader;
+ 
+         public void drawBlurRect(Canvas canvas, float y, Rect rectTmp, Paint blurScrimPaint) {
++            if (app.nebulagram.ui.NebulaExpressive.enabled() && actionBar != null && actionBar.isNebulaHomeLayout()) {
++                canvas.drawRect(rectTmp, Theme.fillingPaint(app.nebulagram.ui.NebulaExpressive.surface(getContext())));
++                return;
++            }
+             if (actionBar != null && actionBar.isNebulaSharedHeaderGlass()) {
+                 if (app.nebulagram.ui.NebulaFeatureSettings.materialHeader()) {
+                     if (nebulaMaterialHeader == null) {
+@@ -3191,7 +3195,17 @@
+             actionBar.setNebulaHomeGlass(homeMaterial);
+             actionBar.setNebulaHomeTabsGlass(homeMaterial);
+             nebulaHomeEditButton = new TextView(context);
+-            nebulaHomeEditButton.setText(app.nebulagram.ui.NebulaText.text("Изм.", "Edit"));
++            boolean materialHome = app.nebulagram.ui.NebulaExpressive.enabled();
++            if (materialHome) {
++                android.graphics.drawable.Drawable edit = context.getResources().getDrawable(R.drawable.msg_edit).mutate();
++                edit.setTint(getThemedColor(Theme.key_actionBarDefaultTitle));
++                edit.setBounds(0, 0, dp(24), dp(24));
++                android.text.SpannableString icon = new android.text.SpannableString(" ");
++                icon.setSpan(new android.text.style.ImageSpan(edit), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
++                nebulaHomeEditButton.setText(icon);
++            } else {
++                nebulaHomeEditButton.setText(app.nebulagram.ui.NebulaText.text("Изм.", "Edit"));
++            }
+             nebulaHomeEditButton.setContentDescription(app.nebulagram.ui.NebulaText.text("Выбрать чаты", "Select chats"));
+             nebulaHomeEditButton.setTextSize(16);
+             nebulaHomeEditButton.setTextColor(getThemedColor(Theme.key_actionBarDefaultTitle));
+@@ -3204,7 +3218,7 @@
+                 }
+             });
+             nebulaHomeEditButton.setOnLongClickListener(v -> { showItemOptions(); return true; });
+-            FrameLayout.LayoutParams editLayout = new FrameLayout.LayoutParams(dp(68), dp(44), Gravity.LEFT | Gravity.TOP);
++            FrameLayout.LayoutParams editLayout = new FrameLayout.LayoutParams(dp(materialHome ? 44 : 68), dp(44), Gravity.LEFT | Gravity.TOP);
+             editLayout.leftMargin = dp(8);
+             actionBar.addView(nebulaHomeEditButton, editLayout);
+             actionBar.setNebulaHomeLeadingView(nebulaHomeEditButton);

@@ -38,8 +38,8 @@ public final class NebulaExpressive {
             }
         }
     };
-    private static final int[] NIGHT = {0, 0xffa4caff,0xffffb1d0,0xff9fe5b4,0xffcfbaff};
-    private static final int[] DAY = {0, 0xff275fa2,0xff9b3963,0xff246841,0xff6844a5};
+    private static final int[] NIGHT = {0, 0xffa4caff,0xffffb1d0,0xff9fe5b4,0xffcfbaff,0xff65d5e8,0xfff0c499,0xff7ce3c1,0xffffc36b,0xffffacaa,0xffbdc6da,0xffb9bfff};
+    private static final int[] DAY = {0, 0xff275fa2,0xff9b3963,0xff246841,0xff6844a5,0xff146879,0xff7c4c28,0xff00664a,0xff8a4c02,0xff9e3740,0xff494e5c,0xff5058ab};
 
     private static synchronized void init() {
         if (store != null || ApplicationLoader.applicationContext == null) return;
@@ -50,7 +50,7 @@ public final class NebulaExpressive {
     }
     private static void read(SharedPreferences p) {
         enabled = p.getBoolean(STYLE,false);
-        color = Math.max(0, Math.min(4, p.getInt(COLOR,0)));
+        color = Math.max(0, Math.min(NIGHT.length - 1, p.getInt(COLOR,0)));
         vector = p.getBoolean(VECTOR,true);
         fast = p.getBoolean(FAST,false);
         light = p.getBoolean(LIGHT,false);

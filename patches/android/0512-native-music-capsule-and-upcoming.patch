@@ -1,0 +1,91 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentContextView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentContextView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentContextView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentContextView.java
+@@ -1541,7 +1541,18 @@
+ 
+     @Override
+     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+-        super.onMeasure(widthMeasureSpec, AndroidUtilities.dp2(getStyleHeight()));
++        boolean mini = nebulaMusicPanel();
++        if (mini && nebulaMini == null) {
++            nebulaMini = new app.nebulagram.ui.NebulaMiniPlayer(getContext(), false);
++            nebulaMini.setOnClickListener(v -> performClick());
++            addView(nebulaMini, LayoutHelper.createFrame(-1, 56, Gravity.TOP));
++        }
++        if (nebulaMini != null) {
++            nebulaMini.setVisibility(mini ? VISIBLE : GONE);
++            if (mini && getChildAt(getChildCount() - 1) != nebulaMini) bringChildToFront(nebulaMini);
++        }
++        super.onMeasure(widthMeasureSpec, mini ? MeasureSpec.makeMeasureSpec(dp(56), MeasureSpec.EXACTLY)
++            : AndroidUtilities.dp2(getStyleHeight()));
+     }
+ 
+     @Override
+@@ -1638,7 +1649,14 @@
+     float speakerAmplitude;
+     float micAmplitude;
+ 
++    private app.nebulagram.ui.NebulaMiniPlayer nebulaMini;
++
++    private boolean nebulaMusicPanel() {
++        return currentStyle == STYLE_AUDIO_PLAYER && app.nebulagram.ui.NebulaMiniPlayer.active();
++    }
++
+     public int getStyleHeight() {
++        if (nebulaMusicPanel()) return 56;
+         return currentStyle == STYLE_INACTIVE_GROUP_CALL ? 48 : 36;
+     }
+ 
+@@ -1934,6 +1952,10 @@
+             }
+             int prevStyle = currentStyle;
+             updateStyle(STYLE_AUDIO_PLAYER);
++            if (nebulaMusicPanel() != (nebulaMini != null && nebulaMini.getVisibility() == VISIBLE)) {
++                if (visible && animatorSet == null) setTopPadding(AndroidUtilities.dp2(getStyleHeight()));
++                requestLayout();
++            }
+             if (create && topPadding == 0) {
+                 setTopPadding(AndroidUtilities.dp2(getStyleHeight()));
+                 if (delegate != null) {
+@@ -2668,11 +2690,21 @@
+     }
+ 
+     @Override
++    public void addChildrenForAccessibility(java.util.ArrayList<View> out) {
++        if (nebulaMini != null && nebulaMini.getVisibility() == VISIBLE) out.add(nebulaMini);
++        else super.addChildrenForAccessibility(out);
++    }
++
++    @Override
+     protected void dispatchDraw(@NonNull Canvas canvas) {
+         if (frameLayout == null) {
+             return;
+         }
+         if (drawOverlay && getVisibility() != View.VISIBLE) {
++            return;
++        }
++        if (nebulaMini != null && nebulaMini.getVisibility() == VISIBLE && currentStyle == STYLE_AUDIO_PLAYER) {
++            drawChild(canvas, nebulaMini, getDrawingTime());
+             return;
+         }
+         if ((currentStyle == STYLE_ACTIVE_GROUP_CALL || currentStyle == STYLE_CONNECTING_GROUP_CALL)) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
+@@ -4451,6 +4451,16 @@
+ 
+     public boolean isVideoDrawingReady() {
+         return currentAspectRatioFrameLayout != null && currentAspectRatioFrameLayout.isDrawingReady();
++    }
++
++    // Peek without calling traversePlaylist, which advances the real playback cursor.
++    public MessageObject nebulaUpcoming(int offset) {
++        ArrayList<MessageObject> queue = SharedConfig.shuffleMusic ? shuffledPlaylist : playlist;
++        int n = queue.size();
++        if (offset < 1 || offset >= n || currentPlaylistNum < 0 || currentPlaylistNum >= n) return null;
++        int i = currentPlaylistNum + (isPlaylistOrderReversed() ? offset : -offset);
++        if ((i < 0 || i >= n) && SharedConfig.repeatMode == 0 && !forceLoopCurrentPlaylist) return null;
++        return queue.get((i + n) % n);
+     }
+ 
+     public ArrayList<MessageObject> getPlaylist() {

@@ -1,6 +1,11 @@
 package app.nebulagram.ui;
 
 import android.animation.ArgbEvaluator;
+import android.view.GestureDetector;
+import org.telegram.messenger.SharedConfig;
+import org.telegram.ui.Components.AudioPlayerAlert;
+import static org.telegram.messenger.AndroidUtilities.dp;
+import static app.nebulagram.ui.NebulaPlayerOption.*;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -65,6 +70,12 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
     private int lastSecond = -1;
     /** Вид Apple Music: размытая обложка фоном, тонкие шкалы, кнопки без подложек. */
     private ImageView studioCover;
+    private final boolean now = NebulaMediaPreferences.playerStyle() == NebulaMediaPreferences.STYLE_NOW;
+    private final int coverMode = now ? COVER.get() : 0;
+    private final int playMode = now ? PLAY.get() : 0;
+    private TextView favorite, upcoming;
+    private ImageView shuffle, loop, saveMusic, insetCover;
+    private GestureDetector coverGestures;
     private final boolean studio = NebulaMediaPreferences.playerStyle() == NebulaMediaPreferences.STYLE_LYRICS;
     private final boolean apple = studio || NebulaMediaPreferences.playerStyle() == NebulaMediaPreferences.STYLE_APPLE;
     private final int backgroundMode = NebulaMediaPreferences.playerBackground();
@@ -79,6 +90,13 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
         NebulaMusicPlayer player = new NebulaMusicPlayer(container.getContext(), sheet, options, repeat, account);
         container.addView(player, new FrameLayout.LayoutParams(-1, -1));
         player.update();
+        if (player.now && !NebulaShapeProgress.reducedMotion()) {
+            player.stage.setAlpha(.35f);
+            player.stage.setScaleX(.64f); player.stage.setScaleY(.64f);
+            player.stage.setTranslationY(dp(110));
+            player.stage.animate().translationY(0).scaleX(1f).scaleY(1f).alpha(1f).setDuration(320)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.7f)).start();
+        }
         return player;
     }
 
@@ -99,7 +117,7 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
         ImageView collapse = icon(context, R.drawable.arrow_more, NebulaText.text("Свернуть", "Collapse"));
         collapse.setOnClickListener(v -> sheet.dismiss());
         header.addView(collapse, LayoutHelper.createFrame(48, 48, Gravity.LEFT | Gravity.CENTER_VERTICAL, -12, 0, 0, 0));
-        TextView heading = text(context, 14, true);
+        TextView heading = text(context, now ? 17 : 14, true);
         heading.setText(NebulaText.text("Сейчас играет", "Now playing"));
         heading.setGravity(Gravity.CENTER);
         header.addView(heading, LayoutHelper.createFrame(-1, -2, Gravity.CENTER, 56, 0, 56, 0));
@@ -121,7 +139,8 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
             @Override protected void onMeasure(int w, int h) {
                 super.onMeasure(w, h);
                 // The cover is the largest square that fits the free space.
-                int side = Math.min(getMeasuredWidth(), getMeasuredHeight() - AndroidUtilities.dp(16));
+                int side = Math.max(1, Math.min(getMeasuredWidth() - (now && coverMode != 2 ? dp(28) : 0),
+                    getMeasuredHeight() - dp(now && coverMode == 2 ? 0 : 16)));
                 LayoutParams params = (LayoutParams) cover.getLayoutParams();
                 if (side > 0 && params.width != side) {
                     params.width = params.height = side;
@@ -130,16 +149,41 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
             }
         };
         cover = new BackupImageView(context);
-        cover.setRoundRadius(AndroidUtilities.dp(apple ? 14 : 28));
-        cover.setBackground(round(0x33ffffff, apple ? 14 : 28));
+        cover.setRoundRadius(coverMode == 1 ? dp(500) : dp(apple ? 14 : now ? 22 : 28));
+        cover.setBackground(round(0x33ffffff, coverMode == 1 ? 500 : apple ? 14 : now ? 22 : 28));
         if (apple) { cover.setElevation(AndroidUtilities.dp(18)); cover.setOutlineProvider(new android.view.ViewOutlineProvider() {
             @Override public void getOutline(View view, android.graphics.Outline outline) { outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), AndroidUtilities.dp(14)); }
         }); }
         cover.getImageReceiver().setDelegate((receiver, set, thumb, memCache) -> {
             if (studioCover != null) studioCover.setImageBitmap(set ? receiver.getBitmap() : null);
+            if (insetCover != null) insetCover.setImageBitmap(set ? receiver.getBitmap() : null);
             if (set) { tint(receiver.getBitmap()); if (live) backdrop.setCover(receiver.getBitmap()); }
         });
         stage.addView(cover, new FrameLayout.LayoutParams(AndroidUtilities.dp(280), AndroidUtilities.dp(280), Gravity.CENTER));
+        if (now) {
+            if (coverMode == 1) {
+                View center = new View(context); center.setBackground(round(0xff17191d, 20));
+                stage.addView(center, LayoutHelper.createFrame(32,32,Gravity.CENTER));
+                View hole = new View(context); hole.setBackground(round(0xffe6ecf5, 6));
+                stage.addView(hole, LayoutHelper.createFrame(8,8,Gravity.CENTER));
+            }
+            if (NebulaMediaPreferences.prefs().getBoolean("cover_in_cover",false)) {
+                insetCover = new ImageView(context);
+                insetCover.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                insetCover.setBackground(round(0xff242832,9)); insetCover.setClipToOutline(true);
+                stage.addView(insetCover, LayoutHelper.createFrame(48,48,Gravity.BOTTOM|Gravity.LEFT,22,0,0,18));
+            }
+            coverGestures = new GestureDetector(context,new GestureDetector.SimpleOnGestureListener() {
+                @Override public boolean onDown(MotionEvent e) { return true; }
+                @Override public boolean onDoubleTap(MotionEvent e) { performPlayerAction(DOUBLE); return true; }
+                @Override public boolean onFling(MotionEvent start, MotionEvent end, float vx, float vy) {
+                    if (start == null || Math.abs(vx) < Math.abs(vy)*1.5f || Math.abs(end.getX()-start.getX()) < dp(40)) return false;
+                    performPlayerAction(vx < 0 ? FULL_LEFT : FULL_RIGHT);
+                    return true;
+                }
+            });
+            stage.setOnTouchListener((v,e) -> !showingLyrics && coverGestures.onTouchEvent(e));
+        }
         lyricsView = new NebulaLyricsView(context);
         lyricsView.setAlpha(0f); lyricsView.setVisibility(GONE);
         lyricsView.setApple(apple);
@@ -183,6 +227,20 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
             dots.setOnClickListener(options);
             info.addView(dots, LayoutHelper.createFrame(32, 32, Gravity.RIGHT | Gravity.CENTER_VERTICAL));
             content.addView(info, studio ? 1 : content.getChildCount(), LayoutHelper.createLinear(-1, -2, 0, studio ? 4 : 16, 0, 14));
+        } else if (now) {
+            int alignment = TITLE.get();
+            int gravity = alignment == 0 ? Gravity.LEFT : alignment == 1 ? Gravity.CENTER : Gravity.RIGHT;
+            title.setGravity(gravity); author.setGravity(gravity);
+            FrameLayout info = new FrameLayout(context);
+            LinearLayout lines = new LinearLayout(context);
+            lines.setOrientation(LinearLayout.VERTICAL);
+            lines.addView(title, LayoutHelper.createLinear(-1,-2));
+            lines.addView(author, LayoutHelper.createLinear(-1,-2));
+            info.addView(lines, LayoutHelper.createFrame(-1,-2,Gravity.CENTER_VERTICAL,alignment == 1 ? 38 : 0,0,44,0));
+            favorite = text(context,27,false); favorite.setGravity(Gravity.CENTER);
+            favorite.setOnClickListener(v -> { NebulaPlayerOption.action(3); updateFavorite(); });
+            info.addView(favorite, LayoutHelper.createFrame(44,48,Gravity.RIGHT|Gravity.CENTER_VERTICAL));
+            content.addView(info, LayoutHelper.createLinear(-1,-2,0,4,0,8));
         } else {
             content.addView(title, LayoutHelper.createLinear(-1, -2, 0, 8, 0, 0));
             content.addView(author, LayoutHelper.createLinear(-1, -2, 0, 2, 0, 8));
@@ -220,6 +278,18 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
         if (apple) { time.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12); duration.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12); time.setAlpha(.55f); duration.setAlpha(.55f); }
         content.addView(times, LayoutHelper.createLinear(-1, -2, 0, 0, 0, apple ? 8 : 16));
 
+        if (now) {
+            upcoming = text(context, 12, false);
+            upcoming.setGravity(Gravity.CENTER);
+            upcoming.setMaxLines(QUEUE.get() == 1 ? 2 : 1);
+            upcoming.setEllipsize(TextUtils.TruncateAt.END);
+            upcoming.setPadding(dp(12),dp(6),dp(12),dp(6));
+            upcoming.setBackground(round(0x20ffffff,18));
+            upcoming.setOnClickListener(v -> setPlaylist(true));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2,-2);
+            lp.gravity=Gravity.CENTER_HORIZONTAL;
+            content.addView(upcoming,lp);
+        }
         LinearLayout controls = new LinearLayout(context);
         controls.setGravity(Gravity.CENTER);
         prev = lottie(context, prevShape, false);
@@ -236,6 +306,25 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
         });
         next = lottie(context, nextShape, true);
         next.setOnClickListener(v -> { next.playAnimation(); MediaController.getInstance().playNextMessage(); });
+        if (now) {
+            shuffle = icon(context,R.drawable.player_new_shuffle,NebulaText.text("Перемешать","Shuffle"));
+            loop = icon(context,R.drawable.player_new_repeatall,NebulaText.text("Повтор","Repeat"));
+            shuffle.setOnClickListener(v -> {
+                MediaController.getInstance().setPlaybackOrderType(SharedConfig.shuffleMusic ? 0 : 2);
+                updateOrder();
+            });
+            loop.setOnClickListener(v -> {
+                SharedConfig.setRepeatMode((SharedConfig.repeatMode + 1) % 3);
+                updateOrder();
+            });
+            prev.setBackground(null); next.setBackground(null);
+            if (playMode == 2) play.setBackground(null);
+            controls.addView(shuffle, LayoutHelper.createLinear(0,48,1f));
+            controls.addView(prev, LayoutHelper.createLinear(0,54,1f));
+            controls.addView(play, LayoutHelper.createLinear(60,60));
+            controls.addView(next, LayoutHelper.createLinear(0,54,1f));
+            controls.addView(loop, LayoutHelper.createLinear(0,48,1f));
+        } else {
         controls.addView(prev, LayoutHelper.createLinear(0, 64, 1f, 0, 0, 8, 0));
         controls.addView(play, LayoutHelper.createLinear(0, 88, 1.4f, 0, 0, 0, 0));
         controls.addView(next, LayoutHelper.createLinear(0, 64, 1f, 8, 0, 0, 0));
@@ -246,7 +335,8 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
             for (RLottieImageView view : new RLottieImageView[]{prev, next})
                 for (String layer : new String[]{"Triangle 3", "Triangle 4", "Rectangle 4"}) view.setLayerColor(layer, 0xffffffff);
         }
-        content.addView(controls, LayoutHelper.createLinear(-1, 88, 0, 0, 0, apple ? 8 : 16));
+        }
+        content.addView(controls, LayoutHelper.createLinear(-1, now ? 72 : 88, 0, 0, 0, apple ? 8 : 16));
         if (apple && !studio) {
             // Громкость системы, как в Apple Music: тонкая шкала между значками.
             LinearLayout volumeRow = new LinearLayout(context);
@@ -274,7 +364,30 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
         queue.setOnClickListener(v -> setPlaylist(true));
         TextView order = chip(context, apple ? "" : NebulaText.text("Порядок", "Order"), R.drawable.player_new_order);
         order.setOnClickListener(v -> { if (repeat != null) repeat.toggleSubMenu(); });
-        if (apple) {
+        if (now) {
+            LinearLayout library = new LinearLayout(context), tools = new LinearLayout(context);
+            for (LinearLayout group : new LinearLayout[]{library,tools}) {
+                group.setGravity(Gravity.CENTER);
+                group.setBackground(round(0x1cffffff,24));
+            }
+            TextView clip = text(context,22,false);
+            clip.setGravity(Gravity.CENTER); clip.setText("+");
+            clip.setContentDescription(NebulaText.text("Создать клип","Create clip"));
+            clip.setOnClickListener(v -> NebulaSongClip.open(context,track,lyricsView.clipSource(),cover.getImageReceiver().getBitmap()));
+            library.addView(clip,LayoutHelper.createLinear(44,44));
+            for (TextView button : new TextView[]{queue,lyricsButton,order}) {
+                button.setContentDescription(button.getText()); button.setText("");
+                button.setCompoundDrawablePadding(0); button.setPadding(dp(12),0,dp(12),0);
+                button.setBackground(null); tintIcon(button, Color.WHITE);
+                (button == queue ? library : tools).addView(button,LayoutHelper.createLinear(44,44));
+            }
+            saveMusic = icon(context, R.drawable.menu_download_round, NebulaText.text("Сохранить музыку","Save music"));
+            saveMusic.setOnClickListener(v -> ((AudioPlayerAlert) sheet).nebulaSaveMusic());
+            library.addView(saveMusic,LayoutHelper.createLinear(44,44));
+            actions.addView(library, LayoutHelper.createLinear(-2,44));
+            actions.addView(new View(context), LayoutHelper.createLinear(0,1,1f));
+            actions.addView(tools,LayoutHelper.createLinear(-2,44));
+        } else if (apple) {
             // Нижний ряд — только значки, разнесённые по ширине.
             lyricsButton.setContentDescription(NebulaText.text("Текст", "Lyrics"));
             queue.setContentDescription(NebulaText.text("Очередь", "Queue"));
@@ -290,7 +403,7 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
             actions.addView(queue, LayoutHelper.createLinear(-2, 40, 0, 0, 8, 0));
             actions.addView(order, LayoutHelper.createLinear(-2, 40));
         }
-        content.addView(actions, LayoutHelper.createLinear(-1, 40));
+        content.addView(actions, LayoutHelper.createLinear(-1, now ? 44 : 40));
 
         returnButton = chip(context, NebulaText.text("Плеер", "Player"), R.drawable.msg_filled_data_music);
         returnButton.setVisibility(GONE);
@@ -334,7 +447,7 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
 
     /** Apple: лист смахивается вниз за любое свободное место. */
     @Override public boolean onInterceptTouchEvent(MotionEvent event) {
-        if (!apple || playlist) return super.onInterceptTouchEvent(event);
+        if ((!apple && !now) || playlist) return super.onInterceptTouchEvent(event);
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN: dragStartX = event.getX(); dragStartY = event.getY(); draggingDown = false; break;
             case MotionEvent.ACTION_MOVE:
@@ -357,6 +470,7 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
     public void release() {
         if (released) return;
         released = true;
+        stage.animate().cancel();
         content.animate().cancel();
         returnButton.animate().cancel();
         NotificationCenter center = NotificationCenter.getInstance(account);
@@ -369,7 +483,7 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
     }
 
     @Override public boolean onTouchEvent(MotionEvent event) {
-        if (apple && draggingDown) {
+        if ((apple || now) && draggingDown) {
             float dy = Math.max(0, event.getY() - dragStartY);
             if (event.getActionMasked() == MotionEvent.ACTION_MOVE) { setTranslationY(dy); return true; }
             if (event.getActionMasked() == MotionEvent.ACTION_UP || event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
@@ -423,6 +537,42 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
         }
     }
 
+    private void performPlayerAction(NebulaPlayerOption option) {
+        if (released) return;
+        int action = option.get();
+        if (action == 4) return;
+        NebulaPlayerOption.action(action);
+        NebulaHaptics.tick(this);
+        if (action == 3) updateFavorite();
+    }
+
+    private void updateFavorite() {
+        boolean on = liked(track);
+        favorite.setSelected(on);
+        favorite.setText(on ? "♥" : "♡");
+        favorite.setTextColor(on ? 0xffff8695 : Color.WHITE);
+        favorite.setContentDescription(on ? NebulaText.text("Убрать лайк","Unlike") : NebulaText.text("Лайк","Like"));
+    }
+
+    private void updateOrder() {
+        if (!now) return;
+        shuffle.setAlpha(SharedConfig.shuffleMusic ? 1f : .65f);
+        loop.setAlpha(SharedConfig.repeatMode == 0 ? .65f : 1f);
+        loop.setImageResource(SharedConfig.repeatMode == 2 ? R.drawable.player_new_repeatone : R.drawable.player_new_repeatall);
+        if (sheet instanceof AudioPlayerAlert) {
+            ((AudioPlayerAlert) sheet).updateRepeatButton();
+            saveMusic.setVisibility(((AudioPlayerAlert) sheet).nebulaCanSaveMusic() ? VISIBLE : GONE);
+        } else saveMusic.setVisibility(GONE);
+        MessageObject first = MediaController.getInstance().nebulaUpcoming(1);
+        MessageObject second = QUEUE.get() == 1 ? MediaController.getInstance().nebulaUpcoming(2) : null;
+        upcoming.setVisibility(first == null ? GONE : VISIBLE);
+        if (first != null) {
+            String label = first.getMusicTitle()+" · "+first.getMusicAuthor();
+            if (second != null) label += "\n" + second.getMusicTitle()+" · "+second.getMusicAuthor();
+            upcoming.setText(label);
+        }
+    }
+
     private void update() {
         MessageObject current = MediaController.getInstance().getPlayingMessageObject();
         if (current == null || !current.isMusic()) return;
@@ -438,8 +588,11 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
         duration.setText(length > 0 ? AndroidUtilities.formatShortDuration(length) : "-:--");
         progress();
         readVolume();
+        play.setContentDescription(playing ? NebulaText.text("Пауза","Pause") : NebulaText.text("Воспроизвести","Play"));
+        if (now) updateOrder();
         if (key.equals(trackKey)) return;
         track = current; trackKey = key;
+        if (now) updateFavorite();
         loadCover(current, artist, name, length);
         loadLyrics(artist, name, length);
         if (studio && !showingLyrics) toggleLyrics();
@@ -477,7 +630,7 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
         boolean sharpEmbedded = embedded != null && Math.min(embedded.getWidth(), embedded.getHeight()) >= 600;
         if (embedded != null) cover.setImageBitmap(embedded);
         if (!sharpEmbedded) {
-            String artwork = current.getArtworkUrl(false);
+            String artwork = now && !NebulaMediaPreferences.appleCovers() ? null : current.getArtworkUrl(false);
             if (!TextUtils.isEmpty(artwork)) cover.setImage(ImageLocation.getForPath(artwork), null, thumb, null, null, 0, 1, current);
             else if (full != null) cover.setImage(full, null, thumb, null, null, 0, 1, current);
             else if (embedded == null) { cover.setImageDrawable(null); tint(null); }
@@ -594,9 +747,10 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
         colors.start();
     }
     private void applyColors() {
-        background.setColors(new int[]{top, bottom});
+        background.setColors(backgroundMode == 3 ? new int[]{top, shade(accent,.24f),bottom}
+            : new int[]{top, now ? 0xff121b22 : bottom});
         playShape.setColor(accent);
-        playIcon.setColorFilter(new PorterDuffColorFilter(apple ? 0xffffffff : onAccent, PorterDuff.Mode.SRC_IN));
+        playIcon.setColorFilter(new PorterDuffColorFilter(apple || (now && playMode == 2) ? 0xffffffff : onAccent, PorterDuff.Mode.SRC_IN));
         int tonal = (accent & 0x00ffffff) | 0x33000000;
         prevShape.setColor(tonal); nextShape.setColor(tonal);
         seekBar.setColors(accent, 0x40ffffff);
@@ -607,7 +761,7 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
     private void applyChip(TextView chip) {
         if (chip == null) return;
         boolean on = chip.isSelected();
-        if (apple) {
+        if (apple || now) {
             chip.setBackground(on ? round(0x33ffffff, 22) : null);
             tintIcon(chip, on ? 0xffffffff : 0x99ffffff);
             return;
@@ -623,6 +777,10 @@ public final class NebulaMusicPlayer extends FrameLayout implements Notification
 
     /** Expressive shape morph: a rounded square while paused, a pill while playing. */
     private void setPlayShape(boolean playing, boolean animated) {
+        if (now) {
+            playShape.setCornerRadius(dp(playMode == 1 ? 14 : 30));
+            return;
+        }
         float target = AndroidUtilities.dp(playing ? 44 : 26);
         if (shape != null) shape.cancel();
         if (!animated || NebulaGlass.reduced()) { playRadius = target; playShape.setCornerRadius(target); return; }

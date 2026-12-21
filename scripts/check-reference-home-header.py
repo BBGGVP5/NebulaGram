@@ -14,11 +14,12 @@ class ReferenceHeaderCheck {
  static int dp(float n,float density){return (int)Math.ceil(n*density);}
  static void check(boolean ok,String why){if(!ok)throw new AssertionError(why);}
  public static void main(String[] args){int cases=0;
+  for(int leading:new int[]{60,84})
   for(float density:new float[]{1,1.5f,2,2.625f,3.5f})
   for(int screen:new int[]{320,360,393,448,600,900})
   for(int actions:new int[]{2,3,4,5})for(int count=0;count<=3;count++)
   for(int text:new int[]{60,96,160,260}) {
-   int width=dp(screen,density),left=dp(84,density),right=dp(actions*44+9,density);
+   int width=dp(screen,density),left=dp(leading,density),right=dp(actions*44+9,density);
    int available=Math.max(0,width-left-right),title=Math.min(dp(text,density),available);
    int footprint=dp(34,density),step=dp(16,density),gap=dp(8,density);
    int visible=NebulaHomeTitleGeometry.visibleStories(count,available,title,footprint,step,gap);
@@ -81,7 +82,7 @@ class NativeHeaderCheck {
  static class Bar {boolean nebulaHomeLayout=true,nebulaHomeTabsGlass=false;int nebulaHomeStoryCount,nebulaHomeVisibleStories,layouts;
   float nebulaHomeStoryProgress,nebulaHomeTitleStartWidth;boolean titleAnimationRunning;int width=393,end=97;
   SimpleTextView[] titleTextView={new SimpleTextView(),null};SimpleTextView additionalSubTitleOverlayContainer=new SimpleTextView();
-  int dp(float x){return Math.round(x);}int getMeasuredWidth(){return width;}int nebulaTitleEndInset(){return end;}
+  int dp(float x){return Math.round(x);}int getMeasuredWidth(){return width;}int nebulaHomeStartInset(){return 84;}int nebulaTitleEndInset(){return end;}
   void requestLayout(){layouts++;}
 ''' + methods + '''
  }
