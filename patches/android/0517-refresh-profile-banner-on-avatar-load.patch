@@ -1,0 +1,38 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -5776,7 +5776,6 @@
+                 nebulaHero.page(() -> app.nebulagram.ui.NebulaProfileStyle.pageColor(listView));
+                 nebulaHero.pageAt(y -> listView == null ? 0 : app.nebulagram.ui.NebulaProfileStyle.pageColorAt(
+                         listView, (float) y + getY() - listView.getY()));
+-                nebulaHero.peerArtwork(() -> peerColor != null);
+                 nebulaHero.bannerPhoto(photo -> app.nebulagram.ui.NebulaProfileStyle.bannerPage(listView, photo, resourcesProvider));
+             }
+             private boolean nebulaForegroundDrawn;
+@@ -5913,6 +5912,26 @@
+         avatarContainer2.addView(avatarGooey, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+ //        avatarContainer2.addView(avatarContainer, LayoutHelper.createFrame(100, 100, Gravity.TOP | Gravity.LEFT, 64, 0, 0, 0));
+         avatarImage = new AvatarImageView(context) {
++            private Drawable lastBannerSource;
++            private boolean lastBannerReady;
++
++            @Override
++            protected void onDraw(Canvas canvas) {
++                super.onDraw(canvas);
++                // The parent caches its own display list. A newly loaded avatar only
++                // invalidates this child, so refresh the backdrop on handoff and fade end.
++                final ImageReceiver receiver = getImageReceiver();
++                final Drawable source = receiver.hasImageLoaded() ? receiver.getDrawable() : null;
++                final boolean ready = source != null && receiver.getCurrentAlpha() >= 1f;
++                if (source != lastBannerSource || ready != lastBannerReady) {
++                    lastBannerSource = source;
++                    lastBannerReady = ready;
++                    if (avatarContainer2 != null && app.nebulagram.ui.NebulaAppearance.profilePhotoBanner()) {
++                        avatarContainer2.postInvalidateOnAnimation();
++                    }
++                }
++            }
++
+             @Override
+             public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
+                 super.onInitializeAccessibilityNodeInfo(info);

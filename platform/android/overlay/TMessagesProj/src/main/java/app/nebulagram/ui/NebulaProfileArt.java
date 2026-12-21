@@ -110,8 +110,6 @@ public final class NebulaProfileArt {
         private final int[] savedRadii = new int[4];
         private final int[] squareRadii = new int[4];
         private float foregroundAlpha;
-        private java.util.function.BooleanSupplier peerArtwork;
-        public void peerArtwork(java.util.function.BooleanSupplier value) { peerArtwork = value; }
         private java.util.function.IntSupplier page;
         private java.util.function.DoubleToIntFunction pageAt;
 
@@ -137,7 +135,7 @@ public final class NebulaProfileArt {
             if (buttons != null) buttons.bannerReady = false;
             final float alpha = clamp((progress - .25f) / .75f)
                     * (1f - clamp(media)) * clamp(opening);
-            if (!NebulaAppearance.profileStyle() || avatar == null || title == null || subtitle == null
+            if (avatar == null || title == null || subtitle == null
                     || alpha <= .01f || width < dp(240) || headerBottom <= dp(64)) {
                 if (buttons != null) buttons.setBannerActive(false);
                 return;
@@ -150,9 +148,10 @@ public final class NebulaProfileArt {
             BackupImageView collapsedPhoto = findPhoto(avatar);
             if (collapsedPhoto != null && !collapsedPhoto.getImageReceiver().hasImageLoaded()) collapsedPhoto = null;
             if (galleryPhoto != null && !galleryPhoto.getImageReceiver().hasImageLoaded()) galleryPhoto = null;
-            // Preserve a peer's chosen color, pattern and gift artwork. A photo fills an unstyled header.
-            final boolean decorated = peerArtwork != null && peerArtwork.getAsBoolean() && iosProfile();
-            final boolean banner = !decorated && NebulaAppearance.profilePhotoBanner() && (collapsedPhoto != null || galleryPhoto != null);
+            // The banner switch controls the photo independently of card styling.
+            // bannerPage keeps the peer's own colour when one is available.
+            final boolean banner = NebulaAppearance.profilePhotoBanner()
+                    && (collapsedPhoto != null || galleryPhoto != null);
             if (buttons != null) buttons.setBannerActive(banner);
             // Keep Telegram's peer colour/emoji decoration when no photo is available.
             if (!banner) {

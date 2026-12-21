@@ -6,8 +6,8 @@
     <string name="NebulaFloatingHeaderInfo">In every chat, Saved Messages included: back with the unread count, a centred title and an avatar that opens the chat menu.</string>
     <string name="NebulaProfileStyle">New profile design (beta)</string>
     <string name="NebulaProfileStyleInfo">The profile colour fills the whole screen; cards, text and icons adapt to it.</string>
-    <string name="NebulaProfilePhotoBanner">Chat photo banner</string>
-    <string name="NebulaProfilePhotoBannerInfo">A darkened photo behind the avatar and group title. No photo means no banner.</string>
+    <string name="NebulaProfilePhotoBanner">Profile photo banner</string>
+    <string name="NebulaProfilePhotoBannerInfo">Show the photo behind the avatar in profiles, groups and channels. Keep the profile background if there is no photo.</string>
     <string name="NebulaCompactTabs">Compact bar</string>
     <string name="NebulaCompactTabsInfo">Fit the bar to the number of visible tabs</string>
     <string name="NebulaTabsOrganizer">Organize bottom tabs</string>

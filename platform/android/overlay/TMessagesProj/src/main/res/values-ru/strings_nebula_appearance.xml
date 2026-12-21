@@ -6,8 +6,8 @@
     <string name="NebulaFloatingHeaderInfo">Во всех чатах, включая «Избранное»: «назад» со счётчиком, название по центру и аватар, который открывает меню чата.</string>
     <string name="NebulaProfileStyle">Новый дизайн профиля (бета)</string>
     <string name="NebulaProfileStyleInfo">Цвет профиля заполняет весь экран, а карточки, текст и значки подстраиваются под него.</string>
-    <string name="NebulaProfilePhotoBanner">Баннер из фотографии чата</string>
-    <string name="NebulaProfilePhotoBannerInfo">Затемнённая фотография за аватаром и названием группы. Без фотографии баннера не будет.</string>
+    <string name="NebulaProfilePhotoBanner">Баннер из фото профиля</string>
+    <string name="NebulaProfilePhotoBannerInfo">Фото за аватаром в профилях, группах и каналах. Если фото нет, остаётся фон профиля.</string>
     <string name="NebulaCompactTabs">Компактная панель</string>
     <string name="NebulaCompactTabsInfo">Ширина по числу видимых вкладок</string>
     <string name="NebulaTabsOrganizer">Органайзер нижних вкладок</string>

@@ -269,8 +269,8 @@ class ProfileCheck {
   check(LinearGradient.created==created+1,"profile width change must refresh diagonal tint");
   Theme.page=0xffeeeeee;resized=new Canvas();hero.draw(resized,500,avatar,title,subtitle,buttons,gallery,704.25f,1,1,0,1,null);hero.drawForeground(resized);
   check(((LinearGradient)resized.ops.get(resized.ops.size()-1).shader).colors[4]==Theme.page,"live light-theme change retains the old lower edge colour");
-  for(int mode=0;mode<5;mode++){
-   Canvas canvas=new Canvas();NebulaAppearance.banner=mode!=0;NebulaAppearance.style=mode!=1;small.receiver.loaded=mode!=2;gallery.receiver.loaded=false;
+  for(int mode:new int[]{0,2,3,4}){
+   Canvas canvas=new Canvas();NebulaAppearance.banner=mode!=0;NebulaAppearance.style=true;small.receiver.loaded=mode!=2;gallery.receiver.loaded=false;
    hero.draw(canvas,393,avatar,title,subtitle,buttons,gallery,474.5f,mode==3?0:1,1,mode==4?1:0,1,null);
    hero.drawForeground(canvas);check(canvas.ops.isEmpty(),"disabled/missing/collapsed/media state retains stale banner");
    check(buttons.color==0xff778899&&buttons.byId,"native peer colour not restored without banner");cases++;
@@ -286,11 +286,22 @@ class ProfileCheck {
   }
   small.receiver.loaded=true;gallery.receiver.loaded=true;
   NebulaMessagePreferences.ios=true;
-  hero.peerArtwork(()->true);
-  Canvas decorated=new Canvas();int previous=small.receiver.draws;
-  hero.draw(decorated,393,avatar,title,subtitle,buttons,gallery,474.5f,1,0,0,1,null);
-  check(decorated.ops.isEmpty()&&small.receiver.draws==previous&&buttons.byId,"photo covers a colored profile");cases++;
-  hero.peerArtwork(()->false);
+  hero.page(()->0xff772244);
+  for(boolean styled:new boolean[]{true,false}){
+   NebulaAppearance.style=styled;
+   for(int step=0;step<4;step++){
+    NebulaAppearance.banner=step!=2;
+    small.receiver.loaded=step!=0;gallery.receiver.loaded=false;
+    Canvas decorated=new Canvas();int previous=small.receiver.draws;
+    hero.draw(decorated,393,avatar,title,subtitle,buttons,gallery,474.5f,1,0,0,1,null);
+    hero.drawForeground(decorated);
+    boolean visible=step==1||step==3;
+    check(!decorated.ops.isEmpty()==visible&&(small.receiver.draws>previous)==visible&&buttons.byId!=visible,
+     "colored profile banner on load, disable or re-enable, style="+styled+" step="+step);cases++;
+   }
+  }
+  hero.page(null);
+  NebulaAppearance.style=true;gallery.receiver.loaded=true;
   NebulaMessagePreferences.ios=false;
   Canvas same=new Canvas();int before=small.receiver.draws;
   hero.draw(same,393,avatar,title,subtitle,buttons,small,474.5f,1,.5f,0,1,null);

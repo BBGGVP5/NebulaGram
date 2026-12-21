@@ -54,7 +54,7 @@ public final class NebulaAppearance {
         preferences().edit().putBoolean("profile_style", enabled).apply();
     }
 
-    /** Show a darkened cover made from the group's existing avatar, when it has one. */
+    /** Show a darkened cover made from the existing profile photo, when it has one. */
     public static boolean profilePhotoBanner() {
         return preferences().getBoolean("profile_photo_banner", true);
     }
