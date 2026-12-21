@@ -19,6 +19,7 @@ import org.telegram.messenger.AndroidUtilities;
  */
 public final class NebulaProgressiveBlur {
     public static final String KEY = "header_blur_style";
+    private static final String MATERIAL_KEY = "material_chat_backdrop";
     public static final int OFF = 0, SOFT = 1, STRONG = 2;
     private final Paint mask = new Paint(Paint.ANTI_ALIAS_FLAG);
     private Object content, blurred;
@@ -27,14 +28,15 @@ public final class NebulaProgressiveBlur {
 
     public static int style() {
         try {
-            int value = org.telegram.messenger.ApplicationLoader.applicationContext.getSharedPreferences("nebulagram", 0).getInt(KEY, OFF);
+            android.content.SharedPreferences prefs = org.telegram.messenger.ApplicationLoader.applicationContext.getSharedPreferences("nebulagram", 0);
+            int value = NebulaExpressive.enabled() ? prefs.getInt(MATERIAL_KEY, SOFT) : prefs.getInt(KEY, OFF);
             return value < OFF || value > STRONG ? OFF : value;
         } catch (Throwable e) {
             return OFF;
         }
     }
     public static void setStyle(int value) {
-        org.telegram.messenger.ApplicationLoader.applicationContext.getSharedPreferences("nebulagram", 0).edit().putInt(KEY, Math.max(OFF, Math.min(STRONG, value))).apply();
+        org.telegram.messenger.ApplicationLoader.applicationContext.getSharedPreferences("nebulagram", 0).edit().putInt(NebulaExpressive.enabled() ? MATERIAL_KEY : KEY, Math.max(OFF, Math.min(STRONG, value))).apply();
     }
     public static boolean supported() { return Build.VERSION.SDK_INT >= 31; }
     public static String[] titles() {
