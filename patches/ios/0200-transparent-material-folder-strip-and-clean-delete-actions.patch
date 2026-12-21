@@ -1,0 +1,46 @@
+diff --git a/submodules/ChatListUI/Sources/ChatListControllerNode.swift b/submodules/ChatListUI/Sources/ChatListControllerNode.swift
+--- a/submodules/ChatListUI/Sources/ChatListControllerNode.swift
++++ b/submodules/ChatListUI/Sources/ChatListControllerNode.swift
+@@ -1881,7 +1881,7 @@
+                     ] : []),
+                     selectedTab: selectedTab,
+                     isEditing: isEditing,
+-                    liftWhileSwitching: layout.deviceMetrics.type != .tablet && NebulaSettingsStore.shared.folderPanelStyle == 0,
++                    liftWhileSwitching: !(foldersAtBottom && NebulaExpressive.enabled) && layout.deviceMetrics.type != .tablet && NebulaSettingsStore.shared.folderPanelStyle == 0,
+                     nebulaPanelStyle: NebulaSettingsStore.shared.folderPanelStyle,
+                     nebulaOutline: NebulaSettingsStore.shared.folderOutline
+                 ))
+@@ -1889,7 +1889,9 @@
+                 
+             if foldersAtBottom, let tabs {
+                 bottomFolderComponent = AnyComponent(HeaderPanelContainerComponent(theme: self.presentationData.theme,
+-                    nebulaPanelStyle: NebulaSettingsStore.shared.folderPanelStyle, tabs: tabs, panels: []))
++                    // Material tabs paint their own segments. Use the existing transparent host.
++                    nebulaPanelStyle: NebulaExpressive.enabled ? 2 : NebulaSettingsStore.shared.folderPanelStyle,
++                    tabs: tabs, panels: []))
+             }
+             if !foldersAtBottom || !panels.isEmpty {
+                 navigationHeaderPanels = AnyComponent(HeaderPanelContainerComponent(
+diff --git a/submodules/TelegramUI/Components/AdminUserActionsSheet/Sources/AdminUserActionsSheet.swift b/submodules/TelegramUI/Components/AdminUserActionsSheet/Sources/AdminUserActionsSheet.swift
+--- a/submodules/TelegramUI/Components/AdminUserActionsSheet/Sources/AdminUserActionsSheet.swift
++++ b/submodules/TelegramUI/Components/AdminUserActionsSheet/Sources/AdminUserActionsSheet.swift
+@@ -616,7 +616,8 @@
+                 return AnyComponentWithIdentity(id: sectionId, component: AnyComponent(ListSubSectionComponent(
+                     theme: component.theme,
+                     leftInset: 43.0,
+-                    items: subItems
++                    items: subItems,
++                    displaySeparators: false
+                 )))
+             }
+             
+@@ -654,7 +655,8 @@
+                     )),
+                     footer: nil,
+                     items: optionsSectionItems,
+-                    isModal: true
++                    isModal: true,
++                    displaySeparators: false
+                 )),
+                 environment: {},
+                 containerSize: CGSize(width: availableSize.width - sideInset * 2.0, height: 100000.0)

@@ -424,6 +424,11 @@ def main():
         assert 'mainInsets.bottom += self.nebulaBottomFoldersHeight' in home_layout
         assert 'self.toolbarData == nil && self.searchDisplayController == nil' in home_layout
         assert 'nebulaPanelStyle: NebulaSettingsStore.shared.folderPanelStyle' in home_layout
+        bottom_strip = home_layout.split('if foldersAtBottom, let tabs {', 1)[1].split('if !foldersAtBottom', 1)[0]
+        assert 'nebulaPanelStyle: NebulaExpressive.enabled ? 2 : NebulaSettingsStore.shared.folderPanelStyle' in bottom_strip
+        admin_sheet = (temp / 'submodules/TelegramUI/Components/AdminUserActionsSheet/Sources/AdminUserActionsSheet.swift').read_text(encoding='utf-8')
+        for items in ('subItems', 'optionsSectionItems'):
+            assert 'displaySeparators: false' in admin_sheet.split('items: ' + items + ',', 1)[1].split(')', 1)[0]
         home_controller = (temp / 'submodules/ChatListUI/Sources/ChatListController.swift').read_text(encoding='utf-8')
         assert home_controller.count('.nebulaVisibleFolderTabs') == 2
         modern_tabs = (temp / 'submodules/TelegramUI/Components/HorizontalTabsComponent/Sources/HorizontalTabsComponent.swift').read_text(encoding='utf-8')

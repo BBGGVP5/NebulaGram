@@ -179,3 +179,14 @@ assert source.count('NebulaProtectedCopies.containsProtected(currentAccount, fme
 assert '&& !nebulaExportBlocked(message)' in source
 assert 'NebulaProtectedCopies.containsProtected(currentAccount, arrayList)' in source
 print('9 synthetic menu/selection transitions and native action guards passed')
+
+# Only the action card opts out of native dividers, including expanded choices.
+components = Path(sys.argv[1]) / 'TMessagesProj/src/main/java/org/telegram/ui/Components'
+sheet = (components / 'DeleteMessagesBottomSheet.java').read_text(encoding='utf-8')
+adapter = (components / 'UniversalAdapter.java').read_text(encoding='utf-8')
+card = sheet[sheet.index('R.string.DeleteAdditionalActions'):sheet.index('boolean needGap = true;')]
+assert card.index('firstAction = items.size()') < card.index('fillAction(items, report)')
+assert card.index('fillAction(items, banOrRestrict)') < card.index('for (int i = firstAction; i < items.size(); i++)')
+assert 'items.get(i).hideDivider = true;' in card and '!item.hideDivider' in adapter
+assert 'actionButton.setOnClickListener(e -> proceed());' in sheet
+print('Delete sheet action card, expandable rows and confirmation route checked')

@@ -35,12 +35,33 @@ class FolderStyleCheck {
   FLAT_HEADER
  }
  static class NebulaAppearance {static boolean liquid;static boolean liquidAnimations(){return liquid;}}
- static class NebulaExpressive {static boolean material;static boolean enabled(){return material;}}
+ static class NebulaExpressive {
+  static boolean material;static boolean enabled(){return material;}
+  static int bar(Object context){return 1;}
+ }
+ static class Theme {static int fillingPaint(int color){return color;}}
+ static class Canvas {
+  int backdrops,rectClips,pathClips;
+  void save(){}
+  void drawRoundRect(int... args){backdrops++;}
+  void clipRect(int... args){rectClips++;}
+  void clipPath(Object path){pathClips++;}
+ }
  static class Host {
   boolean nebulaBottomPanel,nebulaMaterialPanel;int nebulaPanelStyle,applied;
   Object background=new Object();Object getBackground(){return background;}
   static class Lens {void reset(){}} Lens nebulaLens=new Lens();
   void applyNebulaPanelStyle(){applied++;nebulaMaterialPanel=NebulaExpressive.enabled();background=nebulaMaterialPanel||nebulaPanelStyle==2?null:new Object();}
+  int dp(int value){return value;}
+  int getWidth(){return 360;}int getHeight(){return 54;}
+  int getPaddingTop(){return 7;}int getPaddingBottom(){return 7;}
+  Object clipPath=new Object();Object getContext(){return this;}
+  void checkBackdrop(boolean material,boolean bottom){
+   Canvas canvas=new Canvas();
+   BACKDROP
+   check(canvas.backdrops==(material&&!bottom?1:0));
+   check(canvas.rectClips==(material?1:0) && canvas.pathClips==(material?0:1));
+  }
   APPLY
   LIQUID
  }
@@ -56,8 +77,10 @@ class FolderStyleCheck {
     check(host.nebulaPanelStyle==expected);
     check(host.nebulaLiquidSelector()==(expected==0));cases++;
     NebulaExpressive.material=true;host.setNebulaBottomPanel(bottom);
+    host.checkBackdrop(true,bottom);
     check(host.nebulaMaterialPanel && !host.nebulaLiquidSelector() && host.background==null);cases++;
     NebulaExpressive.material=false;host.setNebulaBottomPanel(bottom);
+    host.checkBackdrop(false,bottom);
     check(!host.nebulaMaterialPanel && host.nebulaLiquidSelector()==(expected==0));cases++;
    }
   }
@@ -71,7 +94,10 @@ class FolderStyleCheck {
  }
 }
 '''
+# Execute the actual strip drawing code before the child tabs are painted.
+draw = method(tabs[tabs.index('private void drawSelector('):], 'protected void dispatchDraw(')
 for key, body in {
+    'BACKDROP': draw[draw.index('canvas.save();'):draw.index('super.dispatchDraw(canvas);')],
     'GET_STYLE': method(folders, 'public static int panelStyle('),
     'SET_STYLE': method(folders, 'public static void setPanelStyle('),
     'FLAT_HEADER': method(folders, 'public static boolean flatHeader('),

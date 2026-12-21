@@ -1,0 +1,39 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/DeleteMessagesBottomSheet.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/DeleteMessagesBottomSheet.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/DeleteMessagesBottomSheet.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/DeleteMessagesBottomSheet.java
+@@ -745,6 +745,7 @@
+ 
+         items.add(UItem.asSpace(dp(12)));
+         items.add(UItem.asHeader(getString(R.string.DeleteAdditionalActions)));
++        final int firstAction = items.size();
+         fillAction(items, report);
+ 
+         if (isSingleUsersMode) {
+@@ -774,6 +775,10 @@
+             fillAction(items, deleteAllReactions);
+         }
+         fillAction(items, banOrRestrict);
++        // The additional actions share a single inset card, including expanded rows.
++        for (int i = firstAction; i < items.size(); i++) {
++            items.get(i).hideDivider = true;
++        }
+ 
+         boolean needGap = true;
+         if (!monoforum && banOrRestrict.isPresent()) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
+@@ -1923,8 +1923,11 @@
+     protected void dispatchDraw(@NonNull Canvas canvas) {
+         canvas.save();
+         if (app.nebulagram.ui.NebulaExpressive.enabled()) {
+-            canvas.drawRoundRect(dp(9), getPaddingTop(), getWidth() - dp(9), getHeight() - getPaddingBottom(),
+-                dp(18), dp(18), Theme.fillingPaint(app.nebulagram.ui.NebulaExpressive.bar(getContext())));
++            // Floating segments already draw their own surfaces, including the add button.
++            if (!nebulaBottomPanel) {
++                canvas.drawRoundRect(dp(9), getPaddingTop(), getWidth() - dp(9), getHeight() - getPaddingBottom(),
++                    dp(18), dp(18), Theme.fillingPaint(app.nebulagram.ui.NebulaExpressive.bar(getContext())));
++            }
+             canvas.clipRect(dp(9), 0, getWidth() - dp(9), getHeight());
+         } else {
+             canvas.clipPath(clipPath);
