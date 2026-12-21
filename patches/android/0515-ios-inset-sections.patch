@@ -1,0 +1,139 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
+@@ -2559,6 +2559,10 @@
+     @Override
+     protected void onAttachedToWindow() {
+         super.onAttachedToWindow();
++        if (isSectionView != null && nebulaInsetSections != app.nebulagram.ui.NebulaShape.iosSections()) {
++            nebulaUpdateSectionShape();
++            installSectionsDecoration();
++        }
+         if (fastScroll != null && fastScroll.getParent() != getParent()) {
+             ViewGroup parent = (ViewGroup) fastScroll.getParent();
+             if (parent != null) {
+@@ -3334,6 +3338,9 @@
+     private float sectionRadius;
+     private float[] sectionRadiusTop, sectionRadiusBottom;
+     private int sectionPadding;
++    private int nebulaOriginalPadding;
++    private float nebulaOriginalRadius;
++    private boolean nebulaInsetSections;
+     private boolean sectionTopPadding;
+     public boolean applyPaddingToSections = false;
+     /**
+@@ -3617,8 +3624,24 @@
+         ThemeBind.listSelectorColor(this, Theme.key_settings_listSelector, resourcesProvider);
+         this.isSectionView = isSectionView;
+         this.isViewTypeSection = isViewTypeSection;
++        this.nebulaOriginalPadding = padding;
++        this.nebulaOriginalRadius = roundRadius;
++        this.sectionTopPadding = topPadding;
++        nebulaUpdateSectionShape();
++        this.drawSectionBackground = drawSectionBackground;
++        this.ownSectionsBackground = false;
++        installSectionsDecoration();
++//        if (getItemAnimator() != null) {
++//            getItemAnimator().listenToAnimationUpdates(this::invalidate);
++//        }
++    }
++
++    private void nebulaUpdateSectionShape() {
++        nebulaInsetSections = app.nebulagram.ui.NebulaShape.iosSections();
++        final boolean inset = nebulaInsetSections && nebulaOriginalPadding > 0 && nebulaOriginalRadius > 0;
++        final int padding = inset ? app.nebulagram.ui.NebulaShape.sectionInset(nebulaOriginalPadding) : nebulaOriginalPadding;
++        final float roundRadius = inset ? app.nebulagram.ui.NebulaShape.sectionRadius(nebulaOriginalRadius) : nebulaOriginalRadius;
+         this.sectionPadding = padding;
+-        this.sectionTopPadding = topPadding;
+         this.sectionRadius = roundRadius;
+         this.sectionRadiusTop = new float[] {
+             roundRadius, roundRadius,
+@@ -3632,12 +3655,6 @@
+             roundRadius, roundRadius,
+             roundRadius, roundRadius
+         };
+-        this.drawSectionBackground = drawSectionBackground;
+-        this.ownSectionsBackground = false;
+-        installSectionsDecoration();
+-//        if (getItemAnimator() != null) {
+-//            getItemAnimator().listenToAnimationUpdates(this::invalidate);
+-//        }
+     }
+ 
+     int getSectionColorForDecoration() {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/SectionsScrollView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/SectionsScrollView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/SectionsScrollView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/SectionsScrollView.java
+@@ -86,13 +86,17 @@
+         this.contentView = content;
+         setWillNotDraw(false);
+ 
+-        contentView.setPadding(dp(12), dp(enableTopPadding ? 12 : 4), dp(12), dp(12));
++        final boolean inset = app.nebulagram.ui.NebulaShape.iosSections();
++        int horizontal = inset ? app.nebulagram.ui.NebulaShape.sectionInset(dp(12)) : dp(12);
++        if (inset) sectionRadius = app.nebulagram.ui.NebulaShape.sectionRadius(sectionRadius);
++        contentView.setPadding(horizontal, dp(enableTopPadding ? 12 : 4), horizontal, dp(12));
+ 
+     }
+ 
+     // NebulaGram: instance-local geometry; other screens keep the upstream radius.
+     public void setSectionRadius(float radius) {
+-        sectionRadius = Math.max(0, radius);
++        sectionRadius = Math.max(0, app.nebulagram.ui.NebulaShape.iosSections()
++            ? app.nebulagram.ui.NebulaShape.sectionRadius(radius) : radius);
+         cornerBitmap = null;
+         invalidate();
+         contentView.invalidate();
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -4738,7 +4738,8 @@
+         listView.setSectionsOverscanTop(AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight());
+         // no background of its own: the screen's is drawn under it, see drawScreenBackground
+         // the cards: white, or the background through a colour matrix
+-        if (!app.nebulagram.ui.NebulaAppearance.profileStyle() || !app.nebulagram.ui.NebulaSectionGlass.enabled()) {
++        if (!app.nebulagram.ui.NebulaAppearance.profileStyle()
++                || (!app.nebulagram.ui.NebulaSectionGlass.enabled() && !app.nebulagram.ui.NebulaProfileArt.iosProfile())) {
+             listView.setSectionsBackgroundDrawer((canvas, rect, topRadius, bottomRadius, alpha) ->
+                 drawBackdropCard(canvas, listView, rect, topRadius, bottomRadius, alpha));
+         }
+@@ -5775,6 +5776,7 @@
+                 nebulaHero.page(() -> app.nebulagram.ui.NebulaProfileStyle.pageColor(listView));
+                 nebulaHero.pageAt(y -> listView == null ? 0 : app.nebulagram.ui.NebulaProfileStyle.pageColorAt(
+                         listView, (float) y + getY() - listView.getY()));
++                nebulaHero.peerArtwork(() -> peerColor != null);
+                 nebulaHero.bannerPhoto(photo -> app.nebulagram.ui.NebulaProfileStyle.bannerPage(listView, photo, resourcesProvider));
+             }
+             private boolean nebulaForegroundDrawn;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java
+@@ -863,9 +863,10 @@
+         final int count = gifts.size();
+         nebulaEnsure(count);
+         nebulaField.ensure(count);
+-        // Пузыри плавают по всей шапке: от строки состояния до кнопок под именем.
++        // Keep the moving gifts in the avatar band, above the name and status.
++        float giftBottom = acy + ah / 2f + (app.nebulagram.ui.NebulaProfileArt.iosProfile() ? dp(12) - bubble * .5f : dp(74));
+         nebulaField.bounds(bubble, AndroidUtilities.statusBarHeight + bubble * .6f,
+-                getWidth() - bubble, Math.min(expandY - bubble * .5f, acy + ah / 2f + dp(74)));
++                getWidth() - bubble, Math.min(expandY - bubble * .5f, giftBottom));
+         for (int i = 0; i < count; ++i) {
+             final Gift gift = gifts.get(i);
+             nebulaGift[i] = gift;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileMusicView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileMusicView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileMusicView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileMusicView.java
+@@ -433,7 +433,11 @@
+         canvas.save();
+         canvas.scale(scale * nebulaPulse, scale * nebulaPulse, rect.centerX(), getHeight() / 2f);
+ 
+-        if (glass != null) {
++        if (nebulaIos && hasColorById) {
++            nebulaPaint.setStyle(Paint.Style.FILL);
++            nebulaPaint.setColor(Theme.multAlpha(0x57000000, alpha));
++            canvas.drawRoundRect(rect, rect.height() / 2f, rect.height() / 2f, nebulaPaint);
++        } else if (glass != null) {
+             final float radius = rect.height() / 2f;
+             if (glassRadius != radius) {
+                 glassRadius = radius;

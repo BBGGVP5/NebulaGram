@@ -67,7 +67,7 @@ public final class NebulaProfileStyle {
         bannerBitmaps.remove(list);
         pages.put(list, page);
         if (page == 0) list.setBackgroundColor(base);
-        else list.setBackground(new PageBackground(page, base, list));
+        else list.setBackground(new PageBackground(page, NebulaProfileArt.iosProfile() ? page : base, list));
         invalidateTree(list, 0);
     }
 

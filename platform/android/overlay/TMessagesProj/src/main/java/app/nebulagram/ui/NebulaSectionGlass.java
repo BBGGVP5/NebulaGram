@@ -148,7 +148,10 @@ public final class NebulaSectionGlass {
             startedAt = -1;
         }
 
-        int tint = sectionTint(page, surface, dark);
+        // Preserve the profile hue underneath both the hardware and low-power paths.
+        int tint = backdrop instanceof NebulaProfileStyle.PageBackground && NebulaProfileArt.iosProfile()
+                ? ColorUtils.blendARGB(page | 0xff000000, dark ? Color.BLACK : Color.WHITE, dark ? .54f : .91f) | 0xff000000
+                : sectionTint(page, surface, dark);
         float opacity = NebulaGlass.custom() ? Math.max(.32f, NebulaGlass.opacity()) : dark ? .55f : .76f;
         if (reduced) opacity = Math.max(opacity, .88f);
         boolean painted = false;

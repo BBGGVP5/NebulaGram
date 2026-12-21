@@ -285,6 +285,13 @@ class ProfileCheck {
    restored(small.receiver);restored(gallery.receiver);cases++;
   }
   small.receiver.loaded=true;gallery.receiver.loaded=true;
+  NebulaMessagePreferences.ios=true;
+  hero.peerArtwork(()->true);
+  Canvas decorated=new Canvas();int previous=small.receiver.draws;
+  hero.draw(decorated,393,avatar,title,subtitle,buttons,gallery,474.5f,1,0,0,1,null);
+  check(decorated.ops.isEmpty()&&small.receiver.draws==previous&&buttons.byId,"photo covers a colored profile");cases++;
+  hero.peerArtwork(()->false);
+  NebulaMessagePreferences.ios=false;
   Canvas same=new Canvas();int before=small.receiver.draws;
   hero.draw(same,393,avatar,title,subtitle,buttons,small,474.5f,1,.5f,0,1,null);
   check(small.receiver.draws-before==2&&NebulaProfileGlass.lastCanvas.layers==0,"identical sources are painted twice in the capture");cases++;

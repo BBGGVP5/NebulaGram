@@ -63,6 +63,24 @@ public final class NebulaShape {
 
     // --- Контейнеры --------------------------------------------------------
 
+    public static boolean iosSections() {
+        return prefs().getBoolean("ios_sections", false);
+    }
+
+    public static void setIosSections(boolean enabled) {
+        prefs().edit().putBoolean("ios_sections", enabled).apply();
+    }
+
+    /** Only inset groups adopt the wider margins. Preserve edge-to-edge lists. */
+    public static int sectionInset(int px) {
+        return px <= 0 ? px : px + org.telegram.messenger.AndroidUtilities.dp(3);
+    }
+
+    public static float sectionRadius(float px) {
+        if (px <= 0) return px;
+        return Math.max(px, Math.min(org.telegram.messenger.AndroidUtilities.dp(30), px + org.telegram.messenger.AndroidUtilities.dp(8)));
+    }
+
     /** Своя карточка у каждой строки вместо одной на группу. */
     public static boolean separateRows() {
         return prefs().getBoolean("separate_rows", false);

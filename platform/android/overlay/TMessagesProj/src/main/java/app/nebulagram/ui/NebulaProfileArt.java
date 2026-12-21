@@ -81,7 +81,7 @@ public final class NebulaProfileArt {
             if (page != null && page.getAsInt() != 0) {
                 // На цветной странице карточка — затемнённый тон того же цвета
                 // ночью и почти белая плашка днём; текст темы читается на обеих.
-                paint.setColor(Theme.multAlpha(dark(provider) ? 0x42000000 : 0xebffffff, alpha));
+                paint.setColor(Theme.multAlpha(dark(provider) ? (iosProfile() ? 0x570b0004 : 0x42000000) : 0xebffffff, alpha));
                 canvas.drawPath(path, paint);
                 return;
             }
@@ -110,6 +110,8 @@ public final class NebulaProfileArt {
         private final int[] savedRadii = new int[4];
         private final int[] squareRadii = new int[4];
         private float foregroundAlpha;
+        private java.util.function.BooleanSupplier peerArtwork;
+        public void peerArtwork(java.util.function.BooleanSupplier value) { peerArtwork = value; }
         private java.util.function.IntSupplier page;
         private java.util.function.DoubleToIntFunction pageAt;
 
@@ -148,8 +150,9 @@ public final class NebulaProfileArt {
             BackupImageView collapsedPhoto = findPhoto(avatar);
             if (collapsedPhoto != null && !collapsedPhoto.getImageReceiver().hasImageLoaded()) collapsedPhoto = null;
             if (galleryPhoto != null && !galleryPhoto.getImageReceiver().hasImageLoaded()) galleryPhoto = null;
-            // Баннер из фото включается отдельной настройкой и в профиле как в iOS тоже остаётся.
-            final boolean banner = NebulaAppearance.profilePhotoBanner() && (collapsedPhoto != null || galleryPhoto != null);
+            // Preserve a peer's chosen color, pattern and gift artwork. A photo fills an unstyled header.
+            final boolean decorated = peerArtwork != null && peerArtwork.getAsBoolean() && iosProfile();
+            final boolean banner = !decorated && NebulaAppearance.profilePhotoBanner() && (collapsedPhoto != null || galleryPhoto != null);
             if (buttons != null) buttons.setBannerActive(banner);
             // Keep Telegram's peer colour/emoji decoration when no photo is available.
             if (!banner) {
@@ -494,7 +497,7 @@ public final class NebulaProfileArt {
                 glass.draw(canvas, iconCircle, key, radius, alpha, getX(), getY());
             } else {
                 actionFill.setColor(bannerActive ? 0xb022282f : nativeHasColorById
-                        ? (dark(provider) ? 0x50000000 : 0x66000000) : surface(provider));
+                        ? (dark(provider) ? 0x620b0004 : 0x66000000) : surface(provider));
                 actionFill.setAlpha(Math.round(Color.alpha(actionFill.getColor()) * alpha));
                 canvas.drawCircle(cx, cy, radius, actionFill);
             }
@@ -502,7 +505,7 @@ public final class NebulaProfileArt {
             final float stroke = Math.max(1f, dp(1));
             actionRim.setStrokeWidth(stroke);
             actionRim.setColor(tinted ? Color.WHITE : ink(provider));
-            actionRim.setAlpha(Math.round((tinted ? 44 : 20) * alpha));
+            actionRim.setAlpha(Math.round((nativeHasColorById && !bannerActive ? 8 : tinted ? 44 : 20) * alpha));
             canvas.drawCircle(cx, cy, Math.max(0f, radius - stroke / 2f), actionRim);
         }
         @Override protected int actionTextColor(int color) {

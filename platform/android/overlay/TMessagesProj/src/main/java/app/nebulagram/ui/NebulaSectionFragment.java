@@ -271,6 +271,13 @@ public class NebulaSectionFragment extends BaseFragment {
         card.add(toggle(context, R.drawable.msg_list,
                 R.string.NebulaHideDividers, R.string.NebulaHideDividersSub,
                 NebulaAppearance.hideDividers(), NebulaAppearance::setHideDividers));
+        card.add(NebulaExtras.toggle(context, R.drawable.msg_list,
+                NebulaText.text("Секции в стиле iOS", "iOS-style sections"),
+                NebulaText.text("Больше отступы и скругления в настройках и профилях", "Wider margins and rounder corners in settings and profiles"),
+                NebulaShape.iosSections(), enabled -> {
+                    NebulaShape.setIosSections(enabled);
+                    refreshPalette();
+                }));
         card.add(new NebulaRow(context).icon(R.drawable.msg_speed)
                 .title(NebulaText.text("Анимация переходов", "Transition animation"))
                 .value(transitionName(NebulaTransitions.style()))

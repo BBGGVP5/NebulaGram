@@ -51,6 +51,7 @@ public class ShapeCheck {
  static int shapeValue; static int avatarShape() { return shapeValue; }
  static int gapValue = 3; static int sectionGap() { return gapValue; }
  GAP
+ SECTION_GEOMETRY
  TABLE
  static float[] cornerFactors(int s) { return CORNERS[Math.max(0, Math.min(CORNERS.length - 1, s))]; }
  RADIUS
@@ -107,6 +108,11 @@ public class ShapeCheck {
   System.out.println("PASS: shape grid selection and accessibility descriptions in RU/EN");
  }
  public static void main(String[] args) {
+  check(sectionInset(0)==0 && sectionRadius(0)==0, "edge-to-edge rows stay square");
+  for(int n: new int[]{12,14,16}) check(sectionInset(AndroidUtilities.dp(n)) == AndroidUtilities.dp(n+3), "inset delta");
+  near(sectionRadius(AndroidUtilities.dp(16)),AndroidUtilities.dp(24),"standard sections");
+  near(sectionRadius(AndroidUtilities.dp(24)),AndroidUtilities.dp(30),"profile sections");
+  near(sectionRadius(AndroidUtilities.dp(36)),AndroidUtilities.dp(36),"larger custom corners retained");
   checkPicker();
   int[] out = new int[4];
   // Круг занимает весь радиус, квадрат — ноль: между ними лежит всё остальное.
@@ -162,6 +168,9 @@ public class ShapeCheck {
  }
 }
 '''
+source = source.replace('SECTION_GEOMETRY', (method(shape, 'public static int sectionInset(')
+                          + method(shape, 'public static float sectionRadius('))
+                          .replace('org.telegram.messenger.AndroidUtilities', 'AndroidUtilities'))
 source = source.replace('IDENTIFIERS', re.search(r'public static final int CIRCLE = [^;]+;', shape).group())
 source = source.replace('TITLES', method(shape, 'public static String shapeTitle(int shape)').replace('NebulaText.text(', 'text('))
 source = source.replace('ON_ACTIVE', method(option, 'void setActive(boolean active)'))

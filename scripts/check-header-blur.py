@@ -58,7 +58,7 @@ for part in ['KEY = "header_blur_style"', 'getInt(KEY, OFF)', 'Build.VERSION.SDK
 assert 'prefs.getInt(MATERIAL_KEY, SOFT)' in source
 assert 'NebulaExpressive.enabled() ? MATERIAL_KEY : KEY' in source
 assert 'canvas.isHardwareAccelerated()' in backdrop and 'getCurrentGlassSettings().isBlurEnabled' in backdrop
-assert 'drawable.setBounds(left, 0, width, bottom)' in backdrop
+assert 'drawable.setBounds(left, top, right, bottom)' in backdrop
 # The effect is only rebuilt when the radius changes, not every frame.
 assert source.index('if (r != radius) {') < source.index('blur.setRenderEffect(')
 section = (ui / 'NebulaSectionFragment.java').read_text(encoding='utf-8')
@@ -83,6 +83,12 @@ if len(sys.argv) > 1:
         assert f'{view}.setNebulaChatBackdrop(new app.nebulagram.ui.NebulaChatBackdrop({view}, glassBackgroundDrawableFactoryFrosted))' in chat
         owner = (ui_native / path).read_text(encoding='utf-8')
         assert 'nebulaChatBackdrop.draw(canvas,' in owner and 'nebulaChatBackdrop.clear()' in owner
+    panel = (ui_native / 'Components/ChatActivityTopPanelLayout.java').read_text(encoding='utf-8')
+    assert 'topPanelLayout.setTranslationY(ty - (app.nebulagram.ui.NebulaExpressive.enabled() ? 0 : dp(5))' in chat
+    assert 'nebulaChatBackdrop.draw(canvas, getPaddingLeft(), getPaddingTop(),' in panel
+    assert 'getWidth() - getPaddingRight(), Math.round(clipRectF.bottom), panelRadius' in panel
+    assert 'clipPath.addRoundRect(clipRectF, panelRadius, panelRadius' in panel
+    assert 'drawable.setRadius(corner)' in backdrop
     drawable = (ui_native / 'Components/blur3/drawable/BlurredBackgroundDrawable.java').read_text(encoding='utf-8')
     assert 'instanceof app.nebulagram.ui.NebulaChatBackdrop) return frostedSource;' in drawable
     assert 'return !(colorProvider instanceof app.nebulagram.ui.NebulaChatBackdrop)' in drawable

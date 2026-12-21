@@ -14,6 +14,15 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMe
          setupHeaderMenuOverlay(parentView);
          if (chatMode == 0 && !isComments) {
              actionBar.setNebulaChatAvatarContainer(avatarContainer);
+@@ -13232,7 +13238,7 @@
+         }
+ 
+         if (topPanelLayout != null) {
+-            topPanelLayout.setTranslationY(ty - dp(5) - getTopicTabsSideSize(TopicsTabsView.Position.TOP) * getHashtagTabsShownT());
++            topPanelLayout.setTranslationY(ty - (app.nebulagram.ui.NebulaExpressive.enabled() ? 0 : dp(5)) - getTopicTabsSideSize(TopicsTabsView.Position.TOP) * getHashtagTabsShownT());
+         }
+     }
+ 
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
@@ -39,7 +48,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.jav
 -                : app.nebulagram.ui.NebulaExpressive.bar(getContext())));
 +            final int color = nebulaHomeLayout ? app.nebulagram.ui.NebulaExpressive.surface(getContext())
 +                : app.nebulagram.ui.NebulaExpressive.bar(getContext());
-+            if (nebulaChatBackdrop == null || !nebulaChatBackdrop.draw(canvas, 0, getWidth(), height, 255, color)) {
++            if (nebulaChatBackdrop == null || !nebulaChatBackdrop.draw(canvas, 0, 0, getWidth(), height, 0f, 255, color)) {
 +                canvas.drawRect(0, 0, getWidth(), height, Theme.fillingPaint(color));
 +            }
 +        } else if (nebulaChatBackdrop != null) {
@@ -50,20 +59,55 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.jav
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityTopPanelLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityTopPanelLayout.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityTopPanelLayout.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityTopPanelLayout.java
-@@ -25,6 +25,12 @@
- 
-         setOrientation(LinearLayout.VERTICAL);
+@@ -5,6 +5,7 @@
+ import android.content.Context;
+ import android.graphics.Canvas;
+ import android.graphics.Color;
++import android.graphics.Paint;
+ import android.graphics.Path;
+ import android.graphics.RectF;
+ import android.graphics.drawable.Drawable;
+@@ -27,6 +28,12 @@
          updateColors();
-+    }
-+
+     }
+ 
 +    private app.nebulagram.ui.NebulaChatBackdrop nebulaChatBackdrop;
 +    public void setNebulaChatBackdrop(app.nebulagram.ui.NebulaChatBackdrop backdrop) {
 +        nebulaChatBackdrop = backdrop;
 +        invalidate();
-     }
- 
++    }
++
      BlurredBackgroundDrawable backgroundDrawable;
-@@ -108,15 +114,21 @@
+ 
+     public void setBlurredBackground(BlurredBackgroundDrawable background) {
+@@ -56,9 +63,13 @@
+     @Override
+     public boolean dispatchTouchEvent(MotionEvent ev) {
+         return super.dispatchTouchEvent(ev)
+-                || ev.getAction() == MotionEvent.ACTION_DOWN && backgroundDrawable != null && backgroundDrawable.getBounds().contains((int) ev.getX(), (int) ev.getY());
+-    }
+-
++                || ev.getAction() == MotionEvent.ACTION_DOWN && (app.nebulagram.ui.NebulaExpressive.enabled()
++                ? clipRectF.contains(ev.getX(), ev.getY())
++                : backgroundDrawable != null && backgroundDrawable.getBounds().contains((int) ev.getX(), (int) ev.getY()));
++    }
++
++    private final Paint panelEdge = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private float panelRadius;
+     private final Path clipPath = new Path();
+     private final RectF clipRectF = new RectF();
+ 
+@@ -71,7 +82,8 @@
+         final float r = Math.min(dp(app.nebulagram.ui.NebulaAppearance.chatHeader() ? 24 : 18), Math.min(clipRectF.width(), clipRectF.height()) / 2f);
+         clipPath.rewind();
+         if (app.nebulagram.ui.NebulaExpressive.enabled()) {
+-            clipPath.addRect(clipRectF, Path.Direction.CW);
++            panelRadius = Math.max(0f, Math.min(dp(16), Math.min(clipRectF.width(), clipRectF.height()) * .5f));
++            clipPath.addRoundRect(clipRectF, panelRadius, panelRadius, Path.Direction.CW);
+         } else {
+             clipPath.addRoundRect(clipRectF, r, r, Path.Direction.CW);
+         }
+@@ -108,15 +120,26 @@
  
      @Override
      protected void dispatchDraw(@NonNull Canvas canvas) {
@@ -74,16 +118,21 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivity
 +        }
  
          if (app.nebulagram.ui.NebulaExpressive.enabled()) {
-             // Continue the app bar through the animated stack, including the side-panel inset.
--            int color = app.nebulagram.ui.NebulaExpressive.surface(getContext());
-+            int color = app.nebulagram.ui.NebulaExpressive.bar(getContext());
+-            // Continue the app bar through the animated stack, including the side-panel inset.
++            // Sample only the card. The gap and the side gutters show the unfiltered chat.
+             int color = app.nebulagram.ui.NebulaExpressive.surface(getContext());
              int alpha = Math.round(255 * Math.max(0f, Math.min(1f, getMetadata().getTotalVisibility())));
 -            canvas.drawRect(Math.max(0, getPaddingLeft() - dp(7)), 0, getWidth(), clipRectF.bottom,
 -                    Theme.fillingPaint((color & 0x00ffffff) | (alpha << 24)));
-+            int left = Math.max(0, getPaddingLeft() - dp(7));
-+            if (nebulaChatBackdrop == null || !nebulaChatBackdrop.draw(canvas, left, getWidth(), Math.round(clipRectF.bottom), alpha, color)) {
-+                canvas.drawRect(left, 0, getWidth(), clipRectF.bottom, Theme.fillingPaint((color & 0x00ffffff) | (alpha << 24)));
++            if (nebulaChatBackdrop == null || !nebulaChatBackdrop.draw(canvas, getPaddingLeft(), getPaddingTop(),
++                    getWidth() - getPaddingRight(), Math.round(clipRectF.bottom), panelRadius, alpha, color)) {
++                canvas.drawRoundRect(clipRectF, panelRadius, panelRadius, Theme.fillingPaint((color & 0x00ffffff) | (alpha << 24)));
 +            }
++            panelEdge.setStyle(Paint.Style.STROKE);
++            panelEdge.setStrokeWidth(1f);
++            panelEdge.setColor(Theme.isCurrentThemeDark() ? Color.WHITE : Color.BLACK);
++            panelEdge.setAlpha(Math.round(alpha * .12f));
++            canvas.drawRoundRect(clipRectF, panelRadius, panelRadius, panelEdge);
          } else if (backgroundDrawable != null) {
 +            if (nebulaChatBackdrop != null) nebulaChatBackdrop.clear();
              backgroundDrawable.draw(canvas);

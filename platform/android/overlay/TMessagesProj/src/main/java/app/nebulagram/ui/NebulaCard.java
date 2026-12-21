@@ -23,6 +23,18 @@ public class NebulaCard extends LinearLayout {
     private final NebulaTheme theme;
     private NebulaSectionGlass glass;
     private final boolean separate = NebulaShape.separateRows();
+    private final boolean insetGroups = NebulaShape.iosSections();
+    private ViewGroup.MarginLayoutParams insetParams;
+
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (insetGroups && getLayoutParams() instanceof ViewGroup.MarginLayoutParams && getLayoutParams() != insetParams) {
+            insetParams = (ViewGroup.MarginLayoutParams) getLayoutParams();
+            insetParams.leftMargin += AndroidUtilities.dp(3);
+            insetParams.rightMargin += AndroidUtilities.dp(3);
+            setLayoutParams(insetParams);
+        }
+    }
     private final android.graphics.RectF bounds = new android.graphics.RectF();
 
     @Override protected void onDraw(android.graphics.Canvas canvas) {
@@ -31,7 +43,7 @@ public class NebulaCard extends LinearLayout {
         int page = NebulaSettingsStyle.basePageColor(getContext());
         int fill = NebulaSettingsStyle.cardFillColor(getContext());
         if (separate) {
-            int radius = NebulaShape.radius(18);
+            int radius = insetGroups ? NebulaShape.radius(26) : NebulaShape.radius(18);
             for (int i = 0; i < getChildCount(); i++) {
                 View row = getChildAt(i);
                 if (row.getVisibility() != VISIBLE || row.getAlpha() == 0f || row.getBackground() != null) continue;
@@ -41,7 +53,7 @@ public class NebulaCard extends LinearLayout {
             }
         } else {
             bounds.set(0, 0, getWidth(), getHeight());
-            int radius = NebulaShape.radius(20);
+            int radius = insetGroups ? NebulaShape.radius(28) : NebulaShape.radius(20);
             glass.draw(canvas, bounds, radius, radius, 1f, page, fill, theme.isDark());
         }
     }
@@ -63,7 +75,7 @@ public class NebulaCard extends LinearLayout {
             // проступал бы в промежутках между ними.
             setClipToOutline(false);
         } else {
-            int radius = NebulaShape.radius(20);
+            int radius = insetGroups ? NebulaShape.radius(28) : NebulaShape.radius(20);
             if (NebulaSectionGlass.enabled()) {
                 setWillNotDraw(false);
                 setOutlineProvider(new android.view.ViewOutlineProvider() {
@@ -111,7 +123,7 @@ public class NebulaCard extends LinearLayout {
      * промежуток, а рисовать и то и другое значит разделять дважды.
      */
     private NebulaCard addSeparate(View row) {
-        int radius = NebulaShape.radius(18);
+        int radius = insetGroups ? NebulaShape.radius(26) : NebulaShape.radius(18);
         if (glass != null) {
             row.setBackground(null);
             row.setOutlineProvider(new android.view.ViewOutlineProvider() {
@@ -198,7 +210,7 @@ public class NebulaCard extends LinearLayout {
             // The introduction already owns the gap to the first setting.
             // Later group headers retain their separation from the last card.
             int top = afterIntroduction ? 0 : NebulaShape.gap(18);
-            int side = AndroidUtilities.dp(getParent() instanceof NebulaCard ? 15 : 3);
+            int side = AndroidUtilities.dp(getParent() instanceof NebulaCard ? 15 : NebulaShape.iosSections() ? 6 : 3);
             if (getPaddingTop() != top || getPaddingLeft() != side) {
                 setPadding(side, top, side, getPaddingBottom());
             }

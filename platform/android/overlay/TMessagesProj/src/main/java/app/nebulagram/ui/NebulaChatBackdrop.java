@@ -12,6 +12,7 @@ import org.telegram.utils.glass.GlassEngine;
 public final class NebulaChatBackdrop implements BlurredBackgroundColorProvider {
     private final BlurredBackgroundDrawable drawable;
     private int tint;
+    private float radius;
 
     public NebulaChatBackdrop(View owner, BlurredBackgroundDrawableViewFactory frosted) {
         drawable = frosted.create(owner, this).setRadius(0);
@@ -25,11 +26,11 @@ public final class NebulaChatBackdrop implements BlurredBackgroundColorProvider 
         return (color & 0x00ffffff) | (alpha << 24);
     }
 
-    public boolean draw(Canvas canvas, int left, int width, int bottom, int alpha, int color) {
+    public boolean draw(Canvas canvas, int left, int top, int right, int bottom, float corner, int alpha, int color) {
         int style = NebulaProgressiveBlur.style();
         if (style == NebulaProgressiveBlur.OFF || !canvas.isHardwareAccelerated()
                 || !GlassEngine.getCurrentGlassSettings().isBlurEnabled
-                || alpha <= 0 || bottom <= 0 || left >= width) {
+                || alpha <= 0 || bottom <= top || left >= right) {
             clear();
             return false;
         }
@@ -39,7 +40,11 @@ public final class NebulaChatBackdrop implements BlurredBackgroundColorProvider 
             drawable.updateColors();
         }
         drawable.setAlpha(alpha);
-        drawable.setBounds(left, 0, width, bottom);
+        drawable.setBounds(left, top, right, bottom);
+        if (radius != corner) {
+            radius = corner;
+            drawable.setRadius(corner);
+        }
         drawable.draw(canvas);
         return true;
     }

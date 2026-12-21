@@ -318,6 +318,7 @@ public final class NebulaSettingsStyle {
         h = h * 31 + NebulaShape.roundness();
         h = h * 31 + (NebulaShape.uniform() ? 1 : 0);
         h = h * 31 + NebulaShape.sectionGap();
+        h = h * 31 + (NebulaShape.iosSections() ? 1 : 0);
         h = h * 31 + (NebulaAppearance.hideDividers() ? 1 : 0);
         h = h * 31 + NebulaGlass.revision();
         h = h * 31 + NebulaAppearance.switchStyle();
