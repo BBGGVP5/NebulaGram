@@ -5,6 +5,18 @@ import UIKit
 
 public enum NebulaExpressive {
     public static var enabled: Bool { NebulaSettingsStore.shared.expressive }
+    private static let chatBackdropKey = "nebula.material_chat_backdrop"
+    public static var chatBackdrop: Int {
+        get {
+            let value = UserDefaults.standard.object(forKey: chatBackdropKey) as? Int ?? 1
+            return (0 ... 2).contains(value) ? value : 1
+        }
+        set {
+            UserDefaults.standard.set(max(0, min(2, newValue)), forKey: chatBackdropKey)
+            NebulaSettingsStore.shared.refreshPresentation()
+        }
+    }
+
     public static var vector: Bool { enabled && NebulaSettingsStore.shared.expressiveVectors }
     public static var lowMemory: Bool { NebulaSettingsStore.shared.expressiveLowMemory }
     public static var fast: Bool {

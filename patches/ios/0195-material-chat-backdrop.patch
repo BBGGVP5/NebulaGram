@@ -1,0 +1,195 @@
+diff --git a/submodules/TelegramUI/Sources/ChatControllerNode.swift b/submodules/TelegramUI/Sources/ChatControllerNode.swift
+--- a/submodules/TelegramUI/Sources/ChatControllerNode.swift
++++ b/submodules/TelegramUI/Sources/ChatControllerNode.swift
+@@ -53,6 +53,7 @@
+ import SpaceWarpView
+ import ChatSideTopicsPanel
+ import GlassBackgroundComponent
++import NebulaSettingsContract
+ import ChatThemeScreen
+ import ChatTextInputPanelNode
+ import ChatInputAccessoryPanel
+@@ -92,6 +93,54 @@
+     }
+ }
+ 
++// A single backdrop beneath the navigation row and the entire animated pin stack.
++// Keeping it outside the content views leaves the title, controls and preview sharp.
++private final class NebulaChatBackdropView: UIView {
++    private let blur = UIVisualEffectView(effect: nil)
++    private var style = -1
++    private var dark = false
++
++    override init(frame: CGRect) {
++        super.init(frame: frame)
++        self.isUserInteractionEnabled = false
++        self.clipsToBounds = true
++        self.blur.frame = self.bounds
++        self.blur.autoresizingMask = [.flexibleWidth, .flexibleHeight]
++        self.addSubview(self.blur)
++        NotificationCenter.default.addObserver(self, selector: #selector(self.refreshEffect), name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
++    }
++
++    required init?(coder: NSCoder) { fatalError() }
++
++    func update(style: Int, dark: Bool) {
++        let changed = self.style != style || self.dark != dark
++        self.style = style
++        self.dark = dark
++        if changed {
++            self.refreshEffect()
++        } else {
++            self.updateTint()
++        }
++    }
++
++    private func updateTint() {
++        let color = GlassBackgroundView.nebulaMaterialColor(isDark: self.dark)
++        self.blur.contentView.backgroundColor = color.withAlphaComponent(self.blur.effect == nil ? 1.0 : (self.dark ? 0.30 : 0.42))
++    }
++
++    @objc private func refreshEffect() {
++        if self.style <= 0 || UIAccessibility.isReduceTransparencyEnabled {
++            self.blur.effect = nil
++        } else {
++            let effect: UIBlurEffect.Style = self.style == 2
++                ? (self.dark ? .systemMaterialDark : .systemMaterialLight)
++                : (self.dark ? .systemThinMaterialDark : .systemThinMaterialLight)
++            self.blur.effect = UIBlurEffect(style: effect)
++        }
++        self.updateTint()
++    }
++}
++
+ private final class ChatControllerNodeView: UITracingLayerView, WindowInputAccessoryHeightProvider {
+     weak var node: ChatControllerNode?
+     var inputAccessoryHeight: (() -> CGFloat)?
+@@ -311,6 +360,7 @@
+     private var headerPanelsView: ComponentView<Empty>?
+     private var footerPanelsView: ComponentView<Empty>?
+     
++    private var nebulaChatBackdrop: NebulaChatBackdropView?
+     private var topBackgroundEdgeEffectNode: WallpaperEdgeEffectNode?
+     private var bottomBackgroundEdgeEffectNode: WallpaperEdgeEffectNode?
+     /// Where the bottom fade was lifted to for a recording written out over the input field.
+@@ -2084,6 +2134,12 @@
+         
+         var floatingTopicsPanelInsets = UIEdgeInsets()
+         
++        let materialChatBar: Bool
++        if case .standard(.embedded) = self.chatPresentationInterfaceState.mode {
++            materialChatBar = false
++        } else {
++            materialChatBar = NebulaExpressive.enabled && !isOverlay && navigationBarHeight > 0.0 && self.navigationBar?.isHidden == false
++        }
+         var headerPanelsSize: CGSize?
+         if !headerPanels.isEmpty {
+             let headerPanelsView: ComponentView<Empty>
+@@ -2100,6 +2156,7 @@
+                 component: AnyComponent(HeaderPanelContainerComponent(
+                     theme: self.chatPresentationInterfaceState.theme,
+                     preferClearGlass: self.chatPresentationInterfaceState.preferredGlassType == .clear,
++                    nebulaPanelStyle: materialChatBar ? 3 : 0,
+                     tabs: nil,
+                     panels: headerPanels
+                 )),
+@@ -3083,7 +3140,7 @@
+         })
+         
+         var topBackgroundEdgeEffectNode: WallpaperEdgeEffectNode?
+-        if self.historyNode.rotated && !isOverlay {
++        if self.historyNode.rotated && !isOverlay && !materialChatBar {
+             if let current = self.topBackgroundEdgeEffectNode {
+                 topBackgroundEdgeEffectNode = current
+             } else {
+@@ -3174,8 +3231,27 @@
+         transition.updateBounds(node: self.inputPanelOverlayNode, bounds: CGRect(origin: CGPoint(x: 0.0, y: apparentInputBackgroundFrame.origin.y), size: layout.size), beginWithCurrentState: true)
+         transition.updateFrame(node: self.inputPanelBackgroundNode, frame: apparentInputBackgroundFrame, beginWithCurrentState: true)
+         
++        let headerPanelSpacing: CGFloat = 8.0
++        if materialChatBar {
++            let bottom = headerPanelsSize.map { sidePanelTopInset + headerPanelSpacing + $0.height + 4.0 } ?? insets.top
++            let frame = CGRect(x: 0.0, y: 0.0, width: layout.size.width, height: max(0.0, bottom))
++            let backdrop: NebulaChatBackdropView
++            if let current = self.nebulaChatBackdrop {
++                backdrop = current
++                transition.updateFrame(view: current, frame: frame)
++            } else {
++                backdrop = NebulaChatBackdropView(frame: frame)
++                self.nebulaChatBackdrop = backdrop
++                self.contentContainerNode.contentNode.view.insertSubview(backdrop, belowSubview: self.floatingTopicsPanelContainer.view)
++            }
++            backdrop.update(style: NebulaExpressive.chatBackdrop, dark: self.chatPresentationInterfaceState.theme.overallDarkAppearance)
++        } else if let backdrop = self.nebulaChatBackdrop {
++            backdrop.removeFromSuperview()
++            self.nebulaChatBackdrop = nil
++        }
++
+         if let headerPanelsComponentView = self.headerPanelsView?.view, let headerPanelsSize {
+-            sidePanelTopInset += 8.0
++            sidePanelTopInset += headerPanelSpacing
+             let headerPanelsFrame = CGRect(origin: CGPoint(x: layout.safeInsets.left, y: sidePanelTopInset), size: headerPanelsSize)
+             var headerPanelsTransition = ComponentTransition(transition)
+             if headerPanelsComponentView.superview == nil {
+diff --git a/submodules/TelegramUI/Sources/ChatController.swift b/submodules/TelegramUI/Sources/ChatController.swift
+--- a/submodules/TelegramUI/Sources/ChatController.swift
++++ b/submodules/TelegramUI/Sources/ChatController.swift
+@@ -388,6 +388,7 @@
+         }
+     }
+ 
++    private var nebulaBarAppearance = [NebulaExpressive.enabled ? 1 : 0, NebulaExpressive.chatBackdrop, NebulaSettingsStore.shared.expressiveColor]
+     private var nebulaLastSecondsInTime = NebulaSettingsStore.shared.secondsInTime
+     private var nebulaMediaSizes = [NebulaSettingsStore.shared.stickerPercent, NebulaSettingsStore.shared.emojiPercent, NebulaSettingsStore.shared.gifPercent]
+     
+@@ -991,6 +992,13 @@
+         self.nebulaNextChannelObservation = NebulaSettingsStore.shared.observe { [weak self] in
+             guard let self else { return }
+             self.nebulaWallpaperIndex.set(NebulaSettingsStore.shared.expressiveWallpaper)
++            let barAppearance = [NebulaExpressive.enabled ? 1 : 0, NebulaExpressive.chatBackdrop, NebulaSettingsStore.shared.expressiveColor]
++            if self.nebulaBarAppearance != barAppearance {
++                self.nebulaBarAppearance = barAppearance
++                if self.isViewLoaded, let layout = self.validLayout {
++                    self.containerLayoutUpdated(layout, transition: .immediate)
++                }
++            }
+             let seconds = NebulaSettingsStore.shared.secondsInTime
+             let replyAppearance = [NebulaSettingsStore.shared.replyBackground, NebulaSettingsStore.shared.replyColors, NebulaSettingsStore.shared.replyEmoji]
+             let refreshMessageTimes = self.nebulaLastSecondsInTime != seconds || self.nebulaReplyAppearance != replyAppearance
+diff --git a/submodules/TelegramUI/Components/HeaderPanelContainerComponent/Sources/HeaderPanelContainerComponent.swift b/submodules/TelegramUI/Components/HeaderPanelContainerComponent/Sources/HeaderPanelContainerComponent.swift
+--- a/submodules/TelegramUI/Components/HeaderPanelContainerComponent/Sources/HeaderPanelContainerComponent.swift
++++ b/submodules/TelegramUI/Components/HeaderPanelContainerComponent/Sources/HeaderPanelContainerComponent.swift
+@@ -133,7 +133,9 @@
+             self.component = component
+             self.state = state
+             
+-            let sideInset: CGFloat = 16.0
++            // The chat supplies a single full-width background underneath style 3.
++            let sharedBackdrop = component.nebulaPanelStyle == 3
++            let sideInset: CGFloat = sharedBackdrop ? 6.0 : 16.0
+             
+             var size = CGSize(width: availableSize.width, height: 0.0)
+             
+@@ -264,7 +266,9 @@
+             }
+             panelCount += component.panels.count
+             var cornerRadius: CGFloat = 0.0
+-            if panelCount == 1 && backgroundFrame.height <= 50.0 {
++            if sharedBackdrop {
++                cornerRadius = 0.0
++            } else if panelCount == 1 && backgroundFrame.height <= 50.0 {
+                 cornerRadius = backgroundFrame.height * 0.5
+             } else {
+                 cornerRadius = 20.0
+diff --git a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift
+--- a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift
++++ b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift
+@@ -1183,7 +1183,7 @@
+             backgroundFrame.origin.x = 8.0
+             backgroundFrame.size.width = max(0.0, size.width - 16.0)
+         }
+-        self.backgroundView.isHidden = !NebulaSettingsStore.shared.floatingChatHeader
++        self.backgroundView.isHidden = NebulaExpressive.enabled || !NebulaSettingsStore.shared.floatingChatHeader
+         let componentTransition = ComponentTransition(transition)
+         componentTransition.setFrame(view: self.backgroundView, frame: backgroundFrame)
+         self.backgroundView.update(size: backgroundFrame.size, cornerRadius: NebulaExpressive.enabled ? min(14.0, backgroundFrame.height * 0.5) : backgroundFrame.height * 0.5, isDark: self.theme.overallDarkAppearance, tintColor: .init(kind: .panel), isInteractive: false, transition: componentTransition)

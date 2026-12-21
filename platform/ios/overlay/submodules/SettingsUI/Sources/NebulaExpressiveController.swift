@@ -52,9 +52,10 @@ final class NebulaExpressiveController: UITableViewController {
     }
 
     override func numberOfSections(in tableView: UITableView) -> Int { 6 }
-    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { section == 2 ? controls.count : 1 }
+    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { section == 2 ? controls.count + (store.expressive ? 1 : 0) : 1 }
     override func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
-        [CGFloat(142), 212, 56, 136, 78, 56][indexPath.section]
+        if indexPath.section == 2 && indexPath.row == controls.count { return 88 }
+        return [CGFloat(142), 212, 56, 136, 78, 56][indexPath.section]
     }
     override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
         [t("Стиль интерфейса","Interface style"), t("Палитра","Palette"), t("Поведение","Behavior"),
@@ -89,6 +90,30 @@ final class NebulaExpressiveController: UITableViewController {
             toggle.isOn = NebulaHistoryProbe.shared.snapshot().active
             toggle.addTarget(self, action: #selector(measure(_:)), for: .valueChanged)
             cell.accessoryView = toggle
+            return cell
+        }
+        if section == 2 && indexPath.row == controls.count {
+            let title = UILabel()
+            title.text = t("Размытие шапки и закрепа", "Header and pin blur")
+            title.font = .systemFont(ofSize: 15, weight: .medium)
+            title.textColor = theme.list.itemPrimaryTextColor
+            let picker = UISegmentedControl(items: ru ? ["Выкл.", "Мягкое", "Сильное"] : ["Off", "Soft", "Strong"])
+            picker.selectedSegmentIndex = NebulaExpressive.chatBackdrop
+            picker.selectedSegmentTintColor = accent
+            picker.setTitleTextAttributes([.foregroundColor: NebulaExpressive.ink(accent)], for: .selected)
+            picker.setTitleTextAttributes([.foregroundColor: theme.list.itemPrimaryTextColor], for: .normal)
+            picker.accessibilityLabel = title.text
+            picker.addTarget(self, action: #selector(self.updateChatBackdrop(_:)), for: .valueChanged)
+            let stack = UIStackView(arrangedSubviews: [title, picker])
+            stack.axis = .vertical
+            stack.spacing = 8.0
+            stack.translatesAutoresizingMaskIntoConstraints = false
+            cell.contentView.addSubview(stack)
+            NSLayoutConstraint.activate([
+                stack.leadingAnchor.constraint(equalTo: cell.contentView.layoutMarginsGuide.leadingAnchor),
+                stack.trailingAnchor.constraint(equalTo: cell.contentView.layoutMarginsGuide.trailingAnchor),
+                stack.centerYAnchor.constraint(equalTo: cell.contentView.centerYAnchor)
+            ])
             return cell
         }
         if section == 2 {
@@ -242,6 +267,10 @@ final class NebulaExpressiveController: UITableViewController {
             strip.scrollRectToVisible(CGRect(x: CGFloat(current) * (size.width + 8), y: 0, width: size.width + 24, height: size.height), animated: false)
         }
         return cell
+    }
+
+    @objc private func updateChatBackdrop(_ sender: UISegmentedControl) {
+        NebulaExpressive.chatBackdrop = sender.selectedSegmentIndex
     }
 
     @objc private func measure(_ sender: NebulaSwitchControl) {

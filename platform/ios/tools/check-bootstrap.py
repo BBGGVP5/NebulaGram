@@ -676,7 +676,17 @@ def main():
         assert 'move.updateFrame(view: self.nebulaInputFrost, frame: frame)' in composer_frost
         assert 'self.nebulaMaterialField.removeFromSuperview()' in composer_frost
         assert 'NebulaExpressive.enabled && !isAgentLayout && !isRecording && !isDictating' in composer_frost
-        print('OK: live Material chat title, avatar, context menu and composer layout', flush=True)
+        chat_node = (temp / 'submodules/TelegramUI/Sources/ChatControllerNode.swift').read_text(encoding='utf-8')
+        panels = (temp / 'submodules/TelegramUI/Components/HeaderPanelContainerComponent/Sources/HeaderPanelContainerComponent.swift').read_text(encoding='utf-8')
+        assert 'self.backgroundView.isHidden = NebulaExpressive.enabled || !NebulaSettingsStore.shared.floatingChatHeader' in chat_title
+        assert 'nebulaPanelStyle: materialChatBar ? 3 : 0' in chat_node
+        assert 'let sharedBackdrop = component.nebulaPanelStyle == 3' in panels
+        assert 'belowSubview: self.floatingTopicsPanelContainer.view' in chat_node
+        assert 'if self.historyNode.rotated && !isOverlay && !materialChatBar' in chat_node
+        assert 'UIAccessibility.isReduceTransparencyEnabled' in chat_node
+        assert 'backdrop.update(style: NebulaExpressive.chatBackdrop' in chat_node
+        assert 'self.nebulaChatBackdrop = nil' in chat_node
+        print('OK: live Material chat title, avatar, shared header and pin blur, context menu and composer layout', flush=True)
         print('OK: composer frost follows native text-field visibility through recording and draft preview', flush=True)
 
         draft_preview = (temp / 'submodules/TelegramUI/Components/Chat/ChatRecordingPreviewInputPanelNode/Sources/ChatRecordingPreviewInputPanelNode.swift').read_text(encoding='utf-8')
