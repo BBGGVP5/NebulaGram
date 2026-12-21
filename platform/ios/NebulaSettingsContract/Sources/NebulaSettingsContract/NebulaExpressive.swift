@@ -25,6 +25,16 @@ public enum NebulaExpressive {
         }
     }
 
+    private static let inlineUnreadKey = "nebula.ios_unread"
+    public static var inlineUnread: Bool {
+        get { UserDefaults.standard.object(forKey: inlineUnreadKey) as? Bool ?? true }
+        set {
+            guard newValue != inlineUnread else { return }
+            UserDefaults.standard.set(newValue, forKey: inlineUnreadKey)
+            NebulaSettingsStore.shared.refreshPresentation()
+        }
+    }
+
     private static let chatBackdropKey = "nebula.material_chat_backdrop"
     public static var chatBackdrop: Int {
         get {

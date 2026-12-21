@@ -671,9 +671,15 @@ def main():
         print('OK: inline recording camera card retains facing, native input anchor, dimming and cancellation', flush=True)
 
         composer_frost = (media_root / 'ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift').read_text(encoding='utf-8')
-        frost_alpha = 'transition.updateAlpha(layer: self.nebulaInputFrost.layer, alpha: isRecording ? 0.0 : audioRecordingItemsAlpha)'
-        assert composer_frost.count(frost_alpha) == 1
+        assert 'updateAlpha(layer: self.nebulaInputFrost.layer' not in composer_frost
         assert 'self.nebulaInputFrost.alpha =' not in composer_frost
+        assert composer_frost.count('addSubview(self.nebulaInputFrost)') == 1
+        assert 'insertSubview(self.nebulaInputFrost' not in composer_frost
+        assert 'let recordingSurface = mediaRecordingState != nil || interfaceState.interfaceState.mediaDraftState != nil' in composer_frost
+        assert 'self.nebulaInputFrost.setInputLength(self.nebulaRecordingSurface ? 0 : self.nebulaLastLength)' in composer_frost
+        navigation = temp / 'submodules/TelegramUI/Components/NavigationBarComponent/Sources'
+        for file in ('NavigationBarBackButtonView.swift', 'NavigationBarComponent.swift'):
+            assert 'GlassBackgroundView.nebulaBackBadge(' in (navigation / file).read_text(encoding='utf-8')
         assert re.search(r'if interfaceState\.interfaceState\.mediaDraftState != nil \{\s+audioRecordingItemsAlpha = 0\.0', composer_frost)
         assert re.search(r'if let mediaRecordingState \{\s+audioRecordingItemsAlpha = 0\.0', composer_frost)
         assert 'self.nebulaInputFrost.inputCornerRadius = nebulaFieldRadius' in composer_frost
@@ -708,7 +714,7 @@ def main():
         assert 'materialChatBar ? 11.0 : 8.0' in chat_node
         assert 'headerPanelsSize != nil ? headerPanelSpacing : 8.0' in chat_node
         print('OK: live Material chat title, avatar, separate header and pin blur, context menu and composer layout', flush=True)
-        print('OK: composer frost follows native text-field visibility through recording and draft preview', flush=True)
+        print('OK: one continuous composer frost layer for text, voice, video and draft preview', flush=True)
 
         draft_preview = (temp / 'submodules/TelegramUI/Components/Chat/ChatRecordingPreviewInputPanelNode/Sources/ChatRecordingPreviewInputPanelNode.swift').read_text(encoding='utf-8')
         check_draft_voice(draft_preview, temp, args.swift)

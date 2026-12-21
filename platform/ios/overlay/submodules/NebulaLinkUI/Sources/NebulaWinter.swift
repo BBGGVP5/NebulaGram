@@ -313,9 +313,11 @@ public final class NebulaWinterEdge: UIView {
             let reach: CGFloat = reactsToInput
                 ? min(w * (top ? 0.22 : 0.15), top ? 52 : 32)
                 : min(w * (top ? 0.29 : 0.18), top ? 76 : 40)
-            let tail = min(h * (top ? 0.57 : 0.45), top ? 34 : 25)
+            // Keep the same crystal pattern as the input changes height.
+            let patternHeight = reactsToInput ? CGFloat(72) : h
+            let tail = min(patternHeight * (top ? 0.57 : 0.45), top ? 34 : 25)
             func dust(_ u: CGFloat, _ v: CGFloat, _ radius: CGFloat, _ tone: Int) {
-                guard u <= reach, v <= tail, u <= 10 || v <= min(11,h*0.22) else { return }
+                guard u <= reach, v <= tail, u <= 10 || v <= min(11,patternHeight*0.22) else { return }
                 let p = pt(u,v)
                 let circle = CGRect(x: p.x-radius, y: p.y-radius, width: radius*2, height: radius*2)
                 levels[tone].append(UIBezierPath(ovalIn: circle))
@@ -402,8 +404,8 @@ public final class NebulaWinterEdge: UIView {
             rim.lineWidth = 0.85
             tint.withAlphaComponent(0.24).setStroke()
             rim.stroke()
-            var seed: UInt32 = 12567
             func fringe(_ length: CGFloat, horizontal: Bool) {
+                var seed: UInt32 = horizontal ? 12567 : 6079
                 var t = radius
                 while t < length - radius {
                     seed = seed &* 1664525 &+ 1013904223

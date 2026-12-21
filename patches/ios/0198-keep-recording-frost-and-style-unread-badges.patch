@@ -1,0 +1,179 @@
+diff --git a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
+--- a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
+@@ -221,6 +221,7 @@
+     private var textInputNodeLayout: (frame: CGRect, insets: UIEdgeInsets)?
+     
+     private let nebulaInputFrost = NebulaWinterEdge(color: .systemBlue)
++    private var nebulaRecordingSurface = false
+     private lazy var nebulaMaterialField: UIView = {
+         let field = UIView()
+         field.isUserInteractionEnabled = false
+@@ -231,27 +232,23 @@
+     // Keep the text editor, recording gestures and the expanding send button in their native coordinate spaces.
+     private func nebulaLayoutComposer(unified: Bool, field: CGRect, attachment: CGRect, mic: CGRect?, radius: CGFloat, dark: Bool, transition: ContainedViewLayoutTransition) {
+         let container = self.glassBackgroundContainer.contentView
+-        let input = self.textInputContainerBackgroundView.contentView
++        // The text field, recorder and draft share one edge. Reparenting that view
++        // during a transition resets its presentation frame for a single frame.
++        let frame = unified ? field.union(attachment).union(mic ?? .null) : field
++        let move: ContainedViewLayoutTransition = self.nebulaInputFrost.bounds.isEmpty ? .immediate : transition
+         if unified {
+             let surface = self.nebulaMaterialField
+-            let frame = field.union(attachment).union(mic ?? .null)
+-            let initial = surface.superview == nil
+-            if initial {
++            if surface.superview == nil {
+                 container.insertSubview(surface, belowSubview: self.textInputBackgroundNode.view)
+-                self.nebulaInputFrost.autoresizingMask = []
+-                container.addSubview(self.nebulaInputFrost)
++                surface.frame = self.nebulaInputFrost.layer.presentation()?.frame ?? field
+             }
+             surface.backgroundColor = GlassBackgroundView.nebulaMaterialColor(isDark: dark)
+             surface.layer.cornerRadius = radius
+-            let move: ContainedViewLayoutTransition = initial ? .immediate : transition
+             move.updateFrame(view: surface, frame: frame)
+-            move.updateFrame(view: self.nebulaInputFrost, frame: frame)
+-        } else if self.nebulaInputFrost.superview !== input {
++        } else {
+             self.nebulaMaterialField.removeFromSuperview()
+-            input.insertSubview(self.nebulaInputFrost, belowSubview: self.textInputNodeClippingContainer)
+-            self.nebulaInputFrost.frame = input.bounds
+-            self.nebulaInputFrost.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+-        }
++        }
++        move.updateFrame(view: self.nebulaInputFrost, frame: frame)
+     }
+     private let nebulaComposerParticles = NebulaComposerParticles()
+     private var nebulaLastLength = 0
+@@ -260,7 +257,7 @@
+     private func updateNebulaInputFrost() {
+         // Reuse the length already measured by frost; never store the draft.
+         self.nebulaLastLength = self.richTextInputNode?.attributedText?.length ?? 0
+-        self.nebulaInputFrost.setInputLength(self.nebulaLastLength)
++        self.nebulaInputFrost.setInputLength(self.nebulaRecordingSurface ? 0 : self.nebulaLastLength)
+     }
+ 
+     private func prepareNebulaEdit() {
+@@ -1254,10 +1251,8 @@
+         self.textInputContainerBackgroundView.contentView.addSubview(self.accessoryPanelContainer)
+         self.textInputContainerBackgroundView.contentView.addSubview(self.textPlaceholderNode.view)
+         self.textInputContainerBackgroundView.contentView.addSubview(self.textInputNodeClippingContainer)
+-        self.nebulaInputFrost.frame = self.textInputContainerBackgroundView.contentView.bounds
+-        self.nebulaInputFrost.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+-        self.textInputContainerBackgroundView.contentView.insertSubview(self.nebulaInputFrost, belowSubview: self.textInputNodeClippingContainer)
+-        
++        self.glassBackgroundContainer.contentView.addSubview(self.nebulaInputFrost)
++
+         self.menuButton.view.addSubview(self.menuButtonBackgroundView)
+         self.menuButton.addSubnode(self.menuButtonClippingNode)
+         self.menuButtonClippingNode.addSubnode(self.menuButtonTextNode)
+@@ -3877,9 +3872,12 @@
+         
+         transition.updateFrame(layer: self.textInputBackgroundNode.layer, frame: textInputContainerBackgroundFrame)
+         transition.updateAlpha(node: self.textInputBackgroundNode, alpha: audioRecordingItemsAlpha)
+-        // Frost belongs to the text field, not the outgoing recording or its draft preview.
+-        transition.updateAlpha(layer: self.nebulaInputFrost.layer, alpha: isRecording ? 0.0 : audioRecordingItemsAlpha)
+-        
++        let recordingSurface = mediaRecordingState != nil || interfaceState.interfaceState.mediaDraftState != nil
++        if self.nebulaRecordingSurface != recordingSurface {
++            self.nebulaRecordingSurface = recordingSurface
++            self.updateNebulaInputFrost()
++        }
++
+         self.updateAgentToolbar(isAgentLayout: isAgentLayout, isCollapsed: isAgentCollapsed, containerSize: textInputContainerBackgroundFrame.size, interfaceState: interfaceState, glassTintColor: defaultGlassTintColor, isEnabled: isMediaEnabled && !isRecording, alpha: (isRecording ? 0.0 : 1.0) * audioRecordingItemsAlpha, transition: transition)
+         
+         if let removedAccessoryPanelView {
+diff --git a/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift b/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
+--- a/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
++++ b/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
+@@ -111,6 +111,17 @@
+ }
+ 
+ public class GlassBackgroundView: UIView {
++    public static func nebulaBackBadge(_ theme: NavigationBarTheme) -> (inline: Bool, fill: UIColor, ink: UIColor) {
++        if NebulaExpressive.enabled {
++            let color = NebulaExpressive.accent(theme.badgeBackgroundColor, dark: theme.overallDarkAppearance)
++            return (false, color, NebulaExpressive.ink(color))
++        }
++        if NebulaSettingsStore.shared.floatingChatHeader && NebulaExpressive.inlineUnread {
++            return (true, theme.buttonColor, theme.badgeTextColor)
++        }
++        return (false, theme.badgeBackgroundColor, theme.badgeTextColor)
++    }
++
+     public static func nebulaMaterialColor(isDark: Bool) -> UIColor {
+         let tone = NebulaExpressive.accent(.systemBlue, dark: isDark)
+         let surface = UIColor(white: isDark ? 0.115 : 0.98, alpha: 1.0)
+diff --git a/submodules/TelegramUI/Components/NavigationBarComponent/Sources/NavigationBarBackButtonView.swift b/submodules/TelegramUI/Components/NavigationBarComponent/Sources/NavigationBarBackButtonView.swift
+--- a/submodules/TelegramUI/Components/NavigationBarComponent/Sources/NavigationBarBackButtonView.swift
++++ b/submodules/TelegramUI/Components/NavigationBarComponent/Sources/NavigationBarBackButtonView.swift
+@@ -2,6 +2,7 @@
+ import UIKit
+ import AsyncDisplayKit
+ import Display
++import GlassBackgroundComponent
+ import ComponentFlow
+ import AppBundle
+ 
+@@ -106,21 +107,27 @@
+ 
+         var width: CGFloat = 44.0
+         if let badge, !badge.isEmpty {
++            let style = GlassBackgroundView.nebulaBackBadge(theme)
+             let badgeNode: NavigationBarBadgeNode
+             if let current = self.badgeNode {
+                 badgeNode = current
+             } else {
+-                badgeNode = NavigationBarBadgeNode(fillColor: theme.buttonColor, strokeColor: theme.buttonColor, textColor: theme.badgeTextColor)
++                badgeNode = NavigationBarBadgeNode(fillColor: style.fill, strokeColor: style.fill, textColor: style.ink)
+                 badgeNode.isUserInteractionEnabled = false
+                 self.badgeNode = badgeNode
+                 self.button.addSubnode(badgeNode)
+             }
+-            badgeNode.updateTheme(fillColor: theme.buttonColor, strokeColor: theme.buttonColor, textColor: theme.badgeTextColor)
+-            badgeNode.text = badge
+-            // As the old glass bar placed it: overlapping the arrow's cell, widening the capsule.
++            badgeNode.updateTheme(fillColor: style.fill, strokeColor: style.fill, textColor: style.ink)
++            badgeNode.text = (Int(badge) ?? 0) > 99 ? "99+" : badge
+             let badgeSize = badgeNode.measure(CGSize(width: 200.0, height: 100.0))
+-            badgeNode.frame = CGRect(origin: CGPoint(x: 44.0 - 14.0, y: floor((availableSize.height - badgeSize.height) * 0.5)), size: badgeSize)
+-            width += badgeSize.width - 3.0
++            if style.inline {
++                badgeNode.frame = CGRect(origin: CGPoint(x: 30.0, y: floor((availableSize.height - badgeSize.height) * 0.5)), size: badgeSize)
++                width += badgeSize.width - 3.0
++            } else {
++                // Keep the 44pt back target. Grow only for longer localized counts.
++                width = max(width, 25.0 + badgeSize.width)
++                badgeNode.frame = CGRect(origin: CGPoint(x: width - badgeSize.width, y: 0.0), size: badgeSize)
++            }
+         } else if let badgeNode = self.badgeNode {
+             self.badgeNode = nil
+             badgeNode.removeFromSupernode()
+diff --git a/submodules/TelegramUI/Components/NavigationBarComponent/Sources/NavigationBarComponent.swift b/submodules/TelegramUI/Components/NavigationBarComponent/Sources/NavigationBarComponent.swift
+--- a/submodules/TelegramUI/Components/NavigationBarComponent/Sources/NavigationBarComponent.swift
++++ b/submodules/TelegramUI/Components/NavigationBarComponent/Sources/NavigationBarComponent.swift
+@@ -1134,19 +1134,20 @@
+             // The unread badge sits on the back circle's corner: the circle is too narrow to widen for it.
+             let badgeContent = (self.secondaryContentView != nil && component.secondaryTransition >= 0.5) ? component.secondaryContent : component.primaryContent
+             if backAlpha > 0.0, let backFrame = columnBackFrame, let badge = badgeContent?.badge, !badge.isEmpty {
++                let style = GlassBackgroundView.nebulaBackBadge(component.theme)
+                 let badgeNode: NavigationBarBadgeNode
+                 var badgeTransition = transition
+                 if let current = self.columnBadgeNode {
+                     badgeNode = current
+                 } else {
+                     badgeTransition = badgeTransition.withAnimation(.none)
+-                    badgeNode = NavigationBarBadgeNode(fillColor: component.theme.buttonColor, strokeColor: component.theme.buttonColor, textColor: component.theme.badgeTextColor)
++                    badgeNode = NavigationBarBadgeNode(fillColor: style.fill, strokeColor: style.fill, textColor: style.ink)
+                     badgeNode.isUserInteractionEnabled = false
+                     self.columnBadgeNode = badgeNode
+                     self.sideColumnView.addSubnode(badgeNode)
+                 }
+-                badgeNode.updateTheme(fillColor: component.theme.buttonColor, strokeColor: component.theme.buttonColor, textColor: component.theme.badgeTextColor)
+-                badgeNode.text = badge
++                badgeNode.updateTheme(fillColor: style.fill, strokeColor: style.fill, textColor: style.ink)
++                badgeNode.text = (Int(badge) ?? 0) > 99 ? "99+" : badge
+                 let badgeSize = badgeNode.measure(CGSize(width: 200.0, height: 100.0))
+                 badgeTransition.setFrame(view: badgeNode.view, frame: CGRect(origin: CGPoint(x: backFrame.maxX - badgeSize.width + 4.0, y: backFrame.minY - 4.0), size: badgeSize))
+                 transition.setAlpha(view: badgeNode.view, alpha: backAlpha)
