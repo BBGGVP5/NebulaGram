@@ -72,7 +72,7 @@ func TestNimboPrivateHandlersTwoNodesAndActivePreserved(t *testing.T) {
 	}
 	defer active.Stop()
 	original := active.server
-	manager := original.OutboundManager()
+	manager := original.Outbound
 	handler := manager.GetDefaultHandler()
 	done := make(chan struct{})
 	var wg sync.WaitGroup

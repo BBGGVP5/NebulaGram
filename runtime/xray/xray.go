@@ -8,7 +8,6 @@ package xray
 
 import (
 	"bytes"
-	"context"
 	"errors"
 	"fmt"
 	"sync"
@@ -38,9 +37,8 @@ func Register() {
 
 // instance is one running Xray server.
 type instance struct {
-	mu      sync.Mutex
-	server  *xraycore.Instance
-	manager *stats.Instance
+	mu     sync.Mutex
+	server *xraycore.Instance
 }
 
 // Start parses the generated JSON config and brings the server up. Starting an
@@ -69,8 +67,7 @@ func (i *instance) Start(config []byte) error {
 	if err != nil {
 		return fmt.Errorf("xray: cannot parse configuration: %w", err)
 	}
-	capture := &statsCapture{}
-	server, err := xraycore.NewWithContext(context.WithValue(context.Background(), statsCaptureKey{}, capture), parsed)
+	server, err := xraycore.New(parsed)
 	if err != nil {
 		return fmt.Errorf("xray: cannot create instance: %w", err)
 	}
@@ -81,9 +78,6 @@ func (i *instance) Start(config []byte) error {
 
 	i.server = server
 	runtimeOwner.active = i
-	// Statistics are optional: a config built without them still runs, the
-	// traffic counters simply stay at zero.
-	i.manager = capture.take()
 	return nil
 }
 
@@ -103,7 +97,6 @@ func (i *instance) Stop() error {
 	if runtimeOwner.active == i {
 		runtimeOwner.active = nil
 	}
-	i.manager = nil
 	if err != nil {
 		return fmt.Errorf("xray: cannot stop: %w", err)
 	}
@@ -118,10 +111,10 @@ func (i *instance) Stats() (uplink, downlink int64, err error) {
 	if i.server == nil {
 		return 0, 0, errors.New("xray: instance is not running")
 	}
-	if i.manager == nil {
+	if i.server.Stats == nil {
 		return 0, 0, nil
 	}
-	return counterValue(i.manager, uplinkCounter), counterValue(i.manager, downlinkCounter), nil
+	return counterValue(i.server.Stats, uplinkCounter), counterValue(i.server.Stats, downlinkCounter), nil
 }
 
 func counterValue(manager *stats.Instance, name string) int64 {

@@ -20,6 +20,7 @@ import (
 	"github.com/xtls/xray-core/common/pipe"
 	"github.com/xtls/xray-core/common/session"
 	xcore "github.com/xtls/xray-core/core"
+	xruntime "github.com/xtls/xray-core/core/runtime"
 	"github.com/xtls/xray-core/infra/conf"
 )
 
@@ -198,12 +199,12 @@ func Nimbo(ctx context.Context, server model.Server, target string, timeout time
 	if ctx.Err() != nil {
 		return -1, ctx.Err()
 	}
-	ctx = session.ContextWithRunningCheck(ctx, lease.server.IsRunning)
+	ctx = xruntime.ContextWithInstance(ctx, lease.server)
 	physical := newProbeDials(ctx)
 	defer physical.close()
 	stopDials := context.AfterFunc(ctx, physical.interrupt)
 	defer stopDials()
-	handler, err := newProbeHandler(ctx, lease.server, config, physical)
+	handler, err := newProbeHandler(ctx, config, physical)
 	if err != nil {
 		return -1, errors.New("NIMBO_HANDLER")
 	}
