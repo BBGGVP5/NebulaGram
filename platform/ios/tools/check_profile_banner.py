@@ -18,6 +18,13 @@ def body(source, start):
 
 def check(header: str, work: Path, execute: bool) -> None:
     assert 'self.avatarListNode.listContainerNode.addSubnode(self.nebulaBannerFade)' not in header, 'fade shrinks/hides with the native gallery'
+    assert 'self.backgroundBannerView.addSubview(self.nebulaBannerPhoto)' in header
+    assert 'insertSubview(backgroundCoverView, belowSubview: self.nebulaBannerPhoto)' in header
+    assert 'insertSubview(giftsCoverView, aboveSubview: self.backgroundBannerView)' in header
+    assert 'avatarImageNode.contentUpdated = { [weak self] image in' in header
+    assert 'updateAvatar?(image)' in header and 'self.nebulaAvatarImage = image' in header
+    assert 'bannerImage != nil && !self.isAvatarExpanded' in header
+    assert 'self.nebulaBannerPhoto.image = bannerImage' in header
     photo = header.index('self.regularContentNode.addSubnode(self.avatarClippingNode)')
     fade = header.index('self.regularContentNode.addSubnode(self.nebulaBannerFade)')
     controls = header.index('self.regularContentNode.addSubnode(self.avatarListNode.listContainerNode.controlsClippingOffsetNode)')
@@ -119,7 +126,7 @@ UIAccessibility.isReduceMotionEnabled=false
 for mode in 0...4 {
  NebulaSettingsStore.shared.profileStyle=mode != 0;NebulaSettingsStore.shared.profilePhotoBanner=mode != 1
  header.nebulaUpdateBanner(width:393,bottom:mode==4 ? 88:500,protectedBottom:186,hasPhoto:mode != 2,editing:mode==3,color:UIColor(id:2),transition:.animated)
- precondition(header.nebulaBannerFade.alpha==0,"disabled/no-photo/editing/compact state keeps material")
+ precondition(header.nebulaBannerFade.alpha == (mode == 0 ? 1.0 : 0.0),"banner must follow its switch independently of card styling")
  cases += 1
 }
 NebulaSettingsStore.shared.profileStyle=true;NebulaSettingsStore.shared.profilePhotoBanner=true

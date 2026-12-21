@@ -48,11 +48,18 @@ final class NebulaProfileBannerTests: XCTestCase {
         }
     }
 
-    func testStylePhotoAndEditingGates() {
-        XCTAssertEqual(NebulaProfileBannerPolicy.opacity(style: true, photoBanner: true, hasPhoto: true, editing: false), 1)
-        XCTAssertEqual(NebulaProfileBannerPolicy.opacity(style: false, photoBanner: true, hasPhoto: true, editing: false), 0)
-        XCTAssertEqual(NebulaProfileBannerPolicy.opacity(style: true, photoBanner: false, hasPhoto: true, editing: false), 0)
-        XCTAssertEqual(NebulaProfileBannerPolicy.opacity(style: true, photoBanner: true, hasPhoto: false, editing: false), 0)
-        XCTAssertEqual(NebulaProfileBannerPolicy.opacity(style: true, photoBanner: true, hasPhoto: true, editing: true), 0)
+    func testAvatarLoadAndReplacement() {
+        XCTAssertFalse(NebulaProfileBannerPolicy.matches(resource: nil, loaded: nil))
+        XCTAssertFalse(NebulaProfileBannerPolicy.matches(resource: "a", loaded: nil))
+        XCTAssertTrue(NebulaProfileBannerPolicy.matches(resource: "a", loaded: "a"))
+        XCTAssertFalse(NebulaProfileBannerPolicy.matches(resource: "b", loaded: "a"))
+        XCTAssertFalse(NebulaProfileBannerPolicy.matches(resource: nil, loaded: "a"))
+    }
+
+    func testPhotoAndEditingGates() {
+        XCTAssertEqual(NebulaProfileBannerPolicy.opacity(photoBanner: true, hasPhoto: true, editing: false), 1)
+        XCTAssertEqual(NebulaProfileBannerPolicy.opacity(photoBanner: false, hasPhoto: true, editing: false), 0)
+        XCTAssertEqual(NebulaProfileBannerPolicy.opacity(photoBanner: true, hasPhoto: false, editing: false), 0)
+        XCTAssertEqual(NebulaProfileBannerPolicy.opacity(photoBanner: true, hasPhoto: true, editing: true), 0)
     }
 }

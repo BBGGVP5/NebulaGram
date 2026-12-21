@@ -176,7 +176,7 @@ def main():
         assert 'self.updateSectionClip(frame: backgroundFrame' in section
         assert 'profileTint.map' in section and 'color: surface.withAlphaComponent(opacity)' in section
         assert 'self.headerNode.nebulaUsesPeerArtwork ? page :' in profile_screen
-        assert 'hasPhoto: nebulaHasPhoto && (!self.nebulaUsesPeerArtwork || self.isAvatarExpanded)' in profile_header
+        assert 'hasPhoto: nebulaHasPhoto && (bannerImage != nil || self.isAvatarExpanded)' in profile_header
         assert profile_screen.count('sideInsets.sectionLeft + sectionExtra') == 2
         assert profile_screen.count('sideInsets.sectionRight + sectionExtra') == 2
         gifts_cover = module_source('TelegramUI/Components/PeerInfo/PeerInfoCoverComponent', 'PeerInfoGiftsCoverComponent')

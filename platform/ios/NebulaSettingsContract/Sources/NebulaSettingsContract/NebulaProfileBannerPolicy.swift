@@ -11,7 +11,13 @@ public enum NebulaProfileBannerPolicy {
         return CGRect(x: 0.0, y: top, width: width, height: bottom - top + max(0.0, min(1.0, pixel)))
     }
 
-    public static func opacity(style: Bool, photoBanner: Bool, hasPhoto: Bool, editing: Bool) -> CGFloat {
-        return style && photoBanner && hasPhoto && !editing ? 1.0 : 0.0
+    /// Never reuse a previous avatar while its replacement is still loading.
+    public static func matches(resource: String?, loaded: String?) -> Bool {
+        guard let resource else { return false }
+        return resource == loaded
+    }
+
+    public static func opacity(photoBanner: Bool, hasPhoto: Bool, editing: Bool) -> CGFloat {
+        return photoBanner && hasPhoto && !editing ? 1.0 : 0.0
     }
 }
