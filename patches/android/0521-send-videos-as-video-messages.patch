@@ -1,0 +1,361 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
+@@ -874,6 +874,7 @@
+     public static final int EDIT_MODE_PAINT = 3;
+     public static final int EDIT_MODE_STICKER_MASK = 4;
+     public static final int EDIT_MODE_COVER = 5;
++    public static final int EDIT_MODE_ROUND_VIDEO = 6;
+ 
+     private int videoWidth, videoHeight;
+     private float inlineOutAnimationProgress;
+@@ -1995,6 +1996,7 @@
+     private String captionDetectedLanguage;
+     public StickerMakerView stickerMakerView;
+     public PhotoViewerCoverEditor coverEditor;
++    private app.nebulagram.ui.NebulaVideoMessageEditor roundVideoEditor;
+     private ArrayList<String> selectedEmojis;
+     private StickerMakerBackgroundView stickerMakerBackgroundView;
+     private BlurButton cutOutBtn;
+@@ -7581,9 +7583,16 @@
+             final boolean showSchedule = !canEdit && canScheduleMessage && !hasTtl;
+             final boolean showWithoutSound = !(canEdit && canReplace) && !userIsSelf;
+             final boolean multipleSelected = placeProvider != null && placeProvider.getSelectedCount() > 1;
++            final boolean canSendRoundVideo = parentChatActivity == null || parentChatActivity.getCurrentChat() == null
++                || ChatObject.canSendRoundVideo(parentChatActivity.getCurrentChat());
++            final boolean showSendAsVideoMessage = !canEdit && !multipleSelected && isCurrentVideo && !centerImageIsLivePhoto
++                && sendPhotoType != SELECT_TYPE_AVATAR && sendPhotoType != SELECT_TYPE_STICKER
++                && !hasTtl && !captionEdit.hasTimer() && videoConvertSupported && canSendRoundVideo
++                && currentPathObject != null && videoDuration > 0;
+ 
+             final ItemOptions options = ItemOptions.makeOptions(containerView, new DarkThemeResourceProvider(), view)
+                 .addIf(showSendAsFile, R.drawable.msg_sendfile, getString(multipleSelected ? R.string.SendAsFiles : R.string.SendAsFile), () -> sendPressed(true, 0, 0, false, true, false))
++                .addIf(showSendAsVideoMessage, R.drawable.nebula_msg_video_message, getString(R.string.NebulaSendAsVideoMessage), () -> switchToEditMode(EDIT_MODE_ROUND_VIDEO))
+                 .addIf(canReplace, R.drawable.msg_send, getString(R.string.SendAsNewPhoto), () -> sendPressed(true, 0, 0))
+                 .addIf(canReplace, R.drawable.msg_replace, getString(R.string.ReplacePhoto), this::replacePressed)
+                 .addIf(showSchedule, R.drawable.msg_calendar2, getString(userIsSelf ? R.string.SetReminder : R.string.ScheduleMessage), this::showScheduleDatePickerDialog)
+@@ -8112,6 +8121,101 @@
+         }
+         final AlertsCreator.ScheduleDatePickerColors colors = new AlertsCreator.ScheduleDatePickerColors(0xffffffff, 0xff252525, 0xffffffff, 0x1effffff, 0xffffffff, 0xf9222222, 0x24ffffff);
+         AlertsCreator.createScheduleDatePickerDialog(parentActivity, dialogId, (notify, scheduleDate, scheduleRepeatPeriod) -> sendPressed(notify, scheduleDate, scheduleRepeatPeriod), colors);
++    }
++
++    private void sendAsRoundVideo(VideoEditedInfo roundInfo, boolean notify, int scheduleDate, int scheduleRepeatPeriod) {
++        if (placeProvider == null || doneButtonPressed || roundInfo == null) {
++            return;
++        }
++        if (parentChatActivity != null && parentChatActivity.getCurrentChat() != null && !ChatObject.canSendRoundVideo(parentChatActivity.getCurrentChat())) {
++            BulletinFactory.of(containerView, resourcesProvider).createErrorBulletin(getString(R.string.GlobalAttachVideoRestricted)).show();
++            return;
++        }
++        if (!imagesArrLocals.isEmpty() && currentIndex >= 0 && currentIndex < imagesArrLocals.size()) {
++            Object entry = imagesArrLocals.get(currentIndex);
++            if (entry instanceof MediaController.MediaEditState) {
++                ((MediaController.MediaEditState) entry).editedInfo = roundInfo;
++            }
++            if (entry instanceof MediaController.PhotoEntry) {
++                MediaController.PhotoEntry photoEntry = (MediaController.PhotoEntry) entry;
++                photoEntry.caption = null;
++                photoEntry.entities = null;
++                photoEntry.hasSpoiler = false;
++                photoEntry.coverPath = null;
++                photoEntry.coverPhoto = null;
++            }
++        }
++        if (!notify && parentChatActivity != null) {
++            TLRPC.Chat chat = parentChatActivity.getCurrentChat();
++            TLRPC.User user = parentChatActivity.getCurrentUser();
++            if (user != null || ChatObject.isChannel(chat) && chat.megagroup || !ChatObject.isChannel(chat)) {
++                MessagesController.getNotificationsSettings(currentAccount).edit().putBoolean("silent_" + parentChatActivity.getDialogId(), true).commit();
++            }
++        }
++        if (roundVideoEditor != null) {
++            roundVideoEditor.setVisibility(View.GONE);
++            roundVideoEditor.destroy();
++        }
++        currentEditMode = EDIT_MODE_NONE;
++        doneButtonPressed = true;
++        placeProvider.sendButtonPressed(currentIndex, roundInfo, notify, scheduleDate, scheduleRepeatPeriod, false);
++        if (closePhotoAfterSelect) {
++            if (closePhotoAfterSelectWithAnimation) {
++                AndroidUtilities.runOnUIThread(() -> closePhoto(true, false), 200);
++            } else {
++                closePhoto(false, false);
++            }
++        }
++    }
++
++    private void ensureRoundVideoEditor() {
++        if (roundVideoEditor != null || parentActivity == null || containerView == null) {
++            return;
++        }
++        roundVideoEditor = new app.nebulagram.ui.NebulaVideoMessageEditor(parentActivity, resourcesProvider, new app.nebulagram.ui.NebulaVideoMessageEditor.Delegate() {
++            @Override
++            public void onClose() {
++                switchToEditMode(EDIT_MODE_NONE);
++            }
++
++            @Override
++            public void onSend(VideoEditedInfo videoEditedInfo, boolean notify, int scheduleDate, int scheduleRepeatPeriod) {
++                sendAsRoundVideo(videoEditedInfo, notify, scheduleDate, scheduleRepeatPeriod);
++            }
++
++            @Override
++            public void onSchedule(VideoEditedInfo videoEditedInfo) {
++                if (parentActivity == null) {
++                    return;
++                }
++                final long dialogId = parentChatActivity != null ? parentChatActivity.getDialogId() : (placeProvider != null ? placeProvider.getDialogId() : 0);
++                if (dialogId == 0) {
++                    return;
++                }
++                final AlertsCreator.ScheduleDatePickerColors colors = new AlertsCreator.ScheduleDatePickerColors(0xffffffff, 0xff252525, 0xffffffff, 0x1effffff, 0xffffffff, 0xf9222222, 0x24ffffff);
++                AlertsCreator.createScheduleDatePickerDialog(parentActivity, dialogId, (notify, scheduleDate, scheduleRepeatPeriod) -> sendAsRoundVideo(videoEditedInfo, notify, scheduleDate, scheduleRepeatPeriod), colors);
++            }
++
++            @Override
++            public boolean canSchedule() {
++                if (parentChatActivity != null) {
++                    return parentChatActivity.canScheduleMessage();
++                }
++                return placeProvider != null && placeProvider.canSchedule();
++            }
++
++            @Override
++            public boolean isSelfChat() {
++                if (parentChatActivity != null) {
++                    return UserObject.isUserSelf(parentChatActivity.getCurrentUser());
++                }
++                final long dialogId = placeProvider != null ? placeProvider.getDialogId() : 0;
++                return dialogId != 0 && UserObject.isUserSelf(MessagesController.getInstance(currentAccount).getUser(dialogId));
++            }
++        });
++        roundVideoEditor.setVisibility(View.GONE);
++        roundVideoEditor.setAlpha(0.0f);
++        containerView.addView(roundVideoEditor, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL));
+     }
+ 
+     private void sendPressed(boolean notify, int scheduleDate, int scheduleRepeatPeriod) {
+@@ -12056,7 +12160,7 @@
+             if (photoPaintView != null) {
+                 photoPaintView.setDrawShadow(false);
+             }
+-            if (currentEditMode == EDIT_MODE_STICKER_MASK || currentEditMode == EDIT_MODE_COVER) {
++            if (currentEditMode == EDIT_MODE_STICKER_MASK || currentEditMode == EDIT_MODE_COVER || currentEditMode == EDIT_MODE_ROUND_VIDEO) {
+                 animationStartTime = System.currentTimeMillis();
+                 animateToY = savedTy = translationY;
+                 animateToX = savedTx = translationX;
+@@ -12228,6 +12332,9 @@
+             } else if (currentEditMode == EDIT_MODE_COVER) {
+                 coverEditor.setVisibility(View.VISIBLE);
+                 animators.add(ObjectAnimator.ofFloat(coverEditor, View.ALPHA, 1, 0));
++            } else if (currentEditMode == EDIT_MODE_ROUND_VIDEO && roundVideoEditor != null) {
++                roundVideoEditor.setVisibility(View.VISIBLE);
++                animators.add(ObjectAnimator.ofFloat(roundVideoEditor, View.ALPHA, 1, 0));
+             }
+             animators.add(ObjectAnimator.ofObject(navigationBar, "backgroundColor", new ArgbEvaluator(), navigationBarColorFrom, navigationBarColorTo));
+             imageMoveAnimation.playTogether(animators);
+@@ -12275,6 +12382,13 @@
+                     } else if (currentEditMode == EDIT_MODE_COVER) {
+                         coverEditor.setVisibility(View.GONE);
+                         coverEditor.destroy();
++                    } else if (currentEditMode == EDIT_MODE_ROUND_VIDEO && roundVideoEditor != null) {
++                        roundVideoEditor.setVisibility(View.GONE);
++                        roundVideoEditor.destroy();
++                        if (videoTimelineViewContainer != null && isCurrentVideo) {
++                            videoTimelineViewContainer.setVisibility(View.VISIBLE);
++                            videoTimelineViewContainer.setAlpha(1f);
++                        }
+                     }
+                     imageMoveAnimation = null;
+                     final int fromEditMode = currentEditMode;
+@@ -12886,6 +13000,60 @@
+             changeModeAnimation.start();
+             pauseVideoOrWeb();
+             coverEditor.set(entry, videoPlayer, resourcesProvider);
++        } else if (mode == EDIT_MODE_ROUND_VIDEO) {
++            if (currentPathObject == null || videoDuration <= 0) {
++                return;
++            }
++            ensureRoundVideoEditor();
++            if (roundVideoEditor == null) {
++                return;
++            }
++            changeModeAnimation = new AnimatorSet();
++            ArrayList<Animator> arrayList = new ArrayList<>();
++            arrayList.add(ObjectAnimator.ofFloat(pickerView, View.TRANSLATION_Y, pickerView.getHeight() + captionEdit.getEditTextHeight() + (isCurrentVideo ? dp(58) : 0)));
++            arrayList.add(ObjectAnimator.ofFloat(pickerView, View.ALPHA, 0));
++            arrayList.add(ObjectAnimator.ofFloat(pickerViewSendButton, View.TRANSLATION_Y, dp(isCurrentVideo ? 154 : 96)));
++            arrayList.add(ObjectAnimator.ofFloat(actionBar, View.TRANSLATION_Y, -actionBar.getHeight()));
++            arrayList.add(ObjectAnimator.ofObject(navigationBar, "backgroundColor", new ArgbEvaluator(), navigationBarColorFrom, navigationBarColorTo));
++            if (sendPhotoType == 0 || sendPhotoType == 4) {
++                arrayList.add(ObjectAnimator.ofFloat(checkImageView, View.ALPHA, 1, 0));
++                arrayList.add(ObjectAnimator.ofFloat(photosCounterView, View.ALPHA, 1, 0));
++            }
++            if (selectedPhotosListView.getVisibility() == View.VISIBLE) {
++                arrayList.add(ObjectAnimator.ofFloat(selectedPhotosListView, View.ALPHA, 1, 0));
++            }
++            if (muteButton.getTag() != null) {
++                arrayList.add(ObjectAnimator.ofFloat(muteButton, View.ALPHA, 1, 0));
++            }
++            if (livePhotoButton.getTag() != null) {
++                arrayList.add(ObjectAnimator.ofFloat(livePhotoButton, View.ALPHA, 1, 0));
++            }
++            if (editCoverButton.getTag() != null) {
++                arrayList.add(ObjectAnimator.ofFloat(editCoverButton, View.ALPHA, 1, 0));
++            }
++            if (videoTimelineViewContainer != null) {
++                arrayList.add(ObjectAnimator.ofFloat(videoTimelineViewContainer, View.ALPHA, videoTimelineViewContainer.getAlpha(), 0));
++            }
++            roundVideoEditor.setInsets(AndroidUtilities.statusBarHeight, navigationBarHeight);
++            roundVideoEditor.setVisibility(View.VISIBLE);
++            roundVideoEditor.bringToFront();
++            arrayList.add(ObjectAnimator.ofFloat(roundVideoEditor, View.ALPHA, 0, 1));
++            changeModeAnimation.playTogether(arrayList);
++            changeModeAnimation.setDuration(200);
++            changeModeAnimation.addListener(new AnimatorListenerAdapter() {
++                @Override
++                public void onAnimationEnd(Animator animation) {
++                    if (videoTimelineViewContainer != null) {
++                        videoTimelineViewContainer.setVisibility(View.GONE);
++                    }
++                    currentEditMode = mode;
++                    changeModeAnimation = null;
++                    switchingToMode = -1;
++                }
++            });
++            changeModeAnimation.start();
++            pauseVideoOrWeb();
++            roundVideoEditor.setup(currentAccount, currentPathObject, currentPathVideoOffset, originalWidth, originalHeight, rotationValue, originalBitrate, videoFramerate, (long) videoDuration, videoCutStart, videoCutEnd, muteVideo);
+         }
+ 
+         if (containerView != null) {
+@@ -18316,6 +18484,9 @@
+                     maskPaintView.shutdown();
+                 }
+                 maskPaintView = null;
++            } else if (currentEditMode == EDIT_MODE_ROUND_VIDEO && roundVideoEditor != null) {
++                roundVideoEditor.setVisibility(View.GONE);
++                roundVideoEditor.destroy();
+             }
+             currentEditMode = EDIT_MODE_NONE;
+             getCaptionView().keyboardNotifier.ignore(false);
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
+@@ -11304,11 +11304,12 @@
+                             File temp = new File(originalPath);
+                             long startTime = 0;
+                             boolean muted = false;
++                            final boolean isRound = videoEditedInfo != null && videoEditedInfo.roundVideo;
+ 
+                             originalPath += temp.length() + "_" + temp.lastModified();
+                             if (videoEditedInfo != null) {
+                                 muted = videoEditedInfo.muted;
+-                                originalPath += videoEditedInfo.estimatedDuration + "_" + videoEditedInfo.startTime + "_" + videoEditedInfo.endTime + (videoEditedInfo.muted ? "_m" : "");
++                                originalPath += videoEditedInfo.estimatedDuration + "_" + videoEditedInfo.startTime + "_" + videoEditedInfo.endTime + (videoEditedInfo.muted ? "_m" : "") + (isRound ? "_round" : "");
+                                 if (videoEditedInfo.resultWidth != videoEditedInfo.originalWidth) {
+                                     originalPath += "_" + videoEditedInfo.resultWidth;
+                                 }
+@@ -11316,7 +11317,7 @@
+                             }
+                             TLRPC.TL_document document = null;
+                             String parentObject = null;
+-                            if (!isEncrypted && info.ttl == 0 && !forceDisableCheckSentMedia && (videoEditedInfo == null || videoEditedInfo.filterState == null && videoEditedInfo.paintPath == null && videoEditedInfo.mediaEntities == null && videoEditedInfo.cropState == null)) {
++                            if (!isEncrypted && info.ttl == 0 && !forceDisableCheckSentMedia && !isRound && (videoEditedInfo == null || videoEditedInfo.filterState == null && videoEditedInfo.paintPath == null && videoEditedInfo.mediaEntities == null && videoEditedInfo.cropState == null)) {
+                                 Object[] sentData = accountInstance.getMessagesStorage().getSentFile(originalPath, !isEncrypted ? MessagesStorage.SENT_FILE_TYPE_VIDEO : MessagesStorage.SENT_FILE_TYPE_VIDEO_ENCRYPTED);
+                                 if (sentData != null && sentData[0] instanceof TLRPC.TL_document) {
+                                     document = (TLRPC.TL_document) sentData[0];
+@@ -11372,10 +11373,27 @@
+ 
+                                 TLRPC.PhotoSize size = null;
+                                 if (thumb != null) {
+-                                    int side = isEncrypted || info.ttl != 0 ? 90 : Math.max(thumb.getWidth(), thumb.getHeight());
++                                    if (isRound && thumb.getWidth() != thumb.getHeight()) {
++                                        int sq = Math.min(thumb.getWidth(), thumb.getHeight());
++                                        thumb = Bitmap.createBitmap(thumb, (thumb.getWidth() - sq) / 2, (thumb.getHeight() - sq) / 2, sq, sq);
++                                    }
++                                    int side = isEncrypted || info.ttl != 0 ? 90 : (isRound ? 320 : Math.max(thumb.getWidth(), thumb.getHeight()));
+                                     size = ImageLoader.scaleAndSaveImage(null, thumb, videoEditedInfo != null && videoEditedInfo.isSticker ? Bitmap.CompressFormat.WEBP : Bitmap.CompressFormat.JPEG, false, side, side, side > 90 ? 80 : 55, isEncrypted, 0, 0, false);
+                                     if (size != null && size.location != null) {
+-                                        thumbKey = getKeyForPhotoSize(accountInstance, size, null, true, false);
++                                        if (isRound) {
++                                            if (isEncrypted) {
++                                                thumb = Bitmap.createScaledBitmap(thumb, 90, 90, true);
++                                                Utilities.blurBitmap(thumb, 7);
++                                                Utilities.blurBitmap(thumb, 7);
++                                                Utilities.blurBitmap(thumb, 7);
++                                                thumbKey = String.format(Locale.US, "%d_%d@%d_%d_b2", size.location.volume_id, size.location.local_id, (int) (AndroidUtilities.roundMessageSize / AndroidUtilities.density), (int) (AndroidUtilities.roundMessageSize / AndroidUtilities.density));
++                                            } else {
++                                                Utilities.blurBitmap(thumb, 3);
++                                                thumbKey = String.format(Locale.US, "%d_%d@%d_%d_b", size.location.volume_id, size.location.local_id, (int) (AndroidUtilities.roundMessageSize / AndroidUtilities.density), (int) (AndroidUtilities.roundMessageSize / AndroidUtilities.density));
++                                            }
++                                        } else {
++                                            thumbKey = getKeyForPhotoSize(accountInstance, size, null, true, false);
++                                        }
+                                     }
+                                 }
+                                 document = new TLRPC.TL_document();
+@@ -11408,14 +11426,15 @@
+                                     attributeVideo = new TLRPC.TL_documentAttributeVideo();
+                                     attributeVideo.supports_streaming = true;
+                                 }
++                                attributeVideo.round_message = isRound;
+                                 document.attributes.add(attributeVideo);
+                                 if (videoEditedInfo != null && (videoEditedInfo.needConvert() || !info.isVideo)) {
+-                                    if (info.isVideo && videoEditedInfo.muted) {
++                                    if (info.isVideo && videoEditedInfo.muted && !isRound) {
+                                         fillVideoAttribute(info.path, attributeVideo, videoEditedInfo);
+                                         videoEditedInfo.originalWidth = attributeVideo.w;
+                                         videoEditedInfo.originalHeight = attributeVideo.h;
+                                     } else {
+-                                        attributeVideo.duration = (int) (videoEditedInfo.estimatedDuration / 1000);
++                                        attributeVideo.duration = isRound ? (videoEditedInfo.estimatedDuration / 1000.0) : (int) (videoEditedInfo.estimatedDuration / 1000);
+                                     }
+                                     int w, h;
+                                     int rotation = videoEditedInfo.rotationValue;
+@@ -11470,7 +11489,7 @@
+                             if (cover == null && info.coverPhoto != null) {
+                                 cover = new ImageLoader.PhotoSizeFromPhoto(info.coverPhoto);
+                             }
+-                            if (videoEditedInfo != null && videoEditedInfo.muted) {
++                            if (videoEditedInfo != null && videoEditedInfo.muted && !isRound) {
+                                 boolean found = false;
+                                 for (int b = 0, N = document.attributes.size(); b < N; b++) {
+                                     if (document.attributes.get(b) instanceof TLRPC.TL_documentAttributeAnimated) {
+@@ -11506,7 +11525,7 @@
+                             if (parentFinal != null) {
+                                 params.put("parentObject", parentFinal);
+                             }
+-                            if (!muted && groupMediaFinal) {
++                            if (!muted && !isRound && groupMediaFinal) {
+                                 mediaCount++;
+                                 params.put("groupId", "" + groupId);
+                                 if (!forcedPollDoNotSendFinal && (pollSendParams == null && mediaCount == 10 || a == count -1)) {
+@@ -11531,7 +11550,7 @@
+                                 if (editingMessageObject != null || pollToAddOptionMessageObject != null) {
+                                     accountInstance.getSendMessagesHelper().editMessage(editingMessageObject, pollToAddOptionMessageObject, null, videoEditedInfo, videoFinal, finalPath, null, params, false, info.hasMediaSpoilers, parentFinal);
+                                 } else {
+-                                    SendMessageParams sendMessageParams = SendMessageParams.of(videoFinal, videoEditedInfo, finalPath, dialogId, replyToMsg, replyToTopMsg, info.caption, info.entities, null, params, notify, scheduleDate, scheduleRepeatPeriod, info.ttl, parentFinal, null, false, info.hasMediaSpoilers);
++                                    SendMessageParams sendMessageParams = SendMessageParams.of(videoFinal, videoEditedInfo, finalPath, dialogId, replyToMsg, replyToTopMsg, isRound ? null : info.caption, isRound ? null : info.entities, null, params, notify, scheduleDate, scheduleRepeatPeriod, info.ttl, parentFinal, null, false, isRound ? false : info.hasMediaSpoilers);
+                                     sendMessageParams.replyToStoryItem = storyItem;
+                                     sendMessageParams.replyQuote = quote;
+                                     sendMessageParams.sendMessageChatArguments = sendMessageChatArguments;
+@@ -11539,7 +11558,7 @@
+                                     sendMessageParams.invert_media = invertMedia;
+                                     sendMessageParams.stars = info.stars;
+                                     sendMessageParams.pollIndex = info.pollIndex;
+-                                    sendMessageParams.cover = coverFinal;
++                                    sendMessageParams.cover = isRound ? null : coverFinal;
+                                     sendMessageParams.payStars = payStars;
+                                     sendMessageParams.monoForumPeer = monoForumPeerId;
+                                     sendMessageParams.suggestionParams = suggestionParams;
+@@ -12222,7 +12241,7 @@
+                         attributeVideo.duration = videoEditedInfo.estimatedDuration / 1000.0;
+                         document.size = videoEditedInfo.estimatedSize;
+                     } else if (videoEditedInfo != null && videoEditedInfo.needConvert()) {
+-                        if (videoEditedInfo.muted) {
++                        if (videoEditedInfo.muted && !isRound) {
+                             document.attributes.add(new TLRPC.TL_documentAttributeAnimated());
+                             fillVideoAttribute(videoPath, attributeVideo, videoEditedInfo);
+                             videoEditedInfo.originalWidth = attributeVideo.w;

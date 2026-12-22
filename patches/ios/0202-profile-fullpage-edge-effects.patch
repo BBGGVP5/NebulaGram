@@ -1,0 +1,28 @@
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
+@@ -5752,7 +5752,11 @@
+             let edgeEffectHeight: CGFloat = layout.intrinsicInsets.bottom
+             let edgeEffectFrame = CGRect(origin: CGPoint(x: 0.0, y: layout.size.height - edgeEffectHeight), size: CGSize(width: layout.size.width, height: edgeEffectHeight))
+             transition.updateFrame(view: self.edgeEffectView, frame: edgeEffectFrame)
+-            self.edgeEffectView.update(content: self.presentationData.theme.list.blocksBackgroundColor, rect: edgeEffectFrame, edge: .bottom, edgeSize: edgeEffectFrame.height, transition: ComponentTransition(transition))
++            let edgeBase = self.presentationData.theme.list.blocksBackgroundColor
++            let nebulaPaneColor = self.headerNode.nebulaPageColor.map { page in
++                self.headerNode.nebulaUsesPeerArtwork ? page : NebulaProfilePage.bottom(page, base: edgeBase, dark: self.presentationData.theme.overallDarkAppearance)
++            }
++            self.edgeEffectView.update(content: nebulaPaneColor ?? edgeBase, rect: edgeEffectFrame, edge: .bottom, edgeSize: edgeEffectFrame.height, transition: ComponentTransition(transition))
+         }
+         
+         let sectionSpacing: CGFloat = 24.0
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
+@@ -2841,7 +2841,7 @@
+             self.updateUnderHeaderContentsAlpha?(1.0 - realAreaExpansionFraction, transition)
+         }
+         
+-        self.headerEdgeEffectView.update(content: presentationData.theme.list.plainBackgroundColor, blur: true, rect: edgeEffectFrame, edge: .top, edgeSize: edgeEffectHeight, transition: ComponentTransition(transition))
++        self.headerEdgeEffectView.update(content: self.nebulaPageColor ?? presentationData.theme.list.plainBackgroundColor, blur: true, rect: edgeEffectFrame, edge: .top, edgeSize: edgeEffectHeight, transition: ComponentTransition(transition))
+         
+         navigationTransition.updateAlpha(layer: self.headerEdgeEffectView.layer, alpha: state.isEditing ? 0.0 : 1.0)
+         

@@ -52,4 +52,11 @@
     <string name="NebulaHideHomeCameraInfo">Hide the story camera shortcut on the home screen</string>
     <string name="NebulaHideHomeCompose">Hide new chat button</string>
     <string name="NebulaHideHomeComposeInfo">Hide the floating new message button on the home screen</string>
+    <string name="NebulaSendAsVideoMessage">Send as video message</string>
+    <string name="NebulaVideoMessageTitle">Video message</string>
+    <string name="NebulaVideoMessageRotate">Rotate</string>
+    <string name="NebulaVideoMessageMirror">Mirror</string>
+    <string name="NebulaVideoMessageMute">Mute</string>
+    <string name="NebulaVideoMessageUnmute">Unmute</string>
+    <string name="NebulaVideoMessageMaxDuration">Video messages can be up to 1 minute long</string>
 </resources>

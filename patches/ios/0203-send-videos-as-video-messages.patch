@@ -1,0 +1,393 @@
+diff --git a/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendMessages.swift b/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendMessages.swift
+--- a/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendMessages.swift
++++ b/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendMessages.swift
+@@ -162,16 +162,18 @@
+         return TGMediaVideoConversionPresetCompressedVeryHigh
+     case .animation:
+         return TGMediaVideoConversionPresetAnimation
++    case .videoMessage:
++        return TGMediaVideoConversionPresetVideoMessage
+     default:
+         return TGMediaVideoConversionPresetCompressedMedium
+     }
+ }
+ 
+-private func chatMediaSendVideoFile(resource: TelegramMediaResource, dimensions: PixelDimensions, duration: Double, estimatedSize: UInt, fileName: String, previewRepresentations: [TelegramMediaImageRepresentation], videoCover: TelegramMediaImage?, stickerFiles: [TelegramMediaFile], isAnimated: Bool = false) -> TelegramMediaFile {
++private func chatMediaSendVideoFile(resource: TelegramMediaResource, dimensions: PixelDimensions, duration: Double, estimatedSize: UInt, fileName: String, previewRepresentations: [TelegramMediaImageRepresentation], videoCover: TelegramMediaImage?, stickerFiles: [TelegramMediaFile], isAnimated: Bool = false, isVideoMessage: Bool = false) -> TelegramMediaFile {
+     var fileAttributes: [TelegramMediaFileAttribute] = []
+     fileAttributes.append(.FileName(fileName: fileName))
+-    fileAttributes.append(.Video(duration: duration, size: dimensions, flags: [.supportsStreaming], preloadSize: nil, coverTime: nil, videoCodec: nil))
+-    if isAnimated {
++    fileAttributes.append(.Video(duration: duration, size: dimensions, flags: isVideoMessage ? [.instantRoundVideo] : [.supportsStreaming], preloadSize: nil, coverTime: nil, videoCodec: nil))
++    if isAnimated && !isVideoMessage {
+         fileAttributes.append(.Animated)
+     }
+     if estimatedSize > 10 * 1024 * 1024 {
+@@ -195,8 +197,9 @@
+     }
+     let videoCover = cover.flatMap { chatMediaSendVideoCover($0, storeResourceData: storeResourceData) }
+ 
++    let isVideoMessage = values.qualityPreset == .videoMessage
+     let estimatedSize = TGMediaVideoConverter.estimatedSize(for: chatMediaSendLegacyConversionPreset(values.qualityPreset), duration: finalDuration, hasAudio: !values.videoIsMuted)
+-    return chatMediaSendVideoFile(resource: resource, dimensions: finalDimensions, duration: finalDuration, estimatedSize: estimatedSize, fileName: fileName, previewRepresentations: previewRepresentations, videoCover: videoCover, stickerFiles: stickerFiles, isAnimated: values.videoIsMuted)
++    return chatMediaSendVideoFile(resource: resource, dimensions: finalDimensions, duration: finalDuration, estimatedSize: estimatedSize, fileName: fileName, previewRepresentations: previewRepresentations, videoCover: isVideoMessage ? nil : videoCover, stickerFiles: stickerFiles, isAnimated: values.videoIsMuted && !isVideoMessage, isVideoMessage: isVideoMessage)
+ }
+ 
+ func chatMediaSendUneditedVideoConversionPreset(dimensions: CGSize) -> TGMediaVideoConversionPreset {
+@@ -235,6 +238,9 @@
+ }
+ 
+ func chatMediaSendVideoSendValues(_ values: MediaEditorValues) -> MediaEditorValues {
++    if values.qualityPreset == .videoMessage {
++        return values
++    }
+     if values.videoIsMuted {
+         return values.withUpdatedQualityPreset(.animation)
+     } else {
+@@ -378,9 +384,10 @@
+             skippedIndices.append(planned.index)
+             continue
+         }
+-        let caption = chatMediaSendCaption(planned.caption)
+-
+-        if let price = planned.price {
++        let isVideoMessage = item.values?.qualityPreset == .videoMessage
++        let caption = isVideoMessage ? (text: "", entities: [MessageTextEntity]()) : chatMediaSendCaption(planned.caption)
++
++        if let price = planned.price, !isVideoMessage {
+             if var current = paidMessage {
+                 if current.text.isEmpty && !caption.text.isEmpty {
+                     current.text = caption.text
+@@ -392,7 +399,7 @@
+                 paidMessage = PaidMessage(price: price, text: caption.text, entities: caption.entities, media: [media])
+             }
+         } else {
+-            messages.append(chatMediaSendMessage(media: media, caption: caption, stickerFiles: stickerFiles, timer: planned.timer, spoiler: planned.spoiler, groupingKey: planned.groupingKey, uniqueId: item.uniqueId))
++            messages.append(chatMediaSendMessage(media: media, caption: caption, stickerFiles: stickerFiles, timer: isVideoMessage ? nil : planned.timer, spoiler: isVideoMessage ? false : planned.spoiler, groupingKey: isVideoMessage ? nil : planned.groupingKey, uniqueId: item.uniqueId))
+         }
+     }
+ 
+diff --git a/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendSingleItem.swift b/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendSingleItem.swift
+--- a/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendSingleItem.swift
++++ b/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendSingleItem.swift
+@@ -116,9 +116,11 @@
+         if result.isAnimation, let originalMediaReference, originalMediaReference.media is TelegramMediaFile, chatMediaEditorGifSendsOriginal(values: values, hasStickers: !stickerFiles.isEmpty) {
+             return chatMediaSendMessage(media: originalMediaReference.media, mediaReference: originalMediaReference, caption: chatMediaSendCaption(result.caption), stickerFiles: [], timer: nil, spoiler: false, groupingKey: nil, uniqueId: nil)
+         }
+-        let sendValues = result.isAnimation ? values.withUpdatedQualityPreset(.animation).withUpdatedVideoIsMuted(true) : values
++        let isVideoMessage = values.qualityPreset == .videoMessage
++        let sendValues = (result.isAnimation && !isVideoMessage) ? values.withUpdatedQualityPreset(.animation).withUpdatedVideoIsMuted(true) : values
+         let resource = LocalFileVideoMediaResource(randomId: Int64.random(in: Int64.min ... Int64.max), path: path, adjustments: chatMediaEditorVideoAdjustments(values: sendValues))
+         media = chatMediaSendEditedVideoFile(resource: resource, values: sendValues, duration: duration, fileName: "video.mp4", thumbnail: result.thumbnail, cover: nil, stickerFiles: stickerFiles, storeResourceData: storeResourceData)
++        return chatMediaSendMessage(media: media, caption: isVideoMessage ? (text: "", entities: [MessageTextEntity]()) : chatMediaSendCaption(result.caption), stickerFiles: stickerFiles, timer: nil, spoiler: false, groupingKey: nil, uniqueId: nil)
+     }
+     return chatMediaSendMessage(media: media, caption: chatMediaSendCaption(result.caption), stickerFiles: stickerFiles, timer: nil, spoiler: false, groupingKey: nil, uniqueId: nil)
+ }
+diff --git a/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaEditorItemStore.swift b/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaEditorItemStore.swift
+--- a/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaEditorItemStore.swift
++++ b/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaEditorItemStore.swift
+@@ -29,6 +29,9 @@
+ }
+ 
+ public func chatMediaEditorValuesAreEdited(_ values: MediaEditorValues, baselineQualityPreset: MediaQualityPreset?) -> Bool {
++    if values.qualityPreset == .videoMessage {
++        return true
++    }
+     if chatMediaEditorValuesHaveVisualEdits(values) {
+         return true
+     }
+diff --git a/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreen.swift b/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreen.swift
+--- a/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreen.swift
++++ b/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreen.swift
+@@ -18,6 +18,7 @@
+ import DrawingUI
+ import MediaCropComponent
+ import ChatMediaSend
++import ContextUI
+ import PresentationDataUtils
+ import RadialStatusNode
+ import TooltipUI
+@@ -232,6 +233,15 @@
+         weak var cameraDiscardMenu: ViewController?
+         var cropPreviewFrame: CGRect?
+         var cropWasPlaying = false
++        var nebulaVideoMessageOverlay: NebulaVideoMessageEditorOverlayView?
++        var nebulaVideoMessageSavedValues: MediaEditorValues?
++        var nebulaVideoMessageSavedClips = true
++        var isNebulaVideoMessageActive: Bool {
++            return self.nebulaVideoMessageOverlay != nil
++        }
++        private var canSendAsVideoMessage: Bool {
++            return self.subject.isVideo && !self.isFilePreview && !self.pageModel.currentItem.isAnimation && self.activeTool == nil
++        }
+ 
+         var selectionModel: ChatMediaEditorSelectionModel?
+         var selectionCheckButton: ChatMediaEditorCheckButton?
+@@ -651,6 +661,13 @@
+             self.updatePagerInteraction()
+             self.updateToolsLayoutStyle(layout: layout)
+             self.updateEmbeddedToolLayout(layout: layout, transition: transition)
++            if let overlay = self.nebulaVideoMessageOverlay {
++                overlay.updateLayout(size: layout.size, safeInsets: safeInsets)
++                self.view.bringSubviewToFront(overlay)
++                if let scrubberView = self.scrubber.view {
++                    self.view.bringSubviewToFront(scrubberView)
++                }
++            }
+         }
+ 
+         private func updateToolbar(frame: CGRect, side: ChatMediaEditorToolbarSide?, keyboardHeight: CGFloat, transition: ComponentTransition) {
+@@ -794,6 +811,9 @@
+ 
+         func previewFrame(layout: ContainerViewLayout) -> CGRect {
+             let safeInsets = self.editorSafeInsets(layout: layout)
++            if self.nebulaVideoMessageOverlay != nil {
++                return NebulaVideoMessageEditorOverlayView.computeCircleFrame(size: layout.size, safeInsets: safeInsets)
++            }
+             if let activeTool = self.activeTool {
+                 let kind: ChatMediaEditorToolPreviewKind
+                 switch activeTool {
+@@ -927,14 +947,167 @@
+             self.presentSendMenu(sourceView: sourceView, canSendWhenOnline: true)
+         }
+ 
++        private func openNebulaVideoMessageEditor() {
++            guard let layout = self.validLayout, self.nebulaVideoMessageOverlay == nil, self.canSendAsVideoMessage else {
++                return
++            }
++            let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }
++            let original = self.mediaEditor.values
++            self.nebulaVideoMessageSavedValues = original
++            self.nebulaVideoMessageSavedClips = self.previewContainerView.clipsToBounds
++            self.previewContainerView.clipsToBounds = false
++
++            let duration = max(NebulaVideoMessageMath.minDuration, self.mediaEditor.originalDuration ?? self.subject.duration)
++            let clampedTrim = NebulaVideoMessageMath.clampTrimRange(duration: duration, current: original.videoTrimRange)
++            let initialState = NebulaVideoMessageEditorOverlayView.State(
++                orientation: original.cropOrientation,
++                mirrored: original.cropMirroring,
++                muted: original.videoIsMuted,
++                zoom: 1.0,
++                normalizedOffset: .zero,
++                duration: clampedTrim.upperBound - clampedTrim.lowerBound
++            )
++            let overlay = NebulaVideoMessageEditorOverlayView(presentationData: presentationData, initialState: initialState)
++            overlay.onClose = { [weak self] in
++                self?.closeNebulaVideoMessageEditor(restoreValues: true)
++            }
++            overlay.onCropChanged = { [weak self] orientation, mirrored, zoom, offset in
++                guard let self else {
++                    return
++                }
++                let cropRect = NebulaVideoMessageMath.squareCropRect(
++                    originalSize: self.mediaEditor.values.originalDimensions.cgSize,
++                    orientation: orientation,
++                    zoom: zoom,
++                    normalizedOffset: offset
++                )
++                self.mediaEditor.setCrop(rect: cropRect, rotation: 0.0, orientation: orientation, mirroring: mirrored, perspective: self.mediaEditor.values.cropPerspective)
++                if let layout = self.validLayout {
++                    self.updatePreviewContent(size: self.previewFrame(layout: layout).size, transition: .immediate)
++                }
++            }
++            overlay.onMuteToggled = { [weak self] muted in
++                self?.mediaEditor.setVideoIsMuted(muted)
++            }
++            overlay.onTapTogglePlayback = { [weak self] in
++                self?.mediaEditor.togglePlayback()
++            }
++            overlay.onSend = { [weak self, weak overlay] in
++                guard let self, let overlay else {
++                    return
++                }
++                let currentValues = self.mediaEditor.values
++                let clamped = NebulaVideoMessageMath.clampTrimRange(duration: duration, current: currentValues.videoTrimRange)
++                let finalCrop = NebulaVideoMessageMath.squareCropRect(
++                    originalSize: currentValues.originalDimensions.cgSize,
++                    orientation: overlay.state.orientation,
++                    zoom: overlay.state.zoom,
++                    normalizedOffset: overlay.state.normalizedOffset
++                )
++                let updated = currentValues
++                    .withUpdatedCrop(rect: finalCrop, rotation: 0.0, orientation: overlay.state.orientation, mirroring: overlay.state.mirrored, perspective: currentValues.cropPerspective)
++                    .withUpdatedVideoTrimRange(clamped)
++                    .withUpdatedVideoIsMuted(overlay.state.muted)
++                    .withUpdatedQualityPreset(.videoMessage)
++                self.mediaEditor.values = updated
++                self.closeNebulaVideoMessageEditor(restoreValues: false)
++                self.send(silentPosting: false, scheduleTime: 0)
++            }
++
++            let cropRect = NebulaVideoMessageMath.squareCropRect(
++                originalSize: original.originalDimensions.cgSize,
++                orientation: initialState.orientation,
++                zoom: initialState.zoom,
++                normalizedOffset: initialState.normalizedOffset
++            )
++            self.mediaEditor.setVideoTrimRange(clampedTrim, apply: true)
++            self.mediaEditor.setCrop(rect: cropRect, rotation: 0.0, orientation: initialState.orientation, mirroring: initialState.mirrored, perspective: original.cropPerspective)
++
++            self.nebulaVideoMessageOverlay = overlay
++            self.view.addSubview(overlay)
++            let safeInsets = self.editorSafeInsets(layout: layout)
++            overlay.updateLayout(size: layout.size, safeInsets: safeInsets)
++            if let scrubberView = self.scrubber.view {
++                self.view.bringSubviewToFront(scrubberView)
++            }
++            self.requestLayout(transition: .immediate)
++        }
++
++        func closeNebulaVideoMessageEditor(restoreValues: Bool) {
++            guard let overlay = self.nebulaVideoMessageOverlay else {
++                return
++            }
++            overlay.removeFromSuperview()
++            self.nebulaVideoMessageOverlay = nil
++            self.previewContainerView.clipsToBounds = self.nebulaVideoMessageSavedClips
++            if restoreValues, let saved = self.nebulaVideoMessageSavedValues {
++                self.mediaEditor.values = saved
++            }
++            self.nebulaVideoMessageSavedValues = nil
++            self.requestLayout(transition: .immediate)
++        }
++
+         private func presentSendMenu(sourceView: UIView, canSendWhenOnline: Bool) {
+             guard let controller = self.controller, !self.isSending, !controller.isDismissing else {
++                return
++            }
++            let options = chatMediaEditorSendMenuOptions(hasSchedule: controller.hasSchedule, sendWhenOnlineAvailable: canSendWhenOnline, hasTimer: self.sendMenuHasTimer, hasAnyTimer: self.currentItemHasAnyTimer)
++            if self.canSendAsVideoMessage {
++                let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }.withUpdated(theme: defaultDarkColorPresentationTheme)
++                var items: [ContextMenuItem] = [
++                    .action(ContextMenuActionItem(text: NebulaVideoMessageMath.sendAsVideoMessageTitle(presentationData), icon: { theme in
++                        return nebulaVideoMessageMenuIcon(color: theme.contextMenu.primaryColor)
++                    }, action: { [weak self] _, f in
++                        f(.default)
++                        self?.openNebulaVideoMessageEditor()
++                    }))
++                ]
++                if controller.hasSilentPosting {
++                    items.append(.action(ContextMenuActionItem(text: presentationData.strings.Conversation_SendMessage_SendSilently, icon: { theme in
++                        return generateTintedImage(image: UIImage(bundleImageName: "Chat/Input/Menu/SilentIcon"), color: theme.contextMenu.primaryColor)
++                    }, action: { [weak self] _, f in
++                        f(.default)
++                        self?.send(silentPosting: true, scheduleTime: 0)
++                    })))
++                }
++                if options.canSendWhenOnline {
++                    items.append(.action(ContextMenuActionItem(text: presentationData.strings.Conversation_SendMessage_SendWhenOnline, icon: { theme in
++                        return generateTintedImage(image: UIImage(bundleImageName: "Chat/Input/Menu/WhenOnlineIcon"), color: theme.contextMenu.primaryColor)
++                    }, action: { [weak self] _, f in
++                        f(.default)
++                        self?.send(silentPosting: false, scheduleTime: chatMediaEditorScheduleWhenOnlineTimestamp)
++                    })))
++                }
++                if options.canSchedule {
++                    items.append(.action(ContextMenuActionItem(text: controller.reminder ? presentationData.strings.Conversation_SendMessage_SetReminder : presentationData.strings.Conversation_SendMessage_ScheduleMessage, icon: { theme in
++                        return generateTintedImage(image: UIImage(bundleImageName: "Chat/Input/Menu/ScheduleIcon"), color: theme.contextMenu.primaryColor)
++                    }, action: { [weak self, weak controller] _, f in
++                        f(.default)
++                        controller?.presentSchedulePicker({ time, silentPosting in
++                            self?.send(silentPosting: silentPosting, scheduleTime: time)
++                        })
++                    })))
++                }
++                if options.hasTimer {
++                    items.append(.action(ContextMenuActionItem(text: presentationData.strings.Conversation_Timer_Send, icon: { theme in
++                        return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Timer"), color: theme.contextMenu.primaryColor)
++                    }, action: { [weak self] _, f in
++                        f(.default)
++                        self?.sendWithTimer()
++                    })))
++                }
++                let contextController = makeContextController(
++                    presentationData: presentationData,
++                    source: .reference(ChatMediaEditorReferenceContentSource(sourceView: sourceView)),
++                    items: .single(ContextController.Items(content: .list(items))),
++                    gesture: nil
++                )
++                controller.presentInGlobalOverlay(contextController)
+                 return
+             }
+             let presenter = makeLegacyMediaPickerSendActionMenuPresenter(context: self.context, presentInGlobalOverlay: { [weak controller] menuController in
+                 controller?.presentInGlobalOverlay(menuController)
+             })
+-            let options = chatMediaEditorSendMenuOptions(hasSchedule: controller.hasSchedule, sendWhenOnlineAvailable: canSendWhenOnline, hasTimer: self.sendMenuHasTimer, hasAnyTimer: self.currentItemHasAnyTimer)
+             let _ = presenter(
+                 sourceView,
+                 controller.hasSilentPosting,
+@@ -1202,6 +1375,10 @@
+         guard !self.node.isSending else {
+             return
+         }
++        if self.node.isNebulaVideoMessageActive {
++            self.node.closeNebulaVideoMessageEditor(restoreValues: true)
++            return
++        }
+         if self.gallery?.camera != nil {
+             self.node.cancelCameraReview()
+             return
+diff --git a/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreenVideo.swift b/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreenVideo.swift
+--- a/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreenVideo.swift
++++ b/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreenVideo.swift
+@@ -100,7 +100,7 @@
+                 generationTimestamp: playerState.generationTimestamp,
+                 position: playerState.position,
+                 minDuration: chatMediaEditorScrubberMinDuration,
+-                maxDuration: max(chatMediaEditorScrubberMinDuration, mainTrack.duration),
++                maxDuration: self.nebulaVideoMessageOverlay != nil ? min(NebulaVideoMessageMath.maxDuration, max(chatMediaEditorScrubberMinDuration, mainTrack.duration)) : max(chatMediaEditorScrubberMinDuration, mainTrack.duration),
+                 isPlaying: playerState.isPlaying,
+                 tracks: [MediaScrubberComponent.Track(mainTrack)],
+                 isCollage: false,
+@@ -114,9 +114,11 @@
+                     guard let mediaEditor else {
+                         return
+                     }
+-                    mediaEditor.setVideoTrimRange(start ..< end, apply: apply)
++                    let effectiveRange = self?.nebulaVideoMessageOverlay != nil ? NebulaVideoMessageMath.clampTrimRange(duration: mainTrack.duration, current: start ..< end) : (start ..< end)
++                    mediaEditor.setVideoTrimRange(effectiveRange, apply: apply)
++                    self?.nebulaVideoMessageOverlay?.updateDuration(effectiveRange.upperBound - effectiveRange.lowerBound)
+                     if apply {
+-                        mediaEditor.seek(start, completion: { [weak self, weak mediaEditor] in
++                        mediaEditor.seek(effectiveRange.lowerBound, completion: { [weak self, weak mediaEditor] in
+                             guard let self else {
+                                 return
+                             }
+@@ -142,12 +144,18 @@
+             return
+         }
+         let scrubberFrame = chatMediaEditorScrubberFrame(size: layout.size, safeInsets: safeInsets, headerFrame: headerFrame, scrubberHeight: scrubberSize.height, toolbarSide: toolbarSide, reservedCorners: layout.reservedCorners)
+-        let isToolActive = self.activeTool != nil || self.isInterfaceHiddenBySwipe || self.isEditingCaption || (layout.inputHeight ?? 0.0) > 0.0
++        let isVideoMessageMode = self.nebulaVideoMessageOverlay != nil
++        let isToolActive = !isVideoMessageMode && (self.activeTool != nil || self.isInterfaceHiddenBySwipe || self.isEditingCaption || (layout.inputHeight ?? 0.0) > 0.0)
++        let targetScrubberFrame = isVideoMessageMode ? CGRect(x: scrubberFrame.minX, y: layout.size.height - safeInsets.bottom - 74.0 - scrubberSize.height, width: scrubberFrame.width, height: scrubberSize.height) : scrubberFrame
+         if scrubberView.superview == nil {
+             self.view.insertSubview(scrubberView, aboveSubview: self.pagerView)
+-            scrubberView.frame = scrubberFrame
++            scrubberView.frame = targetScrubberFrame
+         } else {
+-            transition.setFrame(view: scrubberView, frame: scrubberFrame)
++            transition.setFrame(view: scrubberView, frame: targetScrubberFrame)
++        }
++        if let overlay = self.nebulaVideoMessageOverlay {
++            self.view.bringSubviewToFront(overlay)
++            self.view.bringSubviewToFront(scrubberView)
+         }
+         transition.setAlpha(view: scrubberView, alpha: isToolActive ? 0.0 : 1.0)
+         scrubberView.isUserInteractionEnabled = !isToolActive
+@@ -194,12 +202,13 @@
+                     guard let self, let controller = self.controller, !controller.isDismissing, !self.isInvalidated else {
+                         return
+                     }
++                    let isVideoMessage = values.qualityPreset == .videoMessage
+                     let result = ChatMediaEditorResult(
+                         media: .video(path: path, values: values, duration: duration),
+                         thumbnail: thumbnail,
+-                        caption: caption,
++                        caption: isVideoMessage ? NSAttributedString() : caption,
+                         stickers: stickers,
+-                        isAnimation: self.pageModel.currentItem.isAnimation
++                        isAnimation: isVideoMessage ? false : self.pageModel.currentItem.isAnimation
+                     )
+                     completion(result)
+                 })

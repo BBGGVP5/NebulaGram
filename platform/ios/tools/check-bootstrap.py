@@ -750,6 +750,25 @@ def main():
         assert 'func move(_ gesture:' not in glass_preview
         print('OK: iOS chat lifecycle, Markdown, live local readiness and scoped home shortcut hooks', flush=True)
 
+        peer_info = (temp / 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift').read_text(encoding='utf-8')
+        peer_header = (temp / 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift').read_text(encoding='utf-8')
+        assert 'self.edgeEffectView.update(content: nebulaPaneColor ?? edgeBase' in peer_info
+        assert 'self.headerEdgeEffectView.update(content: self.nebulaPageColor ?? presentationData.theme.list.plainBackgroundColor' in peer_header
+        media_send = (temp / 'submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendMessages.swift').read_text(encoding='utf-8')
+        media_single = (temp / 'submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendSingleItem.swift').read_text(encoding='utf-8')
+        media_editor = (temp / 'submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreen.swift').read_text(encoding='utf-8')
+        media_video = (temp / 'submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreenVideo.swift').read_text(encoding='utf-8')
+        video_msg_overlay = (temp / 'submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/NebulaVideoMessageEditor.swift').read_text(encoding='utf-8')
+        assert 'case .videoMessage:' in media_send and 'TGMediaVideoConversionPresetVideoMessage' in media_send
+        assert 'isVideoMessage ? [.instantRoundVideo] : [.supportsStreaming]' in media_send
+        assert 'if isAnimated && !isVideoMessage' in media_send
+        assert 'if values.qualityPreset == .videoMessage' in media_send
+        assert 'let isVideoMessage = values.qualityPreset == .videoMessage' in media_single
+        assert 'NebulaVideoMessageEditorOverlayView' in media_editor and 'import ContextUI' in media_editor
+        assert 'NebulaVideoMessageMath.clampTrimRange' in media_video
+        assert 'Common_Send' not in video_msg_overlay and 'sendAccessibilityLabel' in video_msg_overlay
+        print('OK: iOS profile full-page edge effects and send-as-video-message hooks verified', flush=True)
+
         print(f'OK: {len(patches)} ordered iOS patch(es), {len(paths)} upstream paths, overlay/hooks, pin {revision}', flush=True)
         if args.swift:
             for source in sorted(temp.rglob('*.swift')):

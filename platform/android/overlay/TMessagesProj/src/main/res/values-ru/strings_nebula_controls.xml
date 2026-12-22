@@ -52,4 +52,11 @@
     <string name="NebulaHideHomeCameraInfo">Убрать быстрый переход к съёмке истории на главной</string>
     <string name="NebulaHideHomeCompose">Скрыть кнопку нового чата</string>
     <string name="NebulaHideHomeComposeInfo">Убрать плавающую кнопку нового сообщения на главной</string>
+    <string name="NebulaSendAsVideoMessage">Отправить как видеосообщение</string>
+    <string name="NebulaVideoMessageTitle">Видеосообщение</string>
+    <string name="NebulaVideoMessageRotate">Повернуть</string>
+    <string name="NebulaVideoMessageMirror">Отразить</string>
+    <string name="NebulaVideoMessageMute">Выключить звук</string>
+    <string name="NebulaVideoMessageUnmute">Включить звук</string>
+    <string name="NebulaVideoMessageMaxDuration">Видеосообщение не может быть длиннее 1 минуты</string>
 </resources>

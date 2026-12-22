@@ -69,6 +69,7 @@ public final class NebulaProfileStyle {
         if (page == 0) list.setBackgroundColor(base);
         else list.setBackground(new PageBackground(page, NebulaProfileArt.iosProfile() ? page : base, list));
         invalidateTree(list, 0);
+        if (list.getParent() instanceof View) ((View) list.getParent()).invalidate();
     }
 
     private static final WeakHashMap<View, Integer> peerPages = new WeakHashMap<>();
@@ -110,8 +111,9 @@ public final class NebulaProfileStyle {
         int page = ColorUtils.HSLToColor(hsl) | 0xff000000;
         final int base = Theme.getColor(Theme.key_windowBackgroundGray, provider) | 0xff000000;
         pages.put(list, page);
-        list.setBackground(new PageBackground(page, base, list));
+        list.setBackground(new PageBackground(page, NebulaProfileArt.iosProfile() ? page : base, list));
         invalidateTree(list, 0);
+        if (list.getParent() instanceof View) ((View) list.getParent()).invalidate();
     }
 
     /** Цвет страницы для вида внутри профиля; 0 — обычный фон. */
@@ -143,7 +145,10 @@ public final class NebulaProfileStyle {
 
     private static void invalidateTree(View view, int depth) {
         view.invalidate();
-        if (depth > 5 || !(view instanceof ViewGroup)) return;
+        if (view instanceof RecyclerListView) {
+            ((RecyclerListView) view).invalidateItemDecorations();
+        }
+        if (depth > 8 || !(view instanceof ViewGroup)) return;
         ViewGroup group = (ViewGroup) view;
         for (int i = 0; i < group.getChildCount(); i++) invalidateTree(group.getChildAt(i), depth + 1);
     }

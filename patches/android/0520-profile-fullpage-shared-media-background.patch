@@ -1,0 +1,50 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
+@@ -3419,7 +3419,7 @@
+                 @Override
+                 protected void onDraw(Canvas canvas) {
+                     // a host drawing the screen's background itself: the placeholders only
+-                    if (pagesBackground == null) {
++                    if (pagesBackground == null && app.nebulagram.ui.NebulaProfileStyle.pageColor(this) == 0) {
+                         backgroundPaint.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
+                         canvas.drawRect(0, 0, getMeasuredWidth(), getMeasuredHeight(), backgroundPaint);
+                     }
+@@ -9806,7 +9806,9 @@
+             };
+             cell.setDialogCellDelegate(SharedMediaLayout.this);
+             cell.isSavedDialog = true;
+-            ThemeBind.backgroundColor(cell, Theme.key_windowBackgroundWhite, SharedMediaLayout.this.resourcesProvider);
++            if (SharedMediaLayout.this.viewType != VIEW_TYPE_PROFILE_ACTIVITY || app.nebulagram.ui.NebulaProfileStyle.cellBackgrounds()) {
++                ThemeBind.backgroundColor(cell, Theme.key_windowBackgroundWhite, SharedMediaLayout.this.resourcesProvider);
++            }
+             return new RecyclerListView.Holder(cell);
+         }
+ 
+@@ -10030,7 +10032,9 @@
+             };
+             cell.setDialogCellDelegate(SharedMediaLayout.this);
+             cell.isSavedDialog = true;
+-            ThemeBind.backgroundColor(cell, Theme.key_windowBackgroundWhite, SharedMediaLayout.this.resourcesProvider);
++            if (SharedMediaLayout.this.viewType != VIEW_TYPE_PROFILE_ACTIVITY || app.nebulagram.ui.NebulaProfileStyle.cellBackgrounds()) {
++                ThemeBind.backgroundColor(cell, Theme.key_windowBackgroundWhite, SharedMediaLayout.this.resourcesProvider);
++            }
+             return new RecyclerListView.Holder(cell);
+         }
+ 
+@@ -12138,7 +12142,14 @@
+      */
+     private void updatePageBackground(MediaPage page) {
+         final boolean sections = page.listView.hasSections();
+-        if (pagesBackground != null) {
++        final boolean nebulaProfileSections = sections
++                && viewType == VIEW_TYPE_PROFILE_ACTIVITY
++                && app.nebulagram.ui.NebulaAppearance.profileStyle();
++        if (nebulaProfileSections) {
++            page.listView.setSectionsDrawBackground(false);
++            page.listView.setLegacySections(true);
++            page.setDrawPageBackground(false);
++        } else if (pagesBackground != null) {
+             // the page's gray going out over the host's background, the cards from the host
+             if (sections) {
+                 page.listView.setSectionsDrawBackground(false);
