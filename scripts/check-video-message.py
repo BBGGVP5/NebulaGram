@@ -103,6 +103,10 @@ def check_wiring():
 
     glass = GLASS_JAVA.read_text(encoding="utf-8")
     assert "NebulaProfileStyle.pageColor(owner) != 0" in glass
+    assert "this(owner, false);" in glass
+    assert "specular" not in glass
+    assert "highlights.draw(canvas, path, bounds, dark, alpha, 0f," in glass
+    assert "installSections(list, provider, true)" not in profile
 
     p520 = PATCH_0520.read_text(encoding="utf-8")
     assert "nebulaProfileSections" in p520

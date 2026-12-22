@@ -21,19 +21,16 @@ listview = (org / 'Components/RecyclerListView.java').read_text(encoding='utf-8'
 actions = (org / 'Components/ProfileActionsView.java').read_text(encoding='utf-8')
 assert 'profileSections(listView, resourcesProvider); // NebulaGram' in activity
 assert 'sections(mediaPages[a].listView, resourcesProvider)' in (org / 'Components/SharedMediaLayout.java').read_text(encoding='utf-8')
-assert 'installSections(list, provider, false);' in style and 'installSections(list, provider, true);' in style
+assert 'installSections(list, provider, false);' in style and 'installSections(list, provider, true);' not in style
 assert 'new NebulaSectionGlass(list, allowWhiteSweep)' in style and 'new NebulaSectionGlass(scroll, false)' in style
-assert 'this(owner, true);' in glass
-assert 'final boolean sweep = allowWhiteSweep && !(owner instanceof NebulaCard)' in glass
-assert '&& !(backdrop instanceof SettingsBackdrop);' in glass
-assert 'if (sweep && !reduced && NebulaGlass.highlights())' in glass
+assert 'this(owner, false);' in glass
+assert 'specular' not in glass and 'specularTransform' not in glass
 settings = (org / 'SettingsActivity.java').read_text(encoding='utf-8')
 assert 'listView.useNebulaSettingsMaterial()' in settings
 assert 'installSettingsBackdrop(this, resourcesProvider)' in listview
 assert 'settingsSections(listView, getResourceProvider())' in (org / 'ThemeActivity.java').read_text(encoding='utf-8')
 assert 'void settingsSections(RecyclerListView list, Theme.ResourcesProvider provider) {\n        installSections(list, provider, false);' in style
-assert 'float highlightShift = sweep ? shift + (1f - progress) * .32f : 0f;' in glass
-assert all(text in glass for text in ('painted = hardware.draw(', 'paint.setColor(Theme.multAlpha(tint, alpha * opacity))', 'highlights.draw(canvas, path, bounds, dark, alpha, highlightShift,'))
+assert all(text in glass for text in ('painted = hardware.draw(', 'paint.setColor(Theme.multAlpha(tint, alpha * opacity))', 'highlights.draw(canvas, path, bounds, dark, alpha, 0f,'))
 assert activity.count('itemOptions.keepSectionAnchorInPlace();') == 1
 assert re.search(r'if \(app\.nebulagram\.ui\.NebulaProfileStyle\.glassMenu\(\)\) \{[^}]+keepSectionAnchorInPlace', activity)
 assert 'drawScrim = true;' in options and 'return setDrawScrim(false);' in options
@@ -53,6 +50,7 @@ import java.util.ArrayList;
 final class ProfileAnchorCheck {
     static float density=1f;
     static int dp(float d){return d==0 ? 0 : (int)Math.ceil(d*density);}
+    static boolean wideButtons(){return false;}
     static final class AndroidUtilities {static float dpf2(float d){return d*density;}}
     ACTION_ROW
     RADIUS

@@ -186,7 +186,7 @@ public final class NebulaProfileStyle {
     }
 
     public static void sections(RecyclerListView list, Theme.ResourcesProvider provider) {
-        installSections(list, provider, true);
+        installSections(list, provider, false);
     }
 
     public static void profileSections(RecyclerListView list, Theme.ResourcesProvider provider) {
