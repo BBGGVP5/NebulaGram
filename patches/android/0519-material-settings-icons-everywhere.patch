@@ -1,0 +1,303 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
+@@ -187,6 +187,7 @@
+ 
+     private View navigationBar;
+     private View actionBarFadeView;
++    private long nebulaStyleSignature;
+ 
+ 
+     public SettingsActivity() {
+@@ -555,7 +556,13 @@
+             navigationBar.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { Theme.multAlpha(navigationBarColor, 0.0f), navigationBarColor }));
+         }
+ 
+-        listView.invalidate();
++        if (listView != null) {
++            for (int i = 0; i < listView.getChildCount(); i++) {
++                View child = listView.getChildAt(i);
++                if (child instanceof SettingCell) ((SettingCell) child).updateColors();
++            }
++            listView.invalidate();
++        }
+     }
+ 
+     private boolean actionBarVisible;
+@@ -614,6 +621,17 @@
+     public void onResume() {
+         super.onResume();
+         updateNebulaSectionMaterial();
++        long nextSignature = getContext() != null ? app.nebulagram.ui.NebulaSettingsStyle.signature(getContext()) : 0L;
++        if (nextSignature != nebulaStyleSignature) {
++            nebulaStyleSignature = nextSignature;
++            if (listView != null) {
++                for (int i = 0; i < listView.getChildCount(); i++) {
++                    View child = listView.getChildAt(i);
++                    if (child instanceof SettingCell) ((SettingCell) child).updateColors();
++                }
++                listView.invalidate();
++            }
++        }
+         // 13.1.1 завёл здесь свой onResume. Подпись обновляется в том же
+         // месте, где и список: второй переопределённый метод не компилируется.
+         if (subtitleView != null) {
+@@ -1295,7 +1313,8 @@
+         private final boolean mini;
+         private boolean hasBackground = true;
+         private int nebulaIconHue;
+-        private final android.graphics.drawable.GradientDrawable nebulaCircle = new android.graphics.drawable.GradientDrawable();
++        private int nebulaIconRes;
++        private boolean nebulaMaterialBadge;
+ 
+         public SettingCell(Context context, Theme.ResourcesProvider resourcesProvider) {
+             this(context, resourcesProvider, false);
+@@ -1345,17 +1364,20 @@
+             titleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider));
+             subtitleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
+             valueView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText, resourcesProvider));
+-            if (hasBackground && app.nebulagram.ui.NebulaExpressive.enabled()) {
+-                int hue = androidx.core.graphics.ColorUtils.blendARGB(nebulaIconHue | 0xff000000, 0xffffffff, .49f);
+-                nebulaCircle.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+-                nebulaCircle.setColor(hue);
+-                iconLayout.setBackground(nebulaCircle);
+-                iconView.setColorFilter(androidx.core.graphics.ColorUtils.blendARGB(nebulaIconHue | 0xff000000, 0xff000000, .63f));
+-                iconView.setPadding(dp(3), dp(3), dp(3), dp(3));
+-            } else if (iconLayout.getBackground() == nebulaCircle) {
++            boolean wallet = nebulaIconRes == R.drawable.settings_wallet || nebulaIconRes == R.drawable.settings_wallet_dark;
++            if ((hasBackground || wallet) && app.nebulagram.ui.NebulaExpressive.enabled()) {
++                if (wallet) iconView.setImageResource(R.drawable.nebula_settings_wallet);
++                int hue = nebulaIconHue != 0 ? nebulaIconHue : IconBackgroundColors.BLUE.top;
++                app.nebulagram.ui.NebulaExpressive.badgeContainer(iconLayout, iconView, hue, 3);
++                nebulaMaterialBadge = true;
++            } else if (nebulaMaterialBadge) {
++                nebulaMaterialBadge = false;
+                 iconLayout.setBackground(iconBackground);
+                 iconView.clearColorFilter();
+                 iconView.setPadding(0, 0, 0, 0);
++                if (nebulaIconRes != 0) {
++                    iconView.setImageResource(app.nebulagram.ui.NebulaSettingsIcons.telegramResource(nebulaIconRes));
++                }
+             }
+             iconBackground.setDrawBorder(hasBackground && (resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark()));
+         }
+@@ -1391,9 +1413,13 @@
+             titleView.setTranslationX(icon == 0 ? dp(2) : 0);
+             subtitleView.setTranslationX(icon == 0 ? dp(2) : 0);
+ 
+-            nebulaIconHue = iconColorTop != 0 ? iconColorTop : iconColorBottom;
++            nebulaIconRes = icon;
++            boolean wallet = icon == R.drawable.settings_wallet || icon == R.drawable.settings_wallet_dark;
++            nebulaIconHue = iconColorTop != 0 ? iconColorTop : (iconColorBottom != 0 ? iconColorBottom : (wallet ? IconBackgroundColors.BLUE.top : 0));
+             iconBackground.setColor(iconColorTop, iconColorBottom);
+-            iconView.setImageResource(app.nebulagram.ui.NebulaSettingsIcons.telegramResource(icon));
++            iconView.setImageResource(wallet && app.nebulagram.ui.NebulaExpressive.enabled()
++                ? R.drawable.nebula_settings_wallet
++                : app.nebulagram.ui.NebulaSettingsIcons.telegramResource(icon));
+             titleView.setText(title);
+             subtitleView.setVisibility((twoLines = !TextUtils.isEmpty(subtitle)) ? View.VISIBLE : View.GONE);
+             subtitleView.setText(subtitle);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/TextCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/TextCell.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/TextCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/TextCell.java
+@@ -78,6 +78,8 @@
+     private AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable emojiDrawable;
+ 
+     private int lastWidth;
++    private boolean nebulaColorful;
++    private int nebulaColorfulTop, nebulaColorfulBottom;
+ 
+     public TextCell(Context context) {
+         this(context, 20, false, false, null);
+@@ -206,7 +208,12 @@
+             subtitleView.measure(MeasureSpec.makeMeasureSpec(width - dp(71 + leftPadding) - valueWidth, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY));
+         }
+         if (imageView.getVisibility() == VISIBLE) {
+-            imageView.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(height, MeasureSpec.AT_MOST));
++            if (nebulaColorful && app.nebulagram.ui.NebulaExpressive.enabled()) {
++                int s = dp(28);
++                imageView.measure(MeasureSpec.makeMeasureSpec(s, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(s, MeasureSpec.EXACTLY));
++            } else {
++                imageView.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(height, MeasureSpec.AT_MOST));
++            }
+         }
+         if (valueImageView.getVisibility() == VISIBLE) {
+             valueImageView.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(height, MeasureSpec.AT_MOST));
+@@ -280,7 +287,11 @@
+             textView.layout(viewLeft, viewTop, viewLeft + textView.getMeasuredWidth(), viewTop + textView.getMeasuredHeight());
+         }
+         if (imageView.getVisibility() == VISIBLE) {
+-            viewTop = dp(heightDp > 50 ? 0 : 2) + (height - imageView.getMeasuredHeight()) / 2 - imageView.getPaddingTop() + dp(1);
++            if (nebulaColorful && app.nebulagram.ui.NebulaExpressive.enabled()) {
++                viewTop = (height - imageView.getMeasuredHeight()) / 2;
++            } else {
++                viewTop = dp(heightDp > 50 ? 0 : 2) + (height - imageView.getMeasuredHeight()) / 2 - imageView.getPaddingTop() + dp(1);
++            }
+             viewLeft = !LocaleController.isRTL ? dp(imageLeft) : width - imageView.getMeasuredWidth() - dp(imageLeft);
+             imageView.layout(viewLeft, viewTop, viewLeft + imageView.getMeasuredWidth(), viewTop + imageView.getMeasuredHeight());
+         }
+@@ -352,6 +363,9 @@
+     /** theme switches (Theme.Colorable): only colors that came from setColors keys follow the theme */
+     @Override
+     public void updateColors() {
++        if (nebulaColorful) {
++            applyNebulaColorful();
++        }
+         if (!textKeyColors && !iconKeyColors) {
+             // explicit callers (peer color previews) rely on processColor overrides for the subtitle / value colors
+             try {
+@@ -377,7 +391,34 @@
+ 
+     private CharSequence valueText;
+ 
++    private void resetNebulaColorful() {
++        if (!nebulaColorful) return;
++        nebulaColorful = false;
++        nebulaColorfulTop = 0;
++        nebulaColorfulBottom = 0;
++        imageView.setBackground(null);
++        imageView.setScaleType(ImageView.ScaleType.CENTER);
++    }
++
++    private void applyNebulaColorful() {
++        if (app.nebulagram.ui.NebulaExpressive.enabled()) {
++            imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
++            int hue = nebulaColorfulTop != 0 ? nebulaColorfulTop : nebulaColorfulBottom;
++            app.nebulagram.ui.NebulaExpressive.badge(imageView, hue, 5);
++        } else {
++            imageView.setScaleType(ImageView.ScaleType.CENTER);
++            imageView.setPadding(dp(2), dp(2), dp(2), dp(2));
++            imageView.setColorFilter(new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN));
++            final boolean border = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
++            SettingsActivity.SettingCell.Background drawable = new SettingsActivity.SettingCell.Background();
++            drawable.setColor(nebulaColorfulTop, nebulaColorfulBottom);
++            drawable.setDrawBorder(border);
++            imageView.setBackground(drawable);
++        }
++    }
++
+     public void setText(CharSequence text, boolean divider) {
++        resetNebulaColorful();
+         imageLeft = getDefaultImageLeft();
+         textView.setText(text);
+         textView.setRightDrawable(null);
+@@ -403,6 +444,7 @@
+     }
+ 
+     public void setTextAndIcon(CharSequence text, int resId, boolean divider) {
++        resetNebulaColorful();
+         imageLeft = getDefaultImageLeft();
+         offsetFromImage = getOffsetFromImage(false);
+         textView.setText(text);
+@@ -438,6 +480,7 @@
+     }
+ 
+     public void setTextAndIcon(CharSequence text, Drawable drawable, boolean divider) {
++        resetNebulaColorful();
+         offsetFromImage = getOffsetFromImage(false);
+         imageLeft = 18;
+         textView.setText(text);
+@@ -461,6 +504,7 @@
+     }
+ 
+     public void setTextAndValueAndIcon(CharSequence text, CharSequence value, Drawable drawable, boolean divider) {
++        resetNebulaColorful();
+         offsetFromImage = getOffsetFromImage(false);
+         imageLeft = 18;
+         textView.setText(text);
+@@ -496,6 +540,7 @@
+     }
+ 
+     public void setTextAndValue(CharSequence text, CharSequence value, boolean animated, boolean divider) {
++        resetNebulaColorful();
+         imageLeft = getDefaultImageLeft();
+         offsetFromImage = getOffsetFromImage(false);
+         textView.setText(text);
+@@ -566,6 +611,7 @@
+     }
+ 
+     public void setTextAndSpoilersValueAndIcon(String text, CharSequence value, int resId, boolean divider) {
++        resetNebulaColorful();
+         imageLeft = getDefaultImageLeft();
+         offsetFromImage = getOffsetFromImage(false);
+         textView.setText(text);
+@@ -614,6 +660,7 @@
+     }
+ 
+     public void setTextAndValueAndIcon(CharSequence text, CharSequence value, boolean animated, int resId, boolean divider) {
++        resetNebulaColorful();
+         imageLeft = getDefaultImageLeft();
+         offsetFromImage = getOffsetFromImage(false);
+         textView.setText(text);
+@@ -665,22 +712,19 @@
+     }
+ 
+     public void setColorfulIcon(int colorTop, int colorBottom, int resId) {
++        nebulaColorful = true;
++        nebulaColorfulTop = colorTop;
++        nebulaColorfulBottom = colorBottom;
+         offsetFromImage = getOffsetFromImage(true);
+         imageView.setVisibility(VISIBLE);
+-        imageView.setPadding(dp(2), dp(2), dp(2), dp(2));
+         imageView.setTranslationX(dp(LocaleController.isRTL ? 0 : -3));
+         imageView.setImageResource(resId);
+         iconKeyColors = false;
+-        imageView.setColorFilter(new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN));
+-
+-        final boolean border = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
+-        SettingsActivity.SettingCell.Background drawable = new SettingsActivity.SettingCell.Background();
+-        drawable.setColor(colorTop, colorBottom);
+-        drawable.setDrawBorder(border);
+-        imageView.setBackground(drawable);
++        applyNebulaColorful();
+     }
+ 
+     public void setTextAndCheck(CharSequence text, boolean checked, boolean divider) {
++        resetNebulaColorful();
+         imageLeft = getDefaultImageLeft();
+         offsetFromImage = getOffsetFromImage(false);
+         textView.setText(text);
+@@ -699,6 +743,7 @@
+     }
+ 
+     public void setTextAndCheckAndIcon(CharSequence text, boolean checked, int resId, boolean divider) {
++        resetNebulaColorful();
+         imageLeft = getDefaultImageLeft();
+         offsetFromImage = getOffsetFromImage(false);
+         textView.setText(text);
+@@ -721,6 +766,7 @@
+     }
+ 
+     public void setTextAndCheckAndIcon(String text, boolean checked, Drawable resDrawable, boolean divider) {
++        resetNebulaColorful();
+         imageLeft = getDefaultImageLeft();
+         offsetFromImage = getOffsetFromImage(false);
+         textView.setText(text);
+@@ -743,6 +789,7 @@
+     }
+ 
+     public void setTextAndValueDrawable(CharSequence text, Drawable drawable, boolean divider) {
++        resetNebulaColorful();
+         imageLeft = getDefaultImageLeft();
+         offsetFromImage = getOffsetFromImage(false);
+         textView.setText(text);
+@@ -765,6 +812,7 @@
+     }
+ 
+     public void setTextAndSticker(CharSequence text, TLRPC.Document document, boolean divider) {
++        resetNebulaColorful();
+         imageLeft = getDefaultImageLeft();
+         offsetFromImage = getOffsetFromImage(false);
+         textView.setText(text);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -15017,7 +15017,7 @@
+                         textCell.setColors(-1, Theme.key_text_RedRegular);
+                         textCell.setColors(-1, Theme.key_text_RedRegular);
+                     } else if (position == nebulaRow) { // NebulaGram
+-                        textCell.setTextAndValueAndIcon(LocaleController.getString(R.string.NebulaSettings), "", false, R.drawable.nebula_settings_mark, true);
++                        textCell.setTextAndValueAndColorfulIcon(LocaleController.getString(R.string.NebulaSettings), "", false, R.drawable.nebula_settings_mark, 0xFF429BF8, 0xFF2B7CE9, true);
+                         textCell.setImageLeft(23);
+                     } else if (position == languageRow) {
+                         textCell.setTextAndValueAndColorfulIcon(LocaleController.getString(R.string.Language), LocaleController.getCurrentLanguageName(), false, R.drawable.nebula_settings_language, 0xFF8872D8, 0xFF8872D8, false);

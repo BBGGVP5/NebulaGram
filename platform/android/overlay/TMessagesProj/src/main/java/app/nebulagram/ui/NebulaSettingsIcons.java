@@ -76,6 +76,7 @@ public final class NebulaSettingsIcons {
         if (original == R.drawable.settings_gift) return R.drawable.nebula_settings_gift;
         if (original == R.drawable.settings_business) return R.drawable.nebula_settings_business;
         if (original == R.drawable.settings_wallet) return R.drawable.nebula_settings_wallet;
+        if (original == R.drawable.settings_wallet_dark) return R.drawable.nebula_settings_wallet;
         if (original == R.drawable.settings_gram_24) return R.drawable.nebula_settings_ton;
         if (original == R.drawable.msg_addbot) return R.drawable.nebula_settings_account_add;
         return original;

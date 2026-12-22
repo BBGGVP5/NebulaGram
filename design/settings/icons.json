@@ -317,7 +317,8 @@
   "wallet": {
     "android": [],
     "telegram": [
-      "settings_wallet"
+      "settings_wallet",
+      "settings_wallet_dark"
     ],
     "ios": [
       "wallet.pass"

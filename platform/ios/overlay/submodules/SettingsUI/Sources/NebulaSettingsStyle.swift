@@ -111,7 +111,7 @@ public enum NebulaSettingsStyle {
         let pack = NebulaSettingsStore.shared.iconPack
         let side: CGFloat = prominent ? 32 : 30
         let size = CGSize(width: side, height: side)
-        let material = NebulaExpressive.vector
+        let material = NebulaExpressive.enabled
         if !material, pack == 0, let native = nativeSettingsIcon(symbol: symbol) {
             guard prominent && native.size.width < side else { return native }
             return UIGraphicsImageRenderer(size: size).image { _ in
@@ -124,7 +124,8 @@ public enum NebulaSettingsStyle {
             withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold))
         guard glyph != nil || fallback != nil else { return nil }
         let base = color ?? self.accent(for: symbol)
-        let accent = material ? NebulaExpressive.accent(base, dark: UITraitCollection.current.userInterfaceStyle == .dark) : base
+        let dark = UITraitCollection.current.userInterfaceStyle == .dark
+        let accent = material ? NebulaExpressive.badgeColor(base, dark: dark) : base
         let ink = material ? NebulaExpressive.ink(accent) : UIColor.white
         var hue: CGFloat = 0, sat: CGFloat = 0, bri: CGFloat = 0, alpha: CGFloat = 1
         accent.getHue(&hue, saturation: &sat, brightness: &bri, alpha: &alpha)
@@ -134,11 +135,14 @@ public enum NebulaSettingsStyle {
             // Draw the artwork directly at the target screen scale, not a scaled 30 pt bitmap.
             context.cgContext.scaleBy(x: side / 30.0, y: side / 30.0)
             let rect = CGRect(x: 0, y: 0, width: 30, height: 30)
-            let path = material ? NebulaExpressive.cookie(rect) : UIBezierPath(roundedRect: rect, cornerRadius: 9)
+            let path = material ? NebulaExpressive.badgePath(rect) : UIBezierPath(roundedRect: rect, cornerRadius: 9)
             path.addClip()
-            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
-                                         colors: [top.cgColor, bottom.cgColor] as CFArray,
-                                         locations: [0, 1]) {
+            if material {
+                accent.setFill()
+                path.fill()
+            } else if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                                                colors: [top.cgColor, bottom.cgColor] as CFArray,
+                                                locations: [0, 1]) {
                 context.cgContext.drawLinearGradient(gradient, start: CGPoint(x: 0, y: 0), end: CGPoint(x: 30, y: 30), options: [])
             } else {
                 accent.setFill()
@@ -171,6 +175,8 @@ public enum NebulaSettingsStyle {
         case "photo": return PresentationResourcesSettings.photos
         case "video": return PresentationResourcesSettings.videos
         case "briefcase": return PresentationResourcesSettings.business
+        case "wallet.pass": return PresentationResourcesSettings.money
+        case "person.2": return PresentationResourcesSettings.contacts
         default: return nil
         }
     }

@@ -91,7 +91,7 @@ final class NebulaSubscriptionsController: UITableViewController {
         cell.detailTextLabel?.text = detail(for: source)
         cell.detailTextLabel?.numberOfLines = 0
         cell.detailTextLabel?.adjustsFontForContentSizeCategory = true
-        cell.imageView?.image = UIImage(systemName: "link")
+        cell.imageView?.image = NebulaLinkController.badgeIcon("link", color: UIColor(red: 0.20, green: 0.56, blue: 0.98, alpha: 1))
         cell.accessoryType = .disclosureIndicator
         cell.selectionStyle = busy ? .none : .default
         return cell

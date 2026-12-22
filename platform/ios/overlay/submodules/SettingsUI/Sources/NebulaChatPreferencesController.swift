@@ -53,7 +53,7 @@ final class NebulaChatPreferencesController: UITableViewController {
         } else {
             let action = indexPath.section == 1 ? order[indexPath.row] : NebulaSwipeAction.allCases.filter { !order.contains($0) }[indexPath.row]
             cell.textLabel?.text = name(action)
-            cell.imageView?.image = UIImage(systemName: ["arrowshape.turn.up.left", "doc.on.doc", "sparkles", "character.bubble"][action.rawValue])
+            cell.imageView?.image = NebulaSettingsStyle.icon(symbol: ["arrowshape.turn.up.left", "doc.on.doc", "sparkles", "character.bubble"][action.rawValue])
             cell.showsReorderControl = indexPath.section == 1
             if indexPath.section == 2 { cell.accessoryView = UIImageView(image: UIImage(systemName: "plus")) }
         }

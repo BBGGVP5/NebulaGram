@@ -157,17 +157,17 @@ final class NebulaRoutingController: UITableViewController {
             let id = preset["id"] as? String ?? ""
             cell.textLabel?.text = ru ? preset["title_ru"] as? String : preset["title_en"] as? String
             cell.detailTextLabel?.text = presetHint(id)
-            cell.imageView?.image = UIImage(systemName: "list.bullet")
+            cell.imageView?.image = NebulaLinkController.badgeIcon("list.bullet", color: UIColor(red: 0.22, green: 0.56, blue: 0.98, alpha: 1))
             cell.accessoryType = id == routing["preset"] as? String ? .checkmark : .none
         case 1 where indexPath.row == 0:
             cell.textLabel?.text = text("Остальной трафик", "Everything else")
             cell.detailTextLabel?.text = actionTitle(fallback)
-            cell.imageView?.image = UIImage(systemName: "arrow.triangle.branch")
+            cell.imageView?.image = NebulaLinkController.badgeIcon("arrow.triangle.branch", color: UIColor(red: 0.18, green: 0.74, blue: 0.54, alpha: 1))
             cell.accessoryType = .disclosureIndicator
         case 1:
             cell.textLabel?.text = text("Telegram всегда через прокси", "Telegram always through the proxy")
             cell.detailTextLabel?.text = text("Правила не уводят сам мессенджер из туннеля", "The rules never take the messenger itself out of the tunnel")
-            cell.imageView?.image = UIImage(systemName: "lock.shield")
+            cell.imageView?.image = NebulaLinkController.badgeIcon("lock.shield", color: UIColor(red: 0.16, green: 0.76, blue: 0.50, alpha: 1))
             telegramSwitch.isOn = telegramProxied
             telegramSwitch.isEnabled = !busy
             cell.accessoryView = telegramSwitch
@@ -176,13 +176,13 @@ final class NebulaRoutingController: UITableViewController {
             if indexPath.row == rules.count {
                 cell.textLabel?.text = text("Добавить правило", "Add rule")
                 cell.detailTextLabel?.text = text("Домен, суффикс, IP или подсеть: example.com, *.ru, 10.0.0.0/8", "Domain, suffix, IP or subnet: example.com, *.ru, 10.0.0.0/8")
-                cell.imageView?.image = UIImage(systemName: "plus.circle")
+                cell.imageView?.image = NebulaLinkController.badgeIcon("plus", color: UIColor(red: 0.96, green: 0.56, blue: 0.14, alpha: 1))
                 cell.accessibilityIdentifier = "NebulaLink.Routing.Add"
             } else {
                 let rule = rules[indexPath.row]
                 cell.textLabel?.text = rule["match"] as? String
                 cell.detailTextLabel?.text = actionTitle(rule["action"] as? String ?? "proxy")
-                cell.imageView?.image = UIImage(systemName: "globe")
+                cell.imageView?.image = NebulaLinkController.badgeIcon("globe", color: UIColor(red: 0.16, green: 0.68, blue: 0.92, alpha: 1))
                 cell.accessoryType = .disclosureIndicator
             }
         }

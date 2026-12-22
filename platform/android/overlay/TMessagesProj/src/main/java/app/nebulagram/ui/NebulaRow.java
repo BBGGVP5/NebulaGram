@@ -232,7 +232,7 @@ public class NebulaRow extends FrameLayout {
     public NebulaRow tile(int resource, int color) {
         icon(resource);
         if (resource == 0) return this;
-        if (NebulaExpressive.enabled() && NebulaExpressive.vector()) {
+        if (NebulaExpressive.enabled()) {
             NebulaExpressive.badge(icon,color);
             return this;
         }
@@ -288,12 +288,16 @@ public class NebulaRow extends FrameLayout {
         if (art == R.drawable.nebula_set_ai) return R.drawable.nebula_settings_ai;
         if (art == R.drawable.nebula_set_about) return R.drawable.msg_info;
         if (art == R.drawable.nebula_set_channel) return R.drawable.msg_channel;
+        if (art == R.drawable.nebula_set_accounts) return R.drawable.msg_contacts;
+        if (art == R.drawable.nebula_set_link) return R.drawable.nebula_link_shield;
+        if (art == R.drawable.nebula_set_bots) return R.drawable.msg_bots;
+        if (art == R.drawable.nebula_set_stories) return R.drawable.msg_recent;
         return 0;
     }
 
     /** Preserve the original colors of Nebula's bundled artwork. */
     public NebulaRow artwork(int resource) {
-        if (NebulaExpressive.enabled() && NebulaExpressive.vector()) {
+        if (NebulaExpressive.enabled()) {
             int glyph = materialGlyph(resource);
             if (glyph != 0) return icon(glyph);
         }

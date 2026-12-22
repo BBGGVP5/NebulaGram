@@ -108,7 +108,7 @@ final class NebulaFontController: UITableViewController, UIDocumentPickerDelegat
         if indexPath.section == 0 {
             preview(cell)
         } else if indexPath.section == 1 {
-            cell.imageView?.image = UIImage(systemName: "textformat")
+            cell.imageView?.image = NebulaSettingsStyle.icon(symbol: "textformat")
             cell.textLabel?.text = ru ? "Системный шрифт Telegram" : "Telegram system font"
             cell.accessoryType = active.isEmpty ? .checkmark : .none
         } else if indexPath.row < families.count {
@@ -116,10 +116,10 @@ final class NebulaFontController: UITableViewController, UIDocumentPickerDelegat
             cell.textLabel?.text = family.name
             cell.textLabel?.font = family.faces.first.flatMap { UIFont(name: $0, size: 17) } ?? UIFont.systemFont(ofSize: 17)
             cell.detailTextLabel?.text = (ru ? "Начертаний — " : "Styles — ") + String(family.faces.count)
-            cell.imageView?.image = UIImage(systemName: "textformat")
+            cell.imageView?.image = NebulaSettingsStyle.icon(symbol: "textformat")
             cell.accessoryType = family.faces == active ? .checkmark : .none
         } else {
-            cell.imageView?.image = UIImage(systemName: "plus.circle.fill")
+            cell.imageView?.image = NebulaSettingsStyle.icon(symbol: "plus", color: theme.list.itemAccentColor)
             cell.textLabel?.text = importing ? (ru ? "Импорт…" : "Importing…") : (ru ? "Добавить TTF или OTF" : "Add TTF or OTF")
             cell.textLabel?.textColor = theme.list.itemAccentColor
         }

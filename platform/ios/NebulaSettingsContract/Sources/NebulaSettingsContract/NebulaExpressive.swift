@@ -68,6 +68,20 @@ public enum NebulaExpressive {
         guard background.getRed(&r, green: &g, blue: &b, alpha: &a) else { return .white }
         return r * 0.299 + g * 0.587 + b * 0.114 > 0.58 ? color(0x151923) : .white
     }
+    public static func badgeColor(_ base: UIColor, dark: Bool) -> UIColor {
+        let tone = accent(base, dark: dark)
+        var r1: CGFloat = 0, g1: CGFloat = 0, b1: CGFloat = 0, a1: CGFloat = 1
+        var r2: CGFloat = 0, g2: CGFloat = 0, b2: CGFloat = 0, a2: CGFloat = 1
+        guard base.getRed(&r1, green: &g1, blue: &b1, alpha: &a1),
+              tone.getRed(&r2, green: &g2, blue: &b2, alpha: &a2) else { return tone }
+        let mr = r1 * 0.78 + r2 * 0.22
+        let mg = g1 * 0.78 + g2 * 0.22
+        let mb = b1 * 0.78 + b2 * 0.22
+        return UIColor(red: mr * 0.49 + 0.51, green: mg * 0.49 + 0.51, blue: mb * 0.49 + 0.51, alpha: 1)
+    }
+    public static func badgePath(_ rect: CGRect) -> UIBezierPath {
+        vector ? cookie(rect) : UIBezierPath(ovalIn: rect)
+    }
     public static func cookie(_ rect: CGRect) -> UIBezierPath {
         let path = UIBezierPath()
         for i in 0 ..< 120 {

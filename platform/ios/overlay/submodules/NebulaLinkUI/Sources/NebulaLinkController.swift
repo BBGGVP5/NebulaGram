@@ -1,4 +1,5 @@
 import UIKit
+import NebulaSettingsContract
 
 public final class NebulaLinkController: UITableViewController, UITextFieldDelegate {
     private let ru: Bool
@@ -462,30 +463,40 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
             presentReport()
         }
     }
-    private func badgeIcon(_ symbol: String, color: UIColor) -> UIImage? {
+    static func badgeIcon(_ symbol: String, color: UIColor, dark: Bool = UITraitCollection.current.userInterfaceStyle == .dark) -> UIImage? {
         guard let glyph = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold)) else {
             return nil
         }
+        let material = NebulaExpressive.enabled
+        let fill = material ? NebulaExpressive.badgeColor(color, dark: dark) : color
+        let ink = material ? NebulaExpressive.ink(fill) : .white
         var hue: CGFloat = 0, sat: CGFloat = 0, bri: CGFloat = 0, alpha: CGFloat = 1
         color.getHue(&hue, saturation: &sat, brightness: &bri, alpha: &alpha)
         let top = UIColor(hue: hue, saturation: max(0, sat * 0.92), brightness: min(1, bri * 1.08), alpha: alpha)
         let bottom = UIColor(hue: hue, saturation: min(1, sat * 1.06), brightness: max(0, bri * 0.84), alpha: alpha)
         return UIGraphicsImageRenderer(size: CGSize(width: 29, height: 29)).image { context in
             let rect = CGRect(x: 0, y: 0, width: 29, height: 29)
-            UIBezierPath(roundedRect: rect, cornerRadius: 8).addClip()
-            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
-                                         colors: [top.cgColor, bottom.cgColor] as CFArray,
-                                         locations: [0, 1]) {
+            let path = material ? NebulaExpressive.badgePath(rect) : UIBezierPath(roundedRect: rect, cornerRadius: 8)
+            path.addClip()
+            if material {
+                fill.setFill()
+                path.fill()
+            } else if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                                                colors: [top.cgColor, bottom.cgColor] as CFArray,
+                                                locations: [0, 1]) {
                 context.cgContext.drawLinearGradient(gradient, start: CGPoint(x: 0, y: 0), end: CGPoint(x: 29, y: 29), options: [])
             } else {
                 color.setFill()
-                UIBezierPath(roundedRect: rect, cornerRadius: 8).fill()
+                path.fill()
             }
             let scale = min(17 / glyph.size.width, 17 / glyph.size.height)
             let size = CGSize(width: glyph.size.width * scale, height: glyph.size.height * scale)
-            glyph.withTintColor(.white, renderingMode: .alwaysOriginal).draw(in:
+            glyph.withTintColor(ink, renderingMode: .alwaysOriginal).draw(in:
                 CGRect(x: (29 - size.width) / 2, y: (29 - size.height) / 2, width: size.width, height: size.height))
         }.withRenderingMode(.alwaysOriginal)
+    }
+    private func badgeIcon(_ symbol: String, color: UIColor) -> UIImage? {
+        Self.badgeIcon(symbol, color: color, dark: theme?.dark ?? (traitCollection.userInterfaceStyle == .dark))
     }
     private func chooseSort() {
         let choice = NebulaServerSortController(russian: ru, selected: serverSort) { [weak self] value in

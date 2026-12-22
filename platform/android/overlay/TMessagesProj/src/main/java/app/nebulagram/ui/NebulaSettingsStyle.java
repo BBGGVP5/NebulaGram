@@ -188,7 +188,7 @@ public final class NebulaSettingsStyle {
     /** Applies a specific 2-stop Cherrygram squircle gradient and crisp white glyph tint to a row icon. */
     public static void tintRowIcon(ImageView icon, int startColor, int endColor) {
         if (icon == null) return;
-        if (NebulaExpressive.enabled() && NebulaExpressive.vector()) {
+        if (NebulaExpressive.enabled()) {
             NebulaExpressive.badge(icon, startColor);
             return;
         }

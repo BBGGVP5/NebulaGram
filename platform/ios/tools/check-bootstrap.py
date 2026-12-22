@@ -429,6 +429,24 @@ def main():
         admin_sheet = (temp / 'submodules/TelegramUI/Components/AdminUserActionsSheet/Sources/AdminUserActionsSheet.swift').read_text(encoding='utf-8')
         for items in ('subItems', 'optionsSectionItems'):
             assert 'displaySeparators: false' in admin_sheet.split('items: ' + items + ',', 1)[1].split(')', 1)[0]
+        settings_items = (temp / 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift').read_text(encoding='utf-8')
+        assert 'PresentationResourcesSettings.money' not in settings_items
+        assert 'PresentationResourcesSettings.contacts' not in settings_items
+        assert 'NebulaSettingsStyle.icon(symbol: "wallet.pass", color: .systemBlue)' in settings_items
+        assert 'NebulaSettingsStyle.icon(symbol: "person.2", color: .systemBlue)' in settings_items
+        ios_style = module_source('SettingsUI', 'NebulaSettingsStyle')
+        assert 'let material = NebulaExpressive.enabled' in ios_style
+        assert 'NebulaExpressive.badgePath(rect)' in ios_style and 'NebulaExpressive.badgeColor(base, dark: dark)' in ios_style
+        ios_link = (ROOT / 'platform/ios/overlay/submodules/NebulaLinkUI/Sources/NebulaLinkController.swift').read_text(encoding='utf-8')
+        assert 'NebulaExpressive.badgePath(rect)' in ios_link and 'NebulaExpressive.badgeColor(color, dark: dark)' in ios_link
+        ios_routing = (ROOT / 'platform/ios/overlay/submodules/NebulaLinkUI/Sources/NebulaRoutingController.swift').read_text(encoding='utf-8')
+        ios_subs = (ROOT / 'platform/ios/overlay/submodules/NebulaLinkUI/Sources/NebulaSubscriptionsController.swift').read_text(encoding='utf-8')
+        ios_chat_prefs = module_source('SettingsUI', 'NebulaChatPreferencesController')
+        ios_fonts = module_source('SettingsUI', 'NebulaFontController')
+        assert 'NebulaLinkController.badgeIcon(' in ios_routing and 'cell.imageView?.image = UIImage(systemName:' not in ios_routing
+        assert 'NebulaLinkController.badgeIcon(' in ios_subs and 'cell.imageView?.image = UIImage(systemName:' not in ios_subs
+        assert 'NebulaSettingsStyle.icon(symbol:' in ios_chat_prefs and 'cell.imageView?.image = UIImage(systemName:' not in ios_chat_prefs
+        assert 'NebulaSettingsStyle.icon(symbol:' in ios_fonts and 'cell.imageView?.image = UIImage(systemName:' not in ios_fonts
         home_controller = (temp / 'submodules/ChatListUI/Sources/ChatListController.swift').read_text(encoding='utf-8')
         assert home_controller.count('.nebulaVisibleFolderTabs') == 2
         modern_tabs = (temp / 'submodules/TelegramUI/Components/HorizontalTabsComponent/Sources/HorizontalTabsComponent.swift').read_text(encoding='utf-8')

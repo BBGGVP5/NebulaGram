@@ -62,7 +62,7 @@ public final class NebulaExpressive {
     public static boolean fast() { if (store == null) init(); return fast; }
     public static int wallpaper() { if (store == null) init(); return wallpaper; }
     public static int gift() { if (store == null) init(); return gift; }
-    static boolean vector() { if (store == null) init(); return vector; }
+    public static boolean vector() { if (store == null) init(); return vector; }
     static int palette() { if (store == null) init(); return color; }
     static void set(String key, int value) { if (store == null) init(); store.edit().putInt(key,value).apply(); }
     static void set(String key, boolean value) { if (store == null) init(); store.edit().putBoolean(key,value).apply(); }
@@ -105,12 +105,37 @@ public final class NebulaExpressive {
     public static int ink(int background) {
         return ColorUtils.calculateLuminance(background) > .35 ? 0xff151923 : Color.WHITE;
     }
-    static void badge(ImageView icon, int hue) {
-        int base = ColorUtils.blendARGB(hue, accent(icon.getContext()),.22f);
-        int color = ColorUtils.blendARGB(base, Color.WHITE,.51f);
-        icon.setBackground(new Cookie(color));
-        icon.setColorFilter(ink(color), PorterDuff.Mode.SRC_IN);
-        icon.setPadding(dp(7),dp(7),dp(7),dp(7));
+    private static int badgeFill(Context context, int hue) {
+        int base = ColorUtils.blendARGB(hue | 0xff000000, accent(context), .22f);
+        return ColorUtils.blendARGB(base, Color.WHITE, .51f);
+    }
+    public static Drawable badgeBackground(Context context, int hue) {
+        int color = badgeFill(context, hue);
+        if (vector()) return new Cookie(color);
+        android.graphics.drawable.GradientDrawable circle = new android.graphics.drawable.GradientDrawable();
+        circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        circle.setColor(color);
+        return circle;
+    }
+    public static int badgeInk(Context context, int hue) {
+        return ink(badgeFill(context, hue));
+    }
+    public static void badge(ImageView icon, int hue) {
+        badge(icon, hue, 7);
+    }
+    public static void badge(ImageView icon, int hue, int padDp) {
+        Context c = icon.getContext();
+        icon.setBackground(badgeBackground(c, hue));
+        icon.setColorFilter(badgeInk(c, hue), PorterDuff.Mode.SRC_IN);
+        int p = dp(padDp);
+        icon.setPadding(p, p, p, p);
+    }
+    public static void badgeContainer(android.view.View container, ImageView glyph, int hue, int padDp) {
+        Context c = container.getContext();
+        container.setBackground(badgeBackground(c, hue));
+        glyph.setColorFilter(badgeInk(c, hue), PorterDuff.Mode.SRC_IN);
+        int p = dp(padDp);
+        glyph.setPadding(p, p, p, p);
     }
 
     /** Twelve softly rounded lobes, rebuilt only when the badge changes size. */
