@@ -338,6 +338,7 @@ jobs:
           python3 scripts/check-exera-features.py vendor/telegram-android
           python3 scripts/check-schedule-repeat.py vendor/telegram-android
           python3 scripts/check-story-schedule.py vendor/telegram-android
+          python3 scripts/check-video-message.py
 
       - name: Настройка доступа к Telegram API
         env:

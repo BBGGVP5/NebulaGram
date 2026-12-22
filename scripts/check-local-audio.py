@@ -1,6 +1,6 @@
 """Exercise local PCM/stream policies and compile production code against actual ML Kit/Android."""
 from pathlib import Path
-import os, hashlib, subprocess, urllib.request, zipfile
+import os, hashlib, shutil, subprocess, time, urllib.error, urllib.request, zipfile
 
 root = Path(__file__).resolve().parent.parent
 work = root / 'build/local-audio-check'
@@ -16,10 +16,65 @@ inputs = {
     'kotlin.jar': ('https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.2.20/kotlin-stdlib-2.2.20.jar', '8836ccffd3585fadda9901244b20d42901d2f3cd581058d8434e2ffabcf3a3e7'),
     'coroutines.jar': ('https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.11.0/kotlinx-coroutines-core-jvm-1.11.0.jar', 'd1d75aa01dffbb4d1c520e67e4c4e7f5f6174718e7cb4632412503f2f0e604fa'),
 }
+
+def sha256_file(file_path):
+    h = hashlib.sha256()
+    with open(file_path, 'rb') as fp:
+        for chunk in iter(lambda: fp.read(65536), b''):
+            h.update(chunk)
+    return h.hexdigest()
+
+def fetch_artifact(path, url, digest):
+    if path.exists():
+        if sha256_file(path) == digest:
+            return
+        path.unlink()
+    filename = url.rsplit('/', 1)[-1]
+    gradle_cache = Path.home() / '.gradle/caches/modules-2/files-2.1'
+    if gradle_cache.is_dir():
+        for candidate in gradle_cache.rglob(filename):
+            if candidate.is_file() and sha256_file(candidate) == digest:
+                shutil.copy2(candidate, path)
+                return
+    urls = [url]
+    maven_prefix = 'https://repo.maven.apache.org/maven2/'
+    if url.startswith(maven_prefix):
+        urls.insert(0, 'https://maven-central.storage-download.googleapis.com/maven2/' + url[len(maven_prefix):])
+    tmp = path.with_suffix(path.suffix + '.part')
+    last_error = None
+    for candidate_url in urls:
+        for attempt in range(4):
+            try:
+                req = urllib.request.Request(candidate_url, headers={'User-Agent': 'NebulaGram-CI/1.0'})
+                with urllib.request.urlopen(req, timeout=30) as resp, open(tmp, 'wb') as out:
+                    shutil.copyfileobj(resp, out)
+                if sha256_file(tmp) != digest:
+                    raise ValueError(f'SHA-256 mismatch for {candidate_url}')
+                tmp.replace(path)
+                return
+            except urllib.error.HTTPError as err:
+                last_error = err
+                if tmp.exists():
+                    tmp.unlink()
+                if attempt < 3:
+                    delay = 2 ** (attempt + 1)
+                    if err.code == 429:
+                        retry_after = err.headers.get('Retry-After') if err.headers else None
+                        if retry_after and retry_after.strip().isdigit():
+                            delay = max(delay, min(30, int(retry_after.strip())))
+                    time.sleep(delay)
+            except (urllib.error.URLError, TimeoutError, ValueError, OSError) as err:
+                last_error = err
+                if tmp.exists():
+                    tmp.unlink()
+                if attempt < 3:
+                    time.sleep(2 ** (attempt + 1))
+    raise RuntimeError(f'Failed to fetch {path.name} from {urls}: {last_error}') from last_error
+
 for name, (url, digest) in inputs.items():
     path = work / name
-    if not path.exists(): urllib.request.urlretrieve(url, path)
-    assert hashlib.sha256(path.read_bytes()).hexdigest() == digest, name
+    fetch_artifact(path, url, digest)
+    assert sha256_file(path) == digest, name
     if name.endswith('.aar'):
         with zipfile.ZipFile(path) as archive: path.with_suffix('.jar').write_bytes(archive.read('classes.jar'))
 sdk = Path(os.environ.get('ANDROID_HOME', os.environ.get('ANDROID_SDK_ROOT', str(Path.home() / 'AppData/Local/Android/Sdk'))))
