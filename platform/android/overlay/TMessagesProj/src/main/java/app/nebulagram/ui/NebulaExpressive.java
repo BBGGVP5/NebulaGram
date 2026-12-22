@@ -94,6 +94,25 @@ public final class NebulaExpressive {
         return blendOpaque(theme.surface(), accent(context), theme.isDark() ? .085f : .052f);
     }
 
+    /** Matches the home page canvas so the header and stories strip frame the chat cards seamlessly. */
+    public static int homeHeader(Context context) {
+        return NebulaTheme.of(context).opaqueSurface();
+    }
+
+    /** Elevated floating surface for chips, dock tabs and bot keyboard buttons over cards/backdrops. */
+    public static int elevatedSurface(Context context) {
+        NebulaTheme theme = NebulaTheme.of(context);
+        if (theme.isDark()) {
+            return blendOpaque(surface(context), Color.WHITE, .10f);
+        }
+        return blendOpaque(Color.WHITE, accent(context), .025f);
+    }
+
+    /** Crisp hairline outline separating floating Material pills and docks from nearby cards. */
+    public static int hairline(Context context) {
+        return NebulaTheme.of(context).isDark() ? 0x24FFFFFF : 0x1F000000;
+    }
+
     /** Retain actual coloured action fills such as the send button. */
     public static int control(int original) {
         int max = Math.max(Color.red(original), Math.max(Color.green(original), Color.blue(original)));

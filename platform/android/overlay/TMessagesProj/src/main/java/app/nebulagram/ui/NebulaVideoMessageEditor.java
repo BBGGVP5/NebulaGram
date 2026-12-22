@@ -99,6 +99,7 @@ public class NebulaVideoMessageEditor extends FrameLayout {
     private boolean isMirrored;
     private boolean isMuted;
     private boolean manuallyPaused;
+    private boolean userAdjustedTrim;
     private boolean destroyed;
 
     private float zoom = 1f;
@@ -216,6 +217,7 @@ public class NebulaVideoMessageEditor extends FrameLayout {
         timelineView.setDelegate(new VideoTimelinePlayView.VideoTimelineViewDelegate() {
             @Override
             public void onLeftProgressChanged(float progress) {
+                userAdjustedTrim = true;
                 leftProgress = progress;
                 if (videoPlayer != null) {
                     videoPlayer.seekTo((long) (progress * videoDurationMs), false);
@@ -225,6 +227,7 @@ public class NebulaVideoMessageEditor extends FrameLayout {
 
             @Override
             public void onRightProgressChanged(float progress) {
+                userAdjustedTrim = true;
                 rightProgress = progress;
                 if (videoPlayer != null) {
                     videoPlayer.seekTo((long) (progress * videoDurationMs), false);
@@ -365,6 +368,7 @@ public class NebulaVideoMessageEditor extends FrameLayout {
         isMirrored = false;
         isMuted = muted;
         manuallyPaused = false;
+        userAdjustedTrim = false;
         zoom = 1f;
         panX = 0f;
         panY = 0f;
@@ -390,6 +394,22 @@ public class NebulaVideoMessageEditor extends FrameLayout {
         videoPlayer.setDelegate(new VideoPlayer.VideoPlayerDelegate() {
             @Override
             public void onStateChanged(boolean playWhenReady, int playbackState) {
+                if (videoPlayer != null && !userAdjustedTrim) {
+                    long playerDur = videoPlayer.getDuration();
+                    if (playerDur > 0 && Math.abs(playerDur - videoDurationMs) > 400L) {
+                        videoDurationMs = playerDur;
+                        long[] clampedDur = NebulaVideoMessageMath.clampTrimMs(videoDurationMs, 0L, videoDurationMs);
+                        leftProgress = Math.max(0f, Math.min(1f, clampedDur[0] / (float) videoDurationMs));
+                        rightProgress = Math.max(leftProgress, Math.min(1f, clampedDur[1] / (float) videoDurationMs));
+                        float nextMaxDiff = videoDurationMs > NebulaVideoMessageMath.MAX_DURATION_MS
+                                ? (NebulaVideoMessageMath.MAX_DURATION_MS / (float) videoDurationMs) : 1f;
+                        float nextMinDiff = Math.min(1f, NebulaVideoMessageMath.MIN_DURATION_MS / (float) Math.max(1L, videoDurationMs));
+                        timelineView.setMinProgressDiff(nextMinDiff);
+                        timelineView.setMaxProgressDiff(nextMaxDiff);
+                        timelineView.setLeftRightProgress(leftProgress, rightProgress);
+                        updateDurationLabel();
+                    }
+                }
                 overlayView.invalidate();
             }
 
@@ -401,6 +421,10 @@ public class NebulaVideoMessageEditor extends FrameLayout {
             @Override
             public void onVideoSizeChanged(int w, int h, int unappliedRotationDegrees, float pixelWidthHeightRatio) {
                 if (w > 0 && h > 0) {
+                    if (rawWidth <= 1 || rawHeight <= 1) {
+                        rawWidth = w;
+                        rawHeight = h;
+                    }
                     previewWidth = w;
                     previewHeight = h;
                 }

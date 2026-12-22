@@ -13,6 +13,7 @@ PROFILE_JAVA = OVERLAY / "java/app/nebulagram/ui/NebulaProfileStyle.java"
 GLASS_JAVA = OVERLAY / "java/app/nebulagram/ui/NebulaSectionGlass.java"
 PATCH_0520 = ROOT / "patches/android/0520-profile-fullpage-shared-media-background.patch"
 PATCH_0521 = ROOT / "patches/android/0521-send-videos-as-video-messages.patch"
+PATCH_0523 = ROOT / "patches/android/0523-video-message-entry-points.patch"
 ICON_XML = OVERLAY / "res/drawable/nebula_msg_video_message.xml"
 STRINGS_EN = OVERLAY / "res/values/strings_nebula_controls.xml"
 STRINGS_RU = OVERLAY / "res/values-ru/strings_nebula_controls.xml"
@@ -125,12 +126,27 @@ def check_wiring():
     assert "if (!muted && !isRound && groupMediaFinal)" in p521
     assert "sendMessageParams.cover = isRound ? null : coverFinal;" in p521
 
+    p523 = PATCH_0523.read_text(encoding="utf-8")
+    assert "roundVideoItem" in p523
+    assert "setPendingRoundVideoMode" in p523
+    assert "resolveCurrentVideoPath" in p523
+    assert "resolveCurrentVideoDurationMs" in p523
+    assert "canShowSendAsVideoMessage" in p523
+    added_0523 = "\n".join(line for line in p523.splitlines() if line.startswith("+") and not line.startswith("+++"))
+    assert "videoConvertSupported" not in added_0523
+    assert "canSendSingleSelectedAsVideoMessage" in p523
+    assert "openSelectedVideoAsRoundMessage" in p523
+    assert "send_as_video_message" in p523
+    assert "NebulaSendAsVideoMessage" in p523
+
     editor = EDITOR_JAVA.read_text(encoding="utf-8")
     assert "info.roundVideo = true;" in editor
     assert "info.bitrate = roundBitrate;" in editor
     assert "cropState.transformRotation = totalRotation;" in editor
     assert "cropState.mirrored = isMirrored;" in editor
     assert "NebulaVideoMessageMath.computeCropParams" in editor
+    assert "setLeftRightProgress" in editor
+    assert "userAdjustedTrim" in editor
 
     assert ICON_XML.is_file()
     for strings in (STRINGS_EN, STRINGS_RU):
