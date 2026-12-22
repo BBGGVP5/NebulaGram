@@ -34,9 +34,10 @@ import androidx.annotation.NonNull;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MediaController;
-import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.VideoEditedInfo;
+import org.telegram.utils.recorder.round.RoundVideoSession;
+import org.telegram.utils.settings.SharedSettings;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.ItemOptions;
 import org.telegram.ui.Components.LayoutHelper;
@@ -510,8 +511,12 @@ public class NebulaVideoMessageEditor extends FrameLayout {
     }
 
     public VideoEditedInfo buildVideoEditedInfo() {
-        int roundSize = NebulaVideoMessageMath.align16(MessagesController.getInstance(currentAccount).roundVideoSize);
-        int configuredBitrate = MessagesController.getInstance(currentAccount).roundVideoBitrate * 1000;
+        RoundVideoSession.OutputResolution outputResolution = SharedSettings.roundVideoOutputResolution.get();
+        int configuredSize = outputResolution == null
+                ? RoundVideoSession.OutputResolution.P480.getSize()
+                : outputResolution.getSize();
+        int roundSize = NebulaVideoMessageMath.align16(configuredSize);
+        int configuredBitrate = SharedSettings.roundVideoVideoBitrate.get();
         int roundBitrate = Math.max(400_000, configuredBitrate > 0 ? configuredBitrate : NebulaVideoMessageMath.DEFAULT_ROUND_BITRATE);
         if (originalBitrate > 0) {
             roundBitrate = Math.min(originalBitrate, roundBitrate);
