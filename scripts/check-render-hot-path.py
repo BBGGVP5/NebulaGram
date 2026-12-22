@@ -57,6 +57,7 @@ with tempfile.TemporaryDirectory(prefix='nebula-render-hot-path-') as folder:
   boolean isDark(){return dark;}
   int surfaceContainer(){return container;}
   int surface(){return dark ? 0x66000000 : 0x99ffffff;}
+  int opaqueSurface(){return surface() | 0xff000000;}
   int primary(){return 0xff61afe9;}
   int onSurface(){return dark ? Color.WHITE : Color.BLACK;}
   int onSurfaceVariant(){return onSurface();}
@@ -76,7 +77,7 @@ with tempfile.TemporaryDirectory(prefix='nebula-render-hot-path-') as folder:
     theme.dark=dark;theme.container=base;NebulaExpressive.color=index;NebulaExpressive.material=material;
     headerTextColor(null);
     int fill=cardFillColor(null);
-    if((fill>>>24)!=255 || (NebulaExpressive.bar(null)>>>24)!=255) throw new AssertionError("translucent surface");
+    if((fill>>>24)!=255 || (NebulaExpressive.bar(null)>>>24)!=255 || (NebulaExpressive.homeHeader(null)>>>24)!=255 || (NebulaExpressive.elevatedSurface(null)>>>24)!=255) throw new AssertionError("translucent surface");
     if(material && dark && base==0xff191919 && index==0 && fill!=0xff242a2f) throw new AssertionError(Integer.toHexString(fill));
     cases++;
    }
