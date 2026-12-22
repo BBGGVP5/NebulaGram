@@ -57,6 +57,9 @@ assert 'glass.draw(canvas, iconCircle,' in (ROOT / 'platform/android/overlay/TMe
 assert '- (hasMusic || hasBalance ? app.nebulagram.ui.NebulaProfileArt.pillsHeight() : 0);' in patch, 'actions end above the pills strip, no overlap'
 assert 'NebulaSheetCollapse.morph(containerView, true' in patch and 'NebulaSheetCollapse.morph(containerView, false' in patch and 'NebulaSheetCollapse.target(' in patch, 'player collapses into the song pill'
 assert 'receiver.getDrawRegion().set(savedRegion);' in (ROOT / 'platform/android/overlay/TMessagesProj/src/main/java/app/nebulagram/ui/NebulaProfileArt.java').read_text(encoding='utf-8'), 'banner keeps the avatar draw region for PhotoViewer'
+front_patch = (ROOT / 'patches/android/0524-profile-gifts-front-and-avoid-avatar.patch').read_text(encoding='utf-8')
+assert 'nebulaFrontOf' in front_patch, 'visible orbit gifts render in front layer'
+assert 'nebulaField.avoid(' in front_patch and 'nebulaField.clearTarget(' in front_patch, 'gifts keep clear of the avatar'
 art = open(ROOT / 'platform/android/overlay/TMessagesProj/src/main/java/app/nebulagram/ui/NebulaProfileArt.java', encoding='utf-8').read()
 assert 'profilePhotoBanner() && !iosProfile()' not in art, 'banner setting is honoured in the iOS profile'
 art = (UI / 'NebulaProfileArt.java').read_text(encoding='utf-8')
@@ -148,6 +151,17 @@ public class GiftOrbitCheck {
   for(int i=0;i<120;i++){b.step(1/60f,bx,by,10);peak=Math.max(peak,b.x[0]);if(b.vx[0]<0)bounced=true;check(b.x[0]>=0&&b.x[0]<=100&&b.y[0]>=0&&b.y[0]<=100,"thrown bubble stays inside the header");}
   check(bounced&&peak>=99.9f,"thrown bubble flies to the wall and bounces");
   for(int i=0;i<900;i++)b.step(1/60f,bx,by,10);check(Math.hypot(b.x[0]-50,b.y[0]-50)<3&&b.calm[0]>.99f,"after a while it floats back into its zone");
+  // Обход аватара: цель внутри или у нижнего края аватара выносится за avoidR, брошенный пузырь отскакивает, схваченный проходит свободно.
+  Field av=new Field();av.ensure(2);av.bounds(24,40,436,196);av.avoid(230,148,74);
+  float[] cleared=new float[2];
+  av.clearTarget(0,230,148,cleared);check(Math.hypot(cleared[0]-230,cleared[1]-148)>=73.9f,"center target clears avatar");
+  av.clearTarget(1,232,205,cleared);check(cleared[1]<=196.01f&&Math.hypot(cleared[0]-230,cleared[1]-148)>=73.9f,"bottom target slides beside avatar");
+  float[] avx={cleared[0],380},avy={cleared[1],120};
+  av.bind(0,1,cleared[0],cleared[1]);av.bind(1,2,380,120);
+  av.drag(1,360,148);av.release(-3000,0,3000);
+  for(int i=0;i<180;i++){av.step(1/60f,avx,avy,24);check(Math.hypot(av.x[1]-230,av.y[1]-148)>=73.9f,"thrown bubble never enters avatar obstacle");}
+  av.drag(1,230,148);for(int i=0;i<60;i++)av.step(1/60f,avx,avy,24);
+  check(Math.hypot(av.x[1]-230,av.y[1]-148)<5,"dragged bubble passes freely over avatar");
   System.out.println("OK: "+checks+" gift orbit, music pulse and voice reveal checks");
  }
 }'''.replace('BODY', '\n'.join(pieces))

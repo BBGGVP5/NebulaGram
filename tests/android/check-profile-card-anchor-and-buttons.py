@@ -65,14 +65,15 @@ final class ProfileAnchorCheck {
                         row.measure(dp(w),n,dp(22),true,owner,rtl);
                         float slot=row.width(), caption=dp(18*lines), height=dp(owner?106:98);
                         int room=Math.max(dp(48), (int)Math.min(slot-2*dp(1),height-caption));
-                        int diameter=Math.min(room,dp(owner?66:60));
-                        int icon=dp(owner?32:30), center=(diameter-icon)/2+icon/2;
+                        int diameter=Math.min(room,dp(60));
+                        int icon=dp(30), center=(diameter-icon)/2+icon/2;
                         float fitted=Math.min(Math.min(center,diameter-center),slot*.5f-dp(1));
                         float r=actionCircleRadius(fitted,icon);
-                        if (r>fitted+.001f || r<=0 || r<fitted-4*ds-.001f) fail("circle no longer compact");
+                        if (r>fitted+.001f || r<=0 || r<fitted-2*ds-.001f) fail("circle no longer compact");
                         if (r<Math.min(fitted,icon*.5f+3*ds)-.001f) fail("lost icon clearance");
                         if (w>=320 && slot/ds<47.9f) fail("target unexpectedly narrowed");
-                        if (n<=4 && w >= 390 && Math.abs(fitted-r-4*ds)>.001f) fail("normal buttons must shrink 8dp");
+                        if (n<=4 && w >= 390 && Math.abs(fitted-r-2*ds)>.001f) fail("normal buttons must shrink 4dp");
+                        if (n<=4 && w >= 390 && (lines==1 || owner && lines<=2) && Math.abs(r*2-56*ds)>2.01f) fail("own and peer circles must match 56dp");
                         for(int i=0;i<n;i++)if(row.left(i)<-.001f||row.left(i)+slot>dp(w)+.001f)fail("slot outside layout");
                         circles++;
                     }

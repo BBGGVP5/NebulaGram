@@ -157,12 +157,64 @@ public final class NebulaGiftOrbit {
         public int dragged = -1;
         private float fingerX, fingerY;
         private float minX = -Float.MAX_VALUE, minY = -Float.MAX_VALUE, maxX = Float.MAX_VALUE, maxY = Float.MAX_VALUE;
+        private float avoidX, avoidY, avoidR;
         /** После броска пузырь не прилипает к точке: пружина слабая, он долго летит и отскакивает. */
         public float[] calm = new float[0];
 
         /** Стенки шапки: центр пузыря не выходит за них, от них он отскакивает. */
         public void bounds(float left, float top, float right, float bottom) {
             minX = left; minY = top; maxX = Math.max(left, right); maxY = Math.max(top, bottom);
+        }
+
+        /** Круглая зона аватара, которую свободные пузыри обходят и от которой отскакивают. */
+        public void avoid(float cx, float cy, float radius) {
+            avoidX = cx; avoidY = cy; avoidR = Math.max(0f, radius);
+        }
+
+        /** Сдвигает целевую точку орбиты за пределы аватара и стенок, чтобы пружина не вдавливала пузырь в аватар. */
+        public void clearTarget(int slot, float tx, float ty, float[] out) {
+            float px = tx, py = ty;
+            if (avoidR > 0f) {
+                float dx = px - avoidX, dy = py - avoidY;
+                float dist = (float) Math.hypot(dx, dy);
+                if (dist < avoidR) {
+                    float nx, ny;
+                    if (dist < 1e-3f) {
+                        nx = (slot & 1) == 0 ? -1f : 1f;
+                        ny = -.2f;
+                        float len = (float) Math.hypot(nx, ny);
+                        nx /= len; ny /= len;
+                    } else {
+                        nx = dx / dist;
+                        ny = dy / dist;
+                    }
+                    px = avoidX + nx * avoidR;
+                    py = avoidY + ny * avoidR;
+                }
+                if (py > maxY) {
+                    py = maxY;
+                    float rem = avoidR * avoidR - (py - avoidY) * (py - avoidY);
+                    if (rem > 0f) {
+                        float needX = (float) Math.sqrt(rem);
+                        if (Math.abs(px - avoidX) < needX) {
+                            float side = Math.abs(px - avoidX) > 1f ? (px < avoidX ? -1f : 1f) : ((slot & 1) == 0 ? -1f : 1f);
+                            px = avoidX + side * needX;
+                        }
+                    }
+                } else if (py < minY) {
+                    py = minY;
+                    float rem = avoidR * avoidR - (py - avoidY) * (py - avoidY);
+                    if (rem > 0f) {
+                        float needX = (float) Math.sqrt(rem);
+                        if (Math.abs(px - avoidX) < needX) {
+                            float side = Math.abs(px - avoidX) > 1f ? (px < avoidX ? -1f : 1f) : ((slot & 1) == 0 ? -1f : 1f);
+                            px = avoidX + side * needX;
+                        }
+                    }
+                }
+            }
+            out[0] = Math.max(minX, Math.min(maxX, px));
+            out[1] = Math.max(minY, Math.min(maxY, py));
         }
 
         public void ensure(int n) {
@@ -290,6 +342,34 @@ public final class NebulaGiftOrbit {
                     x[i] += vx[i] * h;
                     y[i] += vy[i] * h;
                     if (i == dragged) continue;
+                    if (avoidR > 0f) {
+                        float dx = x[i] - avoidX, dy = y[i] - avoidY;
+                        float dist = (float) Math.hypot(dx, dy);
+                        if (dist < avoidR) {
+                            float nx, ny;
+                            if (dist < 1e-3f) {
+                                nx = (i & 1) == 0 ? -1f : 1f;
+                                ny = 0f;
+                            } else {
+                                nx = dx / dist;
+                                ny = dy / dist;
+                            }
+                            if ((y[i] >= maxY - 2f && ny > .3f) || (y[i] <= minY + 2f && ny < -.3f)) {
+                                float side = Math.abs(dx) > 2f ? (dx < 0f ? -1f : 1f) : ((i & 1) == 0 ? -1f : 1f);
+                                nx = side * Math.max(Math.abs(nx), .65f);
+                                float len = (float) Math.hypot(nx, ny);
+                                nx /= len; ny /= len;
+                            }
+                            float overlap = avoidR - dist;
+                            x[i] += nx * overlap;
+                            y[i] += ny * overlap;
+                            float vn = vx[i] * nx + vy[i] * ny;
+                            if (vn < 0f) {
+                                vx[i] -= 1.6f * vn * nx;
+                                vy[i] -= 1.6f * vn * ny;
+                            }
+                        }
+                    }
                     // Отскок от стенок шапки с потерей части скорости.
                     if (x[i] < minX) { x[i] = minX; if (vx[i] < 0) vx[i] = -vx[i] * .6f; }
                     else if (x[i] > maxX) { x[i] = maxX; if (vx[i] > 0) vx[i] = -vx[i] * .6f; }

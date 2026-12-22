@@ -179,7 +179,7 @@ class ProfileCheck {
     for(int mode=0;mode<=6;mode++)for(boolean rtl:new boolean[]{false,true}){
      boolean owner=mode==6;
      row.mode=mode;
-     check(row.actionIconSize()==dp(owner?32:30),"glyph diameter");
+     check(row.actionIconSize()==dp(30),"glyph diameter");
      int h=owner?ownHeight:height;
      targetHeight=(int)(h-4*d-7*d);
      for(int width:new int[]{240,320,360,390,411,460,720,844})for(int count:new int[]{2,3,4,5,6})for(int lines:new int[]{1,2,3}){
@@ -208,16 +208,19 @@ class ProfileCheck {
        check(c.x-c.r>=cell.left-.001f && c.x+c.r<=cell.right+.001f && c.y-c.r>=cell.top-.01f,"clipped rim");
        check((int)cell.right-(int)cell.left>=dp(48) && (int)cell.bottom-(int)cell.top>=dp(48),"virtual node size");
        if(i>0)check((slots.left(i)-slots.left(i-1))*(rtl?-1:1)>cellWidth,"direction or overlap");
-       float originalDiameter=Math.min(dp(owner?66:60),Math.max(dp(48),(int)Math.min(cellWidth-2*dp(1),targetHeight-caption)));
+       float originalDiameter=Math.min(dp(60),Math.max(dp(48),(int)Math.min(cellWidth-2*dp(1),targetHeight-caption)));
        float label=row.actionTextY(-1,lines);
        check(Math.abs(label-(cell.top+originalDiameter+dp(lines>1?1:4)))<.01f,"caption moved with paint-only radius");
        check(c.y+c.r<=label+.01f && label+a.text.height*a.textScale<=cell.bottom+.01f,"caption clipping");
        float fitted=Math.min(Math.min(c.y-cell.top,cell.top+originalDiameter-c.y),cellWidth*.5f-dp(1));
        float padding=fitted-Math.max(b.width(),b.height())*.5f;
-       float expectedDrop=Math.min(4*d,Math.max(0f,padding-3*d));
+       float expectedDrop=Math.min(2*d,Math.max(0f,padding-3*d));
        check(Math.abs(c.r-(fitted-expectedDrop))<.01f,"only the painted circle shrinks, preserving glyph clearance");
+       if(width>=390 && count<=3 && (lines==1 || owner && lines<=2)){
+        check(Math.abs(c.r*2-56*d)<=1.5f,"own and peer round actions share the unified 56dp size");
+       }
        if(width==460 && count==4 && d==1.25f && lines==1){
-        check(Math.abs(c.x-(83+136*(rtl?3-i:i)))<=1 && Math.abs(c.r*2-65)<=2,"compact channel profile at 575 px");
+        check(Math.abs(c.x-(83+136*(rtl?3-i:i)))<=1 && Math.abs(c.r*2-70)<=2,"compact channel profile at 575 px");
        }
        tested++;
       }

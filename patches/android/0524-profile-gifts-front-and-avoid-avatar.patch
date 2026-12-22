@@ -1,0 +1,93 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java
+@@ -745,6 +745,7 @@
+             nebulaScale = new float[0], nebulaAlpha = new float[0], nebulaPulse = new float[0], nebulaDepthOf = new float[0],
+             nebulaStretch = new float[0], nebulaAngle = new float[0];
+     private int[] nebulaOrder = new int[0];
++    private boolean[] nebulaFrontOf = new boolean[0];
+     private Gift[] nebulaGift = new Gift[0];
+     private int nebulaCount;
+     private boolean nebulaFrameValid;
+@@ -847,7 +848,7 @@
+         if (nebulaTx.length < n) {
+             nebulaTx = new float[n]; nebulaTy = new float[n]; nebulaX = new float[n]; nebulaY = new float[n];
+             nebulaScale = new float[n]; nebulaAlpha = new float[n]; nebulaPulse = new float[n]; nebulaDepthOf = new float[n];
+-            nebulaStretch = new float[n]; nebulaAngle = new float[n]; nebulaOrder = new int[n]; nebulaGift = new Gift[n];
++            nebulaStretch = new float[n]; nebulaAngle = new float[n]; nebulaOrder = new int[n]; nebulaFrontOf = new boolean[n]; nebulaGift = new Gift[n];
+         }
+     }
+ 
+@@ -858,25 +859,30 @@
+         nebulaSeconds = now / 1000.0;
+         nebulaClipBottom = expandY;
+         final float bubble = nebulaBubbleRadius();
++        final float avoidR = Math.min(aw, ah) * .5f + bubble * 1.02f;
+         final float rx = Math.min(aw / 2f + dp(70) * Math.max(.6f, expandScale), getWidth() / 2f - bubble - dp(4));
+         final float ry = ah / 2f + dp(34) * Math.max(.6f, expandScale);
+         final int count = gifts.size();
+         nebulaEnsure(count);
+         nebulaField.ensure(count);
+         // Keep the moving gifts in the avatar band, above the name and status.
+-        float giftBottom = acy + ah / 2f + (app.nebulagram.ui.NebulaProfileArt.iosProfile() ? dp(12) - bubble * .5f : dp(74));
++        float giftBottom = acy + ah / 2f + (app.nebulagram.ui.NebulaProfileArt.iosProfile() ? -dp(2) : dp(74));
+         nebulaField.bounds(bubble, AndroidUtilities.statusBarHeight + bubble * .6f,
+                 getWidth() - bubble, Math.min(expandY - bubble * .5f, giftBottom));
++        nebulaField.avoid(acx, acy, avoidR);
+         for (int i = 0; i < count; ++i) {
+             final Gift gift = gifts.get(i);
+             nebulaGift[i] = gift;
+             app.nebulagram.ui.NebulaGiftOrbit.wander(i, count, nebulaSeconds, acx, acy, rx, ry, dp(28), nebulaOrbitPoint);
+             final float pulse = gift.nebulaBubble != null ? gift.nebulaBubble.step(i) : 0f;
+             nebulaPulse[i] = pulse;
++            nebulaDepthOf[i] = nebulaOrbitPoint[2];
+             // На ударах пузыри отскакивают от аватарки, пружины возвращают их назад.
+-            nebulaTx[i] = acx + (nebulaOrbitPoint[0] - acx) * (1f + .14f * pulse);
+-            nebulaTy[i] = acy + (nebulaOrbitPoint[1] - acy) * (1f + .14f * pulse);
+-            nebulaDepthOf[i] = nebulaOrbitPoint[2];
++            float tx = acx + (nebulaOrbitPoint[0] - acx) * (1f + .14f * pulse);
++            float ty = acy + (nebulaOrbitPoint[1] - acy) * (1f + .14f * pulse);
++            nebulaField.clearTarget(i, tx, ty, nebulaOrbitPoint);
++            nebulaTx[i] = nebulaOrbitPoint[0];
++            nebulaTy[i] = nebulaOrbitPoint[1];
+             nebulaField.bind(i, gift.id, nebulaTx[i], nebulaTy[i]);
+         }
+         nebulaField.step(dt, nebulaTx, nebulaTy, bubble);
+@@ -898,9 +904,10 @@
+             nebulaX[i] = gx;
+             nebulaY[i] = gy;
+             nebulaScale[i] = scale;
+-            nebulaAlpha[i] = enter * (1.0f - expandProgress) * (1.0f - actionBarProgress) * closedAlpha * lerp(lerp(.78f, 1f, depth), 1f, grab);
++            nebulaAlpha[i] = enter * (1.0f - expandProgress) * (1.0f - actionBarProgress) * closedAlpha * lerp(lerp(.88f, 1f, depth), 1f, grab);
+             nebulaStretch[i] = nebulaField.stretch(i, bubble);
+             nebulaAngle[i] = nebulaField.angle(i);
++            nebulaFrontOf[i] = i == nebulaField.dragged || collapse >= .85f;
+             // Схваченный всегда сверху, остальные — от дальних к ближним.
+             nebulaDepthOf[i] = i == nebulaField.dragged ? 2f + grab : Math.max(depth, grab * 2f);
+             nebulaOrder[i] = i;
+@@ -929,7 +936,7 @@
+         canvas.clipRect(0, 0, getWidth(), nebulaClipBottom);
+         for (int k = 0; k < nebulaCount; ++k) {
+             final int i = nebulaOrder[k];
+-            if ((nebulaDepthOf[i] >= .5f) != front) continue;
++            if (nebulaFrontOf[i] != front) continue;
+             final float alpha = nebulaAlpha[i];
+             if (alpha <= 0f) continue;
+             final Gift gift = nebulaGift[i];
+@@ -1057,6 +1064,16 @@
+                 if (gift.bubbleAlpha <= 0f || !gift.bounds.contains(x, y)) continue;
+                 if (gift.bubbleDepth < 0 && Math.hypot(x - avatarCX, y - avatarCY) < avatarR) continue;
+                 return gift;
++            }
++            return null;
++        }
++        if (app.nebulagram.ui.NebulaGiftOrbit.enabled() && nebulaFrameValid) {
++            for (int k = nebulaCount - 1; k >= 0; --k) {
++                final int i = nebulaOrder[k];
++                final Gift gift = nebulaGift[i];
++                if (gift != null && nebulaAlpha[i] > 0f && gift.bounds.contains(x, y)) {
++                    return gift;
++                }
+             }
+             return null;
+         }

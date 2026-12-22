@@ -461,7 +461,7 @@ public final class NebulaProfileArt {
             reservedDiameter = Math.max(dp(48), (int) room);
         }
         private int diameter() {
-            int preferred = dp(wideButtons() ? 54 : mode == MODE_MY_PROFILE ? 66 : 60);
+            int preferred = dp(wideButtons() ? 50 : 60);
             return reservedDiameter > 0 ? Math.min(reservedDiameter, preferred) : preferred;
         }
 
@@ -473,7 +473,7 @@ public final class NebulaProfileArt {
             return rect.top + (diameter() - actionIconSize()) * .5f;
         }
         @Override protected int actionIconSize() {
-            return iosProfile() ? dp(mode == MODE_MY_PROFILE ? 32 : 30) : super.actionIconSize();
+            return iosProfile() ? dp(30) : super.actionIconSize();
         }
         @Override protected boolean actionLabelRegular() { return iosProfile(); }
         @Override protected float actionTextY(float y, int lines) {
@@ -483,7 +483,7 @@ public final class NebulaProfileArt {
         static float actionCircleRadius(float fittedRadius, float iconSize) {
             // Change only the paint. Keep the existing slot, icon centre, label anchor and touch target.
             float iconClearance = iconSize * .5f + AndroidUtilities.dpf2(3f);
-            return Math.max(fittedRadius - AndroidUtilities.dpf2(4f), Math.min(fittedRadius, iconClearance));
+            return Math.max(fittedRadius - AndroidUtilities.dpf2(2f), Math.min(fittedRadius, iconClearance));
         }
 
         @Override protected void drawActionIconBackground(Canvas canvas, Rect bounds, int key, int lines, float alpha) {
