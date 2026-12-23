@@ -64,7 +64,10 @@ contracts = {
  'org/telegram/ui/Components/BackupImageView.java': """package org.telegram.ui.Components;public class BackupImageView extends android.view.View {
  public final org.telegram.messenger.ImageReceiver receiver=new org.telegram.messenger.ImageReceiver();
  public BackupImageView(android.content.Context c){super(c);}public org.telegram.messenger.ImageReceiver getImageReceiver(){return receiver;}}""",
+ 'org/telegram/ui/Components/AnimatedFileDrawable.java':"""package org.telegram.ui.Components; public class AnimatedFileDrawable {
+ public android.graphics.Bitmap frame;public int angle;public int getOrientation(){return angle;}public android.graphics.Bitmap getAnimatedBitmap(){return frame;}}""",
  'org/telegram/messenger/ImageReceiver.java': """package org.telegram.messenger;public class ImageReceiver {
+ public org.telegram.ui.Components.AnimatedFileDrawable animation;public org.telegram.ui.Components.AnimatedFileDrawable getAnimation(){return animation;}
  public float x=11,y=12,w=90,h=100,alpha=.7f,lastDrawAlpha;public final int[] radii={9,8,7,6};public boolean loaded=true,throwDraw;public int draws,failAtDraw=-1;
  public float getImageX(){return x;}public float getImageY(){return y;}public float getImageWidth(){return w;}public float getImageHeight(){return h;}
  public float getAlpha(){return alpha;}public int[] getRoundRadius(){return radii;}public boolean hasImageLoaded(){return loaded;}
@@ -142,6 +145,15 @@ android = {
  public android.graphics.Rect getBounds(){return new android.graphics.Rect();}public void invalidateSelf(){}
  public abstract void draw(android.graphics.Canvas c);public abstract void setAlpha(int a);public abstract void setColorFilter(android.graphics.ColorFilter f);public abstract int getOpacity();}""",
 }
+android['android/graphics/Bitmap.java']='package android.graphics;public class Bitmap {public int getWidth(){return 640;}public int getHeight(){return 360;}public boolean isRecycled(){return false;}}'
+for name,methods in {
+ 'Paint':'public static final int FILTER_BITMAP_FLAG=2;',
+ 'RectF':'public float centerX(){return (left+right)/2;}public float centerY(){return (top+bottom)/2;}',
+ 'Canvas':'''public Bitmap frame; public float angle,w,h;public void clipRect(RectF r){}public void translate(float x,float y){}public void rotate(float a){angle=a;}
+ public void drawBitmap(Bitmap b,Rect src,RectF dst,Paint paint){frame=b;w=dst.width();h=dst.height();}'''
+}.items():
+ key='android/graphics/'+name+'.java'
+ android[key]=android[key].replace('{','{'+methods,1)
 check = r"""package app.nebulagram.ui;
 import android.graphics.*;import android.view.*;import org.telegram.ui.Components.*;import org.telegram.ui.ActionBar.*;
 import org.telegram.messenger.ImageReceiver;
@@ -306,6 +318,17 @@ class ProfileCheck {
   hero.page(null);
   NebulaAppearance.style=true;gallery.receiver.loaded=true;
   NebulaMessagePreferences.ios=false;
+  AnimatedFileDrawable movie=small.receiver.animation=new AnimatedFileDrawable();
+  int draws=small.receiver.draws;
+  for(int angle:new int[]{0,90,180,270}){
+   movie.frame=new Bitmap();movie.angle=angle;Canvas live=new Canvas();
+   hero.draw(live,393,avatar,title,subtitle,buttons,small,474.5f,1,0,0,1,null);
+   check(live.frame==movie.frame&&NebulaProfileGlass.lastCanvas.frame==movie.frame,"stale frame");
+   check(live.saves==0&&live.angle==angle&&small.receiver.draws==draws,"decoder advanced or transform leaked");
+   boolean swap=angle%180!=0;
+   check((swap?live.h:live.w)>=392.99f&&(swap?live.w:live.h)>=474.49f,"uncovered banner");cases++;
+  }
+  small.receiver.animation=null;
   Canvas same=new Canvas();int before=small.receiver.draws;
   hero.draw(same,393,avatar,title,subtitle,buttons,small,474.5f,1,.5f,0,1,null);
   check(small.receiver.draws-before==2&&NebulaProfileGlass.lastCanvas.layers==0,"identical sources are painted twice in the capture");cases++;

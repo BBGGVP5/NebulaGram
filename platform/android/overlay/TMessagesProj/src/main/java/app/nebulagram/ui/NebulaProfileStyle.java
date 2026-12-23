@@ -73,7 +73,7 @@ public final class NebulaProfileStyle {
     }
 
     private static final WeakHashMap<View, Integer> peerPages = new WeakHashMap<>();
-    private static final WeakHashMap<View, java.lang.ref.WeakReference<android.graphics.Bitmap>> bannerBitmaps = new WeakHashMap<>();
+    private static final WeakHashMap<View, java.lang.ref.WeakReference<Object>> bannerBitmaps = new WeakHashMap<>();
 
     /**
      * У профиля без своего цвета, но с фотобаннером, страница берёт тон из
@@ -89,9 +89,11 @@ public final class NebulaProfileStyle {
         if (peer != null && peer != 0) return;
         android.graphics.Bitmap bitmap = photo.getBitmap();
         if (bitmap == null || bitmap.isRecycled()) return;
-        java.lang.ref.WeakReference<android.graphics.Bitmap> known = bannerBitmaps.get(list);
-        if (known != null && known.get() == bitmap) return;
-        bannerBitmaps.put(list, new java.lang.ref.WeakReference<>(bitmap));
+        // Video and GIF decoders rotate buffers; sample only once per source.
+        Object sourceKey = photo.getAnimation();
+        if (sourceKey == null) sourceKey = bitmap;
+        java.lang.ref.WeakReference<Object> known = bannerBitmaps.get(list);
+        if (known != null && known.get() == sourceKey) return;
         int average;
         try {
             android.graphics.Bitmap source = bitmap.getConfig() == android.graphics.Bitmap.Config.HARDWARE
@@ -104,6 +106,7 @@ public final class NebulaProfileStyle {
             return;
         }
         float[] hsl = new float[3];
+        bannerBitmaps.put(list, new java.lang.ref.WeakReference<>(sourceKey));
         ColorUtils.colorToHSL(average, hsl);
         boolean dark = Theme.isCurrentThemeDark();
         hsl[1] = Math.min(hsl[1], dark ? .42f : .38f);

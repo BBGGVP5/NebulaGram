@@ -309,7 +309,34 @@ public final class NebulaProfileArt {
             path.addRect(bounds, Path.Direction.CW);
         }
 
+        private final Paint framePaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+        private final RectF frameRect = new RectF();
+
         private void drawPhotoBanner(Canvas canvas, ImageReceiver receiver, RectF target, float alpha) {
+            // Only the avatar advances the decoder. Both backdrop and glass read its frame.
+            org.telegram.ui.Components.AnimatedFileDrawable animation = receiver.getAnimation();
+            if (animation != null) {
+                android.graphics.Bitmap frame = animation.getAnimatedBitmap();
+                if (frame != null && !frame.isRecycled()) {
+                    int rotation = animation.getOrientation();
+                    boolean swap = rotation == 90 || rotation == 270;
+                    float w = frame.getWidth(), h = frame.getHeight();
+                    float scale = Math.max(target.width() / (swap ? h : w), target.height() / (swap ? w : h));
+                    float x = w * scale / 2f, y = h * scale / 2f;
+                    frameRect.set(-x, -y, x, y);
+                    framePaint.setAlpha(Math.round(255 * alpha));
+                    int checkpoint = canvas.save();
+                    try {
+                        canvas.clipRect(target);
+                        canvas.translate(target.centerX(), target.centerY());
+                        canvas.rotate(rotation);
+                        canvas.drawBitmap(frame, null, frameRect, framePaint);
+                    } finally {
+                        canvas.restoreToCount(checkpoint);
+                    }
+                    return;
+                }
+            }
             final float imageX = receiver.getImageX(), imageY = receiver.getImageY();
             final float imageW = receiver.getImageWidth(), imageH = receiver.getImageHeight();
             final float imageAlpha = receiver.getAlpha();

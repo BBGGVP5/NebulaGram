@@ -2216,5 +2216,9 @@ The local settings preview is independent from real chat permissions. The privat
 
 Проверки: `check-gift-orbit.py`, `check-profile-banner.py`, `tests/android/check-profile-card-anchor-and-buttons.py`.
 
+### 0530-live-banner.patch
+
+`ProfileActivity.avatarImage.onDraw`: обновление шапки и стекла при смене кадра видео/GIF. `NebulaProfileStyle` сохраняет тон страницы на время показа одного источника. `NebulaSegments` не рисует подложки неактивных вкладок.
+
 ### 0529-header-and-bot-motion.patch
 ActionBar: снег и прокрутка счётчика; ProfileActivity, ProfileActionsView: раскрытие аватара и масштаб кнопок бота.

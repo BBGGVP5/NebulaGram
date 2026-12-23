@@ -1,0 +1,32 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -5923,6 +5923,8 @@
+         avatarImage = new AvatarImageView(context) {
+             private Drawable lastBannerSource;
+             private boolean lastBannerReady;
++            private Bitmap lastBannerFrame;
++            private int lastBannerGeneration;
+ 
+             @Override
+             protected void onDraw(Canvas canvas) {
+@@ -5932,11 +5934,18 @@
+                 final ImageReceiver receiver = getImageReceiver();
+                 final Drawable source = receiver.hasImageLoaded() ? receiver.getDrawable() : null;
+                 final boolean ready = source != null && receiver.getCurrentAlpha() >= 1f;
+-                if (source != lastBannerSource || ready != lastBannerReady) {
++                final AnimatedFileDrawable animation = receiver.getAnimation();
++                final Bitmap frame = animation == null ? null : animation.getAnimatedBitmap();
++                final int generation = frame == null || frame.isRecycled() ? 0 : frame.getGenerationId();
++                if (source != lastBannerSource || ready != lastBannerReady
++                        || frame != lastBannerFrame || generation != lastBannerGeneration) {
++                    lastBannerFrame = frame;
++                    lastBannerGeneration = generation;
+                     lastBannerSource = source;
+                     lastBannerReady = ready;
+                     if (avatarContainer2 != null && app.nebulagram.ui.NebulaAppearance.profilePhotoBanner()) {
+                         avatarContainer2.postInvalidateOnAnimation();
++                        if (actionsView != null) actionsView.postInvalidateOnAnimation();
+                     }
+                 }
+             }
