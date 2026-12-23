@@ -1,0 +1,234 @@
+diff --git a/submodules/TelegramUI/Components/NavigationBarComponent/Sources/NavigationBarBadge.swift b/submodules/TelegramUI/Components/NavigationBarComponent/Sources/NavigationBarBadge.swift
+--- a/submodules/TelegramUI/Components/NavigationBarComponent/Sources/NavigationBarBadge.swift
++++ b/submodules/TelegramUI/Components/NavigationBarComponent/Sources/NavigationBarBadge.swift
+@@ -15,6 +15,20 @@
+     
+     var text: String = "" {
+         didSet {
++            if oldValue != self.text, self.isNodeLoaded, self.view.window != nil {
++                let layer = self.textNode.layer
++                layer.removeAnimation(forKey: "nebulaRoll")
++                if !UIAccessibility.isReduceMotionEnabled,
++                   let previous = Int(oldValue == "99+" ? "100" : oldValue),
++                   let next = Int(self.text == "99+" ? "100" : self.text), previous != next {
++                    let roll = CATransition()
++                    roll.type = .push
++                    roll.subtype = next > previous ? .fromTop : .fromBottom
++                    roll.duration = 0.24
++                    roll.timingFunction = CAMediaTimingFunction(name: .easeOut)
++                    layer.add(roll, forKey: "nebulaRoll")
++                }
++            }
+             self.textNode.attributedText = NSAttributedString(string: self.text, font: self.font, textColor: self.textColor)
+             self.invalidateCalculatedLayout()
+         }
+@@ -36,6 +50,7 @@
+         
+         super.init()
+         
++        self.clipsToBounds = true
+         self.addSubnode(self.backgroundNode)
+         self.addSubnode(self.textNode)
+     }
+diff --git a/submodules/TelegramUI/Components/ChatListHeaderComponent/Sources/ChatListNavigationBar.swift b/submodules/TelegramUI/Components/ChatListHeaderComponent/Sources/ChatListNavigationBar.swift
+--- a/submodules/TelegramUI/Components/ChatListHeaderComponent/Sources/ChatListNavigationBar.swift
++++ b/submodules/TelegramUI/Components/ChatListHeaderComponent/Sources/ChatListNavigationBar.swift
+@@ -257,6 +257,38 @@
+         public var edgeEffectBackgroundView: UIView {
+             return self.edgeEffectView
+         }
++        private let nebulaSnow = CAEmitterLayer()
++        private var nebulaSnowVisible = false
++
++        @objc private func updateNebulaSnow() {
++            let snow = self.nebulaSnow
++            let visible = self.nebulaSnowVisible && self.window != nil && !UIAccessibility.isReduceMotionEnabled
++            snow.isHidden = !visible
++            if !visible {
++                snow.emitterCells = nil
++                return
++            }
++            if snow.emitterCells != nil { return }
++            let image = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).image { _ in
++                UIColor.white.setFill()
++                UIBezierPath(ovalIn: CGRect(x: 0, y: 0, width: 4, height: 4)).fill()
++            }
++            let flake = CAEmitterCell()
++            flake.contents = image.cgImage
++            flake.contentsScale = image.scale
++            flake.birthRate = Float(min(16, snow.bounds.width / 38))
++            flake.lifetime = 5
++            flake.velocity = 38
++            flake.velocityRange = 12
++            flake.emissionLongitude = .pi / 2
++            flake.emissionRange = 0.35
++            flake.scale = 0.55
++            flake.scaleRange = 0.32
++            flake.color = UIColor.white.withAlphaComponent(0.7).cgColor
++            flake.alphaSpeed = -0.13
++            snow.emitterCells = [flake]
++        }
++
+         private let nebulaHeaderGlass = GlassBackgroundView(frame: .zero)
+         private var nebulaHeaderObservation: SettingsObservation?
+         
+@@ -351,6 +383,10 @@
+             self.nebulaHeaderGlass.isUserInteractionEnabled = false
+             self.nebulaHeaderGlass.drawsMaterialBorder = false
+             self.contentView.addSubview(self.nebulaHeaderGlass)
++            self.nebulaSnow.emitterShape = .line
++            self.nebulaSnow.masksToBounds = true
++            self.contentView.layer.insertSublayer(self.nebulaSnow, above: self.nebulaHeaderGlass.layer)
++            NotificationCenter.default.addObserver(self, selector: #selector(self.updateNebulaSnow), name: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil)
+             self.nebulaHeaderObservation = NebulaSettingsStore.shared.observe { [weak self] in
+                 guard let self else { return }
+                 self.state?.updated(transition: .immediate)
+@@ -410,6 +446,7 @@
+         
+         override public func didMoveToWindow() {
+             super.didMoveToWindow()
++            self.updateNebulaSnow()
+             if self.window == nil {
+                 self.glassHold.barLeftHierarchy()
+             } else {
+@@ -693,6 +730,15 @@
+             // Reuse the glass component's theme, quality and accessibility policy.
+             let usesHeaderGlass = NebulaExpressive.enabled || (NebulaSettingsStore.shared.iosGlassStyle != 0 && component.activeSearch == nil)
+             self.nebulaHeaderGlass.isHidden = !usesHeaderGlass
++            let snowSize = CGSize(width: max(0, visibleSize.width), height: max(0, visibleSize.height))
++            CATransaction.begin()
++            CATransaction.setDisableActions(true)
++            self.nebulaSnow.frame = CGRect(origin: .zero, size: snowSize)
++            self.nebulaSnow.emitterPosition = CGPoint(x: snowSize.width / 2, y: 0)
++            self.nebulaSnow.emitterSize = CGSize(width: snowSize.width, height: 1)
++            self.nebulaSnowVisible = component.activeSearch == nil && snowSize.height > 0 && snowSize.width > 0
++            self.updateNebulaSnow()
++            CATransaction.commit()
+             self.edgeEffectView.isHidden = usesHeaderGlass || !component.hasEdgeEffect
+             if usesHeaderGlass {
+                 let glassSize = CGSize(width: visibleSize.width, height: max(0.0, visibleSize.height))
+diff --git a/submodules/TelegramUI/Components/ContextControllerImpl/Sources/ContextControllerExtractedPresentationNode.swift b/submodules/TelegramUI/Components/ContextControllerImpl/Sources/ContextControllerExtractedPresentationNode.swift
+--- a/submodules/TelegramUI/Components/ContextControllerImpl/Sources/ContextControllerExtractedPresentationNode.swift
++++ b/submodules/TelegramUI/Components/ContextControllerImpl/Sources/ContextControllerExtractedPresentationNode.swift
+@@ -1653,7 +1653,7 @@
+                 }
+             }
+ 
+-            let duration: Double = 0.42
++            let duration: Double = UIAccessibility.isReduceMotionEnabled ? 0.42 : 0.365
+             let springDamping: CGFloat = 104.0
+             
+             self.scroller.contentOffset = CGPoint(x: 0.0, y: defaultScrollY)
+@@ -1960,7 +1960,7 @@
+             let timingFunction: String
+             switch result {
+             case .default, .dismissWithoutContent:
+-                duration = self.reactionContextNodeIsAnimatingOut ? 0.25 : 0.2
++                duration = self.reactionContextNodeIsAnimatingOut ? 0.25 : (UIAccessibility.isReduceMotionEnabled ? 0.2 : 0.18)
+                 timingFunction = CAMediaTimingFunctionName.easeInEaseOut.rawValue
+             case let .custom(customTransition):
+                 switch customTransition {
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
+@@ -2624,7 +2624,9 @@
+                 isActive = buttonKey == highlightedButton
+             }
+             
+-            buttonNode.update(size: buttonFrame.size, text: buttonText, icon: buttonIcon, isActive: isActive, presentationData: presentationData, backgroundColor: contentButtonBackgroundColor, foregroundColor: contentButtonForegroundColor, fraction: 1.0 - innerButtonsTransitionFraction, transition: buttonTransition)
++            let botTint = self.nebulaBotProfile && !self.isAvatarExpanded && contentButtonBackgroundColor.isEqual(presentationData.theme.list.itemBlocksBackgroundColor)
++            let actionColor = botTint ? contentButtonBackgroundColor.mixedWith(presentationData.theme.list.itemAccentColor, alpha: presentationData.theme.overallDarkAppearance ? 0.15 : 0.10) : contentButtonBackgroundColor
++            buttonNode.update(size: buttonFrame.size, text: buttonText, icon: buttonIcon, isActive: isActive, presentationData: presentationData, backgroundColor: actionColor, foregroundColor: contentButtonForegroundColor, fraction: 1.0 - innerButtonsTransitionFraction, transition: buttonTransition)
+             
+             if wasAdded {
+                 buttonNode.alpha = 0.0
+@@ -3286,11 +3288,32 @@
+         fadeTransition.updateAlpha(node: self.nebulaBannerFade, alpha: alpha, beginWithCurrentState: true)
+     }
+ 
++    private var nebulaBotProfile: Bool {
++        guard NebulaSettingsStore.shared.profileStyle, case let .user(user)? = self.peer else { return false }
++        return user.botInfo != nil
++    }
++
++    func nebulaAvatarMotion(_ expanding: Bool) -> ContainedViewLayoutTransition {
++        guard self.nebulaBotProfile else { return .animated(duration: 0.35, curve: .spring) }
++        if UIAccessibility.isReduceMotionEnabled { return .immediate }
++        return .animated(duration: expanding ? 0.36 : 0.32, curve: .spring)
++    }
++
+     func updateIsAvatarExpanded(_ isAvatarExpanded: Bool, transition: ContainedViewLayoutTransition) {
+         let expanded = isAvatarExpanded && NebulaSettingsStore.shared.profilePhotoBanner
+         if self.isAvatarExpanded != expanded {
+             self.nebulaAvatarTransitionGeneration += 1
+             self.isAvatarExpanded = expanded
++            if self.nebulaBotProfile, case .animated = transition, !UIAccessibility.isReduceMotionEnabled {
++                for button in self.buttonNodes.values {
++                    let pulse = CAKeyframeAnimation(keyPath: "transform.scale")
++                    pulse.isAdditive = true
++                    pulse.values = [0.0, -0.065, 0.0]
++                    pulse.calculationMode = .cubic
++                    pulse.duration = expanded ? 0.36 : 0.32
++                    button.layer.add(pulse, forKey: "nebulaBotPulse")
++                }
++            }
+             if expanded {
+                 self.avatarListNode.listContainerNode.selectFirstItem()
+             }
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
+@@ -1452,7 +1452,7 @@
+ 
+             if let (layout, navigationHeight) = strongSelf.validLayout {
+                 if strongSelf.headerNode.isAvatarExpanded {
+-                    let transition: ContainedViewLayoutTransition = .animated(duration: 0.35, curve: .spring)
++                    let transition: ContainedViewLayoutTransition = strongSelf.headerNode.nebulaAvatarMotion(false)
+                     
+                     strongSelf.headerNode.updateIsAvatarExpanded(false, transition: transition)
+                     
+@@ -1476,7 +1476,7 @@
+             }
+             
+             if strongSelf.headerNode.isAvatarExpanded {
+-                let transition: ContainedViewLayoutTransition = .animated(duration: 0.35, curve: .spring)
++                let transition: ContainedViewLayoutTransition = strongSelf.headerNode.nebulaAvatarMotion(false)
+                 
+                 strongSelf.headerNode.updateIsAvatarExpanded(false, transition: transition)
+                 
+@@ -1515,7 +1515,7 @@
+                 }
+                 
+                 if self.headerNode.isAvatarExpanded {
+-                    let transition: ContainedViewLayoutTransition = .animated(duration: 0.35, curve: .spring)
++                    let transition: ContainedViewLayoutTransition = self.headerNode.nebulaAvatarMotion(false)
+                     
+                     self.headerNode.updateIsAvatarExpanded(false, transition: transition)
+                     
+@@ -1670,7 +1670,7 @@
+                     strongSelf.openAvatarGallery(peer: peer, entries: entries, centralEntry: entries.first, animateTransition: true)
+                     return
+                 }
+-                let transition: ContainedViewLayoutTransition = .animated(duration: 0.35, curve: .spring)
++                let transition: ContainedViewLayoutTransition = strongSelf.headerNode.nebulaAvatarMotion(true)
+                 strongSelf.headerNode.updateIsAvatarExpanded(true, transition: transition)
+                 
+                 if let (layout, navigationHeight) = strongSelf.validLayout {
+@@ -3042,7 +3042,7 @@
+     
+     func expandTabs(animated: Bool) {
+         if self.headerNode.isAvatarExpanded {
+-            let transition: ContainedViewLayoutTransition = .animated(duration: 0.35, curve: .spring)
++            let transition: ContainedViewLayoutTransition = self.headerNode.nebulaAvatarMotion(false)
+             
+             self.headerNode.updateIsAvatarExpanded(false, transition: transition)
+             
+@@ -6375,7 +6375,7 @@
+                 self.canOpenAvatarByDragging = false
+             }
+             if let shouldBeExpanded = shouldBeExpanded, shouldBeExpanded != self.headerNode.isAvatarExpanded {
+-                let transition: ContainedViewLayoutTransition = .animated(duration: 0.35, curve: .spring)
++                let transition: ContainedViewLayoutTransition = self.headerNode.nebulaAvatarMotion(shouldBeExpanded)
+                 
+                 if shouldBeExpanded {
+                     self.hapticFeedback.impact()
