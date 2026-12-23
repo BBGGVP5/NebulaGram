@@ -502,7 +502,9 @@ public final class NebulaProfileArt {
                 glass.draw(canvas, iconCircle, key, radius, alpha, getX(), getY());
             } else {
                 actionFill.setColor(bannerActive ? 0xb022282f : nativeHasColorById
-                        ? (dark(provider) ? 0x620b0004 : 0x66000000) : surface(provider));
+                        ? (dark(provider) ? 0x620b0004 : 0x66000000) : mode == MODE_BOT
+                        ? ColorUtils.blendARGB(surface(provider), accent(provider), dark(provider) ? .15f : .10f)
+                        : surface(provider));
                 actionFill.setAlpha(Math.round(Color.alpha(actionFill.getColor()) * alpha));
                 if (wide) canvas.drawRoundRect(iconCircle, radius, radius, actionFill);
                 else canvas.drawCircle(cx, cy, radius, actionFill);

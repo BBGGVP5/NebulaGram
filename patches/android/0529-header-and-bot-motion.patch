@@ -1,0 +1,63 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
+@@ -3237,10 +3237,17 @@
+         }
+ 
++        if (nebulaHomeLayout && actionModeFactor == 0 && searchFactor == 0 && !isSearchFieldVisible) {
++            if (nebulaSnow == null) nebulaSnow = new app.nebulagram.ui.NebulaHeaderMotion();
++            nebulaSnow.snow(canvas, this, t, b);
++        }
+         super.dispatchDraw(canvas);
+         if ((nebulaFloatingChatHeader || nebulaClassicSavedHeader) && hasBackButton && actionModeFactor == 0 && searchFactor == 0) {
+-            app.nebulagram.ui.NebulaHeaderCounter.draw(canvas, getContext(), 0, (t + b) / 2f,
++            if (nebulaRoll == null) nebulaRoll = new app.nebulagram.ui.NebulaHeaderCounter.Roll();
++            nebulaRoll.draw(canvas, this, (t + b) / 2f,
+                     org.telegram.messenger.MessagesController.getInstance(nebulaHeaderAccount).unreadUnmutedDialogs);
+         }
+     }
+ 
++    private app.nebulagram.ui.NebulaHeaderCounter.Roll nebulaRoll;
++    private app.nebulagram.ui.NebulaHeaderMotion nebulaSnow;
+     private int customHeaderAlpha = 255;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -9536,7 +9536,10 @@
+                         if (storyView != null && !storyView.isEmpty()) {
+                             expandAnimator.setInterpolator(new FastOutSlowInInterpolator());
+                             expandAnimator.setDuration((long) ((1f - value) * 1.3f * 250f / durationFactor));
++                        } else if (isBot && app.nebulagram.ui.NebulaProfileArt.iosProfile() && app.nebulagram.ui.NebulaHeaderMotion.enabled()) {
++                            expandAnimator.setInterpolator(new android.view.animation.PathInterpolator(.22f, .72f, .24f, 1f));
++                            expandAnimator.setDuration((long) ((1f - value) * 360f / durationFactor));
+                         } else {
+                             expandAnimator.setInterpolator(CubicBezierInterpolator.EASE_BOTH);
+                             expandAnimator.setDuration((long) ((1f - value) * 250f / durationFactor));
+                         }
+@@ -9634,8 +9637,9 @@
+                         expandAnimatorValues[0] = value;
+                         expandAnimatorValues[1] = 0f;
+-                        expandAnimator.setInterpolator(CubicBezierInterpolator.EASE_BOTH);
++                        final boolean softReturn = isBot && app.nebulagram.ui.NebulaProfileArt.iosProfile() && app.nebulagram.ui.NebulaHeaderMotion.enabled();
++                        expandAnimator.setInterpolator(softReturn ? CubicBezierInterpolator.EASE_OUT_QUINT : CubicBezierInterpolator.EASE_BOTH);
+                         if (!isInLandscapeMode) {
+-                            expandAnimator.setDuration((long) (value * 250f / durationFactor));
++                            expandAnimator.setDuration((long) (value * (softReturn ? 320f : 250f) / durationFactor));
+                         } else {
+                             expandAnimator.setDuration(0);
+                         }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
+@@ -393,6 +393,11 @@
+         final float cx = action.rect.centerX();
+         final float cy = action.rect.centerY();
+         fraction *= action.getScale();
++        if (mode == MODE_BOT && parentExpanded > 0 && parentExpanded < 1
++                && app.nebulagram.ui.NebulaProfileArt.iosProfile() && app.nebulagram.ui.NebulaHeaderMotion.enabled()) {
++            float pulse = 4f * parentExpanded * (1f - parentExpanded);
++            fraction *= 1f - .065f * pulse;
++        }
+         canvas.scale(fraction, fraction, cx, cy);
+         canvas.clipRect(action.rect);
+ 

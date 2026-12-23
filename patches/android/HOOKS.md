@@ -2215,3 +2215,6 @@ The local settings preview is independent from real chat permissions. The privat
 - `NebulaProfileArt.Actions`: единый диаметр круглых кнопок (`preferred = dp(60)`, `actionIconSize = dp(30)`, `actionCircleRadius` со смещением `-2 dp` вместо `-4 dp`) — и в своём профиле, и в чужих/групповых профилях круги теперь одного размера `56 dp` (высокие широкие кнопки `wideButtons` сохраняют `46 dp`).
 
 Проверки: `check-gift-orbit.py`, `check-profile-banner.py`, `tests/android/check-profile-card-anchor-and-buttons.py`.
+
+### 0529-header-and-bot-motion.patch
+ActionBar: снег и прокрутка счётчика; ProfileActivity, ProfileActionsView: раскрытие аватара и масштаб кнопок бота.
