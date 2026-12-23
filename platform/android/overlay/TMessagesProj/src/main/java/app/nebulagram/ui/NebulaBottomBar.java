@@ -118,6 +118,45 @@ public final class NebulaBottomBar {
     }
 
     private static final String KEY_TAB_LABELS = "tab_labels";
+    private static final String KEY_BAR_SCALE = "bottom_bar_scale";
+    public static final int MIN_BAR_SCALE = 80;
+    public static final int MAX_BAR_SCALE = 135;
+
+    public static int barScalePercent() {
+        return clampBarScale(prefs().getInt(KEY_BAR_SCALE, 100));
+    }
+
+    public static void setBarScalePercent(int percent) {
+        prefs().edit().putInt(KEY_BAR_SCALE, clampBarScale(percent)).apply();
+    }
+
+    public static int clampBarScale(int percent) {
+        return Math.max(MIN_BAR_SCALE, Math.min(MAX_BAR_SCALE, percent));
+    }
+
+    public static float barScale() {
+        return barScalePercent() / 100f;
+    }
+
+    public static int barHeightDp(int percent) {
+        return Math.round(56f * (clampBarScale(percent) / 100f));
+    }
+
+    public static int barHeightDp() {
+        return barHeightDp(barScalePercent());
+    }
+
+    public static int barHeightWithMarginsDp() {
+        return barHeightDp() + 16;
+    }
+
+    public static int barMaxWidthDp(int percent) {
+        return Math.round(328f * (clampBarScale(percent) / 100f));
+    }
+
+    public static int barMaxWidthDp() {
+        return barMaxWidthDp(barScalePercent());
+    }
 
     /** Показывать ли подписи под значками вкладок. */
     public static boolean tabLabels() {

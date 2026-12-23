@@ -28,6 +28,9 @@ public final class NebulaFont {
     private static final String PREFS = "nebulagram";
     private static final String KEY = "font_system";
     private static final String SELECTED = "active";
+    private static final String SELECTED_MSG = "active_msg";
+    private static final String KEY_MSG_MODE = "font_msg_mode";
+    public static final int MSG_SAME = 0, MSG_BUILTIN = 1, MSG_SYSTEM = 2, MSG_CUSTOM = 3;
     private static final String LEGACY = "legacy";
     private static final HashMap<String, Typeface> cache = new HashMap<>();
     private static Map<String, Family> library;
@@ -88,7 +91,15 @@ public final class NebulaFont {
     static synchronized ArrayList<Family> families() { return new ArrayList<>(library().values()); }
 
     static synchronized Family selected() {
-        String id = index().getString(SELECTED, LEGACY);
+        return findFamily(index().getString(SELECTED, LEGACY));
+    }
+
+    static synchronized Family selectedMessage() {
+        return findFamily(index().getString(SELECTED_MSG, ""));
+    }
+
+    private static Family findFamily(String id) {
+        if (id == null || id.isEmpty()) return null;
         for (Family family : library().values()) {
             for (Face face : family.faces) if (face.id.equals(id)) return family;
         }
@@ -98,6 +109,21 @@ public final class NebulaFont {
     static void select(String id) {
         index().edit().putString(SELECTED, id).apply();
         choose(2);
+    }
+
+    static void selectMessage(String id) {
+        index().edit().putString(SELECTED_MSG, id).apply();
+        setMessageMode(MSG_CUSTOM);
+    }
+
+    public static int messageMode() {
+        int v = prefs().getInt(KEY_MSG_MODE, MSG_SAME);
+        return v < MSG_SAME || v > MSG_CUSTOM ? MSG_SAME : v;
+    }
+
+    public static void setMessageMode(int mode) {
+        int clamped = mode == MSG_CUSTOM && selectedMessage() == null ? MSG_SAME : Math.max(MSG_SAME, Math.min(MSG_CUSTOM, mode));
+        prefs().edit().putInt(KEY_MSG_MODE, clamped).apply();
     }
 
     private static String identifier(byte[] data) {
@@ -191,6 +217,21 @@ public final class NebulaFont {
      */
     public static Typeface substitute(String assetPath) {
         if (assetPath == null || (!system() && !customEnabled())) return null;
+        return substituteFor(assetPath, customEnabled() ? selected() : null, !customEnabled() && system());
+    }
+
+    /** Independent message-body font; falls back to the UI font when set to MSG_SAME. */
+    public static Typeface substituteMessage(String assetPath) {
+        if (assetPath == null) return null;
+        int mode = messageMode();
+        if (mode == MSG_SAME) return substitute(assetPath);
+        if (mode == MSG_BUILTIN) return null;
+        if (mode == MSG_SYSTEM) return substituteFor(assetPath, null, true);
+        Family family = selectedMessage();
+        return family != null ? substituteFor(assetPath, family, false) : substitute(assetPath);
+    }
+
+    private static Typeface substituteFor(String assetPath, Family customFamily, boolean useSystem) {
         try {
             final boolean italic = assetPath.contains("italic");
             if (assetPath.contains("mono")) {
@@ -198,7 +239,8 @@ public final class NebulaFont {
             }
             final int weight = assetPath.contains("rextrabold") ? 800
                     : assetPath.contains("medium") || assetPath.contains("rbold") ? 700 : 400;
-            if (customEnabled()) return resolve(selected(), weight, italic);
+            if (customFamily != null) return resolve(customFamily, weight, italic);
+            if (!useSystem) return null;
             Typeface base = Typeface.DEFAULT;
             if (Build.VERSION.SDK_INT >= 28) {
                 return Typeface.create(base, weight, italic);
@@ -208,8 +250,6 @@ public final class NebulaFont {
                     bold && italic ? Typeface.BOLD_ITALIC
                             : bold ? Typeface.BOLD : italic ? Typeface.ITALIC : Typeface.NORMAL);
         } catch (Throwable ignored) {
-            // Непредвиденное начертание — лучше оставить шрифт Telegram, чем
-            // уронить экран ради настройки оформления.
             return null;
         }
     }

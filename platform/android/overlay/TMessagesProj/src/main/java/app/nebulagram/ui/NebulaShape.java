@@ -138,6 +138,14 @@ public final class NebulaShape {
         prefs().edit().putInt("avatar_shape", Math.max(0, Math.min(SHAPES - 1, value))).apply();
     }
 
+    public static boolean cookieAvatars() {
+        return prefs().getBoolean("cookie_avatars", false);
+    }
+
+    public static void setCookieAvatars(boolean value) {
+        prefs().edit().putBoolean("cookie_avatars", value).apply();
+    }
+
     public static int shapeCount() { return SHAPES; }
 
     public static String shapeTitle(int shape) {

@@ -339,6 +339,7 @@ jobs:
           python3 scripts/check-schedule-repeat.py vendor/telegram-android
           python3 scripts/check-story-schedule.py vendor/telegram-android
           python3 scripts/check-video-message.py
+          python3 scripts/check-calls-and-streaks.py vendor/telegram-android
 
       - name: Настройка доступа к Telegram API
         env:

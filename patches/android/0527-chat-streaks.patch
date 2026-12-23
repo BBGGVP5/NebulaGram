@@ -1,0 +1,88 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+index d35297a..1656f79 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -23936,6 +23936,7 @@ public class ChatActivity extends BaseFragment implements
+                 }
+                 if (!scheduled) {
+                     invalidatePaidMessagesPriceOnIncoming(arr);
++                    app.nebulagram.ui.NebulaStreaks.onMessages(currentAccount, dialog_id, arr);
+                 }
+                 processNewMessages(arr);
+             } else if (ChatObject.isChannel(currentChat) && !currentChat.megagroup && chatInfo != null && did == -chatInfo.linked_chat_id) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+index 9885356..31fbb39 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -685,6 +685,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+     private int usernameRow;
+     private int nebulaIdRow;
+     private int nebulaNoteRow; // NebulaGram: local note for groups, channels and non-contacts
++    private int nebulaStreakRow; // NebulaGram: local chat streak stats
+     private int notificationsDividerRow;
+     private int notificationsRow;
+     private int bizHoursRow;
+@@ -5197,6 +5198,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                 editNotes(view, position);
+             } else if (position == nebulaNoteRow) {
+                 nebulaEditNote();
++            } else if (position == nebulaStreakRow) {
++                final TLRPC.User peer = getMessagesController().getUser(userId);
++                final String peerName = peer != null ? org.telegram.messenger.UserObject.getUserName(peer) : "";
++                app.nebulagram.ui.NebulaStreakSheet.show(ProfileActivity.this, currentAccount, userId, peerName, () -> {
++                    if (listAdapter != null && nebulaStreakRow >= 0) {
++                        listAdapter.notifyItemChanged(nebulaStreakRow);
++                    }
++                });
+             } else {
+                 processOnClickOrPress(position, view, x, y);
+             }
+@@ -11799,6 +11808,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+         usernameRow = -1;
+         nebulaIdRow = -1;
+         nebulaNoteRow = -1;
++        nebulaStreakRow = -1;
+         settingsTimerRow = -1;
+         settingsKeyRow = -1;
+         notificationsDividerRow = -1;
+@@ -12015,6 +12025,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                 if (app.nebulagram.ui.NebulaNotes.row(currentAccount, userId, userInfo != null && userInfo.note != null)) {
+                     nebulaNoteRow = rowCount++;
+                 }
++                if (userId != 0 && !isBot && userId != getUserConfig().getClientUserId() && app.nebulagram.ui.NebulaStreaks.enabled()) {
++                    nebulaStreakRow = rowCount++;
++                }
+                 if (actionsView == null && userId != getUserConfig().getClientUserId()) {
+                     notificationsRow = rowCount++;
+                 }
+@@ -14693,6 +14706,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                             app.nebulagram.ui.NebulaNotes.rowInfo(currentAccount, noteDialog),
+                             false
+                         );
++                    } else if (position == nebulaStreakRow) {
++                        detailCell.setTextAndValue(
++                            app.nebulagram.ui.NebulaStreaks.profileRowText(currentAccount, userId),
++                            app.nebulagram.ui.NebulaStreaks.profileRowSubtext(currentAccount, userId),
++                            app.nebulagram.ui.NebulaText.text("Нажмите, чтобы открыть статистику и восстановление", "Tap to view stats and restore"),
++                            false
++                        );
+                     } else if (position == usernameRow) {
+                         String username = null;
+                         CharSequence text;
+@@ -15538,7 +15558,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                 return VIEW_TYPE_TEXT_DETAIL;
+             } else if (position == usernameRow || position == setUsernameRow) {
+                 return VIEW_TYPE_TEXT_DETAIL_MULTILINE;
+-            } else if (position == noteRow || position == nebulaNoteRow) {
++            } else if (position == noteRow || position == nebulaNoteRow || position == nebulaStreakRow) {
+                 return VIEW_TYPE_TEXT_DETAIL_MULTILINE_2;
+             } else if (position == userInfoRow || position == channelInfoRow || position == bioRow) {
+                 return VIEW_TYPE_ABOUT_LINK;
+@@ -16925,6 +16945,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+             put(++pointer, phoneRow, sparseIntArray);
+             put(++pointer, noteRow, sparseIntArray);
+             put(++pointer, nebulaNoteRow, sparseIntArray);
++            put(++pointer, nebulaStreakRow, sparseIntArray);
+             put(++pointer, locationRow, sparseIntArray);
+             put(++pointer, userInfoRow, sparseIntArray);
+             put(++pointer, channelInfoRow, sparseIntArray);

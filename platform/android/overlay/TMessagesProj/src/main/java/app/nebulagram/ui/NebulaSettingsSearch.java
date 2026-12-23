@@ -74,6 +74,7 @@ public final class NebulaSettingsSearch {
         else if (section == -87) f.presentFragment(new NebulaPlayerSettings(NebulaPlayerSettings.MINI_PAGE));
         else if (section == -88) f.presentFragment(new NebulaPlayerSettings(NebulaPlayerSettings.FULL_PAGE));
         else if (section == -89) f.presentFragment(new NebulaPlayerSettings(NebulaPlayerSettings.GESTURES));
+        else if (section == -90) f.presentFragment(new NebulaCallSettingsFragment());
         else return false;
         return true;
     }
@@ -89,7 +90,7 @@ public final class NebulaSettingsSearch {
         result.add(new Entry(NebulaSectionFragment.SECTION_CHATS, NebulaText.text("Стеклянные сообщения", "Glass messages"), NebulaText.text("Пузыри с размытыми обоями", "Bubbles with blurred wallpaper"), R.drawable.msg_photo_settings));
         result.add(new Entry(NebulaSectionFragment.SECTION_CHATS, NebulaText.text("Адаптивная шапка", "Adaptive header"), NebulaText.text("Во всех чатах и в «Избранном»", "In every chat and Saved Messages"), R.drawable.msg_customize));
         result.add(new Entry(-28, NebulaText.text("Строка быстрых действий", "Quick action row"), NebulaText.text("Ответ, копирование, пересылка иконками · анимация Cherrygram", "Reply, copy, forward as icons · Cherrygram animation"), R.drawable.msg_list));
-        result.add(new Entry(-34, NebulaText.text("Свой шрифт", "Custom font"), "TTF · OTF", R.drawable.msg_edit));
+        result.add(new Entry(-34, NebulaText.text("Свой шрифт", "Custom font"), "TTF · OTF · TTC", R.drawable.msg_edit));
         result.add(new Entry(-36, NebulaText.text("Лента каналов", "Channel feed"), NebulaText.text("Категории, вкладки и выбранные каналы", "Categories, tabs and chosen channels"), R.drawable.msg_channel));
         result.add(new Entry(-35, NebulaText.text("Мои боты", "My bots"), NebulaText.text("Переводы, меню, права, звёзды и бизнес", "Translations, menu, rights, stars and business"), R.drawable.msg_settings));
         result.add(new Entry(NebulaSectionFragment.SECTION_CHATS, NebulaText.text("Очередь медленного режима", "Slow mode queue"), NebulaText.text("Отложенные текстовые сообщения", "Scheduled text messages"), R.drawable.msg_calendar));
@@ -310,6 +311,13 @@ public final class NebulaSettingsSearch {
         result.add(new Entry(0, NebulaText.text("Фоны чатов", "Chat backgrounds"), NebulaText.text("10 цветовых градиентов", "10 gradients"), R.drawable.msg_theme));
         result.add(new Entry(0, NebulaText.text("Плавность до 120 Гц", "Up to 120 Hz"), NebulaText.text("Снег и экономия памяти", "Snow and memory saver"), R.drawable.msg_theme));
         result.add(new Entry(-62, NebulaText.text("Суммы в сообщениях", "Amounts in messages"), NebulaText.text("Валюта и курсы по нажатию", "Tap to convert currency"), R.drawable.msg_customize));
+        result.add(new Entry(-90, NebulaText.text("Звонки", "Calls"), NebulaText.text("Слайдер ответа, аватар, морфинг, жидкое стекло", "Answer slider, avatar, morphing, Liquid Glass"), R.drawable.msg_calls));
+        result.add(new Entry(-90, NebulaText.text("Предпросмотр звонка", "Call preview"), NebulaText.text("Интерактивный тест входящего, активного и видеозвонка", "Interactive incoming, active and video call preview"), R.drawable.msg_videocall));
+        result.add(new Entry(NebulaSectionFragment.SECTION_CHATS, NebulaText.text("Стрики общения", "Chat streaks"), NebulaText.text("Счётчик дней, статистика 7 дней, восстановление и уровни 10/20/50/100", "Day counter, 7-day chart, restore and 10/20/50/100 tiers"), R.drawable.msg_fave));
+        result.add(new Entry(2, NebulaText.text("Размер панели", "Bottom bar size"), NebulaText.text("Масштаб нижней панели 80% – 135%", "Bottom navigation bar scale 80% – 135%"), R.drawable.msg_list));
+        result.add(new Entry(0, NebulaText.text("Скорость анимаций", "Animation speed"), NebulaText.text("Множитель скорости переходов 0.50× – 2.00×", "Transition speed multiplier 0.50× – 2.00×"), R.drawable.msg_speed));
+        result.add(new Entry(-34, NebulaText.text("Шрифт сообщений", "Message font"), NebulaText.text("Отдельный шрифт для сообщений · TTF · OTF · TTC до 31 МБ", "Separate font for chat messages · TTF · OTF · TTC up to 31 MB"), R.drawable.msg_edit));
+        result.add(new Entry(-70, NebulaText.text("12-гранное печенье (аватары)", "12-Sided Cookie avatars"), NebulaText.text("Волнистый контур Material 3 Expressive для аватаров", "Scalloped Material 3 Expressive avatar shape"), R.drawable.msg_palette));
         return result;
     }
 

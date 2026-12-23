@@ -159,6 +159,14 @@ public final class NebulaShapeFragment extends BaseFragment {
         content.addView(NebulaCard.header(context, text("Фото профиля", "Profile photo")));
         NebulaCard shapes = new NebulaCard(context);
         shapes.add(shapePicker(context));
+        shapes.add(new NebulaRow(context).title(text("12-гранное печенье (аватары)", "12-Sided Cookie avatars"))
+                .subtitle(text("Выразительный волнистый контур Material 3 Expressive",
+                        "Expressive scalloped Material 3 silhouette for avatars"), false)
+                .trailing(NebulaRow.TRAIL_SWITCH).checked(NebulaShape.cookieAvatars())
+                .withClick(v -> {
+                    NebulaShape.setCookieAvatars(((NebulaRow) v).toggleChecked());
+                    preview.invalidate();
+                }));
         shapes.add(new NebulaRow(context).title(text("Хвосты у сообщений", "Message tails"))
                 .subtitle(text("Уголок пузыря у последнего сообщения подряд",
                         "The bubble corner on the last message in a row"), false)

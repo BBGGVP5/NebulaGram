@@ -86,6 +86,8 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
                         () -> presentFragment(new NebulaShapeFragment())));
                 card.add(row(context, R.drawable.nebula_settings_app_icon, "Иконка приложения", "App icon", "Значки NebulaGram", "NebulaGram icons",
                         () -> presentFragment(new NebulaIconPickerFragment())));
+                card.add(row(context, R.drawable.msg_calls, "Звонки", "Calls", "Слайдер ответа, морфинг, стекло и превью", "Answer slider, morphing, glass and preview",
+                        () -> presentFragment(new NebulaCallSettingsFragment())));
                 break;
             case CHATS:
                 card.add(section(context, R.drawable.msg_palette, "Оформление чата", "Chat appearance",

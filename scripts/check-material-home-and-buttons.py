@@ -13,7 +13,7 @@ def main():
     for name in ("public static int homeHeader(", "public static int elevatedSurface(", "public static int hairline("):
         assert name in expressive, f"Missing {name} in NebulaExpressive.java"
     assert "NebulaTheme.of(context).opaqueSurface()" in expressive
-    assert "blendOpaque(surface(context), Color.WHITE, .10f)" in expressive
+    assert "blendOpaque(surf, Color.WHITE, .10f)" in expressive or "blendOpaque(surface(context), Color.WHITE, .10f)" in expressive
 
     segments = (OVERLAY / "NebulaSegments.java").read_text(encoding="utf-8")
     assert "NebulaExpressive.elevatedSurface(view.getContext())" in segments

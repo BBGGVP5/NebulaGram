@@ -20,7 +20,7 @@ public final class NebulaDockStyle {
         return NebulaBottomBar.compact() ? 3 : Math.max(0, Math.min(2, prefs().getInt("dock_style", 2)));
     }
     public static int tabs() { return Math.max(0, Math.min(2, prefs().getInt("dock_tabs", 0))); }
-    public static int radius(int style) { return dp(style == 0 ? 0 : style == 1 ? 17 : 28); }
+    public static int radius(int style) { return dp((style == 0 ? 0 : style == 1 ? 17 : 28) * NebulaBottomBar.barScale()); }
 
     static void add(LinearLayout column, Runnable rebuild) {
         Context c = column.getContext();
@@ -38,6 +38,33 @@ public final class NebulaDockStyle {
             prefs().edit().putInt("dock_tabs", i).apply();
             rebuild.run();
         }));
+        column.addView(NebulaCard.header(c, text("Размер панели","Bottom bar size")));
+        NebulaCard sizeCard = new NebulaCard(c);
+        Sample livePreview = new Sample(c, style(), tabs());
+        sizeCard.add(livePreview);
+        android.widget.TextView label = new android.widget.TextView(c);
+        label.setTextSize(14);
+        label.setTextColor(NebulaTheme.of(c).primary());
+        label.setPadding(dp(20), dp(4), dp(20), 0);
+        label.setText(text("Масштаб: ", "Scale: ") + NebulaBottomBar.barScalePercent() + "%");
+        sizeCard.add(label);
+        android.widget.SeekBar slider = new NebulaMaterialSlider(c, step -> (NebulaBottomBar.MIN_BAR_SCALE + step) + "%");
+        slider.setMax(NebulaBottomBar.MAX_BAR_SCALE - NebulaBottomBar.MIN_BAR_SCALE);
+        slider.setProgress(NebulaBottomBar.barScalePercent() - NebulaBottomBar.MIN_BAR_SCALE);
+        slider.setPadding(dp(20), dp(4), dp(20), dp(12));
+        slider.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
+                if (!fromUser) return;
+                int value = NebulaBottomBar.MIN_BAR_SCALE + progress;
+                NebulaBottomBar.setBarScalePercent(value);
+                label.setText(text("Масштаб: ", "Scale: ") + value + "%");
+                livePreview.invalidate();
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar bar) { }
+            @Override public void onStopTrackingTouch(android.widget.SeekBar bar) { }
+        });
+        sizeCard.add(slider);
+        column.addView(sizeCard);
     }
 
     private static final class Sample extends View {
@@ -51,10 +78,12 @@ public final class NebulaDockStyle {
             NebulaTheme theme = NebulaTheme.of(getContext());
             paint.setColor(NebulaSettingsStyle.basePageColor(getContext()));
             canvas.drawRoundRect(0,0,w,dp(42),dp(8),dp(8),paint);
+            float scale = NebulaBottomBar.barScale();
             float inset = shape == 3 ? w*.2f : shape == 2 ? w*.07f : 0f;
+            float halfH = dp(7 * scale);
             float y = dp(shape >= 2 ? 30 : 34), r = radius(shape)*.28f;
             paint.setColor(NebulaExpressive.blendOpaque(theme.surfaceContainer(),theme.onSurface(),.15f));
-            canvas.drawRoundRect(inset,y-dp(7),w-inset,y+dp(7),r,r,paint);
+            canvas.drawRoundRect(inset,y-halfH,w-inset,y+halfH,r,r,paint);
             float step = (w-2*inset)/4f;
             for (int i=0;i<4;i++) {
                 float x = inset+(i+.5f)*step;

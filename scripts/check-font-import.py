@@ -41,9 +41,25 @@ class FontImportCheck {
   if(!"Legacy".equals(NebulaFontFile.family(named.array())))throw new AssertionError("Unsafe offset");
   named.putShort(120,(short)-1);
   if(NebulaFontFile.family(named.array())!=null)throw new AssertionError("Unsafe name records");
+  if(NebulaFontFile.LIMIT!=31*1024*1024)throw new AssertionError("Expected 31 MiB font limit");
+  // Valid TTC collection ("ttcf") wrapping a named sfnt font at offset 16.
+  ByteBuffer ttc=ByteBuffer.allocate(16+named.array().length).order(ByteOrder.BIG_ENDIAN);
+  ttc.putInt(0x74746366).putShort((short)1).putShort((short)0).putInt(1).putInt(16);
+  byte[] inner=named.array().clone();
+  ByteBuffer ib=ByteBuffer.wrap(inner).order(ByteOrder.BIG_ENDIAN);
+  // Shift inner table offsets by +16 (cmap, head, name), restore name records from clean copy.
+  ib.putShort(120,(short)2); ib.putShort(146,(short)12);
+  for(int ti=0;ti<3;ti++){int offPos=12+16*ti+8; ib.putInt(offPos,ib.getInt(offPos)+16);}
+  ttc.put(inner);
+  if(NebulaFontFile.read(new ByteArrayInputStream(ttc.array())).length!=ttc.array().length)throw new AssertionError("TTC rejected");
+  if(!"Шрифт!".equals(NebulaFontFile.family(ttc.array())))throw new AssertionError("TTC family missing");
+  byte[] badTtc=ttc.array().clone(); ByteBuffer.wrap(badTtc).putInt(8,0); rejected(badTtc);
+  badTtc=ttc.array().clone(); ByteBuffer.wrap(badTtc).putInt(12,12); rejected(badTtc);
+  badTtc=ttc.array().clone(); ByteBuffer.wrap(badTtc).putInt(12,badTtc.length+10); rejected(badTtc);
+  rejected(java.util.Arrays.copyOf(ttc.array(),15));
   rejected(font(0));rejected(new byte[NebulaFontFile.LIMIT+1]);
   byte[] missing=font(0x00010000);ByteBuffer.wrap(missing).putInt(12,0);rejected(missing);
-  System.out.println("Font signatures, all truncations, table boundaries, unsigned offsets and size limit passed");
+  System.out.println("Font signatures (TTF/OTF/TTC), all truncations, table boundaries, unsigned offsets and 31 MiB limit passed");
  }
 }
 '''

@@ -6,38 +6,66 @@ import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
-/** Bounded sfnt reader shared by the document importer and regression tests. */
+/** Bounded sfnt/TTC reader shared by the document importer and regression tests. */
 public final class NebulaFontFile {
-    public static final int LIMIT = 8 * 1024 * 1024;
+    public static final int LIMIT = 31 * 1024 * 1024;
+    private static final int TTC_TAG = 0x74746366; // "ttcf"
+
     private NebulaFontFile() { }
+
     public static byte[] read(InputStream input) throws IOException {
         if (input == null) throw new IOException("Missing font");
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         byte[] buffer = new byte[8192];
         int count;
         while ((count = input.read(buffer)) != -1) {
-            if (out.size() + count > LIMIT) throw new IOException("Font exceeds 8 MiB");
+            if (out.size() + count > LIMIT) throw new IOException("Font exceeds 31 MiB");
             out.write(buffer, 0, count);
         }
         byte[] data = out.toByteArray();
         validate(data);
         return data;
     }
+
     public static void validate(byte[] data) throws IOException {
         if (data.length < 12 || data.length > LIMIT) throw new IOException("Invalid font size");
         ByteBuffer b = ByteBuffer.wrap(data).order(ByteOrder.BIG_ENDIAN);
-        int format = b.getInt();
-        if (format != 0x00010000 && format != 0x4f54544f && format != 0x74727565)
-            throw new IOException("Expected TTF or OTF");
-        int tables = b.getShort() & 0xffff;
-        int directory = 12 + tables * 16;
-        if (tables == 0 || tables > 256 || directory > data.length) throw new IOException("Invalid font directory");
+        int format = b.getInt(0);
+        if (format == TTC_TAG) {
+            if (data.length < 16) throw new IOException("Invalid TTC header");
+            int numFonts = b.getInt(8);
+            if (numFonts < 1 || numFonts > 256) throw new IOException("Invalid TTC font count");
+            long headerEnd = 12L + numFonts * 4L;
+            if (headerEnd > data.length) throw new IOException("Truncated TTC offset table");
+            long firstOffset = b.getInt(12) & 0xffffffffL;
+            if (firstOffset < headerEnd || firstOffset + 12L > data.length) {
+                throw new IOException("Invalid TTC font offset");
+            }
+            validateSfnt(data, b, (int) firstOffset, (int) headerEnd);
+            return;
+        }
+        validateSfnt(data, b, 0, -1);
+    }
+
+    private static void validateSfnt(byte[] data, ByteBuffer b, int headerOffset, int minTableOffset) throws IOException {
+        int format = b.getInt(headerOffset);
+        if (format != 0x00010000 && format != 0x4f54544f && format != 0x74727565) {
+            throw new IOException("Expected TTF, OTF or TTC");
+        }
+        int tables = b.getShort(headerOffset + 4) & 0xffff;
+        long directory = (long) headerOffset + 12L + tables * 16L;
+        if (tables == 0 || tables > 256 || directory > data.length) {
+            throw new IOException("Invalid font directory");
+        }
+        long floor = minTableOffset >= 0 ? minTableOffset : directory;
         boolean cmap = false, head = false;
         for (int i = 0; i < tables; i++) {
-            b.position(12 + i * 16);
+            b.position(headerOffset + 12 + i * 16);
             int tag = b.getInt(); b.getInt();
             long offset = b.getInt() & 0xffffffffL, length = b.getInt() & 0xffffffffL;
-            if (offset < directory || offset + length > data.length) throw new IOException("Invalid font table");
+            if (offset < floor || offset + length > data.length) {
+                throw new IOException("Invalid font table");
+            }
             cmap |= tag == 0x636d6170 && length > 0;
             head |= tag == 0x68656164 && length >= 54;
         }
@@ -46,14 +74,22 @@ public final class NebulaFontFile {
 
     /** Read typographic family, falling back to the legacy family name. Never use names as paths. */
     static String family(byte[] data) {
+        if (data == null || data.length < 16) return null;
         ByteBuffer b = ByteBuffer.wrap(data).order(ByteOrder.BIG_ENDIAN);
-        int tables = b.getShort(4) & 0xffff;
+        int headerOffset = 0;
+        if (b.getInt(0) == TTC_TAG) {
+            long first = b.getInt(12) & 0xffffffffL;
+            if (first + 12L > data.length) return null;
+            headerOffset = (int) first;
+        }
+        int tables = b.getShort(headerOffset + 4) & 0xffff;
         for (int i = 0; i < tables; i++) {
-            int record = 12 + 16 * i;
+            int record = headerOffset + 12 + 16 * i;
+            if (record + 16 > data.length) return null;
             if (b.getInt(record) != 0x6e616d65) continue;
-            // read() has validated the bounds of each top-level table.
+            // validate() has checked the bounds of each top-level table.
             int start = b.getInt(record + 8), length = b.getInt(record + 12);
-            if (length < 6) return null;
+            if (length < 6 || start < 0 || start + length > data.length) return null;
             int count = b.getShort(start + 2) & 0xffff;
             int storage = b.getShort(start + 4) & 0xffff;
             if (6 + 12 * count > storage || storage > length) return null;

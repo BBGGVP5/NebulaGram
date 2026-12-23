@@ -40,6 +40,8 @@ public final class NebulaExpressive {
     };
     private static final int[] NIGHT = {0, 0xffa4caff,0xffffb1d0,0xff9fe5b4,0xffcfbaff,0xff65d5e8,0xfff0c499,0xff7ce3c1,0xffffc36b,0xffffacaa,0xffbdc6da,0xffb9bfff};
     private static final int[] DAY = {0, 0xff275fa2,0xff9b3963,0xff246841,0xff6844a5,0xff146879,0xff7c4c28,0xff00664a,0xff8a4c02,0xff9e3740,0xff494e5c,0xff5058ab};
+    private static volatile boolean cInit, cDark, cEnabled;
+    private static volatile int cPrimary, cSurface, cContainer, cColor, cAccent, cSurfOut, cBarOut, cElevOut;
 
     private static synchronized void init() {
         if (store != null || ApplicationLoader.applicationContext == null) return;
@@ -74,9 +76,38 @@ public final class NebulaExpressive {
         if (index == 0) return ColorUtils.blendARGB(base, dark ? Color.WHITE : Color.BLACK, dark ? .27f : .16f);
         return (dark ? NIGHT : DAY)[index];
     }
+    private static void ensureCache(NebulaTheme theme) {
+        boolean on = enabled();
+        boolean dark = theme.isDark();
+        int primary = theme.primary();
+        int surface = theme.surface();
+        int container = theme.surfaceContainer();
+        int idx = color;
+        if (cInit && cEnabled == on && cDark == dark && cColor == idx
+                && cPrimary == primary && cSurface == surface && cContainer == container) {
+            return;
+        }
+        int acc = tone(primary, dark);
+        int surf = blendOpaque(container, acc, dark ? .105f : .07f);
+        int b = blendOpaque(surface, acc, dark ? .085f : .052f);
+        int elev = dark ? blendOpaque(surf, Color.WHITE, .10f) : blendOpaque(Color.WHITE, acc, .025f);
+        cPrimary = primary;
+        cSurface = surface;
+        cContainer = container;
+        cColor = idx;
+        cDark = dark;
+        cEnabled = on;
+        cAccent = acc;
+        cSurfOut = surf;
+        cBarOut = b;
+        cElevOut = elev;
+        cInit = true;
+    }
+
     public static int accent(Context c) {
         NebulaTheme theme = NebulaTheme.of(c);
-        return tone(theme.primary(), theme.isDark());
+        ensureCache(theme);
+        return cAccent;
     }
     // blendARGB truncates the interpolated alpha. At .105f even 255 -> 255
     // becomes 254. Keep transitions on the view, never on its contrast surface.
@@ -86,12 +117,14 @@ public final class NebulaExpressive {
 
     public static int surface(Context context) {
         NebulaTheme theme = NebulaTheme.of(context);
-        return blendOpaque(theme.surfaceContainer(), accent(context), theme.isDark() ? .105f : .07f);
+        ensureCache(theme);
+        return cSurfOut;
     }
 
     public static int bar(Context context) {
         NebulaTheme theme = NebulaTheme.of(context);
-        return blendOpaque(theme.surface(), accent(context), theme.isDark() ? .085f : .052f);
+        ensureCache(theme);
+        return cBarOut;
     }
 
     /** Matches the home page canvas so the header and stories strip frame the chat cards seamlessly. */
@@ -102,10 +135,8 @@ public final class NebulaExpressive {
     /** Elevated floating surface for chips, dock tabs and bot keyboard buttons over cards/backdrops. */
     public static int elevatedSurface(Context context) {
         NebulaTheme theme = NebulaTheme.of(context);
-        if (theme.isDark()) {
-            return blendOpaque(surface(context), Color.WHITE, .10f);
-        }
-        return blendOpaque(Color.WHITE, accent(context), .025f);
+        ensureCache(theme);
+        return cElevOut;
     }
 
     /** Crisp hairline outline separating floating Material pills and docks from nearby cards. */

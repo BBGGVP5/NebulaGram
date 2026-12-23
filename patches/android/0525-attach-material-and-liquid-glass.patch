@@ -1,0 +1,161 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/AttachSheetChrome.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/AttachSheetChrome.java
+index bc77040..82f5126 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/AttachSheetChrome.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/AttachSheetChrome.java
+@@ -29,6 +29,7 @@ final class AttachSheetChrome {
+ 
+     private final Drawable background;
+     private final int backgroundPaddingTop;
++    private final app.nebulagram.ui.NebulaAttachStyle.SheetPainter nebulaPainter = new app.nebulagram.ui.NebulaAttachStyle.SheetPainter();
+     private final Paint cornerPaint = new Paint();
+     private final Paint handlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+     private final RectF rect = new RectF();
+@@ -50,7 +51,10 @@ final class AttachSheetChrome {
+                     @Nullable app.nebulagram.ui.NebulaSheetSurface surface) {
+         final int top = Math.round(m.sheetTop);
+         if (hole == null) {
+-            if (surface == null || !surface.drawAttachmentBody(canvas, m.columnLeft, top, m.columnRight,
++            if (nebulaPainter.drawMaterialSheet(canvas, null, m.columnLeft, top, m.columnRight,
++                    m.containerHeight + dp(45), dp(app.nebulagram.ui.NebulaAttachStyle.cornerDp()) * m.round)) {
++                // Material 3 Expressive rounded surface drawn above.
++            } else if (surface == null || !surface.drawAttachmentBody(canvas, m.columnLeft, top, m.columnRight,
+                     m.containerHeight + dp(45), dp(CORNER_DP) * m.round, m.backgroundColor)) {
+                 drawBackground(canvas, m, width, top);
+             }
+@@ -66,7 +70,7 @@ final class AttachSheetChrome {
+         final int alpha = (int) (Color.alpha(handleColor) * handleAlpha * m.round);
+         if (alpha > 0) {
+             final float y = top - backgroundPaddingTop + dp(20);
+-            final int w = dp(36);
++            final int w = dp((app.nebulagram.ui.NebulaAttachStyle.material() || app.nebulagram.ui.NebulaAttachStyle.liquidGlass()) ? 40 : 36);
+             rect.set((width - w) / 2f, y, (width + w) / 2f, y + dp(4));
+             handlePaint.setColor(handleColor);
+             handlePaint.setAlpha(alpha);
+@@ -100,7 +104,7 @@ final class AttachSheetChrome {
+ 
+     /** Clips {@code canvas} (the container's) to the sheet's body: nothing of a layout above its edge or outside its column. */
+     void clipToBody(@NonNull Canvas canvas, @NonNull AttachSheetMetrics m) {
+-        final float radius = dp(CORNER_DP) * m.round;
++        final float radius = dp(app.nebulagram.ui.NebulaAttachStyle.cornerDp()) * m.round;
+         final float bottom = m.containerHeight + dp(45);
+         if (radius < 1f) {
+             canvas.clipRect(m.columnLeft, m.sheetTop, m.columnRight, bottom);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
+index 8011bc1..66b7d12 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
+@@ -2131,7 +2131,8 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
+                     }
+                     final float handle = 1f - halfShown;
+                     final boolean useTray = wantsNebulaTray() && hasNebulaSheetGlass();
+-                    sheetChrome.drawBehind(canvas, sheetMetrics, getMeasuredWidth(), handle, getThemedColor(Theme.key_sheet_scrollUp),
++                    sheetChrome.drawBehind(canvas, sheetMetrics, getMeasuredWidth(), handle,
++                            app.nebulagram.ui.NebulaAttachStyle.handleColor(getContext(), getThemedColor(Theme.key_sheet_scrollUp)),
+                             getSheetBackgroundHole(), useTray ? nebulaSheetSurface : null);
+                 }
+                 super.dispatchDraw(canvas);
+@@ -2757,11 +2758,12 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
+         tabsViewBackground.setRadius(dp(56 / 2f));
+         tabsViewBackground.setPadding(dp(7));
+         if (app.nebulagram.ui.NebulaExpressive.enabled()) {
+-            android.graphics.drawable.GradientDrawable rail = new android.graphics.drawable.GradientDrawable();
+-            rail.setColor(app.nebulagram.ui.NebulaExpressive.surface(context));
+-            rail.setCornerRadius(dp(28));
+-            buttonsRecyclerViewWrapper.setBackground(new android.graphics.drawable.InsetDrawable(rail, dp(7)));
++            buttonsRecyclerViewWrapper.setBackground(app.nebulagram.ui.NebulaAttachStyle.railBackground(context));
+         } else {
++            if (app.nebulagram.ui.NebulaAttachStyle.liquidGlass()) {
++                tabsViewBackground.setThickness(dp(6));
++                tabsViewBackground.setIntensity(Math.max(0.42f, app.nebulagram.ui.NebulaGlass.refraction()));
++            }
+             buttonsRecyclerViewWrapper.setBackground(tabsViewBackground);
+         }
+         buttonsRecyclerView.setPadding(dp(11), dp(11), dp(11), dp(11));
+@@ -6937,7 +6939,7 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
+         // pinned, the body's edge is at the container's top
+         m.sheetTop = AttachSheetMetrics.lerp(Math.max(base, 0), 0, m.pin) - m.openOvershoot;
+         m.round = 1f - m.pin;
+-        m.backgroundColor = sheetBackgroundColor;
++        m.backgroundColor = app.nebulagram.ui.NebulaAttachStyle.sheetBackground(getContext(), sheetBackgroundColor);
+         m.backgroundOpaque = Color.alpha(sheetBackgroundColor) == 255 && !inBubbleMode;
+         computeSheetPanels(m);
+         if (m.commit(currentAttachLayout, nextAttachLayout)) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
+index 049bbba..d2ca0cd 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
+@@ -137,6 +137,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
+     private int nebulaInk;
+     private float nebulaLabelAlpha, nebulaSlide;
+     private boolean nebulaMaterial;
++    private boolean nebulaAttachTab;
+ 
+     private int nebulaTabStyle;
+ 
+@@ -183,6 +184,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
+         canvas.scale(nebulaPress, nebulaPress, viewWidth / 2f, getHeight() / 2f);
+         boolean wasMaterial = nebulaMaterial;
+         nebulaMaterial = getParent() instanceof MainTabsLayout && app.nebulagram.ui.NebulaExpressive.enabled();
++        boolean attachMaterial = !nebulaMaterial && nebulaAttachTab && app.nebulagram.ui.NebulaExpressive.enabled();
+         int ink = 0;
+         if (nebulaMaterial) {
+             MainTabsLayout parent = (MainTabsLayout) getParent();
+@@ -193,23 +195,31 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
+                     (viewWidth - labelWidth - dp(36)) / dp(10)));
+             nebulaSlide = Math.min((labelWidth + dp(5)) * .5f, Math.max(0f,(viewWidth - dp(36)) * .5f))
+                     * Math.min(1f, nebulaLabelAlpha * 2f);
++        } else if (attachMaterial && !skipDrawSelector) {
++            final float s = lerp(0.76f, 1f, selectedFactor) * MathUtils.clamp(attachScale, 0, 1) * nebulaSpring.selectionScale();
++            ink = app.nebulagram.ui.NebulaAttachStyle.drawAttachTabPill(canvas, this, viewWidth, selectedFactor, s, colorSelected);
+         }
+         if (nebulaInk != ink) {
+             nebulaInk = ink;
+             applyColors();
+         }
+         if (nebulaMaterial || wasMaterial) textView.setAlpha(nebulaMaterial ? nebulaLabelAlpha : 1f);
+-        if (!nebulaMaterial && selectedFactor > 0 && !skipDrawSelector) {
+-            final float alpha = AnimatorUtils.DECELERATE_INTERPOLATOR.getInterpolation(selectedFactor);
+-
+-            paintCounterBackground.setColor(Theme.multAlpha(colorSelected, 0.09f * alpha));
+-            tmpRectF.set(0, 0, viewWidth, getHeight());
+-            final float r = Math.min(tmpRectF.width(), tmpRectF.height()) / 2f;
+-            final float s = lerp(0.6f, 1, selectedFactor) * MathUtils.clamp(attachScale, 0, 1) * nebulaSpring.selectionScale();
+-            canvas.save();
+-            canvas.scale(s, s, tmpRectF.centerX(), tmpRectF.centerY());
+-            canvas.drawRoundRect(tmpRectF, r, r, paintCounterBackground);
+-            canvas.restore();
++        if (!nebulaMaterial && !attachMaterial && selectedFactor > 0 && !skipDrawSelector) {
++            if (nebulaAttachTab) {
++                final float s = lerp(0.72f, 1f, selectedFactor) * MathUtils.clamp(attachScale, 0, 1) * nebulaSpring.selectionScale();
++                app.nebulagram.ui.NebulaAttachStyle.drawAttachTabPill(canvas, this, viewWidth, selectedFactor, s, colorSelected);
++            } else {
++                final float alpha = AnimatorUtils.DECELERATE_INTERPOLATOR.getInterpolation(selectedFactor);
++
++                paintCounterBackground.setColor(Theme.multAlpha(colorSelected, 0.09f * alpha));
++                tmpRectF.set(0, 0, viewWidth, getHeight());
++                final float r = Math.min(tmpRectF.width(), tmpRectF.height()) / 2f;
++                final float s = lerp(0.6f, 1, selectedFactor) * MathUtils.clamp(attachScale, 0, 1) * nebulaSpring.selectionScale();
++                canvas.save();
++                canvas.scale(s, s, tmpRectF.centerX(), tmpRectF.centerY());
++                canvas.drawRoundRect(tmpRectF, r, r, paintCounterBackground);
++                canvas.restore();
++            }
+         }
+ 
+         final float hasCounter = (usePremiumCounter ? 1f : isHasCounterAnimator.getFloatValue()) * attachScale;
+@@ -622,6 +632,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
+     public static GlassTabView createAttachTab(Context context, Theme.ResourcesProvider resourcesProvider) {
+         GlassTabView tab = new GlassTabView(context);
+         tab.resourcesProvider = resourcesProvider;
++        tab.nebulaAttachTab = true;
+         tab.iconJumpsWithoutAnimation = true;
+         tab.selfMeasure = true;
+         tab.textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+@@ -641,6 +652,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
+     public static GlassTabView createAttachBotTab(Context context, Theme.ResourcesProvider resourcesProvider) {
+         GlassTabView tab = new GlassTabView(context);
+         tab.resourcesProvider = resourcesProvider;
++        tab.nebulaAttachTab = true;
+         tab.selfMeasure = true;
+         tab.textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+         tab.textView.setPadding(dp(8), 0, dp(8), 0);

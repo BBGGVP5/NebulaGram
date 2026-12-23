@@ -36,14 +36,16 @@ public final class NebulaNavigationAnimation {
         frame.accept(0f);
         if (!enabled()) { frame.accept(1f); end.run(); return; }
         if (style == NebulaTransitions.SPRING) {
+            float mult = NebulaTransitions.speedMultiplier();
+            float stiffness = Math.max(225f, Math.min(3600f, 900f * mult * mult));
             spring = new SpringAnimation(new FloatValueHolder(0f));
-            spring.setSpring(new SpringForce(1000f).setStiffness(900f).setDampingRatio(1f));
+            spring.setSpring(new SpringForce(1000f).setStiffness(stiffness).setDampingRatio(1f));
             spring.addUpdateListener((animation, value, velocity) -> frame.accept(value/1000f));
             spring.addEndListener((animation, stopped, value, velocity) -> { if (!canceled && !stopped) { frame.accept(1f); end.run(); } });
             spring.start();
         } else {
             animator = ValueAnimator.ofFloat(0, 1);
-            animator.setDuration(220); animator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+            animator.setDuration(NebulaTransitions.scaleDuration(220)); animator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
             animator.addUpdateListener(animation -> frame.accept((Float)animation.getAnimatedValue()));
             animator.addListener(new AnimatorListenerAdapter() { @Override public void onAnimationEnd(Animator animation) { if (!canceled) end.run(); } });
             animator.start();

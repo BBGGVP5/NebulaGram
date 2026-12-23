@@ -57,7 +57,7 @@ with tempfile.TemporaryDirectory(prefix='nebula-settings-routes-') as work:
  static void check(boolean b){if(!b)throw new AssertionError();}
  public static void main(String[]args){BaseFragment host=new BaseFragment();int checked=0;
  for(int id=0;id<=12;id++){check(NebulaSettingsSearch.openSection(host,id,"focus",3));Target target=(Target)host.last;check(target instanceof NebulaSectionFragment&&target.row==3&&(int)target.args[0]==id);checked++;}
- int[]ids={-1,-10,-11,-12,-13,-14,-16,-17,-18,-19,-20,-21,-22,-23,-24,-25,-26,-27,-28,-29,-30,-31,-32,-33,-34,-35,-36,-62,-63,-64,-65,-66,-67,-68,-69,-70,-71,-72,-73,-74,-75,-76,-77,-78,-79,-80,-81,-82,-83,-84,-85,-86,-87,-88,-89};
+ int[]ids={-1,-10,-11,-12,-13,-14,-16,-17,-18,-19,-20,-21,-22,-23,-24,-25,-26,-27,-28,-29,-30,-31,-32,-33,-34,-35,-36,-62,-63,-64,-65,-66,-67,-68,-69,-70,-71,-72,-73,-74,-75,-76,-77,-78,-79,-80,-81,-82,-83,-84,-85,-86,-87,-88,-89,-90};
  for(int id:ids){host.last=null;check(NebulaSettingsSearch.openSection(host,id,"focus",-1));check(host.last!=null);checked++;}
  check(NebulaSettingsSearch.openSection(host,-74,null,-1)&&host.last instanceof NebulaMessageItemsFragment);
  for(int id:new int[]{-72,-73}){check(NebulaSettingsSearch.openSection(host,id,null,-1)&&host.last instanceof NebulaChatDetails&&((Target)host.last).args[0].equals(id==-72));}
@@ -83,7 +83,8 @@ with tempfile.TemporaryDirectory(prefix='nebula-settings-routes-') as work:
  check(NebulaSettingsSearch.openSection(host,-85,null,-1)&&host.last instanceof NebulaPillsFragment);
  check(NebulaSettingsSearch.openSection(host,-86,null,-1)&&host.last instanceof NebulaExportFragment);
  for(int page=0;page<3;page++)check(NebulaSettingsSearch.openSection(host,-87-page,null,-1)&&host.last instanceof NebulaPlayerSettings&&((Target)host.last).args[0].equals(page));
- for(int id:new int[]{-2,-9,-15,-37,-90,13,999,Integer.MIN_VALUE}){Object last=host.last;check(!NebulaSettingsSearch.openSection(host,id,null,-1)&&host.last==last);}
+ check(NebulaSettingsSearch.openSection(host,-90,null,-1)&&host.last instanceof NebulaCallSettingsFragment);
+ for(int id:new int[]{-2,-9,-15,-37,-91,13,999,Integer.MIN_VALUE}){Object last=host.last;check(!NebulaSettingsSearch.openSection(host,id,null,-1)&&host.last==last);}
  System.out.println(checked+" shared settings destinations, account ownership, legacy focus and unknown-route rejection passed");}}
 '''
  # Root card labels + rows inside all settings hubs, in source order. The outer
@@ -91,7 +92,7 @@ with tempfile.TemporaryDirectory(prefix='nebula-settings-routes-') as work:
  groups=[]
  for fname,expected in [
     ('NebulaSettingsFragment.java',[4,0,-66,-75,-67,-31]),
-    ('NebulaSettingsHubFragment.java',[4,-18,0,-70,-20,1,6,-28,-71,-73,-72,7,2,5,-32,-79,-12,-80,-68,-23,-30,-87,-88,-89,-26,-76,-17,-77,-16,-78,-33,-19])]:
+    ('NebulaSettingsHubFragment.java',[4,-18,0,-70,-20,-90,1,6,-28,-71,-73,-72,7,2,5,-32,-79,-12,-80,-68,-23,-30,-87,-88,-89,-26,-76,-17,-77,-16,-78,-33,-19])]:
   labels=re.findall(r'(?:hub|row|section)\(context, R.drawable.\w+, "([^"]+)", "([^"]+)"',(ui/fname).read_text(encoding='utf-8'))
   assert len(labels)==len(expected),(fname,labels)
   groups.extend(zip(labels,expected))

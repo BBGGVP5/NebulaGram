@@ -1,0 +1,196 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ImageReceiver.java b/TMessagesProj/src/main/java/org/telegram/messenger/ImageReceiver.java
+index 96c8e02..952c7b6 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/ImageReceiver.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/ImageReceiver.java
+@@ -1877,6 +1877,23 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
+ 
+     public boolean draw(Canvas canvas) {
+         if (staticThumbDrawable instanceof AvatarDrawable && imageW > 0 && imageH > 0) {
++            if (app.nebulagram.ui.NebulaShape.cookieAvatars()) {
++                if (nebulaCookiePath == null) {
++                    nebulaCookiePath = new android.graphics.Path();
++                }
++                if (nebulaCookieX != imageX || nebulaCookieY != imageY || nebulaCookieW != imageW || nebulaCookieH != imageH) {
++                    nebulaCookieX = imageX;
++                    nebulaCookieY = imageY;
++                    nebulaCookieW = imageW;
++                    nebulaCookieH = imageH;
++                    app.nebulagram.ui.NebulaExpressive.cookie(nebulaCookiePath, imageX + imageW * 0.5f, imageY + imageH * 0.5f, Math.min(imageW, imageH) * 0.5f);
++                }
++                int save = canvas.save();
++                canvas.clipPath(nebulaCookiePath);
++                boolean drawn = draw(canvas, null);
++                canvas.restoreToCount(save);
++                return drawn;
++            }
+             boolean forum = currentParentObject instanceof TLRPC.Chat && ((TLRPC.Chat) currentParentObject).forum;
+             {
+                 // Четыре угла, а не один радиус: форма фото профиля ими и
+@@ -2552,6 +2569,8 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
+ 
+     private int nebulaAvatarBaseRadius = -1;
+     private final int[] nebulaAvatarCorners = new int[4];
++    private android.graphics.Path nebulaCookiePath;
++    private float nebulaCookieX, nebulaCookieY, nebulaCookieW, nebulaCookieH;
+     public void setRoundRadius(int value) {
+         nebulaAvatarBaseRadius = value;
+         setRoundRadius(new int[]{value, value, value, value});
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
+index 788178e..9e1854c 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
+@@ -7790,7 +7790,10 @@ public class Theme {
+             chat_msgTextPaintOneEmoji.setTextSize(dp(28 + 18));
+             chat_msgTextPaintTwoEmoji.setTextSize(dp(24 + 14));
+             chat_msgTextPaintThreeEmoji.setTextSize(dp(20 + 10));
+-            chat_msgTextPaint.setTypeface(app.nebulagram.ui.NebulaFont.substitute("fonts/rregular.ttf"));
++            android.graphics.Typeface msgTypeface = app.nebulagram.ui.NebulaFont.substituteMessage("fonts/rregular.ttf");
++            chat_msgTextPaint.setTypeface(msgTypeface);
++            chat_replyTextPaint.setTypeface(msgTypeface);
++            chat_quoteTextPaint.setTypeface(msgTypeface);
+             chat_msgTextPaint.setTextSize(dp(SharedConfig.fontSize));
+             chat_msgGameTextPaint.setTextSize(dp(14));
+             chat_msgBotButtonPaint.setTextSize(dp(15));
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+index 8a474b8..2921d70 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+@@ -1388,7 +1388,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+                 } else if (child == filterTabsView) {
+                     childTop = app.nebulagram.ui.NebulaFolderTabs.bottom()
+                             ? app.nebulagram.ui.NebulaFolderTabs.bottomTop(H, height, navigationBarHeight,
+-                                    (hasMainTabs && app.nebulagram.ui.NebulaBottomBar.enabled() ? dp(MAIN_TABS_HEIGHT_WITH_MARGINS) : 0)
++                                    (hasMainTabs && app.nebulagram.ui.NebulaBottomBar.enabled() ? dp(app.nebulagram.ui.NebulaBottomBar.barHeightWithMarginsDp()) : 0)
+                                             + nebulaForwardFolderLift())
+                             : getPaddingTop() + actionBar.getMeasuredHeight() + dp(nebulaSearchSlotHeight());
+                 } else if (child == topPanelLayout || child == topBubblesFadeView) {
+@@ -14661,7 +14661,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+         if (BitwiseUtils.hasFlag(flags, GlassEngine.FLAG_INVALIDATED_POSITIONS)) {
+             final int additionalList = dp(48);
+             final int mainTabBottom = fragmentView.getMeasuredHeight() - navigationBarHeight - dp(DialogsActivity.MAIN_TABS_MARGIN);
+-            final int mainTabTop = mainTabBottom - dp(DialogsActivity.MAIN_TABS_HEIGHT);
++            final int mainTabTop = mainTabBottom - dp(app.nebulagram.ui.NebulaBottomBar.barHeightDp());
+ 
+         final int actionBarHeight = actionBar.getMeasuredHeight()
+             + dp(nebulaSearchSlotHeight())
+@@ -14732,9 +14732,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+     }
+ 
+     private void updateNebulaBottomInsets() {
+-        int main = hasMainTabs && app.nebulagram.ui.NebulaBottomBar.enabled() ? dp(MAIN_TABS_HEIGHT_WITH_MARGINS) : 0;
++        int main = hasMainTabs && app.nebulagram.ui.NebulaBottomBar.enabled() ? dp(app.nebulagram.ui.NebulaBottomBar.barHeightWithMarginsDp()) : 0;
+         int folders = nebulaFolderTabsReserved();
+-        int floating = (hasMainTabs && app.nebulagram.ui.NebulaBottomBar.enabled() ? dp(MAIN_TABS_HEIGHT + MAIN_TABS_MARGIN) : 0) + folders;
++        int floating = (hasMainTabs && app.nebulagram.ui.NebulaBottomBar.enabled() ? dp(app.nebulagram.ui.NebulaBottomBar.barHeightDp() + MAIN_TABS_MARGIN) : 0) + folders;
+         if (additionNavigationBarHeight == main + folders && additionFloatingButtonOffset == floating) return;
+         additionNavigationBarHeight = main + folders;
+         additionFloatingButtonOffset = floating;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
+index b00b1a4..3b16291 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
+@@ -173,7 +173,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+         Bulletin.Delegate delegate = new Bulletin.Delegate() {
+             @Override
+             public int getBottomOffset(int tag) {
+-                return navigationBarHeight + dp(DialogsActivity.MAIN_TABS_HEIGHT + DialogsActivity.MAIN_TABS_MARGIN);
++                return navigationBarHeight + dp(app.nebulagram.ui.NebulaBottomBar.barHeightDp() + DialogsActivity.MAIN_TABS_MARGIN);
+             }
+         };
+ 
+@@ -324,9 +324,28 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+         updateLayout();
+     }
+ 
++    private void nebulaApplyBarScale() {
++        if (tabsView == null) return;
++        int heightDp = app.nebulagram.ui.NebulaBottomBar.barHeightDp();
++        int totalDp = app.nebulagram.ui.NebulaBottomBar.barHeightWithMarginsDp();
++        int maxWidthDp = app.nebulagram.ui.NebulaBottomBar.barMaxWidthDp();
++        tabsView.setMaxWidth(dp(maxWidthDp + DialogsActivity.MAIN_TABS_MARGIN * 2));
++        if (tabsViewBackground != null) {
++            tabsViewBackground.setRadius(dp(heightDp / 2f));
++        }
++        ViewGroup.LayoutParams lp = tabsView.getLayoutParams();
++        int targetH = dp(totalDp);
++        if (lp != null && lp.height != targetH) {
++            lp.height = targetH;
++            tabsView.setLayoutParams(lp);
++        }
++        tabsView.requestLayout();
++    }
++
+     @Override
+     public void onResume() {
+         super.onResume();
++        nebulaApplyBarScale();
+         blur3_updateColors();
+         checkContactsTabBadge();
+         checkUnreadCount(true);
+@@ -380,7 +399,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+         tabsView = new MainTabsLayout(context, resourceProvider);
+         tabsView.setClipChildren(false);
+         tabsView.setPadding(dp(DialogsActivity.MAIN_TABS_MARGIN + 4), dp(DialogsActivity.MAIN_TABS_MARGIN + 4), dp(DialogsActivity.MAIN_TABS_MARGIN + 4), dp(DialogsActivity.MAIN_TABS_MARGIN + 4));
+-        tabsView.setMaxWidth(dp(328 + DialogsActivity.MAIN_TABS_MARGIN * 2));
++        tabsView.setMaxWidth(dp(app.nebulagram.ui.NebulaBottomBar.barMaxWidthDp() + DialogsActivity.MAIN_TABS_MARGIN * 2));
+ 
+         tabs = new GlassTabView[INDEX_PROFILE + 1];
+         tabs[INDEX_CHATS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CHATS, R.string.MainTabsChats);
+@@ -445,7 +464,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+         iBlur3FactoryGlass.setLiquidGlassEffectAllowed(true);
+ 
+         tabsViewBackground = iBlur3FactoryGlass.create(tabsView, BlurredBackgroundProviderImpl.mainTabs(resourceProvider));
+-        tabsViewBackground.setRadius(dp(DialogsActivity.MAIN_TABS_HEIGHT / 2f));
++        tabsViewBackground.setRadius(dp(app.nebulagram.ui.NebulaBottomBar.barHeightDp() / 2f));
+         tabsViewBackground.setPadding(dp(DialogsActivity.MAIN_TABS_MARGIN - 0.334f));
+         tabsView.setBackground(tabsViewBackground);
+ 
+@@ -461,7 +480,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+ 
+         tabsViewWrapper = new FrameLayout(context);
+         tabsViewWrapper.setOnClickListener(v -> {});
+-        tabsViewWrapper.addView(tabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
++        tabsViewWrapper.addView(tabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, app.nebulagram.ui.NebulaBottomBar.barHeightWithMarginsDp(), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+         tabsViewWrapper.setClipToPadding(false);
+         contentView.addView(tabsViewWrapper, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM));
+ 
+@@ -1128,7 +1147,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+ 
+         ViewGroup.MarginLayoutParams lp;
+         {
+-            final int height = navigationBarHeight + updateLayoutHeight + dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS);
++            final int height = navigationBarHeight + updateLayoutHeight + dp(app.nebulagram.ui.NebulaBottomBar.barHeightWithMarginsDp());
+             lp = (ViewGroup.MarginLayoutParams) fadeView.getLayoutParams();
+             if (lp.height != height) {
+                 lp.height = height;
+@@ -1138,7 +1157,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+         {
+             int bottomMargin = isUpdateLayoutVisible ? (navigationBarHeight + updateLayoutHeight) : 0;
+             if (tabletLayout) {
+-                bottomMargin = Math.max(bottomMargin, navigationBarHeight + dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS));
++                bottomMargin = Math.max(bottomMargin, navigationBarHeight + dp(app.nebulagram.ui.NebulaBottomBar.barHeightWithMarginsDp()));
+             }
+             lp = (ViewGroup.MarginLayoutParams) viewPager.getLayoutParams();
+             if (lp.bottomMargin != bottomMargin || lp.leftMargin != systemInsets.left || lp.rightMargin != systemInsets.right) {
+@@ -1511,7 +1530,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+ 
+         final int updateLayoutHeight = updateLayoutWrapper != null && updateLayoutWrapper.isUpdateLayoutVisible() ? dp(UpdateLayoutWrapper.HEIGHT) : 0;
+         final int bottom = contentView.getHeight() - navigationBarHeight - updateLayoutHeight - dp(DialogsActivity.MAIN_TABS_MARGIN);
+-        final int top = bottom - dp(DialogsActivity.MAIN_TABS_HEIGHT);
++        final int top = bottom - dp(app.nebulagram.ui.NebulaBottomBar.barHeightDp());
+ 
+         for (int a = 0, N = fragmentsArr.size(); a < N; a++) {
+             final BaseFragment fragment = fragmentsArr.valueAt(a).fragment;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
+index c18b659..9181545 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
+@@ -108,7 +108,7 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
+             if (isViewVisible(getChildAt(a))) visibleTabs++;
+         }
+         final int minTotalWidthForTabs = Math.min(
+-                wide ? maxTotalWidthForTabs : dp(app.nebulagram.ui.NebulaBottomBar.minimumTabsWidth(visibleTabs)), maxTotalWidthForTabs);
++                wide ? maxTotalWidthForTabs : dp(Math.round(app.nebulagram.ui.NebulaBottomBar.minimumTabsWidth(visibleTabs) * app.nebulagram.ui.NebulaBottomBar.barScale())), maxTotalWidthForTabs);
+ 
+         int chosenPass = PASS_TEXT_SIZES_DP.length - 1;
+         float lastMeasuredTextSize = -1;

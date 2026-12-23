@@ -250,6 +250,10 @@ public class NebulaSectionFragment extends BaseFragment {
         NebulaExtras.appearance(this, content);
         content.addView(NebulaCard.header(context, NebulaText.text("Оформление интерфейса", "Interface appearance")));
         NebulaCard card = new NebulaCard(context);
+        card.add(new NebulaRow(context).icon(R.drawable.msg_calls)
+                .title(NebulaText.text("Звонки", "Calls"))
+                .subtitle(NebulaText.text("Слайдер, аватар, морфинг, стекло и превью", "Slider, avatar, morphing, glass and preview"), false)
+                .trailing(NebulaRow.TRAIL_CHEVRON).withClick(v -> presentFragment(new NebulaCallSettingsFragment())));
         card.add(new NebulaRow(context).icon(R.drawable.msg_edit)
                 .title(NebulaText.text("Шрифты", "Fonts")).subtitle(NebulaFont.title(), true)
                 .trailing(NebulaRow.TRAIL_CHEVRON).withClick(v -> presentFragment(new NebulaFontFragment())));
@@ -340,6 +344,30 @@ public class NebulaSectionFragment extends BaseFragment {
                     dialog.dismiss();
                 }).setNegativeButton(NebulaText.text("Отмена", "Cancel"), null).show());
         motion.add(folders);
+        TextView speedLabel = new TextView(context);
+        speedLabel.setTextSize(14);
+        speedLabel.setTextColor(NebulaTheme.of(context).primary());
+        speedLabel.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(10), AndroidUtilities.dp(20), 0);
+        speedLabel.setText(NebulaText.text("Скорость анимаций: ", "Animation speed: ")
+                + String.format(java.util.Locale.US, "%.2f×", NebulaTransitions.speedMultiplier()));
+        motion.add(speedLabel);
+        android.widget.SeekBar speedSlider = new NebulaMaterialSlider(context,
+                step -> String.format(java.util.Locale.US, "%.2f×", (NebulaTransitions.MIN_SPEED + step * 5) / 100f));
+        speedSlider.setMax((NebulaTransitions.MAX_SPEED - NebulaTransitions.MIN_SPEED) / 5);
+        speedSlider.setProgress((NebulaTransitions.speedPercent() - NebulaTransitions.MIN_SPEED) / 5);
+        speedSlider.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(4), AndroidUtilities.dp(20), AndroidUtilities.dp(12));
+        speedSlider.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
+                if (!fromUser) return;
+                int pct = NebulaTransitions.MIN_SPEED + progress * 5;
+                NebulaTransitions.setSpeedPercent(pct);
+                speedLabel.setText(NebulaText.text("Скорость анимаций: ", "Animation speed: ")
+                        + String.format(java.util.Locale.US, "%.2f×", pct / 100f));
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar bar) { }
+            @Override public void onStopTrackingTouch(android.widget.SeekBar bar) { }
+        });
+        motion.add(speedSlider);
         content.addView(motion, cardParams());
     }
 
@@ -509,6 +537,17 @@ public class NebulaSectionFragment extends BaseFragment {
         behaviour.add(toggle(context, R.drawable.msg_customize,
                 R.string.NebulaWidePosts, R.string.NebulaWidePostsSub,
                 NebulaWidePosts.enabled(), NebulaWidePosts::setEnabled));
+        behaviour.add(NebulaExtras.toggle(context, R.drawable.msg_fave,
+                NebulaText.text("Стрики общения", "Chat streaks"),
+                NebulaText.text("Счётчик дней подряд, статистика 7 дней и восстановление в профиле",
+                        "Consecutive day counter, 7-day chart and restore in private profiles"),
+                NebulaStreaks.enabled(), NebulaStreaks::setEnabled));
+        behaviour.add(new NebulaRow(context).icon(R.drawable.msg_stats)
+                .title(NebulaText.text("Предпросмотр стриков", "Preview streaks"))
+                .subtitle(NebulaText.text("Открыть статистику, уровни 10/20/50/100 и защиту сброса",
+                        "Open stats, 10/20/50/100 tiers and 5s hold-to-break"), false)
+                .trailing(NebulaRow.TRAIL_CHEVRON)
+                .withClick(v -> NebulaStreakSheet.showPreview(context)));
         NebulaRow shareImage = preference(context, R.drawable.msg_photos, NebulaMessageImage.KEY, false,
                 "Поделиться картинкой", "Share as image");
         shareImage.subtitle(NebulaText.text("Пункт в меню сообщения: пузыри на градиенте, отправка фото, сохранение или «Поделиться»",
