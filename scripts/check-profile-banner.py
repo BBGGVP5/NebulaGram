@@ -65,8 +65,11 @@ contracts = {
  public final org.telegram.messenger.ImageReceiver receiver=new org.telegram.messenger.ImageReceiver();
  public BackupImageView(android.content.Context c){super(c);}public org.telegram.messenger.ImageReceiver getImageReceiver(){return receiver;}}""",
  'org/telegram/ui/Components/AnimatedFileDrawable.java':"""package org.telegram.ui.Components; public class AnimatedFileDrawable {
+ public android.graphics.Bitmap pending; public boolean running=true; public int ticks;
+ public boolean isRunning(){return running;} public void updateCurrentFrame(long now,boolean bg){ticks++;if(pending!=null){frame=pending;pending=null;}}
  public android.graphics.Bitmap frame;public int angle;public int getOrientation(){return angle;}public android.graphics.Bitmap getAnimatedBitmap(){return frame;}}""",
  'org/telegram/messenger/ImageReceiver.java': """package org.telegram.messenger;public class ImageReceiver {
+ public boolean visible=true;public boolean getVisible(){return visible;}
  public org.telegram.ui.Components.AnimatedFileDrawable animation;public org.telegram.ui.Components.AnimatedFileDrawable getAnimation(){return animation;}
  public float x=11,y=12,w=90,h=100,alpha=.7f,lastDrawAlpha;public final int[] radii={9,8,7,6};public boolean loaded=true,throwDraw;public int draws,failAtDraw=-1;
  public float getImageX(){return x;}public float getImageY(){return y;}public float getImageWidth(){return w;}public float getImageHeight(){return h;}
@@ -147,9 +150,13 @@ android = {
 }
 android['android/graphics/Bitmap.java']='package android.graphics;public class Bitmap {public int getWidth(){return 640;}public int getHeight(){return 360;}public boolean isRecycled(){return false;}}'
 for name,methods in {
+ 'Bitmap':'''public int pixel;public enum Config{ARGB_8888}public static Bitmap createBitmap(int w,int h,Config c){return new Bitmap();}
+ public boolean hasAlpha(){return true;}public void eraseColor(int c){pixel=c;}''',
+ 'Rect':'public void set(int l,int t,int r,int b){left=l;top=t;right=r;bottom=b;}',
  'Paint':'public static final int FILTER_BITMAP_FLAG=2;',
  'RectF':'public float centerX(){return (left+right)/2;}public float centerY(){return (top+bottom)/2;}',
  'Canvas':'''public Bitmap frame; public float angle,w,h;public void clipRect(RectF r){}public void translate(float x,float y){}public void rotate(float a){angle=a;}
+ private Bitmap target;public void setBitmap(Bitmap b){target=b;}public void drawBitmap(Bitmap b,Rect src,Rect dst,Paint paint){target.pixel=b.pixel;}
  public void drawBitmap(Bitmap b,Rect src,RectF dst,Paint paint){frame=b;w=dst.width();h=dst.height();}'''
 }.items():
  key='android/graphics/'+name+'.java'
@@ -322,8 +329,20 @@ class ProfileCheck {
   int draws=small.receiver.draws;
   for(int angle:new int[]{0,90,180,270}){
    movie.frame=new Bitmap();movie.angle=angle;Canvas live=new Canvas();
+   movie.pending=new Bitmap();movie.pending.pixel=871;int before=movie.ticks;
+   movie.running=false;
+   hero.draw(new Canvas(),393,avatar,title,subtitle,buttons,small,474.5f,1,0,0,1,null);
+   movie.running=true;small.receiver.visible=false;
+   hero.draw(new Canvas(),393,avatar,title,subtitle,buttons,small,474.5f,1,0,0,1,null);
+   check(movie.ticks==before,"hidden or paused movie advanced");small.receiver.visible=true;
    hero.draw(live,393,avatar,title,subtitle,buttons,small,474.5f,1,0,0,1,null);
-   check(live.frame==movie.frame&&NebulaProfileGlass.lastCanvas.frame==movie.frame,"stale frame");
+   check(movie.ticks==before+1&&live.frame.pixel==871,"stale backdrop or second tick for glass");
+   check(live.frame!=null&&live.frame!=movie.frame&&NebulaProfileGlass.lastCanvas.frame==live.frame,"decoder buffer leaked or glass out of sync");
+   int previous=movie.frame.pixel;
+   movie.frame.pixel=angle+1;
+   check(live.frame.pixel==previous,"decoder overwrote pending banner");
+   Canvas next=new Canvas();hero.draw(next,393,avatar,title,subtitle,buttons,small,474.5f,1,0,0,1,null);
+   check(next.frame.pixel==angle+1&&live.frame.pixel==previous,"reused buffer lost update or damaged previous frame");
    check(live.saves==0&&live.angle==angle&&small.receiver.draws==draws,"decoder advanced or transform leaked");
    boolean swap=angle%180!=0;
    check((swap?live.h:live.w)>=392.99f&&(swap?live.w:live.h)>=474.49f,"uncovered banner");cases++;

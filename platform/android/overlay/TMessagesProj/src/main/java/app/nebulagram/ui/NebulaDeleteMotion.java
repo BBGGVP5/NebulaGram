@@ -15,7 +15,7 @@ public final class NebulaDeleteMotion {
 
     public static Animator forCell(ChatMessageCell cell) {
         int style = NebulaDeleteEffect.style();
-        if (style != NebulaDeleteEffect.DISSOLVE && style != NebulaDeleteEffect.COLLAPSE) return null;
+        if (style != NebulaDeleteEffect.BIN && style != NebulaDeleteEffect.DISSOLVE && style != NebulaDeleteEffect.COLLAPSE) return null;
         int left = cell.getBackgroundDrawableLeft(), right = cell.getBackgroundDrawableRight();
         int top = cell.getBackgroundDrawableTop(), bottom = cell.getBackgroundDrawableBottom();
         return create(cell, style, right > left ? (left + right) * .5f : cell.getWidth() * .5f,
@@ -25,6 +25,7 @@ public final class NebulaDeleteMotion {
     /** Also used by the local settings sample. Compensate for the view's own pivot
      * instead of replacing it: an outgoing bubble is not centred on its row. */
     static ValueAnimator create(View view, int style, float centerX, float centerY) {
+        if (style == NebulaDeleteEffect.BIN) return NebulaBinFlight.create(view, centerX, centerY);
         final boolean shrink = style == NebulaDeleteEffect.COLLAPSE;
         if ((!shrink && style != NebulaDeleteEffect.DISSOLVE) || NebulaShapeProgress.reducedMotion()) return null;
         final float alpha = view.getAlpha(), tx = view.getTranslationX(), ty = view.getTranslationY();

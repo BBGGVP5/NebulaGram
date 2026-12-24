@@ -17,11 +17,12 @@ public final class NebulaDeleteEffect {
     public static final int DUST = 1;
     public static final int DISSOLVE = 2;
     public static final int COLLAPSE = 3;
+    public static final int BIN = 4;
 
     private NebulaDeleteEffect() { }
 
     static int normalize(int value) {
-        return value >= NONE && value <= COLLAPSE ? value : DUST;
+        return value >= NONE && value <= BIN ? value : DUST;
     }
 
     public static int style() {
@@ -39,7 +40,7 @@ public final class NebulaDeleteEffect {
     public static boolean dust(boolean liteModeAllows) {
         if (NebulaShapeProgress.reducedMotion()) return false;
         switch (style()) {
-            case NONE: case DISSOLVE: case COLLAPSE: return false;
+            case NONE: case DISSOLVE: case COLLAPSE: case BIN: return false;
             case DUST: return true;
             default: return liteModeAllows;
         }
@@ -65,13 +66,14 @@ public final class NebulaDeleteEffect {
         switch (style) {
             case NONE: return NebulaText.text("Нет", "None");
             case DISSOLVE: return NebulaText.text("Растворение", "Dissolve");
+            case BIN: return NebulaText.text("В корзину", "Into the bin");
             case COLLAPSE: return NebulaText.text("Схлопывание", "Collapse");
             default: return NebulaText.text("Пыль", "Dust");
         }
     }
 
     static String[] options() {
-        return new String[]{label(NONE), label(DUST), label(DISSOLVE), label(COLLAPSE)};
+        return new String[]{label(NONE), label(DUST), label(DISSOLVE), label(COLLAPSE), label(BIN)};
     }
 
     private static SharedPreferences prefs() {
