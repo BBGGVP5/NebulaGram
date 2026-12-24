@@ -625,3 +625,7 @@ the open state.
 
 - `NavigationBarBadge` прокручивает счётчик, `ChatListNavigationBar` ограничивает снег шапкой вне поиска. `ContextControllerExtractedPresentationNode` ускоряет показ и закрытие меню.
 - `PeerInfoScreen` и `PeerInfoHeaderNode` синхронизируют переход аватара и масштаб тонированных кнопок бота с учётом уменьшения движения.
+
+## 0205-live-banner.patch
+
+`PeerInfoHeaderNode`: единый слой воспроизведения аватара и свёрнутого баннера через PortalView под затемнением; статичная фотография при уменьшении движения или отсутствии источника.

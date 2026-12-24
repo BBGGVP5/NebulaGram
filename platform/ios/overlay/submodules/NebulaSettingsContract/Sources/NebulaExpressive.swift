@@ -114,7 +114,8 @@ public enum NebulaExpressive {
     /// Blend once into an opaque surface so scrolling content never shows through.
     public static func tabSurface(_ tone: UIColor, active: Bool, dark: Bool) -> UIColor {
         let surface: CGFloat = dark ? 0.125 : 0.985
-        let strength: CGFloat = active ? (dark ? 0.30 : 0.19) : (dark ? 0.09 : 0.06)
+        guard active else { return .clear }
+        let strength: CGFloat = dark ? 0.30 : 0.19
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         guard tone.getRed(&r, green: &g, blue: &b, alpha: &a) else {
             return UIColor(white: surface, alpha: 1.0)

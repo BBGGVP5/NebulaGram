@@ -49,6 +49,8 @@ def check(header: str, work: Path, execute: bool) -> None:
         return
     program = '''import Foundation
 import CoreGraphics
+import QuartzCore
+final class Button { let layer = CALayer() }
 let UIScreenPixel: CGFloat = 1.0 / 3.0
 struct UIColor: Equatable {
  let id: Int;var alpha: CGFloat = 1
@@ -94,6 +96,8 @@ class ListNode {
  func animateAvatarCollapse(transition: ContainedViewLayoutTransition){collapses += 1}
 }
 final class Header {
+ var nebulaBotProfile = true
+ let buttonNodes = [0: Button()]
  var isAvatarExpanded=false;var nebulaAvatarTransitionGeneration=0;var skipCollapseCompletion=false
  let avatarListNode=ListNode();let nebulaBannerFade=ASDisplayNode();let nebulaBannerGradient=Gradient();let nebulaBannerEdge=Layer();var nebulaBannerColor: UIColor?
  func updateAvatarMask(transition: ContainedViewLayoutTransition){}
@@ -134,7 +138,9 @@ let cancelled=header.completion();cancelled(false)
 precondition(!header.avatarListNode.listContainerNode.isHidden && !header.avatarListNode.avatarContainerNode.canAttachVideo)
 let stale=header.completion();header.updateIsAvatarExpanded(true,transition:.animated);stale(true)
 precondition(!header.avatarListNode.listContainerNode.isHidden && !header.avatarListNode.avatarContainerNode.canAttachVideo,"late collapse hides reopened gallery")
+precondition(header.buttonNodes[0]?.layer.animation(forKey:"nebulaBotPulse")?.duration == 0.36)
 header.updateIsAvatarExpanded(false,transition:.animated);stale(true)
+precondition(header.buttonNodes[0]?.layer.animation(forKey:"nebulaBotPulse")?.duration == 0.32)
 precondition(!header.avatarListNode.listContainerNode.isHidden,"old completion can hide a new close/reopen sequence")
 header.completion()(true)
 precondition(header.avatarListNode.listContainerNode.isHidden && header.avatarListNode.avatarContainerNode.canAttachVideo && DispatchQueue.main.pending.count==1)

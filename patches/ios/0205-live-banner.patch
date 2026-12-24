@@ -1,0 +1,48 @@
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
+@@ -127,6 +127,36 @@
+     var ignoreCollapse = false
+     
+     private let nebulaBannerPhoto = UIImageView()
++    private var nebulaLiveBanner: PortalView?
++
++    // Mirror the native playback surface, never decode or sample another frame.
++    private func nebulaSyncLiveBanner(size: CGSize, enabled: Bool) {
++        let avatar = self.avatarListNode.avatarContainerNode
++        let source: UIView? = enabled ? (avatar.markupNode?.view ?? avatar.videoNode?.view) : nil
++        guard let source, source.bounds.width > 0, source.bounds.height > 0,
++              size.width > 0, size.height > 0 else {
++            self.nebulaLiveBanner?.view.sourceView = nil
++            self.nebulaLiveBanner?.view.removeFromSuperview()
++            self.nebulaLiveBanner = nil
++            return
++        }
++        if self.nebulaLiveBanner == nil {
++            self.nebulaLiveBanner = PortalView(matchPosition: false)
++        }
++        guard let mirror = self.nebulaLiveBanner?.view else { return }
++        if mirror.sourceView !== source {
++            mirror.isUserInteractionEnabled = false
++            mirror.hidesSourceView = false
++            mirror.matchesAlpha = true
++            mirror.sourceView = source
++            self.nebulaBannerPhoto.insertSubview(mirror, belowSubview: self.nebulaBannerShade)
++        }
++        // Fit all four banner corners inside the circular avatar mask.
++        let scale = (hypot(size.width, size.height) + 2.0) / min(source.bounds.width, source.bounds.height)
++        mirror.bounds = source.bounds
++        mirror.center = CGPoint(x: size.width / 2, y: size.height / 2)
++        mirror.transform = CGAffineTransform(scaleX: scale, y: scale)
++    }
+     private let nebulaBannerShade = UIView()
+     private weak var nebulaAvatarImage: UIImage?
+     private var nebulaAvatarResource: String?
+@@ -2728,6 +2758,7 @@
+         let photoFrame = CGRect(x: bannerInset, y: bannerFrame.height - apparentBackgroundHeight, width: width, height: apparentBackgroundHeight)
+         let photoTransition: ContainedViewLayoutTransition = UIAccessibility.isReduceMotionEnabled ? .immediate : transition
+         photoTransition.updateFrame(view: self.nebulaBannerPhoto, frame: photoFrame)
++        self.nebulaSyncLiveBanner(size: photoFrame.size, enabled: bannerImage != nil && !self.isAvatarExpanded && !UIAccessibility.isReduceMotionEnabled)
+         photoTransition.updateAlpha(layer: self.nebulaBannerPhoto.layer, alpha: bannerImage != nil && !self.isAvatarExpanded ? 1.0 : 0.0)
+ 
+         let backgroundCoverSize = self.backgroundCover.update(
