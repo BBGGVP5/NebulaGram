@@ -93,7 +93,7 @@ final class NebulaSelectionAndDustTests: XCTestCase {
         XCTAssertNil(defaults.object(forKey: "nebula.messages.delete_effect"))
         defaults.set(true, forKey: "nebula.messages.delete_dust")
         XCTAssertEqual(prefs.deletionEffect, .dust)
-        XCTAssertEqual(NebulaMessagePreferences.DeletionEffect.allCases, [.none, .dust, .dissolve, .collapse])
+        XCTAssertEqual(NebulaMessagePreferences.DeletionEffect.allCases, [.none, .dust, .dissolve, .collapse, .bin])
         for effect in NebulaMessagePreferences.DeletionEffect.allCases {
             prefs.setDeletionEffect(effect)
             let reloaded = NebulaMessagePreferences(defaults: defaults)
