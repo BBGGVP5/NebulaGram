@@ -155,6 +155,8 @@ public final class NebulaProfileArt {
             if (buttons != null) buttons.setBannerActive(banner);
             // Keep Telegram's peer colour/emoji decoration when no photo is available.
             if (!banner) {
+                primaryFrame.begin(null);
+                secondaryFrame.begin(null);
                 if (iosProfile() && expanded > 0f) iosExpandFade(width, title, bottom, clamp(expanded) * (1f - clamp(media)), provider);
                 return;
             }
@@ -198,6 +200,8 @@ public final class NebulaProfileArt {
             foregroundAlpha = alpha;
             // Telegram keeps the gallery transparent until its animation ends.
             // Retain a full backdrop underneath it throughout either direction.
+            primaryFrame.begin(collapsedReceiver);
+            secondaryFrame.begin(galleryReceiver == collapsedReceiver ? null : galleryReceiver);
             drawBannerBackdrop(canvas, collapsedReceiver, galleryReceiver, rect, expansion, alpha);
             if (buttons != null && canvas.isHardwareAccelerated()) {
                 buttons.captureBanner(this, collapsedReceiver, galleryReceiver, rect, expansion);
@@ -230,6 +234,8 @@ public final class NebulaProfileArt {
         }
 
         public void clear(View actions) {
+            primaryFrame.begin(null);
+            secondaryFrame.begin(null);
             foregroundAlpha = 0;
             if (actions instanceof Actions) {
                 ((Actions) actions).bannerReady = false;
@@ -309,7 +315,81 @@ public final class NebulaProfileArt {
             path.addRect(bounds, Path.Direction.CW);
         }
 
+        // The avatar swaps decoder buffers after the parent records its display list.
+        // Snapshot once per pass, alternating targets so the previous draw stays intact.
+        private static final class BannerFrame {
+            private final android.graphics.Bitmap[] buffers = new android.graphics.Bitmap[2];
+            private final Canvas copy = new Canvas();
+            private final Rect dst = new Rect();
+            private ImageReceiver owner;
+            private int index;
+            private boolean captured;
+
+            void begin(ImageReceiver receiver) {
+                owner = receiver;
+                captured = false;
+                if (receiver == null || receiver.getAnimation() == null) {
+                    buffers[0] = buffers[1] = null;
+                    owner = null;
+                }
+            }
+
+            android.graphics.Bitmap snapshot(org.telegram.ui.Components.AnimatedFileDrawable animation) {
+                if (captured) return buffers[index];
+                // Consume Telegram's pending tick before the parent records the backdrop.
+                // swapBuffers clears the tick, so the child draws the same frame.
+                if (owner.getVisible() && animation.isRunning()) {
+                    animation.updateCurrentFrame(System.currentTimeMillis(), false);
+                }
+                android.graphics.Bitmap source = animation.getAnimatedBitmap();
+                if (source == null || source.isRecycled()) return null;
+                int w = source.getWidth(), h = source.getHeight();
+                index ^= 1;
+                android.graphics.Bitmap target = buffers[index];
+                if (target == null || target.getWidth() != w || target.getHeight() != h) {
+                    buffers[index] = target = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
+                }
+                if (source.hasAlpha()) target.eraseColor(0);
+                dst.set(0, 0, w, h);
+                copy.setBitmap(target);
+                try {
+                    copy.drawBitmap(source, null, dst, null);
+                } finally {
+                    copy.setBitmap(null);
+                }
+                captured = true;
+                return target;
+            }
+        }
+        private final BannerFrame primaryFrame = new BannerFrame(), secondaryFrame = new BannerFrame();
+        private final Paint framePaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+        private final RectF frameRect = new RectF();
+
         private void drawPhotoBanner(Canvas canvas, ImageReceiver receiver, RectF target, float alpha) {
+            // Both backdrop and glass read one snapshot of the avatar.
+            org.telegram.ui.Components.AnimatedFileDrawable animation = receiver.getAnimation();
+            if (animation != null) {
+                android.graphics.Bitmap frame = (receiver == primaryFrame.owner ? primaryFrame : secondaryFrame).snapshot(animation);
+                if (frame != null && !frame.isRecycled()) {
+                    int rotation = animation.getOrientation();
+                    boolean swap = rotation == 90 || rotation == 270;
+                    float w = frame.getWidth(), h = frame.getHeight();
+                    float scale = Math.max(target.width() / (swap ? h : w), target.height() / (swap ? w : h));
+                    float x = w * scale / 2f, y = h * scale / 2f;
+                    frameRect.set(-x, -y, x, y);
+                    framePaint.setAlpha(Math.round(255 * alpha));
+                    int checkpoint = canvas.save();
+                    try {
+                        canvas.clipRect(target);
+                        canvas.translate(target.centerX(), target.centerY());
+                        canvas.rotate(rotation);
+                        canvas.drawBitmap(frame, null, frameRect, framePaint);
+                    } finally {
+                        canvas.restoreToCount(checkpoint);
+                    }
+                    return;
+                }
+            }
             final float imageX = receiver.getImageX(), imageY = receiver.getImageY();
             final float imageW = receiver.getImageWidth(), imageH = receiver.getImageHeight();
             final float imageAlpha = receiver.getAlpha();
@@ -502,7 +582,9 @@ public final class NebulaProfileArt {
                 glass.draw(canvas, iconCircle, key, radius, alpha, getX(), getY());
             } else {
                 actionFill.setColor(bannerActive ? 0xb022282f : nativeHasColorById
-                        ? (dark(provider) ? 0x620b0004 : 0x66000000) : surface(provider));
+                        ? (dark(provider) ? 0x620b0004 : 0x66000000) : mode == MODE_BOT
+                        ? ColorUtils.blendARGB(surface(provider), accent(provider), dark(provider) ? .15f : .10f)
+                        : surface(provider));
                 actionFill.setAlpha(Math.round(Color.alpha(actionFill.getColor()) * alpha));
                 if (wide) canvas.drawRoundRect(iconCircle, radius, radius, actionFill);
                 else canvas.drawCircle(cx, cy, radius, actionFill);

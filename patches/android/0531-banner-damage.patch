@@ -1,0 +1,31 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -5926,6 +5926,27 @@
+             private Bitmap lastBannerFrame;
+             private int lastBannerGeneration;
+ 
++            // ImageReceiver may dirty only the small avatar. The backdrop is recorded
++            // by its ancestor and spans the full width, including the status bar.
++            private void invalidateLiveBanner() {
++                if (avatarImage != this || avatarContainer2 == null || isInLandscapeMode) return;
++                final ImageReceiver receiver = getImageReceiver();
++                if (receiver == null || !receiver.getVisible() || receiver.getAnimation() == null
++                        || !app.nebulagram.ui.NebulaAppearance.profilePhotoBanner()) return;
++                avatarContainer2.invalidate();
++                if (actionsView != null) actionsView.invalidate();
++            }
++
++            @Override public void invalidate() {
++                super.invalidate();
++                invalidateLiveBanner();
++            }
++
++            @Override public void invalidate(int l, int t, int r, int b) {
++                super.invalidate(l, t, r, b);
++                invalidateLiveBanner();
++            }
++
+             @Override
+             protected void onDraw(Canvas canvas) {
+                 super.onDraw(canvas);

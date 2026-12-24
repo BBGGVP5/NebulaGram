@@ -2,7 +2,7 @@ package app.nebulagram.ui;
 
 /** Independent surface growth, center travel and content reveal, without frame allocations. */
 public final class NebulaMenuBubble {
-    public static final int SEED_DP = 44, OPEN_DURATION_MS = 460, CLOSE_MIN_MS = 160, CLOSE_MAX_MS = 260;
+    public static final int SEED_DP = 44, OPEN_DURATION_MS = 365, CLOSE_MIN_MS = 160, CLOSE_MAX_MS = 215;
     private NebulaMenuBubble() { }
     public static final class Frame {
         public float x, y, width, height, radius, alpha = 1, content = 1;

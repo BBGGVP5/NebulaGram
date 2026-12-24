@@ -87,6 +87,7 @@ class ChatMotion extends ChatBase {
         void setTranslationX(float v){tx=v;} void setTranslationY(float v){ty=v;}
         int getWidth(){return 400;} int getHeight(){return 700;} void invalidate(){}
     }
+    static class NebulaBinFlight { static ValueAnimator create(View v,float x,float y){return ValueAnimator.ofFloat(0,1);} }
     static class NebulaTheme {static NebulaTheme of(Object o){return new NebulaTheme();} int primary(){return 1;}}
     static class NebulaParticleBurst {
         static int clouds;
@@ -256,7 +257,9 @@ class ChatMotion extends ChatBase {
             expect(NebulaDeleteEffect.dust(true)==(!reduce && style==1));
             for(int mode=0;mode<8;mode++) verifyRemoval((mode&1)!=0,(mode&2)!=0,gpu,reduce,style,(mode&4)!=0);
         }
-        expect(NebulaDeleteEffect.normalize(-1)==1&&NebulaDeleteEffect.normalize(4)==1);
+        expect(NebulaDeleteEffect.normalize(-1)==1&&NebulaDeleteEffect.normalize(4)==4&&NebulaDeleteEffect.normalize(5)==1);
+        NebulaDeleteEffect.value=4;NebulaShapeProgress.reduce=false;
+        expect(!NebulaDeleteEffect.dust(true)&&NebulaDeleteEffect.enabled()&&NebulaDeleteMotion.forCell(new ChatMessageCell())!=null);
         // First pre-draw can precede capture. Do not let the opaque gallery fill
         // take over the sheet on that frame or while switching to the first tab.
         updateSheetBackgroundHole();

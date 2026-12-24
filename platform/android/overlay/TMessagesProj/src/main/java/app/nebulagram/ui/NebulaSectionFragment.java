@@ -832,6 +832,10 @@ public class NebulaSectionFragment extends BaseFragment {
      */
     private void buildProfile(Context context) {
         sample(context, NebulaControlsPreview.PROFILE);
+        NebulaCard awards = new NebulaCard(context);
+        awards.add(new NebulaRow(context).icon(R.drawable.msg_gift_premium).title(NebulaText.text("Достижения", "Achievements"))
+                .trailing(NebulaRow.TRAIL_CHEVRON).withClick(v -> presentFragment(new NebulaAwards(currentAccount))));
+        content.addView(awards, cardParams());
         content.addView(NebulaCard.header(context, NebulaText.text("Оформление", "Appearance")));
         NebulaCard card = new NebulaCard(context);
         NebulaRow style = toggle(context, R.drawable.msg_openprofile, R.string.NebulaProfileStyle, R.string.NebulaProfileStyleInfo,

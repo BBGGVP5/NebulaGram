@@ -2215,3 +2215,18 @@ The local settings preview is independent from real chat permissions. The privat
 - `NebulaProfileArt.Actions`: единый диаметр круглых кнопок (`preferred = dp(60)`, `actionIconSize = dp(30)`, `actionCircleRadius` со смещением `-2 dp` вместо `-4 dp`) — и в своём профиле, и в чужих/групповых профилях круги теперь одного размера `56 dp` (высокие широкие кнопки `wideButtons` сохраняют `46 dp`).
 
 Проверки: `check-gift-orbit.py`, `check-profile-banner.py`, `tests/android/check-profile-card-anchor-and-buttons.py`.
+
+### 0532-profile-awards.patch
+
+`ProfileActivity`: вход в локальные достижения рядом со своим аватаром. Эффект «В корзину» использует существующую точку подключения 0488.
+
+### 0531-banner-damage.patch
+
+`ProfileActivity.avatarImage.invalidate`: при обновлении видео или GIF перерисовать весь контейнер баннера и кнопки до записи кадра. `Hero` выбирает готовый кадр до рисования аватара.
+
+### 0530-live-banner.patch
+
+`ProfileActivity.avatarImage.onDraw`: обновление шапки и стекла при смене кадра видео/GIF. `NebulaProfileStyle` сохраняет тон страницы на время показа одного источника. `NebulaSegments` не рисует подложки неактивных вкладок.
+
+### 0529-header-and-bot-motion.patch
+ActionBar: снег и прокрутка счётчика; ProfileActivity, ProfileActionsView: раскрытие аватара и масштаб кнопок бота.

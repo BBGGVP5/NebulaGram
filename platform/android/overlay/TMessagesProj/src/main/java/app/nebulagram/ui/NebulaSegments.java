@@ -26,6 +26,7 @@ public final class NebulaSegments {
     public static int draw(Canvas canvas, View view, float width, float selected, boolean first, boolean last) {
         float t = Math.max(0f, Math.min(1f, selected));
         int accent = NebulaExpressive.accent(view.getContext());
+        if (t <= 0f) return NebulaExpressive.ink(accent);
         float inset = dp(1);
         rect.set(inset, dp(2), width - inset, view.getHeight() - dp(2));
         if (!rect.isEmpty()) {
@@ -36,6 +37,7 @@ public final class NebulaSegments {
             path.rewind();
             path.addRoundRect(rect, corners, Path.Direction.CW);
             paint.setColor(NebulaExpressive.blendOpaque(NebulaExpressive.elevatedSurface(view.getContext()), accent, t));
+            paint.setAlpha(Math.round(255 * t));
             canvas.drawPath(path, paint);
             if (t < 0.99f) {
                 float strokeWidth = Math.max(1f, dp(1));
@@ -49,7 +51,7 @@ public final class NebulaSegments {
                     path.rewind();
                     path.addRoundRect(strokeRect, corners, Path.Direction.CW);
                     int hairline = NebulaExpressive.hairline(view.getContext());
-                    int alpha = Math.round(((hairline >>> 24) & 0xff) * (1f - t));
+                    int alpha = Math.round(((hairline >>> 24) & 0xff) * t * (1f - t));
                     strokePaint.setStrokeWidth(strokeWidth);
                     strokePaint.setColor((hairline & 0x00ffffff) | (alpha << 24));
                     canvas.drawPath(path, strokePaint);

@@ -1,0 +1,15 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -6264,6 +6264,11 @@
+             avatarContainer2.addView(giftsFrontLayer, avatarContainer2.indexOfChild(avatarGooey) + 1, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+         }
+         avatarContainer2.addView(giftsView.nebulaFrontLayer(context), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
++        if (myProfile) {
++            app.nebulagram.ui.NebulaMedal.attach(avatarContainer2, avatarContainer,
++                    () -> !isInLandscapeMode && currentExpandAnimatorValue < .01f && mediaHeaderAnimationProgress < .01f && calculateHeaderExtraDiff() > .9f,
++                    () -> presentFragment(new app.nebulagram.ui.NebulaAwards(currentAccount)));
++        }
+         updateProfileData(true);
+ 
+         writeButton = new RLottieImageView(context);
