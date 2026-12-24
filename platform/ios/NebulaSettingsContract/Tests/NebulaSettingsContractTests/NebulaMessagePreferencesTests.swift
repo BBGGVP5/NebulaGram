@@ -3,6 +3,15 @@ import XCTest
 @testable import NebulaSettingsContract
 
 final class NebulaMessagePreferencesTests: XCTestCase {
+    func testBinEffect() {
+        let suite = UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        NebulaMessagePreferences(defaults: defaults).setDeletionEffect(.bin)
+        let prefs = NebulaMessagePreferences(defaults: defaults)
+        XCTAssertEqual(prefs.resolvedDeletionEffect(reduceMotion: false, allowsDust: false), .bin)
+        XCTAssertEqual(prefs.resolvedDeletionEffect(reduceMotion: true, allowsDust: true), .none)
+    }
     func testNativeDefaultsAndRoundTrip() {
         let suite = "MessagePreferencesTests." + UUID().uuidString
         let defaults = UserDefaults(suiteName: suite)!; defer { defaults.removePersistentDomain(forName: suite) }

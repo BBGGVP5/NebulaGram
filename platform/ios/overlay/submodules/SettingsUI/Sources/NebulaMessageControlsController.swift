@@ -10,7 +10,7 @@ final class NebulaMessageControlsController: UITableViewController {
     private let ru: Bool
     private let profile: Bool
     private let prefs = NebulaMessagePreferences.shared
-    private var keys: [String] { profile ? ["hide_profile_phone", "profile_photo_dc", "profile_registration"] : ["chat_preferences", "share_beautifully", "message_blur", "message_blur_tint", "edited_pencil", "forward_date", "direct_share", "voice_autoplay", "seek_interval", "pause_background_video", "disable_message_effects", "premium_effects", "reaction_effects", "instant_view", "typing_sparks", "typing_dust", "delete_dust", "delete_for_all", "selection_without_author"] }
+    private var keys: [String] { profile ? ["awards", "hide_profile_phone", "profile_photo_dc", "profile_registration"] : ["chat_preferences", "share_beautifully", "message_blur", "message_blur_tint", "edited_pencil", "forward_date", "direct_share", "voice_autoplay", "seek_interval", "pause_background_video", "disable_message_effects", "premium_effects", "reaction_effects", "instant_view", "typing_sparks", "typing_dust", "delete_dust", "delete_for_all", "selection_without_author"] }
     private lazy var hero = NebulaSettingsHero(symbol: profile ? "👤" : "💬", title: title ?? "", summary: ru ? (profile ? "Локальное отображение данных профиля" : "Отметки сообщений и воспроизведение") : (profile ? "Local profile presentation" : "Message labels and playback"), context: context, theme: theme)
     init(context: AccountContext, profile: Bool) {
         self.context = context; self.profile = profile
@@ -33,6 +33,13 @@ final class NebulaMessageControlsController: UITableViewController {
     }
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let key = keys[indexPath.row]
+        if key == "awards" {
+            let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
+            cell.textLabel?.text = ru ? "🏆 Достижения" : "🏆 Achievements"
+            cell.accessoryType = .disclosureIndicator
+            NebulaSettingsStyle.finish(cell, theme: theme)
+            return cell
+        }
         if key == "chat_preferences" {
             let cell = UITableViewCell(style: .subtitle, reuseIdentifier: nil)
             cell.textLabel?.text = ru ? "Сообщения и жесты" : "Messages and gestures"
@@ -75,6 +82,7 @@ final class NebulaMessageControlsController: UITableViewController {
     }
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
+        if keys[indexPath.row] == "awards" { present(nebulaAwards(context: context), animated: true); return }
         if keys[indexPath.row] == "chat_preferences" { navigationController?.pushViewController(NebulaChatPreferencesController(context: context), animated: true); return }
         if keys[indexPath.row] == "delete_dust" {
             let effects = NebulaMessagePreferences.DeletionEffect.allCases
@@ -106,6 +114,7 @@ final class NebulaMessageControlsController: UITableViewController {
         case .none: return ru ? "Без эффекта" : "Off"
         case .dust: return ru ? "Пыль" : "Dust"
         case .dissolve: return ru ? "Растворение" : "Dissolve"
+        case .bin: return ru ? "В корзину" : "To trash"
         case .collapse: return ru ? "Схлопывание" : "Collapse"
         }
     }

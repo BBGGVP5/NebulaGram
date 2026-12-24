@@ -1,0 +1,219 @@
+diff --git a/submodules/TelegramUI/Sources/ChatHistoryListNode.swift b/submodules/TelegramUI/Sources/ChatHistoryListNode.swift
+--- a/submodules/TelegramUI/Sources/ChatHistoryListNode.swift
++++ b/submodules/TelegramUI/Sources/ChatHistoryListNode.swift
+@@ -4679,7 +4679,7 @@
+         if !self.currentDeleteAnimationCorrelationIds.isEmpty {
+             let effect = NebulaMessagePreferences.shared.resolvedDeletionEffect(
+                 reduceMotion: UIAccessibility.isReduceMotionEnabled, allowsDust: self.allowDustEffect)
+-            if effect == .dissolve || effect == .collapse {
++            if effect == .dissolve || effect == .collapse || effect == .bin {
+                 let collapsing = effect == .collapse
+                 if case .InteractiveChanges = transition.reason,
+                    transition.options.contains(.AnimateInsertion), !transition.deleteItems.isEmpty,
+@@ -4699,7 +4699,7 @@
+                             nebulaExits.append { [weak itemNode] in
+                                 guard let itemNode, itemNode.isNodeLoaded, let current = itemNode.item,
+                                       current.content.contains(where: { $0.0.stableId == stableId }) else { return }
+-                                NebulaBubbleExit.play(on: itemNode.view, contentFrame: frame, collapsing: collapsing)
++                                NebulaBubbleExit.play(on: itemNode.view, contentFrame: frame, collapsing: collapsing, bin: effect == .bin)
+                             }
+                             break
+                         }
+diff --git a/submodules/Postbox/Sources/MessageHistoryTable.swift b/submodules/Postbox/Sources/MessageHistoryTable.swift
+--- a/submodules/Postbox/Sources/MessageHistoryTable.swift
++++ b/submodules/Postbox/Sources/MessageHistoryTable.swift
+@@ -3430,6 +3430,38 @@
+         }
+     }
+     
++    // Read only the fixed header and optional metadata before MessageFlags.
++    func nebulaOutgoing(after: MessageIndex?, cloud: Int32) -> ([MessageIndex], MessageIndex?) {
++        var rows: [MessageIndex] = []
++        var last: MessageIndex?
++        var scanned = 0
++        self.valueBox.range(self.table, start: self.key(after ?? MessageIndex.absoluteLowerBound()), end: self.key(MessageIndex.absoluteUpperBound()), values: { key, value in
++            let index = extractKey(key)
++            last = index
++            scanned += 1
++            guard index.id.namespace == cloud, index.id.id > 0, index.timestamp > 0 else { return true }
++            var type: Int8 = 0
++            value.read(&type, offset: 0, length: 1)
++            guard type == 0 else { return true }
++            value.skip(8)
++            var raw: Int8 = 0
++            value.read(&raw, offset: 0, length: 1)
++            let data = MessageDataFlags(rawValue: raw)
++            if data.contains(.hasGloballyUniqueId) { value.skip(8) }
++            if data.contains(.hasGlobalTags) { value.skip(4) }
++            if data.contains(.hasGroupingKey) { value.skip(8) }
++            if data.contains(.hasGroupInfo) { value.skip(4) }
++            if data.contains(.hasLocalTags) { value.skip(4) }
++            if data.contains(.hasThreadId) { value.skip(8) }
++            var bits: UInt32 = 0
++            value.read(&bits, offset: 0, length: 4)
++            let flags = MessageFlags(rawValue: bits)
++            if flags.intersection(.IsIncomingMask).isEmpty && !flags.contains(.Unsent) && !flags.contains(.Failed) { rows.append(index) }
++            return true
++        }, limit: 1024)
++        return (rows, scanned == 1024 ? last : nil)
++    }
++
+     func enumerateMedia(lowerBound: MessageIndex?, upperBound: MessageIndex?, limit: Int) -> ([PeerId: Set<MediaId>], [MediaId: Media], MessageIndex?) {
+         var mediaRefs: [MediaId: Media] = [:]
+         var result: [PeerId: Set<MediaId>] = [:]
+diff --git a/submodules/Postbox/Sources/Postbox.swift b/submodules/Postbox/Sources/Postbox.swift
+--- a/submodules/Postbox/Sources/Postbox.swift
++++ b/submodules/Postbox/Sources/Postbox.swift
+@@ -641,6 +641,11 @@
+         self.postbox?.removeAllChatListEntries(groupId: groupId, exceptPeerNamespace: exceptPeerNamespace)
+     }
+     
++    public func nebulaOutgoing(after: MessageIndex?, cloud: Int32) -> ([MessageIndex], MessageIndex?) {
++        assert(!self.disposed)
++        return self.postbox?.messageHistoryTable.nebulaOutgoing(after: after, cloud: cloud) ?? ([], nil)
++    }
++
+     public func chatListGetAllPeerIds() -> [PeerId] {
+         assert(!self.disposed)
+         return self.postbox?.chatListTable.getAllPeerIds() ?? []
+diff --git a/submodules/TelegramCore/Sources/Account/Account.swift b/submodules/TelegramCore/Sources/Account/Account.swift
+--- a/submodules/TelegramCore/Sources/Account/Account.swift
++++ b/submodules/TelegramCore/Sources/Account/Account.swift
+@@ -1241,6 +1241,35 @@
+ }
+ 
+ public class Account {
++    public func nebulaAwardCounts() -> Signal<[Int], NoError> {
++        return Signal { subscriber in
++            let work = MetaDisposable()
++            var chats = Set<PeerId>()
++            var days = Set<Int32>()
++            var sent = 0
++            var saved = 0
++            func page(_ cursor: MessageIndex?) {
++                work.set((self.postbox.transaction { tx in
++                    tx.nebulaOutgoing(after: cursor, cloud: Namespaces.Message.Cloud)
++                } |> deliverOnMainQueue).start(next: { batch in
++                    for index in batch.0 {
++                        sent += 1
++                        days.insert(index.timestamp / 86400)
++                        if index.id.peerId == self.peerId { saved += 1 }
++                        else if index.id.peerId.namespace == Namespaces.Peer.CloudUser { chats.insert(index.id.peerId) }
++                    }
++                    if let next = batch.1 { page(next) }
++                    else {
++                        subscriber.putNext([chats.count, sent, days.count, saved])
++                        subscriber.putCompletion()
++                    }
++                }))
++            }
++            page(nil)
++            return work
++        }
++    }
++
+     static let sharedQueue = Queue(name: "Account-Shared")
+     
+     public let id: AccountRecordId
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
+@@ -46,6 +46,7 @@
+ import MarqueeComponent
+ import EdgeEffect
+ import PeerInfoData
++import SettingsUI
+ 
+ final class PeerInfoHeaderRegularContentNode: SparseNode {
+     /// VoiceOver: the action buttons' container spans the header from its top, so the frame sort would read the buttons
+@@ -130,7 +131,7 @@
+     private var nebulaLiveBanner: PortalView?
+ 
+     // Mirror the native playback surface, never decode or sample another frame.
+-    private func nebulaSyncLiveBanner(size: CGSize, enabled: Bool) {
++    private func nebulaSyncLiveBanner(size: CGSize, transition: ContainedViewLayoutTransition, enabled: Bool) {
+         let avatar = self.avatarListNode.avatarContainerNode
+         let source: UIView? = enabled ? (avatar.markupNode?.view ?? avatar.videoNode?.view) : nil
+         guard let source, source.bounds.width > 0, source.bounds.height > 0,
+@@ -144,7 +145,8 @@
+             self.nebulaLiveBanner = PortalView(matchPosition: false)
+         }
+         guard let mirror = self.nebulaLiveBanner?.view else { return }
+-        if mirror.sourceView !== source {
++        let replacing = mirror.sourceView !== source
++        if replacing {
+             mirror.isUserInteractionEnabled = false
+             mirror.hidesSourceView = false
+             mirror.matchesAlpha = true
+@@ -153,9 +155,12 @@
+         }
+         // Fit all four banner corners inside the circular avatar mask.
+         let scale = (hypot(size.width, size.height) + 2.0) / min(source.bounds.width, source.bounds.height)
++        mirror.layer.allowsGroupOpacity = true
++        mirror.layer.shouldRasterize = false
+         mirror.bounds = source.bounds
+-        mirror.center = CGPoint(x: size.width / 2, y: size.height / 2)
+-        mirror.transform = CGAffineTransform(scaleX: scale, y: scale)
++        let motion: ContainedViewLayoutTransition = replacing ? .immediate : transition
++        motion.updatePosition(layer: mirror.layer, position: CGPoint(x: size.width / 2, y: size.height / 2))
++        motion.updateTransformScale(layer: mirror.layer, scale: scale)
+     }
+     private let nebulaBannerShade = UIView()
+     private weak var nebulaAvatarImage: UIImage?
+@@ -189,6 +194,23 @@
+     private let nebulaExpandedBadgeView = UIImageView()
+     private var nebulaBadgeUserId: Int64?
+     private var nebulaSettingsObservation: SettingsObservation?
++    private lazy var nebulaCup: UIButton = {
++        let button = UIButton(type: .system)
++        button.setTitle("🏆", for: .normal)
++        button.titleLabel?.font = .systemFont(ofSize: 23)
++        button.backgroundColor = UIColor.black.withAlphaComponent(0.42)
++        button.layer.cornerRadius = 22
++        button.addTarget(self, action: #selector(openNebulaAwards), for: .touchUpInside)
++        self.avatarClippingNode.view.addSubview(button)
++        return button
++    }()
++
++    @objc private func openNebulaAwards() {
++        var host = self.view.window?.rootViewController
++        while let presented = host?.presentedViewController { host = presented }
++        host?.present(nebulaAwards(context: self.context), animated: true)
++    }
++
+     private var nebulaGiftLabels: [UILabel] = []
+ 
+     private func nebulaArrangeGifts(around frame: CGRect, visibility: CGFloat) {
+@@ -2244,6 +2266,11 @@
+         }
+                 
+         let showLocalGifts = (self.isMyProfile || self.isSettings) && peer?.id == self.context.account.peerId && !self.isAvatarExpanded && !state.isEditing
++        if self.isMyProfile || self.isSettings {
++            self.nebulaCup.alpha = showLocalGifts && !isSearching ? 1 - titleCollapseFraction : 0
++            self.nebulaCup.accessibilityLabel = presentationData.strings.baseLanguageCode.hasPrefix("ru") ? "Достижения" : "Achievements"
++            self.nebulaCup.frame = CGRect(x: min(width - 48, apparentAvatarFrame.maxX + 8), y: apparentAvatarFrame.midY + 2, width: 44, height: 44)
++        }
+         self.nebulaArrangeGifts(around: apparentAvatarFrame, visibility: showLocalGifts ? 1.0 - titleCollapseFraction : 0.0)
+         let _ = apparentAvatarListFrame
+         transition.updateFrameAdditive(node: self.avatarListNode, frame: CGRect(origin: apparentAvatarFrame.center, size: CGSize()))
+@@ -2752,6 +2779,7 @@
+                         
+         // Keep the native gifts, round avatar and controls above the photo. The
+         // expanded gallery takes over from the collapsed header during expansion.
++        CATransaction.begin()
+         if self.nebulaBannerPhoto.image !== bannerImage {
+             self.nebulaBannerPhoto.image = bannerImage
+         }
+@@ -2760,9 +2788,11 @@
+         let photoFrame = CGRect(x: bannerInset, y: bannerFrame.height - apparentBackgroundHeight, width: width, height: apparentBackgroundHeight)
+         let photoTransition: ContainedViewLayoutTransition = UIAccessibility.isReduceMotionEnabled ? .immediate : transition
+         photoTransition.updateFrame(view: self.nebulaBannerPhoto, frame: photoFrame)
+-        self.nebulaSyncLiveBanner(size: photoFrame.size, enabled: bannerImage != nil && !self.isAvatarExpanded && !UIAccessibility.isReduceMotionEnabled)
++        self.nebulaSyncLiveBanner(size: photoFrame.size, transition: photoTransition, enabled: bannerImage != nil && !self.isAvatarExpanded && !UIAccessibility.isReduceMotionEnabled)
+         photoTransition.updateAlpha(layer: self.nebulaBannerPhoto.layer, alpha: bannerImage != nil && !self.isAvatarExpanded ? 1.0 : 0.0)
+ 
++        self.nebulaBannerShade.frame = self.nebulaBannerPhoto.bounds
++        CATransaction.commit()
+         let backgroundCoverSize = self.backgroundCover.update(
+             transition: ComponentTransition(transition),
+             component: AnyComponent(PeerInfoCoverComponent(

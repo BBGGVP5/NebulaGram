@@ -19,7 +19,7 @@ public final class NebulaMessagePreferences {
         NotificationCenter.default.post(name: Self.changed, object: nil)
     }
     public enum DeletionEffect: String, CaseIterable {
-        case none, dust, dissolve, collapse
+        case none, dust, dissolve, collapse, bin
     }
 
     /// Keep a user's old opt-out. Merely viewing Settings never writes a preference.
