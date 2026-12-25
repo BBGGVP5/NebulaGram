@@ -215,7 +215,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivity
          if (recordTimerView != null) {
              MarginLayoutParams timerParams = (MarginLayoutParams) recordTimerView.getLayoutParams();
 -            int margin = dp(nebulaRecordingIslands ? 30 : 6);
-+            int margin = dp(iosInput ? 2 : nebulaRecordingIslands ? 30 : 6);
++            int margin = dp(app.nebulagram.ui.NebulaComposerSlots.recordingTimerMarginDp(nebulaRecordingIslands, iosInput, isTopViewVisible()));
              if (timerParams.leftMargin != margin) {
                  timerParams.leftMargin = margin;
                  recordTimerView.forceLayout();

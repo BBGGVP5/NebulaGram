@@ -9,6 +9,12 @@ public final class NebulaComposerSlots {
     public static int captionInset(int nativeRightMargin, int confirmationInset, int gap) {
         return Math.max(0, confirmationInset + gap - nativeRightMargin);
     }
+    /** A reply keeps the recording dot on a separate island even in the iOS style. */
+    public static int recordingTimerMarginDp(boolean split, boolean ios, boolean hasPreview) {
+        if (!split) return 6;
+        return ios && !hasPreview ? 2 : 30;
+    }
+
     public static int accessoryHeight(boolean splitComposer, boolean aiVisible, int slot, int gap) {
         return splitComposer && aiVisible ? slot * 2 + gap : 0;
     }

@@ -29,7 +29,8 @@ geometry = '\n'.join(method(slider, signature) for signature in [
 legacy = (tree / 'TMessagesProj/src/main/java/org/telegram/messenger/camera/CameraSession.java').read_text(encoding='utf-8')
 instant_path = tree / 'TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView.java'
 composer = (tree / 'TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java').read_text(encoding='utf-8')
-timer_margin = int(re.search(r'int margin = dp\(nebulaRecordingIslands \? (\d+) : 6\)', composer).group(1))
+assert 'NebulaComposerSlots.recordingTimerMarginDp(nebulaRecordingIslands, iosInput, isTopViewVisible())' in composer, \
+    'recording timer must use the active composer and reply state'
 dot_padding = re.search(r'int padding = dp\(nebulaRecordingIslands \? (\d+) : 13\)', composer)
 assert dot_padding is not None, 'recording dot must align with the normal attachment island'
 dot_padding = int(dot_padding.group(1))
@@ -42,7 +43,6 @@ for density in (1, 1.5, 3):
     if instant_path.exists():
         assert dp(zoom_margin) + dp(24) - dp(buttons_height) - dp(buttons_margin) >= dp(36), 'ruler/camera island gap'
     assert dp(dot_padding) + dp(14) == dp(22), 'recording dot/attachment centers differ'
-    assert dp(dot_padding) + dp(28) + dp(timer_margin) - dp(50) >= dp(16), 'record timer left inset'
 
 legacy_methods = '\n'.join(method(legacy, signature) for signature in [
     'private java.util.List<Integer> zoomRatios()', 'public float getMaxZoomFactor()',
@@ -50,6 +50,7 @@ legacy_methods = '\n'.join(method(legacy, signature) for signature in [
     'public void setZoom(float value)', 'private void scheduleRoundCameraUpdate()', 'public void setTorchEnabled(boolean enabled)'])
 
 java = r'''
+import app.nebulagram.ui.NebulaComposerSlots;
 import app.nebulagram.ui.NebulaZoomCapabilities;
 import app.nebulagram.ui.NebulaZoomCapabilities.Module;
 import java.util.*;
@@ -125,6 +126,20 @@ class CameraZoomCheck {
   LEGACY
  }
  public static void main(String[] args) {
+  for (boolean preview : new boolean[]{false,true}) {
+   check(NebulaComposerSlots.recordingTimerMarginDp(false,false,preview)==6,"classic timer inset");
+   for (boolean ios : new boolean[]{false,true}) {
+    int margin=NebulaComposerSlots.recordingTimerMarginDp(true,ios,preview);
+    for (double density : new double[]{1,1.5,2.25,3}) {
+     double left=Math.ceil(DOT_PADDING*density)+Math.ceil(28*density)+Math.ceil(margin*density);
+     if (ios && !preview) {
+      check(margin==2,"joined timer must follow the recording dot");
+     } else {
+      check(left-Math.ceil(50*density)>=Math.ceil(16*density),"timer outside separate field");
+     }
+    }
+   }
+  }
   Module ultra=new Module("ultra",.5f,1,8,false),wide=new Module("wide",1,1,10,false),tele=new Module("tele",3,1,20,false);
   NebulaZoomCapabilities c=new NebulaZoomCapabilities(Arrays.asList(ultra,wide,tele),wide,Collections.emptyList());
   close(c.minimum,.5f);close(c.maximum,60);check(c.needsReopen(),"independent modules need a preview transition");
@@ -210,12 +225,12 @@ class CameraZoomCheck {
   System.out.println("Camera zoom: optical routing, 100x logical range, ratio table, pinch/ruler geometry passed");
  }
 }
-'''.replace('GEOMETRY', geometry).replace('LEGACY', legacy_methods)
+'''.replace('DOT_PADDING', str(dot_padding)).replace('GEOMETRY', geometry).replace('LEGACY', legacy_methods)
 with tempfile.TemporaryDirectory(prefix='nebula-camera-zoom-') as temp:
     source = Path(temp) / 'CameraZoomCheck.java'
     source.write_text(java, encoding='utf-8')
     subprocess.run(['javac', '-encoding', 'UTF-8', '-d', temp,
-                    str(overlay / 'NebulaZoomCapabilities.java'), str(source)], check=True)
+                    str(overlay / 'NebulaZoomCapabilities.java'), str(overlay / 'NebulaComposerSlots.java'), str(source)], check=True)
     subprocess.run(['java', '-cp', temp, 'CameraZoomCheck'], check=True)
 
 subprocess.run([sys.executable, str(root / 'scripts/check-camera-zoom-discovery.py')], check=True)
