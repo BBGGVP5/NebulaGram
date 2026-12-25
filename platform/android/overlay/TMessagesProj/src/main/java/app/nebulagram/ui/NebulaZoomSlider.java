@@ -52,6 +52,13 @@ public final class NebulaZoomSlider extends View {
         setContentDescription(NebulaText.text("Увеличение видео", "Video zoom"));
     }
 
+    public void stopMotion() {
+        removeCallbacks(longPress);
+        removeCallbacks(collapse);
+        if (zoomAnimator != null) zoomAnimator.cancel();
+        setExpanded(false);
+    }
+
     public void setRange(float max) { setRange(1f, max); }
 
     public void setCameraFacing(boolean front) {
@@ -82,6 +89,13 @@ public final class NebulaZoomSlider extends View {
         maximum = max;
         setCurrent(current);
         updateRulerMarks();
+    }
+
+    /** The compact AUTO row favours native magnifications. The expanded ruler keeps the full range. */
+    public void setLensStops(java.util.List<NebulaRoundLens> lenses) {
+        cameraStops = NebulaRoundLens.zoomStops(lenses, minimum, maximum);
+        updateRulerMarks();
+        invalidate();
     }
 
     public void setCameraStops(float[] values) {

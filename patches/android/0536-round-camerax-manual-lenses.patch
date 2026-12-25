@@ -1,0 +1,422 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoCameraController.java b/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoCameraController.java
+--- a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoCameraController.java
++++ b/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoCameraController.java
+@@ -32,6 +32,10 @@
+ import androidx.core.content.ContextCompat;
+ 
+ import java.io.IOException;
++import app.nebulagram.ui.NebulaCameraXLenses;
++import app.nebulagram.ui.NebulaRoundLens;
++import java.util.Collections;
++import java.util.List;
+ import java.util.ArrayList;
+ import java.util.Arrays;
+ import java.util.Locale;
+@@ -41,6 +45,8 @@
+ 
+     interface Callback {
+         void onConfigured(@NonNull CameraInfo info, boolean cameraSwitch);
++
++        void onLensesChanged();
+ 
+         void onRecordingStarted();
+ 
+@@ -376,6 +382,95 @@
+         return true;
+     }
+ 
++    // CameraX resolves the physical cameras. Feed the chosen output to the same
++    // GL input and encoder so audio, timestamps and the current MP4 segment survive.
++    private volatile List<NebulaRoundLens> lenses = Collections.emptyList();
++    private volatile String physicalLens;
++    private volatile boolean changingLens;
++    private int lensGeneration;
++    private boolean lensesRequested;
++
++    List<NebulaRoundLens> lenses() { return lenses; }
++    String physicalLens() { return physicalLens; }
++    boolean changingLens() { return changingLens; }
++
++    private void discoverLenses() {
++        if (lensesRequested || activeFacing != RoundVideoSession.CameraFacing.BACK
++                || Build.VERSION.SDK_INT < 28) return;
++        lensesRequested = true;
++        int generation = lensGeneration;
++        NebulaCameraXLenses.load(context, cameraHandler, cameraId, recordingSize, options -> {
++            if (generation != lensGeneration || !active || stopping || options.isEmpty()) return;
++            lenses = options;
++            callback.onLensesChanged();
++        });
++    }
++
++    private void resetLenses() {
++        lensGeneration++;
++        lensesRequested = false;
++        lenses = Collections.emptyList();
++        physicalLens = null;
++        changingLens = false;
++        if (cameraHandler != null) cameraHandler.removeCallbacks(lensTimeout);
++    }
++
++    boolean selectLens(@Nullable String id) {
++        Handler handler = cameraHandler;
++        List<NebulaRoundLens> options = lenses;
++        if (handler == null || !active || stopping || changingLens || options.isEmpty()
++                || java.util.Objects.equals(physicalLens, id)) return false;
++        if (id != null) {
++            boolean offered = false;
++            for (NebulaRoundLens lens : options) if (id.equals(lens.id)) offered = true;
++            if (!offered) return false;
++        }
++        changingLens = true;
++        if (handler.post(() -> {
++            if (options != lenses || !active || stopping || switchingCamera || cameraDevice == null
++                    || captureSession == null || activeFacing != RoundVideoSession.CameraFacing.BACK) {
++                changingLens = false;
++                callback.onLensesChanged();
++                return;
++            }
++            physicalLens = id;
++            zoomProgress = 0f;
++            handler.removeCallbacks(applyZoomRunnable);
++            handler.postDelayed(lensTimeout, FIRST_FRAME_TIMEOUT_MS);
++            closeCaptureSession();
++            if (dualActiveMode && warmCameraDevice != null) {
++                disableDualActive("manual lens", null, AfterClose.RETRY_SESSION);
++            } else {
++                if (dualActiveMode) disableDualActive("manual lens", null);
++                createCaptureSession();
++            }
++        })) return true;
++        changingLens = false;
++        return false;
++    }
++
++    private final Runnable lensTimeout = () -> {
++        if (!changingLens || !active || stopping) return;
++        if (!restoreAutoLens("first frame timed out")) {
++            changingLens = false;
++            closeAllAndReopen("AUTO lens timeout", null);
++        }
++    };
++
++    private boolean restoreAutoLens(String reason) {
++        if (physicalLens == null || !active || stopping) return false;
++        diagnostics.log("physical camera rejected: " + reason);
++        cameraHandler.removeCallbacks(lensTimeout);
++        ArrayList<NebulaRoundLens> remaining = new ArrayList<>();
++        for (NebulaRoundLens lens : lenses) if (!physicalLens.equals(lens.id)) remaining.add(lens);
++        lenses = Collections.unmodifiableList(remaining);
++        physicalLens = null;
++        changingLens = true;
++        cameraHandler.postDelayed(lensTimeout, FIRST_FRAME_TIMEOUT_MS);
++        closeAllAndReopen("restore AUTO lens", null);
++        return true;
++    }
++
+     private volatile float nebulaExposure;
+     boolean setExposure(float value) {
+         if (!Float.isFinite(value)) return false;
+@@ -854,6 +949,7 @@
+ 
+     private void switchCameraIfNeeded(@NonNull RoundVideoSession.CameraFacing facing) {
+         if (!active || switchingCamera || facing == activeFacing) return;
++        resetLenses();
+         switchingCamera = true;
+         notifySwitchCompletion = true;
+         torchEnabled = false;
+@@ -964,6 +1060,7 @@
+                 + ", input=" + (activeInputSecondary ? 1 : 0)
+                 + ", elapsedMs=" + elapsedMs(cameraSwitchStartedNs));
+         previewView.post(RoundVideoCameraController.this::updatePreviewTransform);
++        discoverLenses();
+         callback.onConfigured(
+                 new CameraInfo(
+                         activeFacing,
+@@ -1158,6 +1255,7 @@
+                 );
+                 return;
+             }
++            if (cameraDevice == device && restoreAutoLens("device error")) return;
+             if (cameraDevice == device) {
+                 closeCaptureSession();
+                 cameraDevice = null;
+@@ -1262,6 +1360,7 @@
+             @Nullable Exception error
+     ) {
+         if (device == cameraDevice) {
++            if (restoreAutoLens(reason)) return;
+             closeCaptureSession();
+             cameraDevice = null;
+             closeDevice(device, AfterClose.NONE);
+@@ -1453,12 +1552,17 @@
+             captureSessionRequestedNs = SystemClock.elapsedRealtimeNanos();
+             diagnostics.log("capture session requested: recording=" + recordingSize
+                     + ", fpsRange=" + activeFpsRange);
+-            device.createCaptureSession(
+-                    Arrays.asList(recordingSurface),
+-                    sessionCallback,
+-                    cameraHandler
+-            );
+-        } catch (CameraAccessException | IllegalArgumentException e) {
++            if (Build.VERSION.SDK_INT >= 28 && physicalLens != null) {
++                android.hardware.camera2.params.OutputConfiguration output =
++                        new android.hardware.camera2.params.OutputConfiguration(recordingSurface);
++                output.setPhysicalCameraId(physicalLens);
++                device.createCaptureSessionByOutputConfigurations(
++                        Collections.singletonList(output), sessionCallback, cameraHandler);
++            } else {
++                device.createCaptureSession(Arrays.asList(recordingSurface), sessionCallback, cameraHandler);
++            }
++        } catch (CameraAccessException | RuntimeException e) {
++            if (restoreAutoLens("create session")) return;
+             if (activeFrameRate == RoundVideoSession.FrameRate.FPS_60) {
+                 fallbackTo30Fps("60 fps session creation rejected", e);
+             } else {
+@@ -1508,6 +1612,7 @@
+                                 + (wasSwitch ? ", switchPath=SEQUENTIAL"
+                                 + ", switchElapsedMs=" + elapsedMs(cameraSwitchStartedNs) : ""));
+                         previewView.post(RoundVideoCameraController.this::updatePreviewTransform);
++                        discoverLenses();
+                         callback.onConfigured(
+                                 new CameraInfo(
+                                         activeFacing,
+@@ -1525,6 +1630,7 @@
+                             switchCameraIfNeeded(requestedFacing);
+                         }
+                     } catch (Exception e) {
++                        if (restoreAutoLens("submit request")) return;
+                         if (dualActiveMode) {
+                             fallbackFromDualMode("active request submission failed", e, false);
+                         } else if (activeFrameRate == RoundVideoSession.FrameRate.FPS_60) {
+@@ -1551,6 +1657,7 @@
+                         diagnostics.log("stale capture session configuration failure ignored");
+                         return;
+                     }
++                    if (restoreAutoLens("configure session")) return;
+                     if (dualActiveMode) {
+                         fallbackFromDualMode(
+                                 "active session configuration failed",
+@@ -1769,6 +1876,11 @@
+                         @NonNull TotalCaptureResult result
+                 ) {
+                     if (session != captureSession) return;
++                    if (changingLens) {
++                        cameraHandler.removeCallbacks(lensTimeout);
++                        changingLens = false;
++                        callback.onLensesChanged();
++                    }
+                     verifyTorchResult(request, result);
+                     Long timestampNs = result.get(CaptureResult.SENSOR_TIMESTAMP);
+                     if (timestampNs == null || timestampNs <= captureFpsLastTimestampNs) return;
+@@ -1938,6 +2050,7 @@
+     }
+ 
+     private void applyZoom(@NonNull CaptureRequest.Builder builder) {
++        if (physicalLens != null) return; // physical output, no logical zoom/crop
+         float minimum = 1f;
+         if (android.os.Build.VERSION.SDK_INT >= 30 && characteristics != null && app.nebulagram.ui.NebulaCameraSettings.enabled("ultrawide")
+                 && Integer.valueOf(CameraCharacteristics.LENS_FACING_BACK).equals(characteristics.get(CameraCharacteristics.LENS_FACING))) {
+@@ -2338,9 +2451,16 @@
+             @NonNull CameraCandidate current,
+             @NonNull RoundVideoSession.CameraFacing facing
+     ) {
+-        return facing == RoundVideoSession.CameraFacing.BACK
+-                && hasFlashUnit(candidate.characteristics)
+-                && !hasFlashUnit(current.characteristics);
++        if (facing != RoundVideoSession.CameraFacing.BACK) return false;
++        boolean flash = hasFlashUnit(candidate.characteristics);
++        if (flash != hasFlashUnit(current.characteristics)) return flash;
++        if (Build.VERSION.SDK_INT < 28) return false;
++        try {
++            return candidate.characteristics.getPhysicalCameraIds().size()
++                    > current.characteristics.getPhysicalCameraIds().size();
++        } catch (RuntimeException ignored) {
++            return false;
++        }
+     }
+ 
+     private static boolean hasFlashUnit(@NonNull CameraCharacteristics characteristics) {
+@@ -2635,6 +2755,7 @@
+     }
+ 
+     private void closeCameraAndSurfaces() {
++        resetLenses();
+         cancelCommonStartWait();
+         Handler handler = cameraHandler;
+         if (handler != null) handler.removeCallbacks(firstFrameTimeoutRunnable);
+diff --git a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoSession.java b/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoSession.java
+--- a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoSession.java
++++ b/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoSession.java
+@@ -759,7 +759,20 @@
+         return true;
+     }
+ 
+-    /** Applies normalized camera zoom in the inclusive range from zero to one. */
++    public java.util.List<app.nebulagram.ui.NebulaRoundLens> getLenses() { return cameraController.lenses(); }
++    public String getPhysicalLens() { return cameraController.physicalLens(); }
++    public boolean isChangingLens() { return cameraController.changingLens(); }
++
++    @MainThread
++    public boolean selectLens(@Nullable String id) {
++        requireMainThread();
++        if (state != State.RECORDING || cameraSwitching || activeFacing != CameraFacing.BACK
++                || !cameraController.selectLens(id)) return false;
++        zoomProgress = 0f;
++        notifyState();
++        return true;
++    }
++
+     @MainThread
+     public boolean setExposure(float value) {
+         requireMainThread();
+@@ -767,7 +780,7 @@
+     }
+     public boolean setZoom(float progress) {
+         requireMainThread();
+-        if (state != State.RECORDING || cameraSwitching) return false;
++        if (state != State.RECORDING || cameraSwitching || isChangingLens() || getPhysicalLens() != null) return false;
+         zoomProgress = clamp(progress, 0f, 1f);
+         return cameraController.setZoom(zoomProgress);
+     }
+@@ -922,6 +935,13 @@
+                         boolean cameraSwitch
+                 ) {
+                     mainHandler.post(() -> handleCameraConfigured(info, cameraSwitch));
++                }
++
++                @Override
++                public void onLensesChanged() {
++                    mainHandler.post(() -> {
++                        if (state == State.RECORDING) notifyCapabilities();
++                    });
+                 }
+ 
+                 @Override
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
+@@ -132,6 +132,7 @@
+     private boolean pinchZoomActive;
+     /** NebulaGram: тот же ползунок зума, что и у прежней камеры кружков. */
+     private app.nebulagram.ui.NebulaZoomSlider nebulaZoomSlider;
++    private app.nebulagram.ui.NebulaLensBar nebulaLensBar;
+     private boolean heavyOperationsStopped;
+     private float previousWindowBrightness = Float.NaN;
+     private int textureViewSize;
+@@ -292,6 +293,10 @@
+         FrameLayout.LayoutParams nebulaZoomParams = new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(96), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+         nebulaZoomParams.bottomMargin = dp(116);
+         addView(nebulaZoomSlider, nebulaZoomParams);
++        nebulaLensBar = new app.nebulagram.ui.NebulaLensBar(context, this::selectNebulaLens,
++                () -> stepNebulaZoom(false), () -> stepNebulaZoom(true));
++        addView(nebulaLensBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 100,
++                Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM, 0, 0, 0, 64));
+         super.setVisibility(INVISIBLE);
+     }
+ 
+@@ -674,6 +679,20 @@
+                 > MeasureSpec.getSize(widthMeasureSpec) * 1.3f
+                 ? AndroidUtilities.roundPlayingMessageSize
+                 : AndroidUtilities.roundMessageSize;
++        boolean lenses = nebulaLensBar != null && nebulaLensBar.getVisibility() == VISIBLE;
++        LayoutParams buttons = (LayoutParams) buttonsLayout.getLayoutParams();
++        buttons.gravity = Gravity.BOTTOM | (lenses ? Gravity.CENTER_HORIZONTAL : Gravity.LEFT);
++        LayoutParams zoom = (LayoutParams) nebulaZoomSlider.getLayoutParams();
++        zoom.bottomMargin = dp(lenses ? 40 : 116);
++        int panelWidth = MeasureSpec.getSize(widthMeasureSpec);
++        int barWidth = Math.min(panelWidth, dp(404));
++        nebulaLensBar.getLayoutParams().width = barWidth;
++        zoom.width = lenses ? Math.max(dp(48), barWidth - dp(80)) : LayoutParams.MATCH_PARENT;
++        int available = MeasureSpec.getSize(heightMeasureSpec) - getPaddingBottom();
++        if (lenses) newSize = Math.min(newSize, Math.max(dp(112), available - dp(228)));
++        int lift = lenses ? Math.max(0, dp(176) - (available - newSize - dp(28)) / 2) : 0;
++        ((LayoutParams) cameraContainer.getLayoutParams()).bottomMargin = lift;
++        ((LayoutParams) muteImageView.getLayoutParams()).bottomMargin = lift;
+         if (textureViewSize != newSize) {
+             textureViewSize = newSize;
+             cameraContainer.getLayoutParams().width = newSize + dp(28);
+@@ -1007,7 +1026,9 @@
+                 capabilities.getRequestedFacing() == RoundVideoSession.CameraFacing.FRONT
+                         ? RoundVideoSession.CameraFacing.BACK
+                         : RoundVideoSession.CameraFacing.FRONT;
++        if (session.isChangingLens()) return;
+         if (session.setCameraFacing(facing)) {
++            zoomProgress = 0f;
+             switchCameraDrawable.setCurrentFrame(0);
+             switchCameraDrawable.start();
+         }
+@@ -1049,6 +1070,7 @@
+         boolean cameraControls = stateInfo != null
+                 && stateInfo.canControlCamera()
+                 && !cameraFlipInProgress;
++        cameraControls &= session != null && !session.isChangingLens();
+         switchCameraButton.setEnabled(cameraControls);
+         updateNebulaZoomSlider(cameraControls);
+         flashButton.setEnabled(cameraControls
+@@ -1070,6 +1092,7 @@
+     }
+ 
+     private boolean handleZoomTouch(View view, MotionEvent event) {
++        if (session != null && (session.getPhysicalLens() != null || session.isChangingLens())) return false;
+         if (session == null || stateInfo == null) {
+             return false;
+         }
+@@ -1164,9 +1187,34 @@
+         return capabilities == null ? 1f : capabilities.getMaximumZoomRatio();
+     }
+ 
++    private void selectNebulaLens(String id) {
++        if (session == null || cameraFlipInProgress || !session.selectLens(id)) return;
++        if (zoomResetAnimator != null) zoomResetAnimator.cancel();
++        pinchZoomActive = false;
++        zoomProgress = 0f;
++        nebulaZoomSlider.stopMotion();
++        updateButtons();
++    }
++
++    private void stepNebulaZoom(boolean increase) {
++        float min = nebulaMinimumZoom(), max = nebulaMaximumZoom();
++        float value = app.nebulagram.ui.NebulaRoundZoom.factor(zoomProgress, min, max);
++        nebulaZoomSlider.stopMotion();
++        applyNebulaZoom(Math.max(min, Math.min(max, value + (increase ? .1f : -.1f))));
++    }
++
+     private void updateNebulaZoomSlider(boolean cameraControls) {
+         if (nebulaZoomSlider == null) return;
+         float maximum = nebulaMaximumZoom();
++        boolean rear = isRecordingState() && session != null && capabilities != null
++                && capabilities.getActiveFacing() == RoundVideoSession.CameraFacing.BACK && !cameraFlipInProgress;
++        String lens = rear ? session.getPhysicalLens() : null;
++        nebulaLensBar.update(rear ? session.getLenses() : null, lens, cameraControls,
++                cameraControls && lens == null && maximum > 1.01f);
++        if (lens != null || (session != null && session.isChangingLens())) {
++            nebulaZoomSlider.setVisibility(View.GONE);
++            return;
++        }
+         if (!cameraControls || maximum <= 1.01f) {
+             // Во время переключения камеры ползунок не прячем: прыжок раздражает.
+             if (!cameraFlipInProgress || !isRecordingState()) nebulaZoomSlider.setVisibility(View.GONE);
+@@ -1176,7 +1224,11 @@
+         float minimum = nebulaMinimumZoom();
+         nebulaZoomSlider.setRange(minimum, maximum);
+         nebulaZoomSlider.setCameraFacing(front);
+-        nebulaZoomSlider.setCameraStops(app.nebulagram.ui.NebulaRoundZoom.stops(front, minimum, maximum));
++        if (rear && !session.getLenses().isEmpty()) {
++            nebulaZoomSlider.setLensStops(session.getLenses());
++        } else {
++            nebulaZoomSlider.setCameraStops(app.nebulagram.ui.NebulaRoundZoom.stops(front, minimum, maximum));
++        }
+         syncNebulaZoomSlider();
+         nebulaZoomSlider.setVisibility(View.VISIBLE);
+         // The controller publishes its real starting ratio once the camera opens; relabel then.
+@@ -1198,7 +1250,8 @@
+     }
+ 
+     private void applyNebulaZoom(float factor) {
+-        if (session == null || stateInfo == null || !stateInfo.canControlCamera()) return;
++        if (session == null || stateInfo == null || !stateInfo.canControlCamera()
++                || session.isChangingLens() || session.getPhysicalLens() != null) return;
+         if (Float.isNaN(factor) || Float.isInfinite(factor)) return;
+         float maximum = nebulaMaximumZoom();
+         float minimum = nebulaMinimumZoom();

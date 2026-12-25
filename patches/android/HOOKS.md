@@ -2230,3 +2230,7 @@ The local settings preview is independent from real chat permissions. The privat
 
 ### 0529-header-and-bot-motion.patch
 ActionBar: снег и прокрутка счётчика; ProfileActivity, ProfileActionsView: раскрытие аватара и масштаб кнопок бота.
+
+### 0536-round-camerax-manual-lenses.patch
+
+В кружках CameraX перечисляет физические модули активной задней камеры. RoundVideoCameraController назначает выбранный модуль выходу Camera2 на существующей поверхности записи. При отказе или отсутствии первого кадра возвращается в AUTO. Проверка — scripts/check-camera-lenses.py.

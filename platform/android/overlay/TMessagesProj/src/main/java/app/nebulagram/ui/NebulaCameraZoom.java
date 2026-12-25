@@ -99,7 +99,7 @@ public final class NebulaCameraZoom {
         return primary == null ? null : new NebulaZoomCapabilities(modules, primary, stops);
     }
 
-    private static float focal(CameraCharacteristics info) {
+    static float focal(CameraCharacteristics info) {
         float[] lengths = info.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS);
         SizeF sensor = info.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE);
         float value = lengths == null || lengths.length == 0 || sensor == null || sensor.getWidth() <= 0 ? 0f : 36f * lengths[0] / sensor.getWidth();

@@ -18,7 +18,7 @@ def block(signature):
 
 discovery = '\n'.join(block(signature) for signature in [
     'private static final class Camera', 'public static NebulaZoomCapabilities discover',
-    'private static float focal']).replace('android.graphics.ImageFormat.JPEG', 'ImageFormat.JPEG')
+    'static float focal']).replace('android.graphics.ImageFormat.JPEG', 'ImageFormat.JPEG')
 java = r'''
 import app.nebulagram.ui.NebulaZoomCapabilities;
 import java.util.*;
