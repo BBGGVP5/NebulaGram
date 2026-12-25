@@ -1,0 +1,305 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+@@ -504,6 +504,64 @@
+         private final Paint gradientPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+         private final Drawable closeDrawable;
+         private boolean isPremiumMode = false;
++        private boolean ios, typed;
++        private float reveal;
++        private float remaining;
++        private int accent, icon;
++        private Drawable mic, plane;
++        private app.nebulagram.ui.NebulaIosSend pill;
++
++        void setIosState(boolean enabled, boolean typed, float remaining, int accent, int icon) {
++            if (!enabled && !ios) return;
++            if (enabled && pill == null) {
++                pill = new app.nebulagram.ui.NebulaIosSend();
++                mic = ContextCompat.getDrawable(getContext(), R.drawable.input_mic).mutate();
++                plane = ContextCompat.getDrawable(getContext(), R.drawable.send_plane_24).mutate();
++                plane.setColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN);
++            }
++            if (enabled && (!ios || this.icon != icon)) {
++                mic.setColorFilter(icon, PorterDuff.Mode.SRC_IN);
++            }
++            this.ios = enabled;
++            this.typed = typed;
++            this.remaining = remaining;
++            this.accent = accent;
++            this.icon = icon;
++            invalidate();
++        }
++
++        @Override
++        public boolean dispatchTouchEvent(MotionEvent event) {
++            if (ios && event.getActionMasked() == MotionEvent.ACTION_DOWN
++                    && event.getX() < getWidth() - dp(typed ? 56 : 44)) return false;
++            return super.dispatchTouchEvent(event);
++        }
++
++        @Override
++        protected void dispatchDraw(Canvas canvas) {
++            if (!ios) {
++                super.dispatchDraw(canvas);
++                return;
++            }
++            int y = getHeight() / 2;
++            if (reveal < 1f) {
++                int x = getWidth() - dp(22);
++                int half = dp(13);
++                mic.setAlpha(Math.round(255 * (1f - reveal)));
++                mic.setBounds(x - half, y - half, x + half, y + half);
++                mic.draw(canvas);
++            }
++            if (reveal > 0f) {
++                int x = getWidth() - dp(29);
++                int half = dp(11);
++                canvas.save();
++                canvas.scale(reveal, reveal, x, y);
++                pill.draw(canvas, getWidth(), getHeight(), accent, remaining);
++                plane.setBounds(x - half, y - half, x + half, y + half);
++                plane.draw(canvas);
++                canvas.restore();
++            }
++        }
+ 
+         public SlowModeBtn(@NonNull Context context) {
+             super(context);
+@@ -602,6 +660,64 @@
+     public EditTextCaption messageEditText;
+     private SlowModeBtn slowModeButton;
+     private int slowModeTimer;
++    private String nebulaClockText;
++    private ValueAnimator nebulaClockMorph;
++
++    private void nebulaClockProgress(float value) {
++        slowModeButton.reveal = value;
++        nebulaComposerStyle.setCooldownProgress(value);
++        slowModeButton.invalidate();
++        nebulaInvalidatePanel();
++    }
++
++    private void nebulaInvalidatePanel() {
++        if (!nebulaComposerStyle.iosPanel()) return;
++        org.telegram.ui.Components.chat.ChatInputViewsContainer input = findInputViewsContainer();
++        if (input != null) input.invalidate();
++    }
++
++    // Present the server's timer without changing Telegram's send restrictions,
++    // the boost dialog or the separately enabled slow-mode queue.
++    private void nebulaUpdateClock(boolean typed) {
++        if (slowModeButton == null || sendButton == null) return;
++        boolean show = nebulaComposerStyle.iosPanel() && !isInScheduleMode()
++                && slowModeTimer > 0 && slowModeTimer < Integer.MAX_VALUE - 1
++                && info != null && info.slowmode_seconds > 0 && !slowModeButton.isPremiumMode
++                && editingMessageObject == null && !recordingAudioVideo
++                && !animatorEphemeralMessageVisibility.getValue();
++        if (!show && !slowModeButton.ios && nebulaClockText == null) return;
++        float remaining = 0f;
++        if (show) {
++            long ms = slowModeTimer * 1000L - ConnectionsManager.getInstance(currentAccount).getCurrentTimeMillis();
++            remaining = Math.min(1f, Math.max(0f, ms / (info.slowmode_seconds * 1000f)));
++        }
++        String text = show && slowModeButton.getText() != null ? slowModeButton.getText().toString() : null;
++        if (!TextUtils.equals(nebulaClockText, text)) {
++            nebulaClockText = text;
++            slowModeButton.setContentDescription(text);
++            updateFieldHint(false);
++        }
++        boolean ring = show && typed;
++        if (slowModeButton.typed != ring || slowModeButton.ios != show) {
++            if (nebulaClockMorph != null) nebulaClockMorph.cancel();
++            float target = ring ? 1f : 0f;
++            if (show && slowModeButton.ios && slowModeButton.getVisibility() == VISIBLE && !isPaused) {
++                nebulaClockMorph = ValueAnimator.ofFloat(slowModeButton.reveal, target);
++                nebulaClockMorph.setDuration(190);
++                nebulaClockMorph.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
++                nebulaClockMorph.addUpdateListener(a -> nebulaClockProgress((float) a.getAnimatedValue()));
++                nebulaClockMorph.start();
++            } else {
++                nebulaClockProgress(target);
++            }
++        }
++        if (sendButton.iosRemaining != remaining) {
++            sendButton.iosRemaining = remaining;
++            if (sendButton.getVisibility() == VISIBLE) sendButton.invalidate();
++        }
++        slowModeButton.setIosState(show, ring, remaining, getThemedColor(Theme.key_chat_messagePanelSend),
++                getThemedColor(Theme.key_glass_defaultIcon));
++    }
+     private Runnable updateSlowModeRunnable;
+     private SendButtonBlockedByTypingView sendButtonBlockedByTypingView;
+     private SendButton sendButton;
+@@ -3153,6 +3269,7 @@
+     @Keep
+     public void setExitTransition(float value) {
+         exitTransition = value;
++        nebulaInvalidatePanel();
+         if (recordCircle != null) {
+             recordCircle.invalidate();
+         }
+@@ -3297,6 +3414,7 @@
+         @Keep
+         public void setScale(float value) {
+             scale = value;
++            nebulaInvalidatePanel();
+             invalidate();
+         }
+ 
+@@ -5200,6 +5318,13 @@
+             }
+ 
+             @Override
++            protected boolean iosCapsule() {
++                return nebulaComposerStyle.iosPanel() && !nebulaComposerStyle.ownsRecordingIsland()
++                        && !isOpen() && !isInScheduleMode() && !recordingAudioVideo
++                        && !dictTypingIntoField() && !animatorEphemeralMessageVisibility.getValue();
++            }
++
++            @Override
+             public boolean isInactive() {
+                 return !isInScheduleMode() && slowModeTimer == Integer.MAX_VALUE;
+             }
+@@ -5213,6 +5338,7 @@
+             public void setAlpha(float alpha) {
+                 super.setAlpha(alpha);
+                 updateAttachButtonTranslationX();
++                nebulaInvalidatePanel();
+             }
+         };
+         sendButton.setVisibility(INVISIBLE);
+@@ -9174,6 +9300,7 @@
+         aiButton.animate().cancel();
+         aiButton.setVisibility(View.VISIBLE);
+         aiButton.animate()
++            .setUpdateListener(animation -> nebulaInvalidatePanel())
+             .alpha(show ? 1.0f : 0.0f)
+             .scaleX(show ? 1.0f : 0.6f)
+             .scaleY(show ? 1.0f : 0.6f)
+@@ -11657,6 +11784,15 @@
+         if (messageEditText == null) {
+             return;
+         }
++        if (nebulaClockText != null && nebulaComposerStyle.iosPanel() && sendPlainEnabled
++                && overrideHint == null && editingMessageObject == null && !isInScheduleMode()) {
++            SpannableStringBuilder clock = new SpannableStringBuilder("• " + nebulaClockText);
++            ColoredImageSpan icon = new ColoredImageSpan(R.drawable.msg_recent);
++            icon.setSize(dp(16));
++            clock.setSpan(icon, 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
++            messageEditText.setHintText(clock, false);
++            return;
++        }
+         if (overrideHint != null) {
+             messageEditText.setHintText(overrideHint, animated);
+             messageEditText.setHintText2(overrideHint2, animated);
+@@ -12916,6 +13052,7 @@
+         }
+         updateSendButtonPaid();
+         final CharSequence message = messageEditText == null ? "" : AndroidUtilities.getTrimmedString(messageEditText.getTextToUse());
++        nebulaUpdateClock(message.length() > 0 || forceShowSendButton);
+         boolean shownSendButton = false;
+         if (slowModeTimer > 0 && slowModeTimer != Integer.MAX_VALUE && !isSlowModeIgnored()) {
+             if (slowModeButton.getVisibility() != VISIBLE) {
+@@ -19885,6 +20022,8 @@
+                 && MeasureSpec.getSize(widthMeasureSpec) >= dp(260);
+         nebulaComposerStyle.setRecordingPanels(recordPanel, recordedAudioPanel, nebulaRecordingSupported);
+         boolean nebulaRecordingIslands = nebulaRecordingSupported && app.nebulagram.ui.NebulaAppearance.iosComposer();
++        boolean iosInput = nebulaRecordingIslands && app.nebulagram.ui.NebulaComposer.style()
++                == app.nebulagram.ui.NebulaComposer.IOS;
+         if (recordTimeContainer != null) {
+             int padding = dp(nebulaRecordingIslands ? 8 : 13);
+             if (recordTimeContainer.getPaddingLeft() != padding) {
+@@ -19893,7 +20032,7 @@
+         }
+         if (recordTimerView != null) {
+             MarginLayoutParams timerParams = (MarginLayoutParams) recordTimerView.getLayoutParams();
+-            int margin = dp(nebulaRecordingIslands ? 30 : 6);
++            int margin = dp(iosInput ? 2 : nebulaRecordingIslands ? 30 : 6);
+             if (timerParams.leftMargin != margin) {
+                 timerParams.leftMargin = margin;
+                 recordTimerView.forceLayout();
+@@ -19978,7 +20117,13 @@
+         updateFieldRight(lastAttachVisible);
+         // Hide editing-only controls as before; recording still occupies the same three columns.
+         boolean keepComposerRails = nebulaRecordingIslands && (richDraftPreview == null || richDraftPreview.getVisibility() != VISIBLE);
++        boolean wasIosPanel = nebulaComposerStyle.iosPanel();
++        nebulaComposerStyle.bindActions(iosInput, sendButton, slowModeButton, recordTimerView);
+         nebulaComposerStyle.prepare(this, messageEditText, MeasureSpec.getSize(widthMeasureSpec), nebulaSupported || keepComposerRails);
++        if (wasIosPanel != nebulaComposerStyle.iosPanel()) {
++            nebulaUpdateClock(messageEditText != null && messageEditText.length() > 0);
++            if (sendButton != null) sendButton.invalidate();
++        }
+         // Editing can expose AI for a single line: reserve a separate row above the paperclip.
+         textFieldContainer.setMinimumHeight(app.nebulagram.ui.NebulaComposerSlots.accessoryHeight(
+                 nebulaComposerStyle.isActive(), shownAiButton, dp(DEFAULT_HEIGHT), dp(4)));
+@@ -20534,6 +20679,11 @@
+             }
+         }
+ 
++        private app.nebulagram.ui.NebulaIosSend iosPill;
++        private float iosRemaining;
++
++        protected boolean iosCapsule() { return false; }
++
+         private int circleWidth = -1, circleHeight = -1;
+         public void setCircleSize(int size) {
+             this.circleWidth = size;
+@@ -20546,6 +20696,7 @@
+         }
+ 
+         public int getCircleWidth() {
++            if (iosCapsule()) return dp(50);
+             if (circleWidth >= 0)
+                 return circleWidth;
+             return getMeasuredHeight() - dp(8);
+@@ -20743,7 +20894,11 @@
+                 if (left > 0) postInvalidateDelayed(left + 16);
+             }
+             // user 11-25: no halo around the send button while Always-AI rewrites (aiFx.drawGlow)
+-            if (isNewDesignSendButton) {
++            final boolean ios = isNewDesignSendButton && iosCapsule();
++            if (ios) {
++                if (iosPill == null) iosPill = new app.nebulagram.ui.NebulaIosSend();
++                iosPill.draw(canvas, getMeasuredWidth(), getMeasuredHeight(), backgroundPaint.getColor(), iosRemaining);
++            } else if (isNewDesignSendButton) {
+                 canvas.drawRoundRect(backgroundRect, dp(RADIUS), dp(RADIUS), backgroundPaint);
+             }
+             if (aiFxOn) aiFx.drawUnder(canvas, backgroundRect, backgroundPaint.getColor());
+@@ -20753,7 +20908,8 @@
+ 
+             int x, y;
+             if (isNewDesignSendButton) {
+-                x = Math.round(backgroundRect.right - backgroundRect.height() / 2f - drawable.getIntrinsicWidth() / 2f);
++                x = Math.round((ios ? backgroundRect.centerX() : backgroundRect.right - backgroundRect.height() / 2f)
++                        - drawable.getIntrinsicWidth() / 2f);
+                 y = Math.round(backgroundRect.top + backgroundRect.height() / 2f - drawable.getIntrinsicHeight() / 2f);
+             } else {
+                 x = getMeasuredWidth() - getMeasuredHeight() / 2 - drawable.getIntrinsicWidth() / 2;
+@@ -20996,6 +21152,7 @@
+         }
+ 
+         public int width(int h) {
++            if (iosCapsule()) return dp(56);
+             final float openProgress = isOpen() ? 1.0f : 0.0f;
+             final float priceProgress = starsPrice > 0 ? 1.0f : 0.0f;
+             return (int) lerp(circlePadX + getCircleWidth() + circlePadX, dp(9 + 9) + dp(isNewDesignSendButton ? (10 + 10) : (11 + 11)) + priceText.getAnimateToWidth(), priceProgress * openProgress);
+@@ -21006,6 +21163,7 @@
+         }
+ 
+         public int height(int h) {
++            if (iosCapsule()) return dp(44);
+             final float priceProgress = starsPrice > 0 ? 1.0f : 0.0f;
+             return (int) lerp(circlePadY + getCircleHeight() + circlePadY, dp(32), priceProgress);
+         }
+@@ -21101,6 +21259,10 @@
+         private static final int RADIUS = 19;
+ 
+         private void checkBackgroundRect() {
++            if (iosCapsule()) {
++                app.nebulagram.ui.NebulaIosSend.bounds(backgroundRect, getMeasuredWidth(), getMeasuredHeight());
++                return;
++            }
+             final float margin = dpf2(3);
+             final float height = dpf2(38);
+             final float width = lerp(

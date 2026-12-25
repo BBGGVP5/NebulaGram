@@ -485,10 +485,8 @@ public class NebulaSectionFragment extends BaseFragment {
         composerPreview = new NebulaComposerPreview(context);
         NebulaCard composer = new NebulaCard(context);
         if (!NebulaExpressive.enabled()) {
-            // Три вида поля ввода одной строкой: переключатель с третьим состоянием
-            // врать не умеет, а выбор из списка показывает все варианты сразу.
             String[] composerStyles = {"Telegram", NebulaText.text("Expressive", "Expressive"),
-                    NebulaText.text("Кнопки", "Buttons")};
+                    NebulaText.text("Кнопки", "Buttons"), "iOS"};
             NebulaRow composerStyle = new NebulaRow(context).icon(R.drawable.msg_edit)
                     .title(NebulaText.text("Поле ввода", "Composer"))
                     .value(NebulaComposer.title()).trailing(NebulaRow.TRAIL_CHEVRON);
@@ -498,7 +496,7 @@ public class NebulaSectionFragment extends BaseFragment {
                     .setItems(composerStyles, (dialog, which) -> {
                         NebulaComposer.setStyle(which);
                         composerStyle.value(NebulaComposer.title());
-                        if (composerPreview != null) composerPreview.invalidate();
+                        if (composerPreview != null) composerPreview.refresh();
                     }).create()));
             composer.add(composerStyle);
         } else {

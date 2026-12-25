@@ -28,6 +28,28 @@ public final class NebulaComposerStyle {
     private ChatReplyContainer replyPreview;
     private View recordPanel, recordedPanel;
     private boolean recordingSupported;
+    private boolean ios;
+    private View send, cooldown, timer;
+    private float cooldownProgress;
+
+    public void bindActions(boolean ios, View send, View cooldown, View timer) {
+        this.ios = ios;
+        this.send = send;
+        this.cooldown = cooldown;
+        this.timer = timer;
+    }
+
+    public boolean iosPanel() { return active && ios; }
+
+    public void setCooldownProgress(float value) {
+        cooldownProgress = value;
+    }
+
+    private float actionProgress() {
+        float plane = visiblePanel(send) ? send.getAlpha() : 0f;
+        float timer = visiblePanel(cooldown) ? cooldown.getAlpha() * cooldownProgress : 0f;
+        return Math.max(0f, Math.min(1f, Math.max(plane, timer)));
+    }
     private float pullProgress;
 
     // Draw once, immediately above the glass and below the native controls.
@@ -158,12 +180,16 @@ public final class NebulaComposerStyle {
             insetEditor = editor;
             baseLeft = params.leftMargin;
             baseRight = params.rightMargin;
-            params.leftMargin = insetLeft = baseLeft + AndroidUtilities.dp(baseLeft > AndroidUtilities.dp(50) ? 20 : 14);
+            params.leftMargin = insetLeft = baseLeft + AndroidUtilities.dp(baseLeft > AndroidUtilities.dp(50)
+                    ? (ios && botMenu == null ? 10 : 20) : 14);
             // Emoji remains inside the input even when native code hides the paperclip.
             // The «Aa» toggle sits between the text and the emoji, not over the emoji.
             View toggle = formatToggle(editor);
             int toggleSpace = toggle != null && toggle.getVisibility() == View.VISIBLE ? AndroidUtilities.dp(34) : 0;
             int reserve = Math.max(baseRight - toggleSpace, AndroidUtilities.dp(50)) + AndroidUtilities.dp(6);
+            // The editor's parent already reserves the outer 44dp action slot.
+            // Keep the text, emoji and format toggle stationary during the morph.
+            if (ios) reserve = Math.max(reserve, AndroidUtilities.dp(58));
             params.rightMargin = insetRight = reserve + toggleSpace;
             if (toggleSpace > 0) placeToggle(toggle, reserve - AndroidUtilities.dp(2));
         } else {
@@ -257,9 +283,9 @@ public final class NebulaComposerStyle {
             ViewGroup parent = (ViewGroup) emoji.getParent();
             // Move first. Drawing reads the resulting positions in its own coordinate space.
             move(attachment, parent.getPaddingLeft());
-            move(emoji, parent.getWidth() - parent.getPaddingRight() - AndroidUtilities.dp(6) - emoji.getMeasuredWidth());
+            move(emoji, parent.getWidth() - parent.getPaddingRight() - AndroidUtilities.dp(ios ? 8 : 6) - emoji.getMeasuredWidth());
             if (senderSelect != null && senderSelect.getVisibility() == View.VISIBLE && senderSelect.getParent() == parent) {
-                move(senderSelect, AndroidUtilities.dp(60));
+                move(senderSelect, AndroidUtilities.dp(ios ? 54 : 60));
             }
             if (botMenu != null && botMenu.getParent() == parent) move(botMenu, AndroidUtilities.dp(60));
             controlsMoved = true;
@@ -277,7 +303,11 @@ public final class NebulaComposerStyle {
         ViewGroup parent = (ViewGroup) view.getParent();
         ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) view.getLayoutParams();
         // Absolute position prevents drift over repeated multiline layouts.
-        int top = parent.getPaddingTop() + params.topMargin - AndroidUtilities.dp(active ? 8 : 0);
+        int top = parent.getPaddingTop() + params.topMargin - AndroidUtilities.dp(active && !ios ? 8 : 0);
+        if (iosPanel() && view == aiButton) {
+            // Keep the tools stacked above the clip, including drafts taller than four lines.
+            top = parent.getHeight() - AndroidUtilities.dp(84);
+        }
         view.layout(view.getLeft(), top, view.getRight(), top + view.getMeasuredHeight());
     }
 
@@ -326,10 +356,30 @@ public final class NebulaComposerStyle {
         // empty end caps first, then extend the centre without overlapping glass.
         float expand = Math.max(0f, 2f * pullProgress - 1f);
         int capAlpha = Math.round(background.getAlpha() * Math.max(0f, 1f - 2f * pullProgress));
-        surfaces[0].setAlpha(capAlpha);
-        surfaces[2].setAlpha(capAlpha);
+        // The native send animation drives both the action and its glass. No
+        // separate animator can finish late after a rapid send/delete sequence.
+        boolean unified = iosPanel();
+        float recordingT = 0f;
+        if (unified && recording && !visiblePreview(replyPreview, drawingParent)
+                && !visiblePreview(editPreview, drawingParent)) {
+            recordingT = Math.max(visiblePanel(recordPanel)
+                    ? recordPanel.getAlpha() * (timer == null ? 1f : timer.getAlpha()) : 0f,
+                    visiblePanel(recordedPanel) ? recordedPanel.getAlpha() : 0f);
+        }
+        float sendT = unified ? Math.max(recordingT, actionProgress()) : 0f;
+        editorLeft -= Math.round((editorLeft - left) * recordingT);
+        editorRight += Math.round((right - editorRight) * sendT);
+        surfaces[0].setAlpha(Math.round(capAlpha * (1f - recordingT)));
+        surfaces[2].setAlpha(Math.round(capAlpha * (1f - sendT)));
         if (capAlpha > 0 && (recording || attachment != null && attachment.getVisibility() == View.VISIBLE)) {
-            surface(canvas, surfaces[0], left, padded.bottom - diameter, left + diameter, padded.bottom, padding);
+            int width = Math.min(diameter, editorLeft - left - Math.round(gap * (1f - recordingT)));
+            int rise = 0;
+            if (unified && !recording && visiblePreview(aiButton, drawingParent)) {
+                int aiTop = Math.round(position(aiButton, drawingParent, false));
+                rise = Math.round(Math.min(AndroidUtilities.dp(40), Math.max(0, padded.bottom - diameter - aiTop))
+                        * aiButton.getAlpha());
+            }
+            if (width > 0) surface(canvas, surfaces[0], left, padded.bottom - width - rise, left + width, padded.bottom, padding);
         }
         editorLeft -= Math.round((editorLeft - padded.left) * expand);
         editorRight += Math.round((padded.right - editorRight) * expand);
@@ -350,12 +400,19 @@ public final class NebulaComposerStyle {
             surfaces[1].setAlpha(0);
         }
         if (capAlpha > 0) {
-            surface(canvas, surfaces[2], right - diameter, padded.bottom - diameter, right, padded.bottom, padding);
+            int width = Math.round(diameter * (1f - sendT));
+            if (width > 0) {
+                int y = padded.bottom - (diameter + width) / 2;
+                surface(canvas, surfaces[2], right - width, y, right, y + width, padding);
+            }
         }
         smallButtonSurface(canvas, surfaces[3], drawingParent, replyClose, padding);
         if (!recording) {
-            smallButtonSurface(canvas, surfaces[4], drawingParent, aiButton, padding);
-            smallButtonSurface(canvas, surfaces[5], drawingParent, expandButton, padding);
+            if (!unified) smallButtonSurface(canvas, surfaces[4], drawingParent, aiButton, padding);
+            if (sendT < 1f) {
+                surfaces[5].setAlpha(Math.round(background.getAlpha() * (1f - sendT)));
+                smallButtonSurface(canvas, surfaces[5], drawingParent, expandButton, padding);
+            }
         }
         return true;
     }

@@ -345,6 +345,34 @@ check(bg.surfaces.size()==withoutField+1,"Buttons style must drop exactly the fi
 check(rim.count==beforeButtons+1,"switching back must restore frost once");
 style.setPullProgress(.6f);style.draw(new Canvas(),bg,root);style.setPullProgress(0f);
 check(rim.count==beforeButtons+1,"frost leaked over the pull hint");
+// The iOS composer must follow the actual animated action, even when the IME is translated.
+View iosSend=add(field,new View(),field.getWidth()-d,0,field.getWidth(),d), timer=new View();
+timer.setVisibility(View.GONE);
+style.bindActions(true,iosSend,timer,null);
+style.restoreInsets();style.prepare(host,editor,host.getWidth(),true);
+style.layout(emoji,attach,null,ai,expand);
+check(style.iosPanel()&&params.rightMargin>=dp(58),"iOS text inset");
+for(float fraction:new float[]{0f,.25f,.75f,1f,.5f,0f}){
+ iosSend.setAlpha(fraction);bg.surfaces.clear();bg.nodes.clear();
+ check(style.draw(new Canvas(),bg,root),"lost input during send");
+ Rect panel=bg.surfaces.get(1);
+ check(panel.right==pill.right+Math.round((right.right-pill.right)*fraction),"animated right edge");
+ check(panel.left==pill.left&&panel.bottom==pill.bottom,"editor drift");
+ check(rim.bounds.right==panel.right,"frost detached on send");
+ if(fraction<1)check(bg.surfaces.get(2).left>=panel.right-1,"overlap during send");
+ if(fraction==1)check(bg.surfaces.size()==(height==92?3:2),"ghost control behind plane");
+}
+timer.setVisibility(View.VISIBLE);timer.setAlpha(1);style.setCooldownProgress(1f);
+bg.surfaces.clear();style.draw(new Canvas(),bg,root);
+check(bg.surfaces.get(1).right==right.right,"slow mode ring outside field");
+style.setCooldownProgress(0f);timer.setVisibility(View.GONE);
+if(height==44){
+ recordingPanel.setVisibility(View.VISIBLE);recordingPanel.setAlpha(1f);style.setRecordingPanels(recordingPanel,recordedPanel,true);
+ bg.surfaces.clear();style.draw(new Canvas(),bg,root);
+ check(bg.surfaces.size()==1&&bg.surfaces.get(0).left==left.left&&bg.surfaces.get(0).right==right.right,"voice recording must join both ends");
+ recordingPanel.setVisibility(View.GONE);style.setRecordingPanels(recordingPanel,recordedPanel,false);
+}
+style.bindActions(false,null,null,null);
 int shortHeader=NebulaChatStyle.headerWidth(w,dp(120));int longHeader=NebulaChatStyle.headerWidth(w,dp(1000));
 check(shortHeader<=longHeader&&longHeader==w-dp(58)-dp(70),"dynamic header width");
 check((w-shortHeader)/2>=dp(64)-1,"header collides with back/avatar");
