@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 
 import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.UserConfig;
@@ -14,7 +15,6 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
-import java.util.Locale;
 
 /**
  * Local per-dialog daily chat streak tracker with pure-Java state transitions
@@ -299,12 +299,31 @@ public final class NebulaStreaks {
                 new int[]{12, 19, 8, 27, 15, 22, 6});
     }
 
+    static int[] currentWeek(State state, long today) {
+        long monday = today - (today + 3) % 7;
+        return state.weekStartDay == monday ? state.weekCounts : new int[7];
+    }
+
     public static String formatStartDate(long firstEpochDay) {
         if (firstEpochDay <= 0) {
             return NebulaText.text("Ещё не начато", "Not started yet");
         }
         Date date = new Date(firstEpochDay * 86_400_000L);
-        return new SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(date);
+        SimpleDateFormat format = new SimpleDateFormat("d MMM yyyy", LocaleController.getInstance().getCurrentLocale());
+        format.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+        return format.format(date);
+    }
+
+    static boolean russian() {
+        return "ru".equals(LocaleController.getInstance().getCurrentLocale().getLanguage());
+    }
+
+    public static String dayCount(int days) {
+        if (!russian()) return days + (days == 1 ? " day" : " days");
+        int units = days % 10, lastTwo = days % 100;
+        if (lastTwo >= 11 && lastTwo <= 14) return days + " дней";
+        if (units == 1) return days + " день";
+        return days + (units >= 2 && units <= 4 ? " дня" : " дней");
     }
 
     public static String profileRowText(int account, long dialogId) {
@@ -312,13 +331,13 @@ public final class NebulaStreaks {
         long today = todayEpochDay();
         int live = liveDays(s, today);
         if (live > 0) {
-            return live + " " + NebulaText.text("дн. подряд", "days streak");
+            return dayCount(live) + NebulaText.text(" подряд", " in a row");
         }
         if (canRestore(s, today)) {
-            return NebulaText.text("Восстановить: ", "Restore: ") + s.previousDays + " " + NebulaText.text("дн.", "days");
+            return NebulaText.text("Восстановить: ", "Restore: ") + dayCount(s.previousDays);
         }
         return s.bestDays > 0
-                ? NebulaText.text("Рекорд: ", "Record: ") + s.bestDays + " " + NebulaText.text("дн.", "days")
+                ? NebulaText.text("Рекорд: ", "Record: ") + dayCount(s.bestDays)
                 : NebulaText.text("Начать стрик", "Start a streak");
     }
 
@@ -326,7 +345,7 @@ public final class NebulaStreaks {
         State s = get(account, dialogId);
         int tier = milestoneTier(Math.max(s.currentDays, s.bestDays));
         return NebulaText.text("Стрик общения · ", "Chat streak · ")
-                + tierLabel(tier, Locale.getDefault().getLanguage().equals("ru"));
+                + tierLabel(tier, russian());
     }
 
     public static int badgeColor(State state) {

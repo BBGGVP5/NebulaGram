@@ -2,7 +2,7 @@ package app.nebulagram.ui;
 
 import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
-import android.app.Dialog;
+import org.telegram.ui.ActionBar.BottomSheet;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -11,18 +11,19 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Shader;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.Window;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.ScrollView;
+import android.text.TextUtils;
+import android.os.SystemClock;
 
 import androidx.annotation.NonNull;
 import androidx.core.graphics.ColorUtils;
@@ -71,22 +72,12 @@ public final class NebulaStreakSheet {
 
     private static void open(Context context, String peerName, NebulaStreaks.State initial,
                              boolean preview, StateAction onRestore, StateAction onBreak) {
-        Dialog dialog = new Dialog(context, android.R.style.Theme_Translucent_NoTitleBar);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawable(new ColorDrawable(0x88000000));
-            dialog.getWindow().setGravity(Gravity.BOTTOM);
-            dialog.getWindow().setLayout(-1, -1);
-        }
-
-        FrameLayout backdrop = new FrameLayout(context);
-        backdrop.setOnClickListener(v -> dialog.dismiss());
-
-        SheetContainer sheet = new SheetContainer(context, peerName, initial, preview, onRestore, onBreak, dialog::dismiss);
-        backdrop.addView(sheet, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
-
-        dialog.setContentView(backdrop);
-        dialog.setCanceledOnTouchOutside(true);
+        BottomSheet dialog = new BottomSheet(context, false);
+        dialog.setApplyTopPadding(false);
+        dialog.setApplyBottomPadding(false);
+        dialog.setBackgroundColor(NebulaExpressive.enabled()
+                ? NebulaExpressive.bar(context) : NebulaTheme.of(context).modalSurface());
+        dialog.setCustomView(new SheetContainer(context, peerName, initial, preview, onRestore, onBreak, dialog::dismiss));
         dialog.show();
     }
 
@@ -116,26 +107,27 @@ public final class NebulaStreakSheet {
             this.dismiss = dismiss;
             setClickable(true);
 
-            GradientDrawable bg = new GradientDrawable();
-            bg.setCornerRadii(new float[]{dp(28), dp(28), dp(28), dp(28), 0, 0, 0, 0});
-            if (material) {
-                bg.setColor(NebulaExpressive.bar(context));
-                bg.setStroke(Math.max(1, dp(1)), NebulaExpressive.hairline(context));
-            } else {
-                bg.setColor(dark ? 0xE6141A24 : 0xEBEEF4FA);
-                bg.setStroke(Math.max(1, dp(1)), dark ? 0x4AFFFFFF : 0x80FFFFFF);
-            }
-            setBackground(bg);
-
+            ScrollView scroll = new ScrollView(context);
+            scroll.setVerticalScrollBarEnabled(false);
+            scroll.setOverScrollMode(OVER_SCROLL_IF_CONTENT_SCROLLS);
+            addView(scroll, new LayoutParams(-1, -2));
             body = new LinearLayout(context);
             body.setOrientation(LinearLayout.VERTICAL);
             body.setPadding(dp(20), dp(12), dp(20), dp(24));
-            addView(body, new LayoutParams(-1, -2));
+            scroll.addView(body, new ScrollView.LayoutParams(-1, -2));
 
             confetti = new ConfettiLayer(context);
-            addView(confetti, new LayoutParams(-1, -1));
+            // The overlay follows the measured content. A match-parent leaf in
+            // a wrap-content FrameLayout otherwise requests the entire screen.
+            addView(confetti, new LayoutParams(0, 0));
 
             rebuild();
+        }
+
+        @Override protected void onMeasure(int widthSpec, int heightSpec) {
+            super.onMeasure(widthSpec, heightSpec);
+            confetti.measure(MeasureSpec.makeMeasureSpec(getMeasuredWidth(), MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(getMeasuredHeight(), MeasureSpec.EXACTLY));
         }
 
         private void rebuild() {
@@ -144,7 +136,7 @@ public final class NebulaStreakSheet {
             long today = NebulaStreaks.todayEpochDay();
             int live = NebulaStreaks.liveDays(state, today);
             int tier = NebulaStreaks.milestoneTier(Math.max(live, state.bestDays));
-            int tierColor = NebulaStreaks.tierColor(tier);
+            int tierColor = tier == 0 ? NebulaTheme.of(c).primary() : NebulaStreaks.tierColor(tier);
             int ink = material ? NebulaTheme.of(c).onSurface() : (dark ? Color.WHITE : 0xFF151923);
             int subInk = material ? NebulaTheme.of(c).onSurfaceVariant() : (dark ? 0xB3FFFFFF : 0x99151923);
 
@@ -159,36 +151,40 @@ public final class NebulaStreakSheet {
             hLp.bottomMargin = dp(14);
             body.addView(handle, hLp);
 
-            // Milestone badge + peer title.
-            MilestoneBadge badge = new MilestoneBadge(c, Math.max(live, state.currentDays), tierColor, material);
+            LinearLayout header = new LinearLayout(c);
+            header.setGravity(Gravity.CENTER_VERTICAL);
+            MilestoneBadge badge = new MilestoneBadge(c, live, tierColor, material);
+            badge.setContentDescription(NebulaText.text("Стрик общения", "Chat streak") + ", " + live);
             badge.setOnClickListener(v -> confetti.burst(tierColor));
-            LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(dp(76), dp(76));
-            bLp.gravity = Gravity.CENTER_HORIZONTAL;
-            body.addView(badge, bLp);
-
+            header.addView(badge, new LinearLayout.LayoutParams(dp(58), dp(58)));
+            LinearLayout details = new LinearLayout(c);
+            details.setOrientation(LinearLayout.VERTICAL);
+            details.setPaddingRelative(dp(12), 0, dp(4), 0);
             TextView title = new TextView(c);
             title.setText(peerName.isEmpty() ? NebulaText.text("Стрик общения", "Chat streak") : peerName);
             title.setTextColor(ink);
             title.setTextSize(19);
             title.setTypeface(AndroidUtilities.bold());
-            title.setGravity(Gravity.CENTER);
-            title.setPadding(0, dp(8), 0, dp(2));
-            body.addView(title);
+            title.setSingleLine(true);
+            title.setEllipsize(TextUtils.TruncateAt.END);
+            details.addView(title);
+            TextView level = new TextView(c);
+            level.setText(NebulaStreaks.tierLabel(tier, NebulaStreaks.russian()));
+            level.setTextColor(subInk);
+            level.setTextSize(13);
+            details.addView(level);
+            header.addView(details, new LinearLayout.LayoutParams(0, -2, 1f));
 
-            TextView tierPill = new TextView(c);
-            tierPill.setText(NebulaStreaks.tierLabel(tier, LocaleRu.isRu()));
-            tierPill.setTextColor(Color.WHITE);
-            tierPill.setTextSize(12);
-            tierPill.setTypeface(AndroidUtilities.bold());
-            GradientDrawable tBg = new GradientDrawable();
-            tBg.setCornerRadius(dp(12));
-            tBg.setColor(tierColor);
-            tierPill.setBackground(tBg);
-            tierPill.setPadding(dp(10), dp(3), dp(10), dp(3));
-            LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(-2, -2);
-            tLp.gravity = Gravity.CENTER_HORIZONTAL;
-            tLp.bottomMargin = dp(12);
-            body.addView(tierPill, tLp);
+            android.widget.ImageView close = new android.widget.ImageView(c);
+            close.setImageResource(org.telegram.messenger.R.drawable.ic_close_white);
+            close.setColorFilter(subInk);
+            close.setContentDescription(NebulaText.text("Закрыть", "Close"));
+            close.setPadding(dp(11), dp(11), dp(11), dp(11));
+            close.setBackground(org.telegram.ui.ActionBar.Theme.createSelectorDrawable(
+                    ColorUtils.setAlphaComponent(ink, 26), 1));
+            close.setOnClickListener(v -> dismiss.run());
+            header.addView(close, new LinearLayout.LayoutParams(dp(48), dp(48)));
+            body.addView(header, new LinearLayout.LayoutParams(-1, -2) {{ bottomMargin = dp(18); }});
 
             if (statusBanner != null) {
                 TextView banner = new TextView(c);
@@ -205,28 +201,34 @@ public final class NebulaStreakSheet {
             LinearLayout stats = new LinearLayout(c);
             stats.setOrientation(LinearLayout.HORIZONTAL);
             stats.addView(statPill(c, NebulaText.text("Сейчас", "Current"),
-                    live + " " + NebulaText.text("дн.", "days"), ink, subInk),
+                    NebulaStreaks.dayCount(live), ink, subInk),
                     new LinearLayout.LayoutParams(0, -2, 1f) {{ rightMargin = dp(6); }});
             stats.addView(statPill(c, NebulaText.text("Рекорд", "Record"),
-                    state.bestDays + " " + NebulaText.text("дн.", "days"), ink, subInk),
+                    NebulaStreaks.dayCount(state.bestDays), ink, subInk),
                     new LinearLayout.LayoutParams(0, -2, 1f) {{ leftMargin = dp(6); }});
             body.addView(stats, new LinearLayout.LayoutParams(-1, -2) {{ bottomMargin = dp(12); }});
 
-            // 7-day bar chart (Пн-Вс).
-            WeekChart chart = new WeekChart(c, state.weekCounts, tierColor, ink, subInk, material, dark);
-            body.addView(chart, new LinearLayout.LayoutParams(-1, dp(112)) {{ bottomMargin = dp(12); }});
+            LinearLayout activity = cardContainer(c);
+            TextView week = new TextView(c);
+            week.setText(NebulaText.text("Активность за неделю", "Weekly activity"));
+            week.setTextSize(14);
+            week.setTextColor(ink);
+            week.setTypeface(AndroidUtilities.bold());
+            activity.addView(week);
+            int[] counts = NebulaStreaks.currentWeek(state, today);
+            WeekChart chart = new WeekChart(c, counts, tierColor, ink, subInk);
+            activity.addView(chart, new LinearLayout.LayoutParams(-1, dp(101)));
+            body.addView(activity, new LinearLayout.LayoutParams(-1, -2) {{ bottomMargin = dp(12); }});
 
             // First message date card.
             LinearLayout startCard = cardContainer(c);
             TextView startTitle = new TextView(c);
-            startTitle.setText(NebulaText.text("Начало переписки", "Chat started"));
+            startTitle.setText(NebulaText.text("Отслеживаем с", "Tracking since"));
             startTitle.setTextColor(subInk);
             startTitle.setTextSize(12);
             startCard.addView(startTitle);
             TextView startVal = new TextView(c);
-            long elapsed = state.firstDay > 0 ? Math.max(1, today - state.firstDay) : 0;
-            startVal.setText(NebulaStreaks.formatStartDate(state.firstDay)
-                    + (elapsed > 0 ? "  ·  " + elapsed + " " + NebulaText.text("дн.", "days") : ""));
+            startVal.setText(NebulaStreaks.formatStartDate(state.firstDay));
             startVal.setTextColor(ink);
             startVal.setTextSize(15);
             startVal.setTypeface(AndroidUtilities.bold());
@@ -236,16 +238,15 @@ public final class NebulaStreakSheet {
             // Restore CTA when eligible.
             if (NebulaStreaks.canRestore(state, today)) {
                 TextView restoreBtn = new TextView(c);
-                restoreBtn.setText(NebulaText.text("Восстановить стрик (", "Restore streak (") + state.previousDays + ")");
-                restoreBtn.setTextColor(Color.WHITE);
+                restoreBtn.setText(NebulaText.text("Восстановить · ", "Restore · ") + NebulaStreaks.dayCount(state.previousDays));
+                restoreBtn.setTextColor(NebulaTheme.of(c).onPrimary());
                 restoreBtn.setTextSize(15);
                 restoreBtn.setTypeface(AndroidUtilities.bold());
                 restoreBtn.setGravity(Gravity.CENTER);
                 restoreBtn.setPadding(dp(16), dp(14), dp(16), dp(14));
                 GradientDrawable rBg = new GradientDrawable();
                 rBg.setCornerRadius(dp(20));
-                rBg.setColor(0xFF22C55E);
-                if (!material) rBg.setStroke(Math.max(1, dp(1)), 0x66FFFFFF);
+                rBg.setColor(NebulaTheme.of(c).primary());
                 restoreBtn.setBackground(rBg);
                 restoreBtn.setOnClickListener(v -> {
                     state = onRestore.run();
@@ -257,7 +258,7 @@ public final class NebulaStreakSheet {
             }
 
             // 5-second hold-to-break countdown button.
-            if (live > 0 || state.currentDays > 0) {
+            if (live > 0) {
                 HoldToBreakButton breakBtn = new HoldToBreakButton(c, material, dark, () -> {
                     state = onBreak.run();
                     statusBanner = NebulaText.text("Стрик сброшен", "Streak reset");
@@ -268,7 +269,7 @@ public final class NebulaStreakSheet {
 
             if (preview) {
                 TextView hint = new TextView(c);
-                hint.setText(NebulaText.text("Демо-режим: данные переписок не изменяются",
+                hint.setText(NebulaText.text("В режиме предпросмотра данные не меняются",
                         "Preview mode: chat data is not modified"));
                 hint.setTextColor(subInk);
                 hint.setTextSize(12);
@@ -284,20 +285,15 @@ public final class NebulaStreakSheet {
             card.setPadding(dp(14), dp(12), dp(14), dp(12));
             GradientDrawable bg = new GradientDrawable();
             bg.setCornerRadius(dp(18));
-            if (material) {
-                bg.setColor(NebulaExpressive.elevatedSurface(c));
-                bg.setStroke(Math.max(1, dp(1)), NebulaExpressive.hairline(c));
-            } else {
-                bg.setColor(dark ? 0x26FFFFFF : 0x80FFFFFF);
-                bg.setStroke(Math.max(1, dp(1)), dark ? 0x42FFFFFF : 0xAAFFFFFF);
-            }
+            bg.setColor(material ? NebulaExpressive.elevatedSurface(c)
+                    : ColorUtils.blendARGB(NebulaTheme.of(c).modalSurface(), NebulaTheme.of(c).onSurface(), dark ? .066f : .045f));
             card.setBackground(bg);
             return card;
         }
 
         private View statPill(Context c, String label, String value, int ink, int subInk) {
             LinearLayout pill = cardContainer(c);
-            pill.setGravity(Gravity.CENTER_HORIZONTAL);
+            pill.setGravity(Gravity.START);
             TextView lbl = new TextView(c);
             lbl.setText(label);
             lbl.setTextColor(subInk);
@@ -310,12 +306,6 @@ public final class NebulaStreakSheet {
             val.setTypeface(AndroidUtilities.bold());
             pill.addView(val);
             return pill;
-        }
-    }
-
-    private static final class LocaleRu {
-        static boolean isRu() {
-            return java.util.Locale.getDefault().getLanguage().equals("ru");
         }
     }
 
@@ -354,7 +344,7 @@ public final class NebulaStreakSheet {
                 canvas.drawCircle(cx, cy, r - dpf2(0.8f), paint);
                 paint.setStyle(Paint.Style.FILL);
             }
-            paint.setColor(Color.WHITE);
+            paint.setColor(NebulaExpressive.ink(color | 0xff000000));
             paint.setTextAlign(Paint.Align.CENTER);
             paint.setTextSize(dp(days >= 100 ? 20 : 24));
             paint.setFakeBoldText(true);
@@ -369,29 +359,17 @@ public final class NebulaStreakSheet {
         private final int accent;
         private final int ink;
         private final int subInk;
-        private final boolean material;
-        private final boolean dark;
         private float enter;
+        private final String[] days = NebulaStreaks.russian()
+                ? new String[]{"Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"}
+                : new String[]{"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
 
-        WeekChart(Context c, int[] counts, int accent, int ink, int subInk, boolean material, boolean dark) {
+        WeekChart(Context c, int[] counts, int accent, int ink, int subInk) {
             super(c);
             this.counts = counts;
             this.accent = accent;
             this.ink = ink;
             this.subInk = subInk;
-            this.material = material;
-            this.dark = dark;
-            GradientDrawable bg = new GradientDrawable();
-            bg.setCornerRadius(dp(18));
-            if (material) {
-                bg.setColor(NebulaExpressive.elevatedSurface(c));
-                bg.setStroke(Math.max(1, dp(1)), NebulaExpressive.hairline(c));
-            } else {
-                bg.setColor(dark ? 0x26FFFFFF : 0x80FFFFFF);
-                bg.setStroke(Math.max(1, dp(1)), dark ? 0x42FFFFFF : 0xAAFFFFFF);
-            }
-            setBackground(bg);
-
             ValueAnimator a = ValueAnimator.ofFloat(0f, 1f);
             a.setDuration(NebulaTransitions.scaleDuration(480));
             a.setInterpolator(new DecelerateInterpolator(2f));
@@ -403,16 +381,13 @@ public final class NebulaStreakSheet {
         }
 
         @Override protected void onDraw(@NonNull Canvas canvas) {
-            String[] days = LocaleRu.isRu()
-                    ? new String[]{"Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"}
-                    : new String[]{"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
             int max = 1;
             for (int v : counts) max = Math.max(max, v);
 
-            float padX = dp(14);
+            float padX = dp(1);
             float colW = (getWidth() - padX * 2f) / 7f;
             float baseBottom = getHeight() - dp(24);
-            float maxH = Math.max(dp(12), baseBottom - dp(16));
+            float maxH = Math.max(dp(12), baseBottom - dp(12));
 
             paint.setTextAlign(Paint.Align.CENTER);
             paint.setTextSize(dp(11));
@@ -449,7 +424,7 @@ public final class NebulaStreakSheet {
         private final Runnable tick = new Runnable() {
             @Override public void run() {
                 if (!holding) return;
-                long elapsed = System.currentTimeMillis() - startMs;
+                long elapsed = SystemClock.uptimeMillis() - startMs;
                 progress = Math.min(1f, elapsed / (float) HOLD_BREAK_MS);
                 invalidate();
                 if (progress >= 1f) {
@@ -478,10 +453,15 @@ public final class NebulaStreakSheet {
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     holding = true;
-                    startMs = System.currentTimeMillis();
+                    startMs = SystemClock.uptimeMillis();
                     handler.removeCallbacks(tick);
                     handler.post(tick);
                     return true;
+                case MotionEvent.ACTION_MOVE:
+                    if (event.getX() >= 0 && event.getX() < getWidth()
+                            && event.getY() >= 0 && event.getY() < getHeight()) return true;
+                    // Fall through and stop a hold when the finger leaves the button.
+                case MotionEvent.ACTION_POINTER_DOWN:
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
                     holding = false;
@@ -515,12 +495,15 @@ public final class NebulaStreakSheet {
             String label;
             if (holding) {
                 int leftSec = Math.max(1, (int) Math.ceil((1f - progress) * 5f));
-                label = NebulaText.text("Удерживайте ещё ", "Keep holding ") + leftSec + "с…";
+                label = NebulaText.text("Удерживайте ещё ", "Keep holding ") + leftSec + NebulaText.text(" с…", "s…");
                 text.setColor(Color.WHITE);
             } else {
-                label = NebulaText.text("Удерживайте, чтобы разорвать · 5 сек.", "Hold 5s to break streak");
+                label = NebulaText.text("Сбросить стрик · удерживать 5 с", "Hold 5s to reset streak");
                 text.setColor(0xFFEF5350);
             }
+            text.setTextSize(dp(14));
+            float available = Math.max(1f, getWidth() - dp(22));
+            if (text.measureText(label) > available) text.setTextSize(text.getTextSize() * available / text.measureText(label));
             canvas.drawText(label, rect.centerX(), rect.centerY() - (text.descent() + text.ascent()) * 0.5f, text);
         }
 

@@ -1,0 +1,64 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -14710,7 +14710,6 @@
+                         detailCell.setTextAndValue(
+                             app.nebulagram.ui.NebulaStreaks.profileRowText(currentAccount, userId),
+                             app.nebulagram.ui.NebulaStreaks.profileRowSubtext(currentAccount, userId),
+-                            app.nebulagram.ui.NebulaText.text("Нажмите, чтобы открыть статистику и восстановление", "Tap to view stats and restore"),
+                             false
+                         );
+                     } else if (position == usernameRow) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchAdapter.java b/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchAdapter.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchAdapter.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchAdapter.java
+@@ -981,6 +981,9 @@
+             ArrayList<ContactsController.Contact> contacts = new ArrayList<>();
+ 
+             MessagesStorage.getInstance(currentAccount).localSearch(dialogsType, q, resultArray, resultArrayNames, encUsers, filterDialogIds, -1);
++            if (dialogsType == DialogsActivity.DIALOGS_TYPE_DEFAULT && filterDialogIds == null) {
++                addPeerById(app.nebulagram.ui.NebulaPeerId.parse(q), resultArray, resultArrayNames);
++            }
+             updateSearchResults(resultArray, resultArrayNames, encUsers, contacts, searchId);
+             FiltersView.fillTipDates(q, localTipDates);
+             localTipArchive = false;
+@@ -995,6 +998,39 @@
+         });
+     }
+ 
++
++    // Called on the account's storage queue. Keep normal phone, name and message
++    // search intact, and let the existing delegate merge recent/server matches.
++    private void addPeerById(long id, ArrayList<Object> peers, ArrayList<CharSequence> names) {
++        if (id == 0) return;
++        MessagesController controller = MessagesController.getInstance(currentAccount);
++        MessagesStorage storage = MessagesStorage.getInstance(currentAccount);
++        Object match;
++        if (id > 0) {
++            TLRPC.User user = controller.getUser(id);
++            if (user == null || user.min) user = storage.getUser(id);
++            if (UserObject.isDeleted(user) || user.min) return;
++            match = user;
++        } else {
++            // Accept both dialog IDs and Bot API channel IDs.
++            if (id < -1000000000000L && id > -2000000000000L) id += 1000000000000L;
++            TLRPC.Chat chat = controller.getChat(-id);
++            if (chat == null || chat.min) chat = storage.getChat(-id);
++            if (chat == null || chat.min || chat.deactivated || ChatObject.isNotInChat(chat)) return;
++            match = chat;
++        }
++        for (int i = 0; i < peers.size(); i++) {
++            Object peer = peers.get(i);
++            if ((peer instanceof TLRPC.User && ((TLRPC.User) peer).id == id)
++                    || (peer instanceof TLRPC.Chat && -((TLRPC.Chat) peer).id == id)) {
++                peers.remove(i);
++                names.remove(i);
++                break;
++            }
++        }
++        peers.add(0, match);
++        names.add(0, null);
++    }
+ 
+     private void updateSearchResults(final ArrayList<Object> result, final ArrayList<CharSequence> names, final ArrayList<TLRPC.User> encUsers,  final ArrayList<ContactsController.Contact> contacts, final int searchId) {
+         AndroidUtilities.runOnUIThread(() -> {

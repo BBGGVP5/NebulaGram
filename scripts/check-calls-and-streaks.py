@@ -50,7 +50,7 @@ public class SharedPreferences {
             p.write_text(body, encoding="utf-8")
             sources.append(str(p))
 
-        for name in ("NebulaText.java", "NebulaStreaks.java", "NebulaBottomBar.java", "NebulaTransitions.java"):
+        for name in ("NebulaText.java", "NebulaPeerId.java", "NebulaStreaks.java", "NebulaBottomBar.java", "NebulaTransitions.java"):
             sources.append(str(OVERLAY / name))
 
         check = work / "CallsStreaksCheck.java"
@@ -59,6 +59,12 @@ import app.nebulagram.ui.*;
 public class CallsStreaksCheck {
     static void ok(boolean cond, String msg) { if (!cond) throw new AssertionError(msg); }
     public static void main(String[] args) {
+        ok(NebulaPeerId.parse("ID: 5 122 159 596") == 5122159596L, "64-bit profile ID");
+        ok(NebulaPeerId.parse("id: 5 122 159 596") == 5122159596L, "copied ID spacing");
+        ok(NebulaPeerId.parse("-1001234567890") == -1001234567890L, "negative ID");
+        for (String invalid : new String[]{null, "", "+123", "id: x", "1.0", "0", "001", "4503599627370496", "99999999999999999"}) {
+            ok(NebulaPeerId.parse(invalid) == 0, "ordinary query " + invalid);
+        }
         // 1. NebulaStreaks pure state machine.
         NebulaStreaks.State s = NebulaStreaks.State.empty();
         ok(NebulaStreaks.milestoneTier(0) == 0 && NebulaStreaks.milestoneTier(9) == 0, "tier 0");
@@ -141,6 +147,10 @@ def check_tree(tree: Path):
     # Patch 0527: streaks
     assert "NebulaStreaks.onMessages" in (java / "ui/ChatActivity.java").read_text(encoding="utf-8")
     assert "NebulaStreakSheet.show" in (java / "ui/ProfileActivity.java").read_text(encoding="utf-8")
+    profile = (java / "ui/ProfileActivity.java").read_text(encoding="utf-8")
+    assert "Tap to view stats and restore" not in profile
+    search = (java / "ui/Adapters/DialogsSearchAdapter.java").read_text(encoding="utf-8")
+    assert search.index("addPeerById(app.nebulagram.ui.NebulaPeerId.parse(q)") < search.index("updateSearchResults(resultArray,")
     # Patch 0528: bar scale, cookie avatars, dual fonts
     assert "nebulaApplyBarScale" in (java / "ui/MainTabsActivity.java").read_text(encoding="utf-8")
     assert "barScale()" in (java / "ui/MainTabsLayout.java").read_text(encoding="utf-8")
