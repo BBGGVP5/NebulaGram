@@ -181,8 +181,7 @@ private final class NebulaFormattingButton: UIButton {
     }
 }
 
-/// Floating "A" above the round voice/send button (Android `registerFormatToggle`): opens and
-/// closes the formatting toolbar, which unfolds sideways out of it.
+/// Inline text formatting control with a floating variant for narrow fields.
 final class NebulaFormattingToggleButton: UIButton {
     private var expanded = false
 
@@ -190,7 +189,6 @@ final class NebulaFormattingToggleButton: UIButton {
         super.init(frame: frame)
         layer.cornerRadius = 20
         layer.shadowColor = UIColor.black.cgColor
-        layer.shadowOpacity = 0.12
         layer.shadowRadius = 6
         layer.shadowOffset = CGSize(width: 0, height: 2)
         setImage(UIImage(systemName: "textformat", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .medium)), for: .normal)
@@ -199,8 +197,10 @@ final class NebulaFormattingToggleButton: UIButton {
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    func update(fill: UIColor) {
-        if backgroundColor?.isEqual(fill) != true { backgroundColor = fill }
+    func update(fill: UIColor, inline: Bool) {
+        layer.shadowOpacity = inline ? 0 : 0.12
+        let color: UIColor = inline ? .clear : fill
+        if backgroundColor?.isEqual(color) != true { backgroundColor = color }
     }
 
     override func layoutSubviews() {

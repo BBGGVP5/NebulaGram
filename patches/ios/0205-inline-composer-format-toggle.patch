@@ -1,0 +1,112 @@
+diff --git a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
+--- a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
+@@ -481,8 +481,8 @@
+             state.editMessageState == nil, state.chatLocation.peerId?.namespace != Namespaces.Peer.SecretChat else { return 0 }
+         return 44
+     }
+-    // NebulaGram: floating "A" in its own row above the round voice/send button; the
+-    // formatting toolbar unfolds sideways out of it (Android 0297 format button).
++    // Shared by both text inset calculations and the accessory layout.
++    private var nebulaInlineFormatWidth: CGFloat = 0
+     private lazy var nebulaFormatToggle: NebulaFormattingToggleButton = {
+         let button = NebulaFormattingToggleButton(frame: .zero)
+         button.addTarget(self, action: #selector(self.nebulaFormatTogglePressed), for: .touchUpInside)
+@@ -1600,7 +1600,7 @@
+         richTextInputNode.mediaItemViewFactory = self.mediaItemViewFactory
+         richTextInputNode.formulaRenderer = self.formulaRenderer
+ 
+-        var accessoryButtonsWidth: CGFloat = self.nebulaToolsWidth
++        var accessoryButtonsWidth: CGFloat = self.nebulaToolsWidth + self.nebulaInlineFormatWidth
+         var firstButton = true
+         for (_, button) in self.accessoryItemButtons {
+             if firstButton {
+@@ -1779,7 +1779,7 @@
+         let textFieldInsets = self.textFieldInsets(metrics: metrics, bottomInset: bottomInset)
+         let fieldMaxHeight = self.textFieldMaxHeight(maxHeight, metrics: metrics, bottomInset: bottomInset)
+         
+-        var accessoryButtonsWidth: CGFloat = self.nebulaToolsWidth
++        var accessoryButtonsWidth: CGFloat = self.nebulaToolsWidth + self.nebulaInlineFormatWidth
+         var firstButton = true
+         for (item, button) in self.accessoryItemButtons {
+             if firstButton {
+@@ -3182,15 +3182,20 @@
+             }
+         }
+         
++        let nebulaAccessoryWidth = self.accessoryItemButtons.reduce(CGFloat.zero) { $0 + $1.1.buttonWidth }
++        let nebulaFieldRoom = width - leftInset - leftMenuInset - rightInset - rightSlowModeInset
++            - self.nebulaToolsWidth - nebulaAccessoryWidth - sendActionButtonsSize.width
+         var nebulaTextMode = false
+         if case .text = interfaceState.inputMode { nebulaTextMode = true }
+         if !self.isFocused || !NebulaSettingsStore.shared.formattingToolbar {
+             self.nebulaFormattingExpanded = false
+         }
+-        // The row is reserved as soon as the "A" shows, so the messages rise above it; the
+-        // open toolbar reuses the same row.
+-        let formattingHeight: CGFloat = NebulaSettingsStore.shared.formattingToolbar && self.isFocused && nebulaTextMode
+-            && mediaRecordingState == nil && !hasMediaDraft && !isEditingMedia && !displayBotStartButton && !self.sendingTextDisabled ? 50 : 0
++        let nebulaCanFormat = NebulaSettingsStore.shared.formattingToolbar && self.isFocused && nebulaTextMode
++            && mediaRecordingState == nil && !hasMediaDraft && !isEditingMedia && !displayBotStartButton
++            && !self.sendingTextDisabled && !isDictating && !isAgentLayout
++        let nebulaInline = nebulaCanFormat && nebulaFieldRoom >= 212 && !self.extendedSearchLayout
++        self.nebulaInlineFormatWidth = nebulaInline ? 36 : 0
++        let formattingHeight: CGFloat = nebulaCanFormat && (!nebulaInline || self.nebulaFormattingExpanded) ? 50 : 0
+         let baseWidth = width - leftInset - leftMenuInset - rightInset - rightSlowModeInset
+         let (accessoryButtonsWidth, textFieldHeight, isTextFieldOverflow) = self.calculateTextFieldMetrics(width: baseWidth, sendActionControlsWidth: sendActionButtonsSize.width, maxHeight: maxHeight, metrics: metrics, bottomInset: bottomInset, interfaceState: interfaceState)
+         var panelHeight = self.panelHeight(textFieldHeight: textFieldHeight, metrics: metrics, bottomInset: bottomInset)
+@@ -4794,21 +4799,31 @@
+ 
+         if isAgentLayout && !isAgentCollapsed {
+             self.nebulaFormatToggleVisible = false
++            self.nebulaFormatToggle.isHidden = true
++            self.nebulaFormattingToolbar?.setPresented(false)
+             return contentHeight + self.agentContainerExtraBottomInset
+         }
+         self.nebulaArithmeticHint.update(input: audioRecordingItemsAlpha > 0 ? self.richTextInputNode?.inputView : nil, container: self.textInputNodeClippingContainer, color: interfaceState.theme.chat.inputPanel.inputPlaceholderColor)
+-        // The "A" is centred over the round voice button, or the send button while there is text.
+         let nebulaToggle = self.nebulaFormatToggle
+         let nebulaRightButton = mediaActionButtonsFrame.minX < width ? mediaActionButtonsFrame : sendActionButtonsFrame
+-        let nebulaToggleCenter = CGPoint(x: min(width - rightInset - 26, max(leftInset + 26, nebulaRightButton.midX)), y: 25)
+-        if nebulaToggle.superview !== self.view { self.view.addSubview(nebulaToggle) }
+-        let nebulaToggleHidden = formattingHeight == 0 || audioRecordingItemsAlpha == 0
+-        nebulaToggle.isHidden = nebulaToggleHidden
+-        self.nebulaFormatToggleVisible = !nebulaToggleHidden
++        let nebulaFloatingX = min(width - rightInset - 26, max(leftInset + 26, nebulaRightButton.midX))
++        let nebulaHost: UIView = nebulaInline ? self.textInputContainerBackgroundView.contentView : self.view
++        let nebulaToggleFrame = nebulaInline
++            ? CGRect(x: nextButtonTopRight.x - self.nebulaInlineFormatWidth, y: nextButtonTopRight.y,
++                     width: self.nebulaInlineFormatWidth, height: minimalInputHeight)
++            : CGRect(x: nebulaFloatingX - 20, y: 5, width: 40, height: 40)
++        if nebulaToggle.superview !== nebulaHost {
++            nebulaHost.addSubview(nebulaToggle)
++            nebulaToggle.frame = nebulaToggleFrame
++        } else {
++            transition.updateFrame(view: nebulaToggle, frame: nebulaToggleFrame)
++        }
++        nebulaToggle.isHidden = !nebulaCanFormat || audioRecordingItemsAlpha == 0
++        self.nebulaFormatToggleVisible = !nebulaToggle.isHidden && formattingHeight > 0
+         nebulaToggle.setExpanded(self.nebulaFormattingExpanded)
+         nebulaToggle.tintColor = interfaceState.theme.chat.inputPanel.inputControlColor
+-        nebulaToggle.update(fill: interfaceState.theme.chat.inputPanel.inputBackgroundColor)
+-        transition.updateFrame(view: nebulaToggle, frame: CGRect(x: nebulaToggleCenter.x - 20, y: nebulaToggleCenter.y - 20, width: 40, height: 40))
++        nebulaToggle.update(fill: interfaceState.theme.chat.inputPanel.inputBackgroundColor, inline: nebulaInline)
++        let nebulaToggleCenter = CGPoint(x: nebulaHost.convert(nebulaToggleFrame, to: self.view).midX, y: 25)
+         if formattingHeight > 0 && self.nebulaFormattingExpanded {
+             let toolbar: NebulaFormattingToolbar
+             var toolbarTransition = transition
+@@ -4817,10 +4832,10 @@
+                 toolbar = NebulaFormattingToolbar(frame: .zero)
+                 toolbar.action = { [weak self] index in self?.nebulaFormatSelection(index) }
+                 self.nebulaFormattingToolbar = toolbar
+-                self.view.insertSubview(toolbar, belowSubview: nebulaToggle)
+-            }
+-            // The toolbar's right end sits under the "A"; its last tiles stay clear of it.
+-            toolbar.trailingReserve = max(0, width - rightInset - 8 - (nebulaToggleCenter.x - 24))
++                self.view.addSubview(toolbar)
++            }
++            if !nebulaInline { self.view.bringSubviewToFront(nebulaToggle) }
++            toolbar.trailingReserve = nebulaInline ? 0 : max(0, width - rightInset - 8 - (nebulaFloatingX - 24))
+             toolbar.update(color: interfaceState.theme.chat.inputPanel.actionControlForegroundColor,
+                 russian: interfaceState.strings.baseLanguageCode.lowercased().hasPrefix("ru"),
+                 hasSelection: !self.inputTextState.inputText.string.isEmpty)

@@ -8,7 +8,9 @@ import tempfile
 def check(source, swift=False):
     start = source.index('        var nebulaTextMode = false')
     eligibility = source[start:source.index('        let baseWidth =', start)]
-    reserved_height = int(re.search(r'\? (\d+) : 0', eligibility).group(1))
+    reserved_height = int(re.search(r'formattingHeight: CGFloat = .*\? (\d+) : 0', eligibility).group(1))
+    assert source.count('var accessoryButtonsWidth: CGFloat = self.nebulaToolsWidth + self.nebulaInlineFormatWidth') == 2
+    assert 'nextButtonTopRight.x - self.nebulaInlineFormatWidth' in source
     container = re.search(r'        let containerFrame = (CGRect[^\n]+)', source).group(1)
     toolbar = re.search(r'updateFrame\(view: toolbar, frame: (CGRect[\s\S]+?height: 44\))\)', source).group(1)
     frames = []
@@ -34,7 +36,10 @@ enum Mode {case text,other}
 struct Interface {var inputMode:Mode}
 final class NativeCheck {
  var isFocused=false,sendingTextDisabled=false,nebulaFormattingExpanded=false
- func height(_ bits:Int)->CGFloat {
+ var nebulaInlineFormatWidth:CGFloat=0,extendedSearchLayout=false
+ func height(_ bits:Int, room:CGFloat)->CGFloat {
+  let nebulaFieldRoom=room,isDictating=bits&512 != 0,isAgentLayout=bits&1024 != 0
+  extendedSearchLayout=bits&2048 != 0
   Store.shared.formattingToolbar=bits&1 != 0;isFocused=bits&2 != 0
   let interfaceState=Interface(inputMode:bits&4 != 0 ? .text:.other)
   let mediaRecordingState:Int?=bits&8 != 0 ? 1:nil
@@ -60,9 +65,17 @@ func frames(width:CGFloat,contentHeight:CGFloat,formattingHeight:CGFloat) {
  precondition(containerFrame.minY==formattingHeight)
 }
 let check=NativeCheck()
-for bits in 0..<512 {precondition(check.height(bits)==(bits & 255==7 ? RESERVED:0),"recording/media/disabled keyboard shows formatting, or the \"A\" row is missing")}
+for bits in 0..<4096 {
+ for room in [CGFloat(211),212,320] {
+  let enabled = bits & 255 == 7 && bits & 1536 == 0
+  let inline = enabled && bits & 2048 == 0 && room >= 212
+  let height = check.height(bits, room: room)
+  precondition(height == (enabled && (!inline || bits & 256 == 0) ? RESERVED : 0))
+  precondition(check.nebulaInlineFormatWidth == (inline ? 36 : 0))
+ }
+}
 for width in [CGFloat(240),320,390,720] {for height in [CGFloat(44),88,176,224] {for accessory in [CGFloat(0),RESERVED] {frames(width:width,contentHeight:height,formattingHeight:accessory)}}}
-print("Native iOS formatting: 512 eligibility states (the A row is reserved folded or open), 32 toolbar/native/root-button frame combinations passed")
+print("Native iOS formatting: 12288 inline and floating formatting states, 32 toolbar/native/root-button frame combinations passed")
 '''.replace('ELIGIBILITY', eligibility).replace('CONTAINER', container).replace('TOOLBAR', toolbar).replace('RESERVED', str(reserved_height))
     for token, frame in zip(['LIVE', 'STAR', 'SETTINGS'], frames):
         program = program.replace(token, frame)
