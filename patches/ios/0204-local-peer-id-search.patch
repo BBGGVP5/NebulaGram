@@ -1,0 +1,60 @@
+diff --git a/submodules/ChatListUI/Sources/ChatListSearchListPaneNode.swift b/submodules/ChatListUI/Sources/ChatListSearchListPaneNode.swift
+--- a/submodules/ChatListUI/Sources/ChatListSearchListPaneNode.swift
++++ b/submodules/ChatListUI/Sources/ChatListSearchListPaneNode.swift
+@@ -1739,6 +1739,47 @@
+     }
+ }
+ 
++private func nebulaSearchId(_ query: String) -> Int64? {
++    guard query.utf8.count <= 96 else { return nil }
++    var text = query.trimmingCharacters(in: .whitespacesAndNewlines)
++    if text.prefix(3).lowercased() == "id:" {
++        text = String(text.dropFirst(3)).trimmingCharacters(in: .whitespaces)
++    }
++    let chat = text.first == "-"
++    if chat { text.removeFirst() }
++    var digits = ""
++    for scalar in text.unicodeScalars {
++        if [32, 160, 8201, 8239].contains(scalar.value) { continue }
++        guard (48...57).contains(scalar.value), digits.utf8.count < 16 else { return nil }
++        digits.unicodeScalars.append(scalar)
++    }
++    guard digits.first != "0", let value = Int64(digits), value > 0, value <= 0xfffffffffffff else { return nil }
++    return chat ? -value : value
++}
++
++private func nebulaLocalSearch(context: AccountContext, query: String, predicate: ChatListFilterPredicate?) -> Signal<[EngineRenderedPeer], NoError> {
++    let normal = context.engine.contacts.searchLocalPeers(query: query.lowercased(), predicate: predicate)
++    guard predicate == nil, var value = nebulaSearchId(query) else { return normal }
++    let user = value > 0
++    if value < -1000000000000 && value > -2000000000000 { value += 1000000000000 }
++    let rawId = EnginePeer.Id.Id._internalFromInt64Value(abs(value))
++    var ids = [EnginePeer.Id(namespace: user ? Namespaces.Peer.CloudUser : Namespaces.Peer.CloudChannel, id: rawId)]
++    if !user && abs(value) <= Int64(Int32.max) {
++        ids.append(EnginePeer.Id(namespace: Namespaces.Peer.CloudGroup, id: rawId))
++    }
++    let exact = context.engine.data.get(EngineDataMap(ids.map { TelegramEngine.EngineData.Item.Peer.Peer(id: $0) }))
++    return combineLatest(normal, exact)
++    |> map { peers, found -> [EngineRenderedPeer] in
++        var results = peers
++        for id in ids.reversed() {
++            guard let item = found[id], let peer = item, !peer.isDeleted else { continue }
++            results.removeAll { $0.peerId == id }
++            results.insert(EngineRenderedPeer(peer: peer), at: 0)
++        }
++        return results
++    }
++}
++
+ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
+     private let context: AccountContext
+     private let animationCache: AnimationCache
+@@ -2476,7 +2517,7 @@
+                     }
+ 
+                     let updatedLocalPeers = predicate |> mapToSignal { predicate in
+-                        return context.engine.contacts.searchLocalPeers(query: query.lowercased(), predicate: predicate)
++                        return nebulaLocalSearch(context: context, query: query, predicate: predicate)
+                     }
+                     |> mapToSignal { peers -> Signal<[EngineRenderedPeer], NoError> in
+                         return context.engine.data.subscribe(

@@ -419,6 +419,20 @@ def main():
             assert 'refreshControl = UIRefreshControl()' in link_controller
             assert 'guard !busy else { refreshControl?.endRefreshing(); return }' in link_controller
             assert 'self.refreshControl?.endRefreshing()' in link_controller
+        search_pane = (temp / 'submodules/ChatListUI/Sources/ChatListSearchListPaneNode.swift').read_text(encoding='utf-8')
+        assert 'return nebulaLocalSearch(context: context, query: query, predicate: predicate)' in search_pane
+        if args.swift:
+            parser = search_pane[search_pane.index('private func nebulaSearchId('):search_pane.index('private func nebulaLocalSearch(')]
+            source = temp / 'SearchIdTest.swift'
+            source.write_text("import Foundation\n" + parser + """
+precondition(nebulaSearchId("ID: 5 122 159 596") == 5122159596)
+precondition(nebulaSearchId("id: 5 122 159 596") == 5122159596)
+precondition(nebulaSearchId("-1001234567890") == -1001234567890)
+for text in ["", "+123", "id: x", "1.0", "0", "001", "4503599627370496", "99999999999999999"] {
+    precondition(nebulaSearchId(text) == nil)
+}
+""", encoding='utf-8')
+            subprocess.run(['swift', str(source)], check=True)
         home_layout = (temp / 'submodules/ChatListUI/Sources/ChatListControllerNode.swift').read_text(encoding='utf-8')
         assert 'let styled = nebulaFolderTitle(' in home_layout
         assert 'mainInsets.bottom += self.nebulaBottomFoldersHeight' in home_layout
