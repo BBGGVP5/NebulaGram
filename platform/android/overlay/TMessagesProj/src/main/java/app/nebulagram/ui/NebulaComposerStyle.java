@@ -186,7 +186,7 @@ public final class NebulaComposerStyle {
             // The «Aa» toggle sits between the text and the emoji, not over the emoji.
             View toggle = formatToggle(editor);
             int toggleSpace = toggle != null && toggle.getVisibility() == View.VISIBLE ? AndroidUtilities.dp(34) : 0;
-            int reserve = Math.max(baseRight - toggleSpace, AndroidUtilities.dp(50)) + AndroidUtilities.dp(6);
+            int reserve = Math.max(baseRight, AndroidUtilities.dp(50)) + AndroidUtilities.dp(6);
             // The editor's parent already reserves the outer 44dp action slot.
             // Keep the text, emoji and format toggle stationary during the morph.
             if (ios) reserve = Math.max(reserve, AndroidUtilities.dp(58));

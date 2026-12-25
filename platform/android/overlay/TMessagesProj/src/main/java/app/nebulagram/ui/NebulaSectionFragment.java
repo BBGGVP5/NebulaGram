@@ -506,11 +506,12 @@ public class NebulaSectionFragment extends BaseFragment {
         }
         composer.add(new NebulaRow(context).icon(R.drawable.msg_edit)
                 .title(NebulaText.text("Панель форматирования", "Formatting toolbar"))
-                .subtitle(NebulaText.text("Над полем ввода: выделите текст и выберите оформление", "Above the input field: select text, then choose a format"), false)
+                .subtitle(NebulaText.text("Нажмите «Aa» или выделите текст, чтобы выбрать оформление", "Tap Aa or select text to choose a format"), false)
                 .trailing(NebulaRow.TRAIL_SWITCH).checked(NebulaFormattingToolbar.enabled())
                 .withClick(v -> {
                     boolean enabled = !NebulaFormattingToolbar.enabled();
                     NebulaFormattingToolbar.setPreferenceEnabled(enabled);
+                    if (composerPreview != null) composerPreview.refresh();
                     ((NebulaRow) v).checked(enabled);
                 }));
         composer.add(toggle(context, R.drawable.msg_photo_settings,

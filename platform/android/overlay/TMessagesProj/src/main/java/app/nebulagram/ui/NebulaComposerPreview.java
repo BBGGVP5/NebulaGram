@@ -23,7 +23,8 @@ import org.telegram.utils.glass.source.GlassSourceColor;
 
 /** The real composer's resources and dimensions, without chat/keyboard side effects. */
 public final class NebulaComposerPreview extends FrameLayout {
-    private final ImageView attachment, microphone;
+    private final ImageView attachment, microphone, formatting;
+    private boolean showFormatting;
     private final ChatActivityEnterViewAnimatedIconView emoji;
     private final TextView hint;
     private final org.telegram.ui.Components.BackupImageView sender;
@@ -51,6 +52,7 @@ public final class NebulaComposerPreview extends FrameLayout {
         int inset = AndroidUtilities.dp(7.5f);
         emoji.setPadding(inset, inset, inset, inset);
         addView(emoji);
+        formatting = icon(context, R.drawable.nebula_format_aa);
         hint = new TextView(context);
         hint.setText(LocaleController.getString(R.string.TypeMessage));
         hint.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
@@ -142,6 +144,8 @@ public final class NebulaComposerPreview extends FrameLayout {
         microphone.setBackground(material ? new android.graphics.drawable.InsetDrawable(
                 Theme.createCircleDrawable(AndroidUtilities.dp(38), accent), AndroidUtilities.dp(3)) : null);
         emoji.setColorFilter(color, PorterDuff.Mode.SRC_IN);
+        formatting.setColorFilter(color, PorterDuff.Mode.SRC_IN);
+        showFormatting = separate && NebulaFormattingToolbar.enabled();
         updateLabel();
         requestLayout();
         invalidate();
@@ -155,7 +159,12 @@ public final class NebulaComposerPreview extends FrameLayout {
         fieldRight = width - fieldLeft;
         int textLeft = fieldLeft + AndroidUtilities.dp(separate ? (showSender ? 46 : 14) : (showSender ? 84 : 50));
         int textRight = fieldRight - AndroidUtilities.dp(separate ? 44 : 88);
+        boolean inline = showFormatting && textRight - textLeft >= AndroidUtilities.dp(130);
+        formatting.setVisibility(inline ? VISIBLE : GONE);
+        if (inline) textRight -= AndroidUtilities.dp(36);
         int exact = MeasureSpec.EXACTLY;
+        formatting.measure(MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(36), exact),
+                MeasureSpec.makeMeasureSpec(diameter, exact));
         for (View view : new View[] {attachment, microphone, emoji}) {
             view.measure(MeasureSpec.makeMeasureSpec(diameter, exact), MeasureSpec.makeMeasureSpec(diameter, exact));
         }
@@ -173,6 +182,8 @@ public final class NebulaComposerPreview extends FrameLayout {
         microphone.layout(getWidth() - margin - diameter, top, getWidth() - margin, top + diameter);
         int emojiRight = separate ? fieldRight - AndroidUtilities.dp(ios ? 2 : 0) : margin + AndroidUtilities.dp(2) + diameter;
         emoji.layout(emojiRight - diameter, top, emojiRight, top + diameter);
+        int formatRight = emoji.getLeft() - AndroidUtilities.dp(4);
+        formatting.layout(formatRight - formatting.getMeasuredWidth(), top, formatRight, top + diameter);
         int senderLeft = fieldLeft + AndroidUtilities.dp(separate ? 8 : 46);
         sender.layout(senderLeft, top + AndroidUtilities.dp(6), senderLeft + sender.getMeasuredWidth(),
                 top + AndroidUtilities.dp(6) + sender.getMeasuredHeight());

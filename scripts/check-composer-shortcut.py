@@ -68,6 +68,14 @@ assert show.index('aiButton.setImageDrawable(aiButtonIcon)') < show.index('if (s
 assert 'NebulaComposerAi.visible' in show and 'NebulaTranslationSettings.shortcut()' not in show
 assert 'aiButton.animate().cancel();' in show and 'if (!show && !shownAiButton)' in show
 assert 'aiButton.setEnabled(show)' in show
+assert 'aiButton.postDelayed' not in show
+assert show.index('if (show && !nebula) aiButtonIcon.animate()') < show.index('aiButton.animate()\n')
+assert 'visibility == VISIBLE && getVisibility() != VISIBLE && aiFx != null' in composer
+assert '(ios || Math.abs(backgroundRect.width() - backgroundRect.height()) < 1)' in composer
+assert 'aiOwner == null || !aiOwner.isPlainMediaSend()' in composer
+fx=(native/'Components/AiAlways.java').read_text(encoding='utf-8')
+assert 'sparkleT.set(sparkling, start)' in fx and 'nextSpawn = now + 120' not in fx
+assert 'if (start)' in fx and 'initialProgress * spLife[free]' in fx
 assert 'editingMessageObject != null' in show
 assert 'recordingAudioVideo || isPaused' in show
 assert 'doneEditingMessage();' in composer and '.setOnUseRich(this::saveRichDraft)' in composer

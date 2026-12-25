@@ -23,7 +23,7 @@ stubs = {
     'app/nebulagram/ui/NebulaShape.java': 'package app.nebulagram.ui;public class NebulaShape {public static int radius(float dp){return (int)dp;}}',
     'app/nebulagram/ui/NebulaText.java': 'package app.nebulagram.ui; public class NebulaText { public static String text(String a,String b){return b;} }',
     'app/nebulagram/ui/NebulaTheme.java': 'package app.nebulagram.ui; public class NebulaTheme {public static NebulaTheme of(android.content.Context c){return new NebulaTheme();} public int surfaceContainer(){return 0;}public int onSurface(){return 0;}public int primary(){return 0xff0088cc;}public int onPrimary(){return 0xffffffff;}public int surface(){return 0;}public static int stateLayer(int c,float a){return c;}}',
-    'org/telegram/messenger/R.java': 'package org.telegram.messenger;public class R {public static class drawable {public static int nebula_format_clear=1,nebula_format_quote=2,nebula_format_spoiler=3,msg_link=4,formatting_underline=5,formatting_strikethrough=6,formatting_code=7,nebula_format_newline=8,nebula_format_link=9,nebula_format_code=10,msg_text_outlined=11,nebula_ios_close=12;}}',
+    'org/telegram/messenger/R.java': 'package org.telegram.messenger;public class R {public static class drawable {public static int nebula_format_clear=1,nebula_format_quote=2,nebula_format_spoiler=3,msg_link=4,formatting_underline=5,formatting_strikethrough=6,formatting_code=7,nebula_format_newline=8,nebula_format_link=9,nebula_format_code=10,nebula_format_aa=11,nebula_ios_close=12;}}',
     'org/telegram/ui/Components/EditTextCaption.java': '''package org.telegram.ui.Components;
 public class EditTextCaption extends android.widget.EditText {
  public EditTextCaption(android.content.Context c){super(c);}

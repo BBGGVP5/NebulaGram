@@ -45,7 +45,7 @@ public final class NebulaFormattingToolbar extends HorizontalScrollView {
     private boolean preferenceEnabled;
     private boolean expanded;
     private boolean eligible, manual, selection;
-    private Runnable eligibilityChanged;
+    private boolean inline;
     private ImageView toggle;
     private final java.util.Map<View, Integer> formatFlags = new java.util.HashMap<>();
     private int reservedHeight;
@@ -204,11 +204,13 @@ public final class NebulaFormattingToolbar extends HorizontalScrollView {
         if (revealProgress >= 1f) { super.draw(canvas); return; }
         float min = AndroidUtilities.dp(HEIGHT_DP);
         float width = getWidth();
-        float left = width - (min + (width - min) * Math.max(0f, revealProgress));
+        float remaining = Math.max(0f, 1f - revealProgress);
+        float right = width - (inline ? Math.min(width - min, AndroidUtilities.dp(112)) * remaining : 0f);
+        float left = right - (min + (width - min) * (1f - remaining));
         float radius = AndroidUtilities.dp(18) + (getHeight() / 2f - AndroidUtilities.dp(18)) * (1f - Math.min(1f, revealProgress));
         int save = canvas.save();
         revealClip.rewind();
-        revealClip.addRoundRect(getScrollX() + left, 0, getScrollX() + width, getHeight(), radius, radius, android.graphics.Path.Direction.CW);
+        revealClip.addRoundRect(getScrollX() + left, 0, getScrollX() + right, getHeight(), radius, radius, android.graphics.Path.Direction.CW);
         canvas.clipPath(revealClip);
         super.draw(canvas);
         canvas.restoreToCount(save);
@@ -225,34 +227,41 @@ public final class NebulaFormattingToolbar extends HorizontalScrollView {
     }
 
     /** Кнопка «Aa» для поля ввода: открывает и закрывает панель вручную. */
-    public ImageView toggle(Context context, int icon, int idleColor) {
+    public ImageView toggle(Context context, int idleColor) {
         if (toggle != null) return toggle;
         toggleIdle = idleColor;
         toggle = new ImageView(context);
-        toggle.setImageResource(icon);
+        toggle.setImageResource(R.drawable.nebula_format_aa);
         toggle.setScaleType(ImageView.ScaleType.CENTER);
         toggle.setContentDescription(NebulaText.text("Форматирование", "Formatting"));
         if (android.os.Build.VERSION.SDK_INT >= 26) toggle.setTooltipText(toggle.getContentDescription());
         toggle.setFocusable(false);
         NebulaComposerStyle.registerFormatToggle(toggle);
         toggle.setVisibility(GONE);
-        toggle.setOnClickListener(v -> { manual = !manual; tintToggle(); layoutChanged.run(); });
+        toggle.setOnClickListener(v -> { NebulaHaptics.tick(v); toggleManually(); });
         tintToggle();
         return toggle;
     }
 
-    /** «Aa» показывается, пока панель вообще может появиться. */
-    public boolean toggleVisible() { return false; }
+    /** Choose exactly one opener before measuring the text field. */
+    public void placeToggle(boolean inside, int idleColor) {
+        boolean changed = inline != inside || toggleIdle != idleColor;
+        if (inline != inside) {
+            inline = inside;
+            setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(4),
+                    AndroidUtilities.dp(inline ? 8 : HEIGHT_DP + 8), AndroidUtilities.dp(4));
+        }
+        toggleIdle = idleColor;
+        int visibility = inline && eligible && preferenceEnabled ? VISIBLE : GONE;
+        if (toggle.getVisibility() != visibility) {
+            toggle.setVisibility(visibility);
+            changed = true;
+        }
+        if (changed || (opener != null && opener.shown != openerVisible())) tintToggle();
+    }
 
-    /** Плавающая «A» видна, пока панель вообще может появиться. */
-    private boolean openerVisible() { return eligible && preferenceEnabled; }
+    private boolean openerVisible() { return !inline && eligible && preferenceEnabled; }
 
-    /**
-     * Ряд «A» над полем, который ещё не занят самой панелью. Поле ввода
-     * добавляет его только к высоте для списка сообщений: список поднимается,
-     * и кнопка не ложится поверх последнего сообщения. Отступ самого поля и
-     * анимация вылета сообщения от него не зависят.
-     */
     public int openerRow() {
         // «A» лежит поверх переписки, как плавающая кнопка, и места в списке не
         // занимает: поднятый список и его сдвиг при каждом показе/скрытии «A»
@@ -287,9 +296,6 @@ public final class NebulaFormattingToolbar extends HorizontalScrollView {
         layoutChanged.run();
     }
 
-    /** Вызывается, когда «Aa» должна появиться или пропасть: поле меняет ширину. */
-    public void setOnEligibilityChanged(Runnable value) { eligibilityChanged = value; }
-
     /** Выделение в поле: непустое — панель выезжает сама. */
     public void onSelection(int start, int end) {
         boolean value = start != end && start >= 0;
@@ -301,7 +307,8 @@ public final class NebulaFormattingToolbar extends HorizontalScrollView {
         if (opener != null) opener.update();
         if (toggle == null) return;
         NebulaTheme theme = NebulaTheme.of(getContext());
-        toggle.setColorFilter(manual ? theme.primary() : toggleIdle);
+        toggle.setSelected(expanded);
+        toggle.setColorFilter(expanded ? theme.primary() : toggleIdle);
     }
 
     public int prepare(boolean eligible) {
@@ -309,15 +316,13 @@ public final class NebulaFormattingToolbar extends HorizontalScrollView {
             this.eligible = eligible;
             // Клавиатура убрана — ручное открытие сбрасывается.
             if (!eligible && manual) { manual = false; tintToggle(); }
-            if (eligibilityChanged != null) post(eligibilityChanged);
-            if (opener != null) opener.update();
         }
         boolean visible = eligible && preferenceEnabled && (manual || selection);
         if (expanded != visible) {
             expanded = visible;
             if (reveal != null) { reveal.cancel(); reveal = null; }
             int target = visible ? AndroidUtilities.dp(HEIGHT_DP + GAP_DP) : 0;
-            if (opener != null) opener.update();
+            tintToggle();
             if (!isAttachedToWindow() || !(getParent() instanceof View) || !((View) getParent()).isLaidOut() || NebulaGlass.reduced()) {
                 reservedHeight = target;
                 revealProgress = visible ? 1f : 0f;
@@ -442,9 +447,7 @@ public final class NebulaFormattingToolbar extends HorizontalScrollView {
     };
 
     private void refreshPreference() {
-        boolean was = preferenceEnabled;
         preferenceEnabled = enabled();
-        if (was != preferenceEnabled && eligibilityChanged != null) post(eligibilityChanged);
         layoutChanged.run();
     }
     @Override protected void onAttachedToWindow() {
@@ -504,7 +507,7 @@ public final class NebulaFormattingToolbar extends HorizontalScrollView {
             setBackground(circle);
             setElevation(AndroidUtilities.dp(3));
             icon = new ImageView(getContext());
-            icon.setImageResource(R.drawable.msg_text_outlined);
+            icon.setImageResource(R.drawable.nebula_format_aa);
             icon.setScaleType(ImageView.ScaleType.CENTER);
             addView(icon, new LayoutParams(-1, -1));
             setContentDescription(NebulaText.text("Форматирование", "Formatting"));
@@ -628,7 +631,7 @@ public final class NebulaFormattingToolbar extends HorizontalScrollView {
                 shownOpen = open;
                 icon.animate().cancel();
                 icon.setRotation(0f);
-                icon.setImageResource(open ? R.drawable.nebula_ios_close : R.drawable.msg_text_outlined);
+                icon.setImageResource(open ? R.drawable.nebula_ios_close : R.drawable.nebula_format_aa);
                 icon.setScaleX(.6f); icon.setScaleY(.6f); icon.setAlpha(.4f);
                 icon.animate().scaleX(1f).scaleY(1f).alpha(open ? 1f : 1f - Math.min(1f, tuck * 1.6f)).setDuration(180).start();
             }

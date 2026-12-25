@@ -1,0 +1,171 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+@@ -5318,6 +5318,12 @@
+             }
+ 
+             @Override
++            public void setVisibility(int visibility) {
++                if (visibility == VISIBLE && getVisibility() != VISIBLE && aiFx != null) aiFx.onAppear();
++                super.setVisibility(visibility);
++            }
++
++            @Override
+             protected boolean iosCapsule() {
+                 return nebulaComposerStyle.iosPanel() && !nebulaComposerStyle.ownsRecordingIsland()
+                         && !isOpen() && !isInScheduleMode() && !recordingAudioVideo
+@@ -8874,9 +8880,8 @@
+             addView(nebulaFormattingToolbar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT,
+                     0, Gravity.TOP, 8, 0, 8, 0));
+             // «Aa» у правого края текста: открывает панель форматирования вручную.
+-            messageEditTextContainer.addView(nebulaFormattingToolbar.toggle(getContext(), R.drawable.msg_text_outlined, getThemedColor(Theme.key_glass_defaultIcon)),
++            messageEditTextContainer.addView(nebulaFormattingToolbar.toggle(getContext(), getThemedColor(Theme.key_glass_defaultIcon)),
+                     LayoutHelper.createFrame(36, DEFAULT_HEIGHT, Gravity.BOTTOM | Gravity.RIGHT, 0, 0, 0, 0));
+-            nebulaFormattingToolbar.setOnEligibilityChanged(() -> updateFieldRight(lastAttachVisible));
+             nebulaFormattingToolbar.setFormats(new app.nebulagram.ui.NebulaFormattingFormats());
+             nebulaFormattingToolbar.setAnchor(() -> sendButtonContainer); // «A» стоит ровно над кнопкой отправки/голосового
+             nebulaDraftTranslation = new app.nebulagram.ui.NebulaDraftTranslation(parentFragment, messageEditText, this, this::setFieldText);
+@@ -9299,7 +9304,10 @@
+         textFieldContainer.requestLayout();
+         aiButton.animate().cancel();
+         aiButton.setVisibility(View.VISIBLE);
++        if (show && !nebula) aiButtonIcon.animate();
++        aiButton.setRotation(show && nebula ? -24f : 0f);
+         aiButton.animate()
++            .rotation(0f)
+             .setUpdateListener(animation -> nebulaInvalidatePanel())
+             .alpha(show ? 1.0f : 0.0f)
+             .scaleX(show ? 1.0f : 0.6f)
+@@ -9313,8 +9321,6 @@
+             })
+             .start();
+         if (show) {
+-            if (!nebula) aiButton.postDelayed(() -> { if (shownAiButton && !nebulaAiIcon) aiButtonIcon.animate(); }, 160);
+-
+             if (aiHint != null) {
+                 aiHint.hide();
+                 aiHint = null;
+@@ -13940,20 +13946,6 @@
+         if (doneButton != null && doneButton.getVisibility() == VISIBLE) {
+             layoutParams.rightMargin = Math.max(layoutParams.rightMargin, Math.max(0, doneButton.width() - dp(DEFAULT_HEIGHT)));
+         }
+-        // NebulaGram: «Aa» стоит сразу за текстом, поле уступает ей место,
+-        // только пока она видна.
+-        if (nebulaFormattingToolbar != null) {
+-            View nebulaToggle = nebulaFormattingToolbar.toggle(getContext(), R.drawable.msg_text_outlined, getThemedColor(Theme.key_glass_defaultIcon));
+-            boolean nebulaShown = nebulaFormattingToolbar.toggleVisible();
+-            FrameLayout.LayoutParams toggleParams = (FrameLayout.LayoutParams) nebulaToggle.getLayoutParams();
+-            if (toggleParams != null && toggleParams.rightMargin != layoutParams.rightMargin) {
+-                toggleParams.rightMargin = layoutParams.rightMargin;
+-                nebulaToggle.setLayoutParams(toggleParams);
+-            }
+-            nebulaToggle.setVisibility(nebulaShown ? VISIBLE : GONE);
+-            if (nebulaShown) layoutParams.rightMargin += dp(34);
+-        }
+-
+         if (oldRightMargin != layoutParams.rightMargin) {
+             messageEditText.setLayoutParams(layoutParams);
+         }
+@@ -20118,6 +20110,14 @@
+         // Hide editing-only controls as before; recording still occupies the same three columns.
+         boolean keepComposerRails = nebulaRecordingIslands && (richDraftPreview == null || richDraftPreview.getVisibility() != VISIBLE);
+         boolean wasIosPanel = nebulaComposerStyle.iosPanel();
++        if (nebulaFormattingToolbar != null && messageEditText != null) {
++            MarginLayoutParams field = (MarginLayoutParams) messageEditText.getLayoutParams();
++            // The outer action has its own slot. Leave room for the emoji and at least 90dp of text.
++            int available = MeasureSpec.getSize(widthMeasureSpec) - dp(56)
++                    - Math.max(field.leftMargin, dp(50)) - Math.max(field.rightMargin, dp(50));
++            nebulaFormattingToolbar.placeToggle(nebulaRecordingIslands && available >= dp(152),
++                    getThemedColor(Theme.key_glass_defaultIcon));
++        }
+         nebulaComposerStyle.bindActions(iosInput, sendButton, slowModeButton, recordTimerView);
+         nebulaComposerStyle.prepare(this, messageEditText, MeasureSpec.getSize(widthMeasureSpec), nebulaSupported || keepComposerRails);
+         if (wasIosPanel != nebulaComposerStyle.iosPanel()) {
+@@ -20887,14 +20887,15 @@
+             }
+             updateColors();
+             checkBackgroundRect();
+-            final boolean aiFxOn = aiFx != null && isNewDesignSendButton && starsPrice <= 0 && Math.abs(backgroundRect.width() - backgroundRect.height()) < 1 // [AI-ALWAYS]
++            final boolean ios = isNewDesignSendButton && iosCapsule();
++            final boolean aiFxOn = aiFx != null && isNewDesignSendButton && starsPrice <= 0
++                && (ios || Math.abs(backgroundRect.width() - backgroundRect.height()) < 1)
+                 && (aiOwner == null || !aiOwner.isPlainMediaSend()); // [VOICE-SEND-SPARKLE] no AI sparkles on a plain voice / video note
+             if (!aiFxOn && aiFx != null && aiOwner != null && aiOwner.aiPlainMediaUptime != 0) { // [VOICE-SEND-SPARKLE] back after the grace
+                 final long left = AI_PLAIN_MEDIA_GRACE - (SystemClock.uptimeMillis() - aiOwner.aiPlainMediaUptime);
+                 if (left > 0) postInvalidateDelayed(left + 16);
+             }
+             // user 11-25: no halo around the send button while Always-AI rewrites (aiFx.drawGlow)
+-            final boolean ios = isNewDesignSendButton && iosCapsule();
+             if (ios) {
+                 if (iosPill == null) iosPill = new app.nebulagram.ui.NebulaIosSend();
+                 iosPill.draw(canvas, getMeasuredWidth(), getMeasuredHeight(), backgroundPaint.getColor(), iosRemaining);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/AiAlways.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/AiAlways.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/AiAlways.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/AiAlways.java
+@@ -329,9 +329,16 @@
+             streakPaint.setStrokeCap(Paint.Cap.ROUND);
+         }
+ 
++        private boolean entrance;
++
++        public void onAppear() {
++            entrance = sparkles && !busy && !hold;
++        }
++
+         public void setSparkles(boolean on) {
+             if (sparkles == on) return;
+             sparkles = on;
++            onAppear();
+             invalidateAll();
+         }
+ 
+@@ -452,14 +459,25 @@
+         /** Over the icon: sparkles (idle) and the comet on the rim (rewriting). */
+         public void drawOver(Canvas c, RectF circle, int iconColor, int fill) {
+             final float b = busyT.set(busy);
+-            final float s = sparkleT.set(sparkles && !busy && !hold);
+             final float r = circle.height() / 2f;
+             final float cx = circle.centerX(), cy = circle.centerY();
+             final long now = SystemClock.uptimeMillis();
+             final boolean sparkling = sparkles && !busy && !hold;
++            // The view already fades and scales in. Start two twinkles on its first frame,
++            // then keep the usual staggered cadence (also shared by the send preview).
++            final boolean start = entrance && sparkling;
++            entrance = false;
++            final float s = sparkleT.set(sparkling, start);
+             if (s > 0.003f) {
+                 buildCandidates(r);
+-                if (sparkling) spawn(now);
++                if (start) {
++                    java.util.Arrays.fill(spAlive, false);
++                    lastX = Float.NaN;
++                    spawn(now, .24f);
++                    spawn(now, .12f);
++                } else if (sparkling && now >= nextSpawn) {
++                    spawn(now, 0f);
++                }
+                 starPaint.setColor(iconColor);
+                 for (int i = 0; i < SLOTS; i++) {
+                     if (!spAlive[i]) continue;
+@@ -564,10 +582,8 @@
+         }
+ 
+         /** 1–3 alive, staggered gaps, never the same spot twice in a row, never overlapping each other. */
+-        private void spawn(long now) {
++        private void spawn(long now, float initialProgress) {
+             if (candCount == 0) return;
+-            if (nextSpawn == 0) nextSpawn = now + 120;
+-            if (now < nextSpawn) return;
+             int alive = 0, free = -1;
+             for (int i = 0; i < SLOTS; i++) {
+                 if (spAlive[i] && now - spStart[i] < spLife[i]) alive++;
+@@ -595,8 +611,8 @@
+                 spY[free] = y;
+                 spR[free] = rad;
+                 spRot[free] = (rnd.nextBoolean() ? 1 : -1) * (10 + rnd.nextInt(14));
+-                spStart[free] = now;
+                 spLife[free] = 900 + rnd.nextInt(700);
++                spStart[free] = now - (long) (initialProgress * spLife[free]);
+                 spAlive[free] = true;
+                 lastX = x;
+                 lastY = y;
