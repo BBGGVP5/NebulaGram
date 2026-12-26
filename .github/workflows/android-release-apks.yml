@@ -164,12 +164,22 @@ jobs:
           def get(path):
               return json.loads(sp.check_output(['gh', 'api', url + path]))
           ref = 'runs/' + str(job['id'])
-          for _ in range(40):
+          # android.yml allows 120 minutes. Standalone builds can finish much
+          # earlier, so allow a full run plus a little time for scheduling.
+          deadline = time.monotonic() + 125 * 60
+          while True:
               fresh = get(ref)
+              if fresh['head_sha'] != job['head_sha']:
+                  raise SystemExit(f"Universal run {job['id']} changed source commit")
               if fresh['status'] == 'completed':
+                  if fresh['conclusion'] != 'success':
+                      raise SystemExit(f"Universal run {job['id']} finished with {fresh['conclusion']}")
                   break
-              time.sleep(30)
-          assert fresh['head_sha'] == job['head_sha'] and fresh['conclusion'] == 'success'
+              remaining = deadline - time.monotonic()
+              if remaining <= 0:
+                  raise SystemExit(f"Timed out waiting for universal run {job['id']} (status {fresh['status']})")
+              print(f"Universal run {job['id']} is {fresh['status']}, waiting for the APK", flush=True)
+              time.sleep(min(60, remaining))
           meta, = [a for a in get(ref + '/artifacts')['artifacts']
                    if a['name'] == 'nebulagram-apk' and not a['expired']]
           assert meta['workflow_run']['head_sha'] == job['head_sha'] and meta['workflow_run']['id'] == job['id']
