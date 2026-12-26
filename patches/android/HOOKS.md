@@ -2234,3 +2234,7 @@ ActionBar: снег и прокрутка счётчика; ProfileActivity, Pro
 ### 0536-round-camerax-manual-lenses.patch
 
 В кружках CameraX перечисляет физические модули активной задней камеры. RoundVideoCameraController назначает выбранный модуль выходу Camera2 на существующей поверхности записи. При отказе или отсутствии первого кадра возвращается в AUTO. Проверка — scripts/check-camera-lenses.py.
+
+### 0537-profile-avatar-transition.patch
+
+Открытие профиля из аватарки автора сообщения включается отдельно в настройках профиля. По умолчанию используется штатный переход Telegram. При возврате кнопкой или свайпом NebulaProfileTransition ищет видимую аватарку по диалогу и сообщению в заново подключённом списке. Проверка — scripts/check-profile-avatar.py.

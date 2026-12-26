@@ -1,0 +1,97 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -42729,7 +42729,7 @@
+                 ProfileActivity fragment = new ProfileActivity(args);
+                 fragment.setPlayProfileAnimation(currentUser != null && currentUser.id == user.id ? 1 : 0);
+                 if (origin != null && !expandPhoto && (currentUser == null || currentUser.id != user.id)) {
+-                    fragment.nebulaOrigin = app.nebulagram.ui.NebulaProfileTransition.from(origin, origin.getAvatarImage());
++                    fragment.nebulaOrigin = app.nebulagram.ui.NebulaProfileTransition.from(origin);
+                 }
+                 AndroidUtilities.setAdjustResizeToNothing(getParentActivity(), classGuid);
+                 presentFragment(fragment);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -11102,6 +11102,11 @@
+ 
+     private float prevAvatarTranslation;
+ 
++    public app.nebulagram.ui.NebulaProfileTransition.Motion beginNebulaAvatarSlide() {
++        return nebulaOrigin == null || hasMainTabs || isPulledDown || disableProfileAnimation
++                ? null : nebulaOrigin.begin(fragmentView);
++    }
++
+     @Override
+     public AnimatorSet onCustomTransitionAnimation(final boolean isOpen, final Runnable callback) {
+         if (hasMainTabs) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java
+@@ -636,6 +636,14 @@
+     private AccelerateDecelerateInterpolator accelerateDecelerateInterpolator = new AccelerateDecelerateInterpolator();
+ 
+     public float innerTranslationX;
++    private app.nebulagram.ui.NebulaProfileTransition.Motion nebulaProfileSlide;
++
++    private void resetNebulaProfileSlide() {
++        if (nebulaProfileSlide != null) {
++            nebulaProfileSlide.restore();
++            nebulaProfileSlide = null;
++        }
++    }
+ 
+     private boolean maybeStartTracking;
+     protected boolean startedTracking;
+@@ -1067,6 +1075,9 @@
+     @Keep
+     public void setInnerTranslationX(float value) {
+         innerTranslationX = value;
++        if (nebulaProfileSlide != null && containerView.getMeasuredWidth() > 0) {
++            nebulaProfileSlide.apply(1f - value / containerView.getMeasuredWidth());
++        }
+         invalidate();
+ 
+         if (fragmentsStack.size() >= 2 && containerView.getMeasuredWidth() > 0) {
+@@ -1219,6 +1230,14 @@
+             bottomSheetTabsClip.clip(canvas, withShadow, isKeyboardVisible, getWidth(), (int) getY() + getHeight(), 1.0f);
+             withShadow = false;
+         }
++        if (nebulaProfileSlide != null && (child == containerView || child == containerViewBack)) {
++            // Telegram still uses the horizontal offset for velocity and cancellation.
++            // Keep the chat fully visible and let the profile alone follow the avatar.
++            if (child == containerView) canvas.translate(-child.getTranslationX(), 0);
++            boolean drawn = super.drawChild(canvas, child, drawingTime);
++            canvas.restoreToCount(restoreCount2);
++            return drawn;
++        }
+         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !isSheet && (translationX != 0 || overrideWidthOffset != -1)) {
+             if (child == containerView) {
+                 final WindowInsets insets = getRootWindowInsets();
+@@ -1400,6 +1419,7 @@
+     }
+ 
+     private void onSlideAnimationEnd(final boolean backAnimation) {
++        resetNebulaProfileSlide();
+         if (!backAnimation) {
+             if (fragmentsStack.size() < 2) {
+                 checkBlackScreen("onSlideAnimationEnd exit");
+@@ -1517,6 +1537,10 @@
+         BaseFragment currentFragment = fragmentsStack.get(fragmentsStack.size() - 1);
+         currentFragment.prepareFragmentToSlide(true, true);
+         lastFragment.prepareFragmentToSlide(false, true);
++        resetNebulaProfileSlide();
++        if (currentFragment instanceof org.telegram.ui.ProfileActivity) {
++            nebulaProfileSlide = ((org.telegram.ui.ProfileActivity) currentFragment).beginNebulaAvatarSlide();
++        }
+     }
+ 
+     @Override
+@@ -1612,6 +1636,7 @@
+                         velocityTracker = null;
+                     }
+                 } else if (ev == null) {
++                    resetNebulaProfileSlide();
+                     maybeStartTracking = false;
+                     startedTracking = false;
+                     layoutToIgnore = null;

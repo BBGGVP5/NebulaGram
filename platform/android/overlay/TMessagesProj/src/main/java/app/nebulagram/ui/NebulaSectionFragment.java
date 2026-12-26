@@ -847,6 +847,11 @@ public class NebulaSectionFragment extends BaseFragment {
                 NebulaAppearance.profileEmoji(), NebulaAppearance::setProfileEmoji));
         card.add(toggle(context, R.drawable.msg_photo_settings, R.string.NebulaProfilePhotoBanner, R.string.NebulaProfilePhotoBannerInfo,
                 NebulaAppearance.profilePhotoBanner(), NebulaAppearance::setProfilePhotoBanner));
+        NebulaRow reveal = preference(context, R.drawable.msg_openprofile, NebulaProfileTransition.KEY, false,
+                "Разворачивать профиль из аватарки", "Expand profile from avatar");
+        reveal.subtitle(NebulaText.text("При нажатии на аватарку в чате. Выключите для стандартной анимации Telegram.",
+                "Tap a sender’s avatar in chat. Turn off for Telegram’s standard transition."), false);
+        card.add(reveal);
         card.add(preference(context, R.drawable.msg_customize, "profile_m3_buttons", false,
                 "Кнопки Material 3", "Material 3 buttons"));
         card.add(preference(context, R.drawable.msg_openprofile, "profile_ios", true,
