@@ -44,6 +44,10 @@ class ImageReceiver {
     float getImageWidth(){return 42;} float getImageHeight(){return 42;}
     float getImageX(){return 6;} float getImageY(){return 590;}
 }
+class Rect {
+    float exactCenterX(){return 90;} float exactCenterY(){return 22;}
+    int width(){return 80;} int height(){return 20;}
+}
 class Outline {
     int w,h; float r;
     void setRoundRect(int l,int t,int right,int bottom,float radius){w=right-l;h=bottom-t;r=radius;}
@@ -52,6 +56,8 @@ abstract class ViewOutlineProvider { public abstract void getOutline(View view, 
 class View {
     int w=360,h=800,x=4,y=12; float tx,ty,sx=1,sy=1,alpha=1; boolean clip;
     ViewOutlineProvider provider;
+    float getX(){return x;} float getY(){return y;}
+    boolean isAttachedToWindow(){return true;}
     boolean isShown(){return true;}
     int getWidth(){return w;} int getHeight(){return h;}
     void getLocationInWindow(int[] p){p[0]=x;p[1]=y;}
@@ -64,8 +70,16 @@ class View {
     void setOutlineProvider(ViewOutlineProvider p){provider=p;} void invalidateOutline(){}
     boolean getClipToOutline(){return clip;} void setClipToOutline(boolean c){clip=c;}
 }
+class SimpleTextView extends View {
+    SimpleTextView getLayout(){return this;}
+    int getLineCount(){return 1;} float getLineLeft(int i){return 3;}
+    int getTextStartX(){return x+7;} int getTextWidth(){return 80;} int getTextHeight(){return 16;}
+}
 class ChatMessageCell extends View {
     ViewGroup list; MessageObject message=new MessageObject(); ImageReceiver avatar=new ImageReceiver();
+    boolean namePressed,hasName=true;
+    boolean nebulaSenderNamePressed(){return namePressed;}
+    boolean copyNebulaSenderNameBounds(Rect out){return hasName;}
     ChatMessageCell(ViewGroup list){this.list=list;y=540;}
     Object getParent(){return list;} MessageObject getMessageObject(){return message;}
     ImageReceiver getAvatarImage(){return avatar;}
@@ -109,7 +123,27 @@ class Check {
         m.apply(.45f);m.restore();
         check(page.provider==null && !page.clip && page.sx==1 && page.sy==1 && page.alpha==1 && page.tx==0 && page.ty==0);
         origin.release();check(origin.begin(page)==null);
-        System.out.println("Profile avatar: default, reattach, recycling, 101 frames and swipe cancellation passed");
+        list.row.avatar=null;
+        check(NebulaProfileTransition.from(list.row)==null);
+        list.row.namePressed=true;
+        origin=NebulaProfileTransition.from(list.row);
+        list.row.namePressed=false;
+        m=origin.begin(page);m.apply(0);
+        Outline pill=new Outline();page.provider.getOutline(page,pill);
+        check(page.tx+page.w/2f==94 && page.ty+page.h/2f==640);
+        check(Math.abs(page.sx*pill.w-80)<1 && Math.abs(page.sy*pill.h-20)<1);
+        m.restore();
+        list.row=new ChatMessageCell(list);list.row.y=200;
+        m=origin.begin(page);m.apply(0);check(page.ty+page.h/2f==300);m.restore();
+        list.row.hasName=false;check(origin.begin(page)==null);
+        SimpleTextView title=new SimpleTextView();title.x=25;title.y=60;title.w=150;title.h=22;
+        origin=NebulaProfileTransition.fromHeader(title);
+        m=origin.begin(page);m.apply(0);
+        check(page.tx+page.w/2f==71 && page.ty+page.h/2f==59);m.restore();
+        title.x=85;
+        m=origin.begin(page);m.apply(0);check(page.tx+page.w/2f==131);m.restore();
+        origin.release();check(origin.begin(page)==null);
+        System.out.println("Sender name and avatar: default, reattach, recycling, 101 frames and cancellation passed");
     }
 }
 """

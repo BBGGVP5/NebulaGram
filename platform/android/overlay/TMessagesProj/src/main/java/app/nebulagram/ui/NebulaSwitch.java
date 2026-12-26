@@ -129,7 +129,6 @@ public class NebulaSwitch extends View {
         if (material) style = 0;
         if (style != 0) {
             drawAlternative(canvas, style);
-            reflect(canvas, style);
             return;
         }
         float height = AndroidUtilities.dp(TRACK_HEIGHT);
@@ -177,26 +176,6 @@ public class NebulaSwitch extends View {
             }
             return;
         }
-        reflect(canvas, style);
-    }
-
-    private NebulaLens lens;
-    private android.graphics.Path contour;
-    private void reflect(Canvas canvas, int style) {
-        if (!NebulaGlass.animations() || !NebulaGlass.highlights() || NebulaGlass.reduced()) return;
-        if (lens == null) {
-            lens = new NebulaLens();
-            contour = new android.graphics.Path();
-        }
-        float w = style == 4 ? 40 : style == 3 ? 44 : 52;
-        float h = style == 4 ? 22 : style == 3 ? 18 : style == 2 ? 28 : 32;
-        float dx = AndroidUtilities.dpf2((TRACK_WIDTH - w + 1) * .5f);
-        float dy = AndroidUtilities.dpf2((TRACK_HEIGHT - h + 1) * .5f);
-        track.set(dx, dy, AndroidUtilities.dpf2(TRACK_WIDTH) - dx, AndroidUtilities.dpf2(TRACK_HEIGHT) - dy);
-        contour.rewind();
-        contour.addRoundRect(track, track.height() / 2, track.height() / 2, android.graphics.Path.Direction.CW);
-        float position = getLayoutDirection() == LAYOUT_DIRECTION_RTL ? 1 - progress : progress;
-        lens.draw(canvas, contour, track, theme.isDark(), .8f, (position - .5f) * .6f, false);
     }
 
     private void drawAlternative(Canvas canvas, int style) {
@@ -206,12 +185,6 @@ public class NebulaSwitch extends View {
         if (style == 4) {
             float x = getLayoutDirection() == LAYOUT_DIRECTION_RTL ? 1f - progress : progress;
             float center = 17 + 18 * x;
-            // The liquid thumb elongates mid-travel and catches up at either end.
-            // Use position, not direction: reversing halfway through stays continuous.
-            float bend = NebulaPressGlass.enabled() ? NebulaGlass.refraction() : 0f;
-            float wave = 4f * progress * (1f - progress);
-            float stretch = wave * (1.6f + 4f * bend);
-            float lift = wave * bend;
             track.set(6, 5, 46, 27);
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(blend(NebulaTheme.stateLayer(theme.onSurface(), .06f), theme.primary(), progress));
@@ -222,7 +195,7 @@ public class NebulaSwitch extends View {
             canvas.drawRoundRect(track, 11, 11, paint);
             paint.setStyle(Paint.Style.FILL);
             float r = 5.5f + 3f * progress;
-            track.set(center - r - stretch, 16 - r + lift, center + r + stretch, 16 + r - lift);
+            track.set(center - r, 16 - r, center + r, 16 + r);
             paint.setColor(blend(theme.onSurfaceVariant(), theme.onPrimary(), progress));
             canvas.drawRoundRect(track, r, r, paint);
             canvas.restore();

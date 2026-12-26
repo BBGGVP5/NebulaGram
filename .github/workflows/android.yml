@@ -287,6 +287,7 @@ jobs:
           python3 scripts/check-quick-replies.py
           python3 scripts/check-composer-shortcut.py vendor/telegram-android
           python3 scripts/check-settings-root.py
+          python3 scripts/check-settings-glass-motion.py vendor/telegram-android
           python3 scripts/check-settings-emoji.py
           python3 scripts/check-home-title-motion.py vendor/telegram-android
           python3 scripts/check-settings-organization.py

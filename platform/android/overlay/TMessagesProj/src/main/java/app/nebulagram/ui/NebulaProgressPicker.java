@@ -39,7 +39,7 @@ final class NebulaProgressPicker extends LinearLayout {
         LinearLayout stage = new LinearLayout(context);
         stage.setGravity(Gravity.CENTER_VERTICAL);
         stage.setPaddingRelative(dp(8), dp(8), dp(14), dp(8));
-        stage.setBackground(NebulaLens.control(theme.surfaceContainer(), 18));
+        stage.setBackground(NebulaSettingsStyle.control(theme.surfaceContainer(), 18));
         LayoutParams stageParams = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
         stageParams.bottomMargin = dp(8);
         addView(stage, stageParams);
@@ -96,7 +96,7 @@ final class NebulaProgressPicker extends LinearLayout {
                 boolean on = current.ordinal() == i;
                 item.setSelected(on);
                 item.setAlpha(on ? 1f : .65f);
-                item.setBackground(on ? NebulaLens.control(NebulaTheme.of(context).primaryContainer(), 16) : null);
+                item.setBackground(on ? NebulaSettingsStyle.control(NebulaTheme.of(context).primaryContainer(), 16) : null);
             }
             View preview = choices.getChildAt(current.ordinal());
             ((Preview) preview).restart();

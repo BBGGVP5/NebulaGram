@@ -142,7 +142,7 @@ with tempfile.TemporaryDirectory(prefix='nebula-settings-routes-') as work:
      first("NebulaLink",-65);
      first(russian?"  ЧаТы  ":"  CHATS  ",-66);
      first(russian?"Профиль":"Profile",7);
-     first(russian?"Разворачивать профиль из аватарки":"Expand profile from avatar",7);
+     first(russian?"Разворачивать профиль из имени или аватарки":"Expand profile from name or avatar",7);
      first(russian?"Анимации Liquid Glass":"Liquid Glass animations",12);
      first(russian?"Пункты меню сообщения":"Message menu items",-74);
      first(russian?"Параметры материала":"Material controls",12);

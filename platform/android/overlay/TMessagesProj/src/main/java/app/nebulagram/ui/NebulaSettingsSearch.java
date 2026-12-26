@@ -318,7 +318,7 @@ public final class NebulaSettingsSearch {
         result.add(new Entry(0, NebulaText.text("Скорость анимаций", "Animation speed"), NebulaText.text("Множитель скорости переходов 0.50× – 2.00×", "Transition speed multiplier 0.50× – 2.00×"), R.drawable.msg_speed));
         result.add(new Entry(-34, NebulaText.text("Шрифт сообщений", "Message font"), NebulaText.text("Отдельный шрифт для сообщений · TTF · OTF · TTC до 31 МБ", "Separate font for chat messages · TTF · OTF · TTC up to 31 MB"), R.drawable.msg_edit));
         result.add(new Entry(-70, NebulaText.text("12-гранное печенье (аватары)", "12-Sided Cookie avatars"), NebulaText.text("Волнистый контур Material 3 Expressive для аватаров", "Scalloped Material 3 Expressive avatar shape"), R.drawable.msg_palette));
-        result.add(new Entry(NebulaSectionFragment.SECTION_PROFILE, NebulaText.text("Разворачивать профиль из аватарки", "Expand profile from avatar"),
+        result.add(new Entry(NebulaSectionFragment.SECTION_PROFILE, NebulaText.text("Разворачивать профиль из имени или аватарки", "Expand profile from name or avatar"),
                 NebulaText.text("Анимация открытия и закрытия профиля в чате", "Profile opening and closing animation in chat"), R.drawable.msg_openprofile));
         return result;
     }

@@ -1,0 +1,84 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
+@@ -3527,13 +3527,6 @@
+ 
+     public void useNebulaSettingsMaterial() {
+         nebulaSettingsRows = true;
+-        if (drawSectionBackground == null || ownSectionsBackground
+-                || !app.nebulagram.ui.NebulaSectionGlass.enabled()) return;
+-        if (app.nebulagram.ui.NebulaSectionGlass.installSettingsBackdrop(this, resourcesProvider)) {
+-            setSectionsDrawBackground(false);
+-        }
+-        setSectionsDrawingMode(SectionsDrawingMode.FULL_BACKGROUND);
+-        setSectionsBackgroundDrawer(drawSectionBackground);
+     }
+ 
+     /**
+@@ -3670,7 +3663,7 @@
+         if (!ownSectionsBackground && Color.alpha(surface) == 255 && app.nebulagram.ui.NebulaExpressive.enabled()) {
+             return app.nebulagram.ui.NebulaExpressive.surface(getContext());
+         }
+-        if (!ownSectionsBackground && Color.alpha(surface) == 255 && app.nebulagram.ui.NebulaSectionGlass.enabled()) {
++        if (!nebulaSettingsRows && !ownSectionsBackground && Color.alpha(surface) == 255 && app.nebulagram.ui.NebulaSectionGlass.enabled()) {
+             return app.nebulagram.ui.NebulaSectionGlass.sectionTint(getSectionsBackgroundColorForDecoration(), surface,
+                     resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark());
+         }
+@@ -3945,7 +3938,7 @@
+             }
+             parent = parent.getParent();
+         }
+-        if (sectionRadius > 0f && app.nebulagram.ui.NebulaSectionGlass.enabled()) {
++        if (!nebulaSettingsRows && sectionRadius > 0f && app.nebulagram.ui.NebulaSectionGlass.enabled()) {
+             if (nebulaSectionGlass == null) nebulaSectionGlass = new app.nebulagram.ui.NebulaSectionGlass(this);
+             nebulaSectionGlass.draw(canvas, rect, topRadius, bottomRadius, alpha,
+                     Theme.getColor(Theme.key_windowBackgroundGray, resourcesProvider),
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
+@@ -278,11 +278,6 @@
+             }
+         });
+         simpleActionBar.setBackground(null);
+-        // Keep the QR/Search/More controls on the themed glass material, without
+-        // sampling the avatar and animated sections below them every frame.
+-        // The menu and header fade still use the normal frosted capture.
+-        simpleActionBar.setButtonsGlass(getBaseSimpleGlass().factoryColor);
+-
+         final SimpleActionBarMenu menu = simpleActionBar.createMenu();
+         if (!hasMainTabs) {
+             // In a pushed screen the leading control must remain Back.
+@@ -332,7 +327,6 @@
+         listView.setSections();
+         listView.setSectionsDrawBackground(true);
+         // The default bitmap decoration paints an opaque rectangle and bypasses drawBackgroundRect.
+-        // Own the corners so the same glass renderer can draw the real section path.
+         updateNebulaSectionMaterial();
+         BaseFragmentSimpleGlass.setListViewParams(listView, 0, 0, dp(12), additionNavigationBarHeight);
+         listView.setClipToPadding(false);
+@@ -1388,17 +1382,6 @@
+             colors.add(Theme.key_windowBackgroundWhiteBlueText);
+         }
+ 
+-        @Override public void setPressed(boolean pressed) {
+-            boolean changed = pressed != isPressed();
+-            super.setPressed(pressed);
+-            if (changed) app.nebulagram.ui.NebulaIconMotion.pressed(iconLayout, pressed);
+-        }
+-
+-        @Override protected void onDetachedFromWindow() {
+-            super.onDetachedFromWindow();
+-            app.nebulagram.ui.NebulaIconMotion.reset(iconLayout);
+-        }
+-
+         private boolean twoLines;
+ 
+         public void set(
+@@ -1407,7 +1390,6 @@
+             CharSequence subtitle,
+             CharSequence value
+         ) {
+-            app.nebulagram.ui.NebulaIconMotion.reset(iconLayout);
+             hasBackground = iconColorTop != 0 || iconColorBottom != 0;
+             iconLayout.setVisibility(icon != 0 ? View.VISIBLE : View.GONE);
+             titleView.setTranslationX(icon == 0 ? dp(2) : 0);

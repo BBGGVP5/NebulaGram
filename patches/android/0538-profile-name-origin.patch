@@ -1,0 +1,85 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+@@ -2124,6 +2124,18 @@
+         }
+         final String label = text.toString().trim();
+         return TextUtils.isEmpty(label) ? null : label;
++    }
++
++    public boolean nebulaSenderNamePressed() {
++        return nameLayoutPressed;
++    }
++
++    // Mirror getEventY(): the selector is in the translated message canvas.
++    public boolean copyNebulaSenderNameBounds(android.graphics.Rect out) {
++        if (!drawNameLayout || nameLayout == null || nameLayoutSelector == null || viaOnly) return false;
++        nameLayoutSelector.copyBounds(out);
++        out.offset(0, Math.round(starsPriceTopPadding + topicSeparatorTopPadding + suggestionOfferTopPadding));
++        return !out.isEmpty();
+     }
+ 
+     private boolean checkNameMotionEvent(MotionEvent event) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
+@@ -590,6 +590,9 @@
+     }
+ 
+     public void openProfile(boolean byAvatar, boolean fromChatAnimation, boolean removeLast) {
++        // Save the hit target before Telegram downgrades a missing photo to a normal open.
++        final boolean tappedAvatar = byAvatar;
++        final boolean canReveal = fromChatAnimation && !removeLast;
+         // A detached text capsule has no avatar at its centre to morph into the hero.
+         if (nebulaCenteredTitle && app.nebulagram.ui.NebulaAppearance.chatHeader() && !byAvatar) fromChatAnimation = false;
+         if (byAvatar && (AndroidUtilities.isTablet() || AndroidUtilities.displaySize.x > AndroidUtilities.displaySize.y || !avatarImageView.getImageReceiver().hasNotThumb())) {
+@@ -674,7 +677,11 @@
+                 if (!monoforum) {
+                     fragment.setUserInfo(parentFragment.getCurrentUserInfo(), parentFragment.profileChannelMessageFetcher, parentFragment.birthdayAssetsFetcher);
+                 }
+-                if (fromChatAnimation) {
++                if (canReveal) {
++                    fragment.nebulaOrigin = app.nebulagram.ui.NebulaProfileTransition.fromHeader(
++                            tappedAvatar ? avatarImageView : titleTextView);
++                }
++                if (fragment.nebulaOrigin == null && fromChatAnimation) {
+                     fragment.setPlayProfileAnimation(byAvatar ? 2 : 1);
+                 }
+                 parentFragment.presentFragment(fragment, removeLast);
+@@ -691,7 +698,11 @@
+             if (!monoforum) {
+                 fragment.setChatInfo(parentFragment.getCurrentChatInfo());
+             }
+-            if (fromChatAnimation) {
++            if (canReveal) {
++                fragment.nebulaOrigin = app.nebulagram.ui.NebulaProfileTransition.fromHeader(
++                        tappedAvatar ? avatarImageView : titleTextView);
++            }
++            if (fragment.nebulaOrigin == null && fromChatAnimation) {
+                 fragment.setPlayProfileAnimation(byAvatar ? 2 : 1);
+             }
+             parentFragment.presentFragment(fragment, removeLast);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -42725,12 +42725,16 @@
+                 }
+                 Bundle args = new Bundle();
+                 args.putLong("user_id", user.id);
+-                args.putBoolean("expandPhoto", expandPhoto);
++                // A forum normally opens the large photo. Only override that for an opted-in name tap.
++                app.nebulagram.ui.NebulaProfileTransition transition = null;
++                if (origin != null && (!expandPhoto || origin.nebulaSenderNamePressed()) &&
++                        (currentUser == null || currentUser.id != user.id)) {
++                    transition = app.nebulagram.ui.NebulaProfileTransition.from(origin);
++                }
++                args.putBoolean("expandPhoto", expandPhoto && transition == null);
+                 ProfileActivity fragment = new ProfileActivity(args);
+                 fragment.setPlayProfileAnimation(currentUser != null && currentUser.id == user.id ? 1 : 0);
+-                if (origin != null && !expandPhoto && (currentUser == null || currentUser.id != user.id)) {
+-                    fragment.nebulaOrigin = app.nebulagram.ui.NebulaProfileTransition.from(origin);
+-                }
++                fragment.nebulaOrigin = transition;
+                 AndroidUtilities.setAdjustResizeToNothing(getParentActivity(), classGuid);
+                 presentFragment(fragment);
+             }

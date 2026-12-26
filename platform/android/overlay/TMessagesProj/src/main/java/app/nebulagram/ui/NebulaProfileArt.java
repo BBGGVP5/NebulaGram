@@ -507,6 +507,7 @@ public final class NebulaProfileArt {
     /** Native hit targets and press animation, with a shared photographic glass source. */
     public static final class Actions extends ProfileActionsView {
         private final Paint actionFill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private NebulaLens actionLens;
         private final Paint actionRim = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF cell = new RectF();
         private final RectF iconCircle = new RectF();
@@ -588,6 +589,11 @@ public final class NebulaProfileArt {
                 actionFill.setAlpha(Math.round(Color.alpha(actionFill.getColor()) * alpha));
                 if (wide) canvas.drawRoundRect(iconCircle, radius, radius, actionFill);
                 else canvas.drawCircle(cx, cy, radius, actionFill);
+            }
+            if (NebulaLens.active() && !materialButtons()) {
+                if (actionLens == null) actionLens = new NebulaLens();
+                actionLens.capsule(canvas, iconCircle, radius, alpha, nebulaActionPressure, tinted || dark(provider));
+                return;
             }
             actionRim.setStyle(Paint.Style.STROKE);
             final float stroke = Math.max(1f, dp(1));

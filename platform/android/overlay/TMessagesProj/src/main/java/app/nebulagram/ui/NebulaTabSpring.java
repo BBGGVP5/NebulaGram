@@ -16,18 +16,19 @@ import androidx.dynamicanimation.animation.SpringForce;
  * он ведёт цвет и прозрачность, пружина — только размер.
  */
 public final class NebulaTabSpring {
-    private static final float PRESSED = .88f;
+    private static final float PRESSED = .945f;
     private final View view;
     private final FloatValueHolder selection = new FloatValueHolder(1f), press = new FloatValueHolder(1f);
     private final SpringAnimation selectionSpring, pressSpring;
 
     public NebulaTabSpring(View view) {
         this.view = view;
-        selectionSpring = spring(selection, SpringForce.STIFFNESS_LOW * 1.6f, .48f);
-        pressSpring = spring(press, SpringForce.STIFFNESS_MEDIUM, .55f);
+        selectionSpring = spring(selection, SpringForce.STIFFNESS_LOW * 1.9f, .68f);
+        pressSpring = spring(press, SpringForce.STIFFNESS_MEDIUM, .74f);
     }
 
     public static boolean enabled() {
+        if (NebulaShapeProgress.reducedMotion()) return false;
         try {
             return NebulaFeatureSettings.enabled("tab_springs");
         } catch (Throwable e) {
@@ -50,8 +51,7 @@ public final class NebulaTabSpring {
             selection.setValue(1f);
             return;
         }
-        selectionSpring.cancel();
-        selection.setValue(.72f);
+        if (!selectionSpring.isRunning()) selection.setValue(.86f);
         selectionSpring.animateToFinalPosition(1f);
     }
 

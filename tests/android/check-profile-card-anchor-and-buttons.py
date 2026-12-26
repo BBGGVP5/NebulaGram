@@ -27,10 +27,10 @@ assert 'this(owner, false);' in glass
 assert 'specular' not in glass and 'specularTransform' not in glass
 settings = (org / 'SettingsActivity.java').read_text(encoding='utf-8')
 assert 'listView.useNebulaSettingsMaterial()' in settings
-assert 'installSettingsBackdrop(this, resourcesProvider)' in listview
+assert 'installSettingsBackdrop' not in listview and 'if (!nebulaSettingsRows && sectionRadius' in listview
 assert 'settingsSections(listView, getResourceProvider())' in (org / 'ThemeActivity.java').read_text(encoding='utf-8')
-assert 'void settingsSections(RecyclerListView list, Theme.ResourcesProvider provider) {\n        installSections(list, provider, false);' in style
-assert all(text in glass for text in ('painted = hardware.draw(', 'paint.setColor(Theme.multAlpha(tint, alpha * opacity))', 'highlights.draw(canvas, path, bounds, dark, alpha, 0f,'))
+assert 'void settingsSections(RecyclerListView list, Theme.ResourcesProvider provider) {\n        list.setSections();' in style
+assert all(text in glass for text in ('painted = hardware.draw(', 'paint.setColor(Theme.multAlpha(tint, alpha * opacity))', 'highlights.draw(canvas, path, bounds, dark, alpha, (progress - 1f) * .28f,'))
 assert activity.count('itemOptions.keepSectionAnchorInPlace();') == 1
 assert re.search(r'if \(app\.nebulagram\.ui\.NebulaProfileStyle\.glassMenu\(\)\) \{[^}]+keepSectionAnchorInPlace', activity)
 assert 'drawScrim = true;' in options and 'return setDrawScrim(false);' in options

@@ -106,7 +106,7 @@ def check_wiring():
     assert "NebulaProfileStyle.pageColor(owner) != 0" in glass
     assert "this(owner, false);" in glass
     assert "specular" not in glass
-    assert "highlights.draw(canvas, path, bounds, dark, alpha, 0f," in glass
+    assert "highlights.draw(canvas, path, bounds, dark, alpha, (progress - 1f) * .28f," in glass
     assert "installSections(list, provider, true)" not in profile
 
     p520 = PATCH_0520.read_text(encoding="utf-8")

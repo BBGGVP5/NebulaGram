@@ -159,17 +159,14 @@ public class RootTest {
     scroll.sy=y;c.solidPasses=c.blurPasses=c.washPasses=0;view.render(c);
     if(c.solidPasses!=1 || c.blurPasses+c.washPasses!=0)throw new AssertionError("Material header must always be solid");
     app.nebulagram.ui.NebulaExpressive.material=false;
-    scroll.sy=y;c.blurPasses=c.washPasses=0;view.render(c);
-    if(y<=0){if(c.blurPasses+c.washPasses!=0)throw new AssertionError("double tint at rest");}
-    else if(blur&&hardware){
-     if(c.blurPasses!=1 || c.washPasses!=0 || c.tint!=Math.round(255*Math.min(1f,y/16f)))throw new AssertionError("scroll blur ramp");
-    }else if(c.washPasses!=1 || c.blurPasses!=0)throw new AssertionError("missing fallback wash");
+    scroll.sy=y;c.solidPasses=c.blurPasses=c.washPasses=0;view.render(c);
+    if(c.solidPasses!=1 || c.blurPasses+c.washPasses!=0)throw new AssertionError("Telegram header must stay opaque during scroll");
    }
-   bar.visibility=View.GONE;scroll.sy=48;view.render(c);
-   if(c.blurPasses+c.washPasses!=0)throw new AssertionError("hidden bar draws a veil");
+   bar.visibility=View.GONE;scroll.sy=48;c.solidPasses=0;view.render(c);
+   if(c.solidPasses+c.blurPasses+c.washPasses!=0)throw new AssertionError("hidden bar draws a veil");
   }
-  System.out.println("OK: seamless header at rest, overlay ramp, low-power and hidden bar");
-  System.out.println("OK: nested glass scroll and large-to-small title collapse");
+  System.out.println("OK: solid header at rest, scrolling, low-power and hidden bar");
+  System.out.println("OK: nested settings scroll and large-to-small title collapse");
   System.out.println("OK: actual settings-root geometry, 36 size/bar combinations, hidden bar and opt-in setting links");
  }
 }'''

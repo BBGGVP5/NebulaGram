@@ -34,22 +34,20 @@ public class NebulaButton extends TextView {
     /** Soft accent container: secondary navigation such as skipping an intro. */
     public static final int STYLE_TONAL = 3;
 
-    private final NebulaWinter.Trim winter = new NebulaWinter.Trim(this);
+    private NebulaWinter.Trim winter;
 
-    @Override public boolean onTouchEvent(android.view.MotionEvent event) {
-        winter.touch(event);
-        return super.onTouchEvent(event);
+    // Only the explicit winter-effect demo opts in. Settings buttons keep their normal ripple.
+    void pulseWinter() {
+        if (winter == null) winter = new NebulaWinter.Trim(this);
+        winter.hit();
     }
-    void pulseWinter() { winter.hit(); }
+
     boolean winterFilled() { return style == STYLE_FILLED; }
     @Override protected void onDraw(android.graphics.Canvas canvas) {
         super.onDraw(canvas);
-        winter.drawButton(canvas,this);
+        if (winter != null) winter.drawButton(canvas, this);
     }
-    @Override public boolean performClick() {
-        if (!isInTouchMode()) winter.hit();
-        return super.performClick();
-    }
+
     private final int style;
     private final float radius;
 
@@ -108,7 +106,9 @@ public class NebulaButton extends TextView {
         // всегда, а ripple остаётся ограничен формой кнопки.
         GradientDrawable fill = null;
         if (fillColor != 0) {
-            fill = NebulaLens.control(fillColor, radius / AndroidUtilities.dpf2(1));
+            fill = new GradientDrawable();
+            fill.setColor(fillColor);
+            fill.setCornerRadius(radius);
             if (strokeColor != 0) {
                 fill.setStroke(AndroidUtilities.dp(1), strokeColor);
             }

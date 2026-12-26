@@ -197,7 +197,8 @@ public final class NebulaProfileStyle {
     }
 
     public static void settingsSections(RecyclerListView list, Theme.ResourcesProvider provider) {
-        installSections(list, provider, false);
+        list.setSections();
+        list.setSectionsDrawBackground(true);
     }
 
     private static void installSections(RecyclerListView list, Theme.ResourcesProvider provider, boolean allowWhiteSweep) {

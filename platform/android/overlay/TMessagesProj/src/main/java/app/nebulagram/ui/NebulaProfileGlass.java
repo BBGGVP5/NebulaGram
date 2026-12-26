@@ -35,7 +35,7 @@ final class NebulaProfileGlass {
         // The photograph supplies colour; the neutral veil keeps the native white
         // labels legible. No stroke on either edge of the glass.
         material = new NebulaMenuStyle.Material(provider)
-                .setBackgroundColor((r, dark) -> 0x662b3337)
+                .setBackgroundColor((r, dark) -> 0x72212a32)
                 .setStrokeColorTop(0, 0).setStrokeColorBottom(0, 0)
                 .setStrokeWidth(0, 0).setShadowColor(0, 0).build();
     }
@@ -52,7 +52,7 @@ final class NebulaProfileGlass {
         BlurredBackgroundDrawable button = buttons.get(key);
         if (button == null) {
             button = factory.create().setColorProvider(material);
-            button.setThickness(AndroidUtilities.dp(3));
+            button.setThickness(AndroidUtilities.dp(7));
             buttons.put(key, button);
         }
         button.setIntensity(NebulaGlass.refraction());

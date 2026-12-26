@@ -45,12 +45,6 @@ public final class NebulaSettingsStyle {
         return basePageColor(context);
     }
 
-    /** Frosted top ActionBar backdrop colour when scrolling under the native bar. */
-    public static int headerBackdropTint(Context context) {
-        NebulaTheme theme = NebulaTheme.of(context);
-        return ColorUtils.setAlphaComponent(topPageColor(context), theme.isDark() ? 214 : 220);
-    }
-
     /** Clean elevated card fill directly following the installed Telegram theme. */
     public static int cardFillColor(Context context) {
         NebulaTheme theme = NebulaTheme.of(context);
@@ -76,9 +70,16 @@ public final class NebulaSettingsStyle {
         int card = cardFillColor(context);
         boolean close = ColorUtils.calculateContrast(card, page) < 1.12;
         if (theme.isDark()) {
-            return ColorUtils.setAlphaComponent(theme.onSurface(), close ? 20 : (NebulaGlass.highlights() ? 12 : 6));
+            return ColorUtils.setAlphaComponent(theme.onSurface(), close ? 20 : 6);
         }
         return close ? ColorUtils.setAlphaComponent(theme.outline(), 22) : Color.TRANSPARENT;
+    }
+
+    static GradientDrawable control(int fill, float radiusDp) {
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(fill);
+        background.setCornerRadius(AndroidUtilities.dpf2(radiusDp));
+        return background;
     }
 
     /** Rounded themed card background honoring NebulaShape. */
@@ -90,7 +91,8 @@ public final class NebulaSettingsStyle {
     public static android.graphics.drawable.Drawable headerCircleBackground(Context context) {
         int fill = cardFillColor(context);
         int rippleColor = NebulaTheme.stateLayer(NebulaTheme.of(context).onSurface(), .12f);
-        GradientDrawable circle = NebulaLens.control(fill, 20);
+        GradientDrawable circle = new GradientDrawable();
+        circle.setColor(fill);
         circle.setShape(GradientDrawable.OVAL);
         int diameter = AndroidUtilities.dp(40);
         int margin = AndroidUtilities.dp(4);
@@ -115,15 +117,7 @@ public final class NebulaSettingsStyle {
         GradientDrawable background = new GradientDrawable();
         background.setCornerRadius(radiusPx);
         int fill = cardFillColor(context);
-        if (NebulaSectionGlass.enabled()) {
-            NebulaTheme theme = NebulaTheme.of(context);
-            int tint = NebulaSectionGlass.sectionTint(basePageColor(context), fill, theme.isDark());
-            int edge = ColorUtils.blendARGB(tint, theme.onSurface(), theme.isDark() ? .07f : .035f);
-            background.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);
-            background.setColors(new int[] {ColorUtils.setAlphaComponent(edge, 192), ColorUtils.setAlphaComponent(tint, 150)});
-        } else {
-            background.setColor(fill);
-        }
+        background.setColor(fill);
         int stroke = cardStrokeColor(context);
         if (Color.alpha(stroke) > 0) {
             background.setStroke(Math.max(1, AndroidUtilities.dp(0.5f)), stroke);
@@ -138,7 +132,8 @@ public final class NebulaSettingsStyle {
 
     /** Clean rounded search field surface with an accent border when focused. */
     public static GradientDrawable searchBackground(Context context, boolean focused) {
-        GradientDrawable background = NebulaLens.control(cardFillColor(context), 22);
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(cardFillColor(context));
         background.setCornerRadius(NebulaShape.radius(22));
         if (focused) {
             background.setStroke(Math.max(1, AndroidUtilities.dp(1.25f)),
@@ -171,8 +166,6 @@ public final class NebulaSettingsStyle {
         if (view == null) return;
         if (view instanceof NebulaSettingsLayout) {
             ((NebulaSettingsLayout) view).refreshPageChrome();
-        } else if (NebulaSectionGlass.enabled()) {
-            NebulaSectionGlass.applyNebulaBackdrop(view);
         } else {
             view.setBackgroundColor(basePageColor(view.getContext()));
         }
@@ -322,7 +315,6 @@ public final class NebulaSettingsStyle {
         h = h * 31 + (NebulaAppearance.hideDividers() ? 1 : 0);
         h = h * 31 + NebulaGlass.revision();
         h = h * 31 + NebulaAppearance.switchStyle();
-        h = h * 31 + (NebulaSectionGlass.enabled() ? 1 : 0);
         h = h * 31 + NebulaBrandPalette.current().ordinal();
         return h;
     }

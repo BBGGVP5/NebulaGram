@@ -6,7 +6,6 @@ import android.graphics.PorterDuff;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
-import android.graphics.drawable.RippleDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -54,9 +53,7 @@ public class NebulaRow extends FrameLayout {
     private int customText, customMuted, customAccent;
     private ImageView chevronView;
     private NebulaSwitch toggle;
-    private NebulaPressGlass pressGlass;
     private Drawable selectionSurface;
-    private float pressX = -1f, pressY = -1f;
 
     private View.OnLongClickListener featureLongClick, settingsLinkLongClick;
     @Override public void setOnLongClickListener(View.OnLongClickListener listener) {
@@ -72,7 +69,7 @@ public class NebulaRow extends FrameLayout {
         super(context);
         theme = NebulaTheme.of(context);
 
-        setFeedback(theme.primary());
+        setForeground(org.telegram.ui.ActionBar.Theme.getSelectorDrawable(false));
 
         icon = new ImageView(context);
         icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
@@ -128,50 +125,11 @@ public class NebulaRow extends FrameLayout {
         text.setLayoutParams(params);
     }
 
-    private View leadingArtwork() {
-        if (icon != null && icon.getVisibility() == VISIBLE) return icon;
-        if (emojiIcon != null && emojiIcon.getVisibility() == VISIBLE) return emojiIcon;
-        return animatedEmoji;
-    }
-
     private static Drawable feedbackShape(int color) {
         GradientDrawable shape = new GradientDrawable();
-        shape.setCornerRadius(NebulaPressGlass.radiusPx());
+        shape.setCornerRadius(NebulaShape.radius(18));
         shape.setColor(color);
-        return new InsetDrawable(shape, NebulaPressGlass.insetPx());
-    }
-
-    private void setFeedback(int accent) {
-        // An unmasked foreground ripple paints the whole rectangular row on long press.
-        setForeground(new RippleDrawable(ColorStateList.valueOf(NebulaTheme.stateLayer(accent, 0.10f)),
-                null, feedbackShape(android.graphics.Color.WHITE)));
-    }
-
-    @Override public void drawableHotspotChanged(float x, float y) {
-        super.drawableHotspotChanged(x, y);
-        pressX = x;
-        pressY = y;
-    }
-
-    @Override public void setPressed(boolean pressed) {
-        boolean changed = pressed != isPressed();
-        super.setPressed(pressed);
-        if (!changed) return;
-        NebulaIconMotion.pressed(leadingArtwork(), pressed);
-        // Follow the row's real pressed state. Scroll gestures, nested switches, keyboard
-        // navigation and accessibility keep their existing dispatch/click behaviour.
-        if (pressed && isEnabled() && isClickable() && NebulaPressGlass.enabled()) {
-            if (pressGlass == null) pressGlass = new NebulaPressGlass();
-            pressGlass.press(pressX, pressY, getWidth(), getHeight(), theme.primary(),
-                    theme.isDark(), android.os.SystemClock.uptimeMillis());
-            invalidate();
-        } else if (!pressed) {
-            pressX = pressY = -1f;
-            if (pressGlass != null) {
-                pressGlass.release(android.os.SystemClock.uptimeMillis());
-                invalidate();
-            }
-        }
+        return new InsetDrawable(shape, AndroidUtilities.dp(3));
     }
 
     @Override protected void dispatchDraw(android.graphics.Canvas canvas) {
@@ -179,17 +137,7 @@ public class NebulaRow extends FrameLayout {
             selectionSurface.setBounds(0, 0, getWidth(), getHeight());
             selectionSurface.draw(canvas);
         }
-        if (pressGlass != null && pressGlass.draw(canvas, getWidth(), getHeight(), android.os.SystemClock.uptimeMillis())) {
-            postInvalidateOnAnimation();
-        }
         super.dispatchDraw(canvas);
-    }
-
-    @Override protected void onDetachedFromWindow() {
-        super.onDetachedFromWindow();
-        pressGlass = null;
-        pressX = pressY = -1f;
-        NebulaIconMotion.reset(leadingArtwork());
     }
 
     /** Dividers align with the text, including rows without a leading tile. */
@@ -549,7 +497,6 @@ public class NebulaRow extends FrameLayout {
         if (chevronView != null) {
             chevronView.setColorFilter(mutedColor, PorterDuff.Mode.SRC_IN);
         }
-        setFeedback(accentColor);
         return this;
     }
 

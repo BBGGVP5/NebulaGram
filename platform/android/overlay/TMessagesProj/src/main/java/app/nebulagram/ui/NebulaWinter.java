@@ -523,7 +523,7 @@ public final class NebulaWinter {
     public static View panel(Context c) {
         NebulaTheme theme=NebulaTheme.of(c);
         LinearLayout panel=new LinearLayout(c);panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackground(NebulaLens.control(theme.surfaceContainer(),22));
+        panel.setBackground(NebulaSettingsStyle.control(theme.surfaceContainer(),22));
         String[] skies = {text("Ясно","Clear"),text("Снег","Snow"),text("Дождь","Rain"),text("Гроза","Storm"),text("Туман","Fog")};
         NebulaRow weather = new NebulaRow(c).title(text("Погода в чатах","Chat weather"))
                 .value(skies[NebulaSnow.mode(c)]).trailing(NebulaRow.TRAIL_CHEVRON);

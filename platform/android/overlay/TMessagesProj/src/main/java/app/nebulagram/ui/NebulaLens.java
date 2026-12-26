@@ -5,19 +5,40 @@ import android.graphics.drawable.GradientDrawable;
 import org.telegram.messenger.AndroidUtilities;
 
 /** Specular light follows the contour of a control, never the page. Coordinates are normalized per path. */
-final class NebulaLens {
+public final class NebulaLens {
+    private final Path capsule = new Path();
+
+    public static boolean active() {
+        return NebulaGlass.animations() && NebulaGlass.highlights() && !NebulaShapeProgress.reducedMotion();
+    }
+
+    /** Follow the native control's press spring, including its release, without a second clock. */
+    public void capsule(Canvas canvas, RectF bounds, float radius, float alpha, float pressure, boolean dark) {
+        if (bounds.isEmpty() || alpha <= 0f) return;
+        float p = Math.max(-.25f, Math.min(1f, pressure));
+        capsule.rewind();
+        capsule.addRoundRect(bounds, radius, radius, Path.Direction.CW);
+        draw(canvas, capsule, bounds, dark, alpha * (.70f + .30f * p), .48f * p, false);
+        if (p > 0) {
+            paint.setStyle(Paint.Style.FILL);
+            light(canvas, capsule, pearl, bounds.width() * .72f, bounds.height(),
+                    bounds.centerX(), bounds.centerY(), Math.round(220f * p * alpha));
+            paint.setShader(null);
+        }
+    }
+
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Matrix transform = new Matrix();
     // Two small off-axis light sources. Avoid a full-width white stripe or a metallic border.
     private final Shader pearl = new RadialGradient(0f, 0f, 1f,
-            new int[]{0x1af4faff, 0x09deeaff, 0x00dceaff}, new float[]{0f, .52f, 1f}, Shader.TileMode.CLAMP);
+            new int[]{0x26f8fbff, 0x0ae7f1ff, 0x00dceaff}, new float[]{0f, .52f, 1f}, Shader.TileMode.CLAMP);
     private final Shader bounce = new RadialGradient(0f, 0f, 1f,
-            new int[]{0x0fb1dfff, 0x05b1dfff, 0x00b1dfff}, new float[]{0f, .46f, 1f}, Shader.TileMode.CLAMP);
+            new int[]{0x18ddf2ff, 0x06c1e7ff, 0x00b1dfff}, new float[]{0f, .46f, 1f}, Shader.TileMode.CLAMP);
     private final Shader darkEdge = new LinearGradient(0, 0, .85f, .66f,
-            new int[]{0x54f7fcff, 0x1de6efff, 0x0cdaebf9, 0x17eefaff, 0x3edef5ff},
+            new int[]{0x94ffffff, 0x30f3faff, 0x09daebf9, 0x18eefaff, 0x62e7f4ff},
             new float[]{0f, .23f, .51f, .79f, 1f}, Shader.TileMode.CLAMP);
     private final Shader lightEdge = new LinearGradient(0, 0, .46f, .92f,
-            new int[]{0xfaffffff, 0xbfffffff, 0x0b345976, 0x1a386588},
+            new int[]{0xfaffffff, 0xbcffffff, 0x15345976, 0x83ffffff},
             new float[]{0f, .34f, .72f, 1f}, Shader.TileMode.CLAMP);
 
     private void light(Canvas canvas, Path shape, Shader shader, float rx, float ry, float x, float y, int alpha) {
@@ -52,7 +73,7 @@ final class NebulaLens {
         paint.setStrokeJoin(Paint.Join.ROUND);
         paint.setStrokeWidth(Math.max(1f, AndroidUtilities.dpf2(section ? 1f : bubble ? .48f : .58f)));
         light(c, shape, dark ? darkEdge : lightEdge, b.width(), b.height(),
-                b.left + b.width() * offset * .25f, b.top, Math.round(212 * coverage));
+                b.left + b.width() * offset * .6f, b.top + b.height() * offset * .32f, Math.round(212 * coverage));
         paint.setShader(null);
     }
 
@@ -61,8 +82,7 @@ final class NebulaLens {
         private final Paint reflection = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF area = new RectF();
         private final Matrix position = new Matrix();
-        private boolean pressed;
-        private long changed;
+        private final NebulaGlassPulse pulse = new NebulaGlassPulse();
         private float touchX, touchY;
 
         HighlightDrawable(float radiusDp) {
@@ -71,33 +91,35 @@ final class NebulaLens {
         @Override public boolean isStateful() { return true; }
         @Override public void setHotspot(float x, float y) {
             touchX = x; touchY = y;
-            if (pressed) invalidateSelf();
+            if (pulse.pressed()) invalidateSelf();
         }
         @Override protected boolean onStateChange(int[] state) {
             boolean result = super.onStateChange(state);
             boolean next = false;
             for (int flag : state) if (flag == android.R.attr.state_pressed) next = true;
-            if (pressed == next) return result;
-            pressed = next;
-            changed = android.os.SystemClock.uptimeMillis();
+            if (pulse.pressed() == next) return result;
+            pulse.setPressed(next, android.os.SystemClock.uptimeMillis());
             invalidateSelf();
             return true;
         }
+        @Override public void jumpToCurrentState() {
+            super.jumpToCurrentState();
+            pulse.finish();
+        }
         @Override public void draw(Canvas canvas) {
             super.draw(canvas);
-            if (changed == 0 || !NebulaGlass.animations() || !NebulaGlass.highlights() || NebulaShapeProgress.reducedMotion()) return;
-            float t = Math.min(1f, (android.os.SystemClock.uptimeMillis() - changed) / (pressed ? 130f : 260f));
-            if (t >= 1 && !pressed) { changed = 0; return; }
+            if (!pulse.visible() || !active()) return;
+            float amount = pulse.value(android.os.SystemClock.uptimeMillis());
             area.set(getBounds());
             if (area.isEmpty()) return;
             if (reflection.getShader() == null) reflection.setShader(new RadialGradient(0, 0, 1, Color.WHITE, 0x00ffffff, Shader.TileMode.CLAMP));
-            float size = Math.max(area.width() * .52f, area.height()) * (pressed ? .5f + .5f * t : 1 + .35f * t);
+            float size = Math.max(area.width() * .52f, area.height()) * (.50f + .65f * amount);
             position.setScale(size, size);
             position.postTranslate(touchX > 0 ? touchX : area.centerX(), touchY > 0 ? touchY : area.centerY());
             reflection.getShader().setLocalMatrix(position);
-            reflection.setAlpha(Math.round(37 * (pressed ? .4f + .6f * t : 1f - t)));
+            reflection.setAlpha(Math.round(38 * amount * (getAlpha() / 255f)));
             canvas.drawRoundRect(area, radius, radius, reflection);
-            if (t < 1f) invalidateSelf();
+            if (pulse.moving()) invalidateSelf();
         }
     }
 

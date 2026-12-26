@@ -1,0 +1,83 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
+@@ -383,6 +383,9 @@
+         botVerificationDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(titleTextView, dp(17));
+     }
+ 
++    private app.nebulagram.ui.NebulaLens titleLens;
++    private final android.graphics.Rect titleGlass = new android.graphics.Rect();
++    private final android.graphics.RectF localGlass = new android.graphics.RectF();
+     public ButtonBounce bounce = new ButtonBounce(this);
+     private Runnable onLongClick = () -> {
+         pressed = false;
+@@ -425,6 +428,17 @@
+     protected void dispatchDraw(Canvas canvas) {
+         canvas.save();
+         final float s = bounce.getScale(.02f);
++        if (nebulaCenteredTitle && !nebulaAvatarHiddenForSavedMessages && getParent() instanceof ActionBar
++                && app.nebulagram.ui.NebulaAppearance.chatHeader() && app.nebulagram.ui.NebulaLens.active()) {
++            ActionBar bar = (ActionBar) getParent();
++            if (!bar.isSearchFieldVisible() && bar.getActionModeFactor() == 0f && bar.getCenterGlassRect(titleGlass)) {
++                if (titleLens == null) titleLens = new app.nebulagram.ui.NebulaLens();
++                localGlass.set(titleGlass);
++                localGlass.offset(-getX(), -getY());
++                titleLens.capsule(canvas, localGlass, localGlass.height() * .5f, 1f,
++                        (1f - s) * 50f, Theme.isCurrentThemeDark());
++            }
++        }
+         if (!nebulaCenteredTitle || !app.nebulagram.ui.NebulaAppearance.chatHeader())
+             canvas.scale(s, s, getPivotX(), getHeight() - ActionBar.getCurrentActionBarHeight() / 2f);
+         super.dispatchDraw(canvas);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
+@@ -418,7 +418,8 @@
+         alpha *= action.getAlpha();
+         final float cx = action.rect.centerX();
+         final float cy = action.rect.centerY();
+-        fraction *= action.getScale();
++        final float actionScale = action.getScale();
++        fraction *= actionScale;
+         if (mode == MODE_BOT && parentExpanded > 0 && parentExpanded < 1
+                 && app.nebulagram.ui.NebulaProfileArt.iosProfile() && app.nebulagram.ui.NebulaHeaderMotion.enabled()) {
+             float pulse = 4f * parentExpanded * (1f - parentExpanded);
+@@ -428,6 +429,7 @@
+         canvas.clipRect(action.rect);
+ 
+         updateBounds(action);
++        nebulaActionPressure = (1f - actionScale) * 25f;
+         drawActionIconBackground(canvas, action.bounds, action.key, action.text.getLineCount(), alpha);
+ 
+         final float textY = actionTextY(action.bounds.bottom + action.bounds.top - action.text.getHeight() * action.textScale / 2.0f - dp(4.66f), action.text.getLineCount());
+@@ -511,6 +513,7 @@
+     // NebulaGram: drawing extension points; native actions and geometry stay owned here.
+     protected boolean hasCustomActionSurface(Canvas canvas) { return false; }
+     protected void drawActionSurface(Canvas canvas, RectF rect, int key, float radius, float alpha) { }
++    protected float nebulaActionPressure;
+     protected void drawActionIconBackground(Canvas canvas, Rect bounds, int key, int lines, float alpha) { }
+     protected int actionTextColor(int color) { return color; }
+     protected int actionIconColor(int color, int key) { return color; }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
+@@ -354,7 +354,7 @@
+             int opacity = android.graphics.Color.alpha(backgroundColor);
+             if (opacity > 0) {
+                 int limit = Math.round(255f * (app.nebulagram.ui.NebulaGlass.custom()
+-                        ? Math.max(.60f, app.nebulagram.ui.NebulaGlass.opacity()) : .74f));
++                        ? Math.max(.60f, app.nebulagram.ui.NebulaGlass.opacity()) : (nebulaInput ? .72f : nebulaBar ? .65f : .69f)));
+                 backgroundColor = (backgroundColor & 0x00ffffff) | (Math.min(opacity, limit) << 24);
+             }
+         }
+@@ -365,8 +365,8 @@
+         strokeColorBottom = app.nebulagram.ui.NebulaAppearance.glassHighlights() ? colorProvider.getStrokeColorBottom() : 0;
+         // the outline and the shadow may follow the theme too (e.g. compact mode's glass)
+         if (nebulaLens && app.nebulagram.ui.NebulaGlass.highlights() && android.graphics.Color.alpha(backgroundColor) > 0) {
+-            if (android.graphics.Color.alpha(strokeColorTop) < 70) strokeColorTop = 0x46ffffff;
+-            if (android.graphics.Color.alpha(strokeColorBottom) < 24) strokeColorBottom = 0x18ffffff;
++            if (android.graphics.Color.alpha(strokeColorTop) < 84) strokeColorTop = 0x54f6fbff;
++            if (android.graphics.Color.alpha(strokeColorBottom) < 35) strokeColorBottom = 0x23daeaff;
+         }
+         outlineShadowColor = colorProvider.getOutlineShadowColor();
+         outlineColor = colorProvider.getOutlineColor();

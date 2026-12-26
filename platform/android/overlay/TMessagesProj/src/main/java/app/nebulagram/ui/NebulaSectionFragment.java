@@ -835,6 +835,15 @@ public class NebulaSectionFragment extends BaseFragment {
         awards.add(new NebulaRow(context).icon(R.drawable.msg_gift_premium).title(NebulaText.text("Достижения", "Achievements"))
                 .trailing(NebulaRow.TRAIL_CHEVRON).withClick(v -> presentFragment(new NebulaAwards(currentAccount))));
         content.addView(awards, cardParams());
+        content.addView(NebulaCard.header(context, NebulaText.text("Анимация профиля", "Profile transition")));
+        NebulaCard transition = new NebulaCard(context);
+        transition.add(new NebulaProfileTransitionPreview(context));
+        NebulaRow reveal = preference(context, R.drawable.msg_openprofile, NebulaProfileTransition.KEY, false,
+                "Разворачивать профиль из имени или аватарки", "Expand profile from name or avatar");
+        reveal.subtitle(NebulaText.text("Если выключено, используется стандартная анимация Telegram.",
+                "When off, Telegram’s standard transition is used."), false);
+        transition.add(reveal);
+        content.addView(transition.noDividers(), cardParams());
         content.addView(NebulaCard.header(context, NebulaText.text("Оформление", "Appearance")));
         NebulaCard card = new NebulaCard(context);
         NebulaRow style = toggle(context, R.drawable.msg_openprofile, R.string.NebulaProfileStyle, R.string.NebulaProfileStyleInfo,
@@ -847,11 +856,6 @@ public class NebulaSectionFragment extends BaseFragment {
                 NebulaAppearance.profileEmoji(), NebulaAppearance::setProfileEmoji));
         card.add(toggle(context, R.drawable.msg_photo_settings, R.string.NebulaProfilePhotoBanner, R.string.NebulaProfilePhotoBannerInfo,
                 NebulaAppearance.profilePhotoBanner(), NebulaAppearance::setProfilePhotoBanner));
-        NebulaRow reveal = preference(context, R.drawable.msg_openprofile, NebulaProfileTransition.KEY, false,
-                "Разворачивать профиль из аватарки", "Expand profile from avatar");
-        reveal.subtitle(NebulaText.text("При нажатии на аватарку в чате. Выключите для стандартной анимации Telegram.",
-                "Tap a sender’s avatar in chat. Turn off for Telegram’s standard transition."), false);
-        card.add(reveal);
         card.add(preference(context, R.drawable.msg_customize, "profile_m3_buttons", false,
                 "Кнопки Material 3", "Material 3 buttons"));
         card.add(preference(context, R.drawable.msg_openprofile, "profile_ios", true,

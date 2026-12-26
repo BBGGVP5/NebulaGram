@@ -4,8 +4,6 @@ import android.animation.ValueAnimator;
 import android.annotation.TargetApi;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.ColorFilter;
-import android.graphics.PixelFormat;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
@@ -35,7 +33,6 @@ public final class NebulaSectionGlass {
     private final float[] radii = new float[8];
     private Hardware hardware;
     private long startedAt = -1;
-    private int accent;
     private final NebulaLens highlights = new NebulaLens();
 
     public NebulaSectionGlass(View owner) {
@@ -50,68 +47,6 @@ public final class NebulaSectionGlass {
         return NebulaGlass.animations();
     }
 
-    /** One opaque page behind the entire list, not one bitmap or blur per row.
-     * Keep any wallpaper, selector or other background the controller owns. */
-    public static boolean installSettingsBackdrop(View list, Theme.ResourcesProvider provider) {
-        Drawable old = list.getBackground();
-        if (old instanceof SettingsBackdrop) return true;
-        if (old != null && !(old instanceof NebulaProfileStyle.SectionsPage)) return false;
-        list.setBackground(new SettingsBackdrop(provider, null));
-        return true;
-    }
-
-    /** Keep the theme's surface intact. All highlights are clipped to their controls. */
-    static void applyNebulaBackdrop(View page) {
-        NebulaTheme palette = NebulaTheme.of(page.getContext());
-        Drawable old = page.getBackground();
-        if (old instanceof SettingsBackdrop && ((SettingsBackdrop) old).palette == palette) {
-            old.invalidateSelf();
-        } else {
-            page.setBackground(new SettingsBackdrop(null, palette));
-        }
-    }
-
-    /** Repaint the stationary page under a scrolled header when live blur is unavailable. */
-    static boolean drawSettingsHeader(Canvas canvas, View page, int height) {
-        Drawable wash = page.getBackground();
-        if (!(wash instanceof SettingsBackdrop)) return false;
-        int save = canvas.save();
-        canvas.clipRect(0, 0, page.getWidth(), height);
-        wash.draw(canvas);
-        canvas.restoreToCount(save);
-        return true;
-    }
-
-    private static final class SettingsBackdrop extends Drawable {
-        private final Theme.ResourcesProvider provider;
-        private final NebulaTheme palette;
-        private final Paint wash = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-
-        SettingsBackdrop(Theme.ResourcesProvider provider, NebulaTheme palette) {
-            this.provider = provider;
-            this.palette = palette;
-        }
-
-        int accent() {
-            return (palette != null ? palette.primary()
-                    : Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4, provider)) | Color.BLACK;
-        }
-
-        @Override public void draw(Canvas canvas) {
-            int color = (palette != null ? palette.surface()
-                    : Theme.getColor(Theme.key_windowBackgroundGray, provider)) | Color.BLACK;
-            int alpha = wash.getAlpha();
-            wash.setColor(color);
-            wash.setAlpha(alpha);
-            canvas.drawRect(getBounds(), wash);
-        }
-
-        @Override public void setAlpha(int alpha) { wash.setAlpha(alpha); invalidateSelf(); }
-        @Override public void setColorFilter(ColorFilter filter) { wash.setColorFilter(filter); invalidateSelf(); }
-        @Override public int getOpacity() { return PixelFormat.OPAQUE; }
-    }
-
     public void draw(Canvas canvas, RectF bounds, float top, float bottom, float alpha,
                      int page, int surface, boolean dark) {
         if (bounds.isEmpty() || alpha <= 0f) return;
@@ -123,7 +58,7 @@ public final class NebulaSectionGlass {
         // allocating an offscreen texture per scrolling card.
         Drawable backdrop = owner.getBackground();
         final boolean textured = backdrop instanceof GradientDrawable || backdrop instanceof NebulaProfileStyle.PageBackground
-                || backdrop instanceof NebulaProfileStyle.SectionsPage || backdrop instanceof SettingsBackdrop;
+                || backdrop instanceof NebulaProfileStyle.SectionsPage;
         final boolean live = textured && Build.VERSION.SDK_INT >= 31 && !reduced && canvas.isHardwareAccelerated()
                 && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR) && owner.getWidth() > 0 && owner.getHeight() > 0
                 && owner.getHeight() <= 2 * owner.getResources().getDisplayMetrics().heightPixels;
@@ -148,12 +83,7 @@ public final class NebulaSectionGlass {
         if (reduced) opacity = Math.max(opacity, .88f);
         boolean painted = false;
         if (live) {
-            int nextAccent = backdrop instanceof SettingsBackdrop ? ((SettingsBackdrop) backdrop).accent()
-                    : owner instanceof NebulaCard ? NebulaSettingsStyle.accent(owner.getContext()) : 0;
-            if (hardware == null || nextAccent != accent) {
-                hardware = new Hardware(owner instanceof NebulaCard && !NebulaShape.separateRows() ? 1 : 12);
-                accent = nextAccent;
-            }
+            if (hardware == null) hardware = new Hardware(12);
             painted = hardware.draw(canvas, owner, bounds, top, bottom, page, tint, dark, opacity, alpha, progress);
         }
 
@@ -167,11 +97,9 @@ public final class NebulaSectionGlass {
             canvas.drawPath(path, paint);
         }
         if (top > 0f || bottom > 0f) {
-            // All inset cards (delete sheet, bottom sheets, shared media, settings, profile)
-            // keep the calm glass tint and static edge without a travelling white glare band.
-            highlights.draw(canvas, path, bounds, dark, alpha, 0f,
-                    false, !reduced && (owner instanceof NebulaCard || backdrop instanceof SettingsBackdrop
-                            || backdrop instanceof NebulaProfileStyle.PageBackground || backdrop instanceof NebulaProfileStyle.SectionsPage));
+            highlights.draw(canvas, path, bounds, dark, alpha, (progress - 1f) * .28f,
+                    false, !reduced && (backdrop instanceof NebulaProfileStyle.PageBackground
+                            || backdrop instanceof NebulaProfileStyle.SectionsPage));
         }
     }
 
@@ -228,7 +156,7 @@ public final class NebulaSectionGlass {
                     // Capture only the layer behind the cards. Drawing the list here would feed its own glass back in.
                     if (background instanceof ColorDrawable || background instanceof GradientDrawable
                             || background instanceof NebulaProfileStyle.PageBackground
-                            || background instanceof NebulaProfileStyle.SectionsPage || background instanceof SettingsBackdrop) {
+                            || background instanceof NebulaProfileStyle.SectionsPage) {
                         background.draw(backdrop);
                     }
                 } finally {
@@ -241,7 +169,7 @@ public final class NebulaSectionGlass {
             if (newCard) {
                 factory.setLiquidGlassEffectAllowed(true);
                 cards[slot] = card = factory.create();
-                card.setThickness(AndroidUtilities.dp(2));
+                card.setThickness(AndroidUtilities.dp(6));
             }
             int fill = Theme.multAlpha(tint, 1f - (1f - opacity) * progress);
             if (newCard || colors[slot] != fill) {

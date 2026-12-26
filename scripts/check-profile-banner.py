@@ -85,7 +85,7 @@ contracts = {
  public void setActionsColor(int c,boolean b){color=c;byId=b;}public float getRoundRadius(){return 16;}
  protected int actionTextColor(int color){return color;}protected void onAttachedToWindow(){}protected boolean hasCustomActionSurface(android.graphics.Canvas c){return false;}
  protected void drawActionSurface(android.graphics.Canvas c,android.graphics.RectF r,int key,float radius,float alpha){}
- protected void drawActionIconBackground(android.graphics.Canvas c,android.graphics.Rect b,int key,int lines,float alpha){}
+ protected float nebulaActionPressure; protected void drawActionIconBackground(android.graphics.Canvas c,android.graphics.Rect b,int key,int lines,float alpha){}
  protected float actionTextY(float y,int lines){return y;}protected float actionIconTop(float top,android.graphics.RectF r){return top;}
  protected void reserveActionDiameter(float room){} protected int actionIconSize(){return 24;}
  protected CharSequence actionLabel(CharSequence t){return t;}protected boolean actionLabelRegular(){return false;}}""",
@@ -96,6 +96,9 @@ contracts = {
  public static NebulaTheme of(android.content.Context c){return new NebulaTheme();}public boolean isDynamic(){return false;}public int surfaceContainer(){return 0xff112233;}}""",
  'app/nebulagram/ui/NebulaMenuStyle.java': 'package app.nebulagram.ui;public class NebulaMenuStyle {public static boolean enabled(){return true;}}',
  'app/nebulagram/ui/NebulaMessagePreferences.java': 'package app.nebulagram.ui;public class NebulaMessagePreferences {public static boolean ios=false;public static boolean enabled(String key,boolean fallback){return "profile_ios".equals(key)?ios:fallback;}}',
+ 'app/nebulagram/ui/NebulaLens.java': """package app.nebulagram.ui;class NebulaLens {
+ static boolean active(){return false;}
+ void capsule(android.graphics.Canvas c,android.graphics.RectF b,float r,float a,float p,boolean dark){}}""",
  'app/nebulagram/ui/NebulaProfileGlass.java': """package app.nebulagram.ui;class NebulaProfileGlass {
  static boolean enabled=true;static int captures,ends,draws;static CanvasSize last;static android.graphics.Canvas lastCanvas;
  static class CanvasSize {int w,h;CanvasSize(int w,int h){this.w=w;this.h=h;}}

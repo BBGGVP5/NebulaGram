@@ -55,7 +55,7 @@ public final class NebulaMediaFeaturesFragment extends BaseFragment {
             sample.configure(chosen, rate);
             for (int i = 0; i < tiles.length; i++) {
                 tiles[i].setSelected(i == chosen);
-                tiles[i].setBackground(NebulaLens.control(i == chosen ? theme.primaryContainer() : theme.surfaceContainer(), 17));
+                tiles[i].setBackground(NebulaSettingsStyle.control(i == chosen ? theme.primaryContainer() : theme.surfaceContainer(), 17));
                 samples[i].configure(i, rate);
                 samples[i].setColors(i == chosen ? theme.onPrimaryContainer() : theme.primary(), NebulaTheme.stateLayer(theme.onSurface(), .23f));
             }
