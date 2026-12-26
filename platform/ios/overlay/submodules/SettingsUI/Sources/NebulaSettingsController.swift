@@ -139,15 +139,15 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
     }
     private var order: Int {
         switch self {
-        case .introduction: return -3
+        case .introduction: return -4
         case let .group(_, index, _, _, _): return [2, 3, 7, 39, 30, 31, 1, 18].firstIndex(of: index) ?? index
         case .category(38, _, _, _): return 48
         case .category(39, _, _, _): return 49
         case .category(40, _, _, _): return 44
         case let .category(index, _, _, _): return index == 35 ? 110 : index == 34 ? 115 : index == 33 ? 95 : index == 30 ? 35 : index == 7 ? 45 : index == 31 ? 48 : index == 8 ? 35 : index * 10
-        case .shortcuts: return -1
+        case .shortcuts: return -2
         case .transitionPreview: return 48
-        case .search: return -2
+        case .search: return -3
         case .empty: return -1
         case .toolsHeader: return 0
         case .chatHeader: return -1

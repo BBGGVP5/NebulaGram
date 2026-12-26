@@ -22,15 +22,13 @@ public struct NebulaLinkTheme {
     }
 }
 
-/// A static, self-sizing status surface. No blur snapshots or display-link work.
+/// The same live status and action are used on the dashboard and during setup.
 final class NebulaLinkOverviewView: UIView {
-    private let card = UIView()
-    private let gradient = CAGradientLayer()
-    private let badge = UIView()
+    private let halo = UIView()
+    private let symbol = UIImageView()
     private let status = UILabel()
     private let detail = UILabel()
     private let action = UIButton(type: .system)
-    private let symbol = UIImageView(image: UIImage(systemName: "shield.fill"))
     private var connected = false
     private var connecting = false
     var theme: NebulaLinkTheme? { didSet { setNeedsLayout() } }
@@ -38,123 +36,92 @@ final class NebulaLinkOverviewView: UIView {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        card.layer.cornerRadius = 24
-        card.layer.cornerCurve = .continuous
-        card.clipsToBounds = true
-        card.layer.insertSublayer(gradient, at: 0)
-        card.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(card)
-        status.font = UIFontMetrics(forTextStyle: .title3).scaledFont(for: .systemFont(ofSize: 20, weight: .bold))
-        detail.font = .preferredFont(forTextStyle: .subheadline)
-        detail.textColor = .secondaryLabel
-        for label in [status, detail] {
-            label.numberOfLines = 0
-            label.adjustsFontForContentSizeCategory = true
-        }
-        status.accessibilityTraits = .header
-        badge.layer.cornerRadius = 22
-        badge.layer.cornerCurve = .continuous
-        badge.translatesAutoresizingMaskIntoConstraints = false
+        halo.layer.cornerRadius = 81
+        halo.isAccessibilityElement = false
         symbol.contentMode = .scaleAspectFit
         symbol.isAccessibilityElement = false
         symbol.translatesAutoresizingMaskIntoConstraints = false
-        badge.addSubview(symbol)
-        NSLayoutConstraint.activate([
-            badge.widthAnchor.constraint(equalToConstant: 44),
-            badge.heightAnchor.constraint(equalToConstant: 44),
-            symbol.centerXAnchor.constraint(equalTo: badge.centerXAnchor),
-            symbol.centerYAnchor.constraint(equalTo: badge.centerYAnchor),
-            symbol.widthAnchor.constraint(equalToConstant: 22),
-            symbol.heightAnchor.constraint(equalToConstant: 22)
-        ])
-        let labels = UIStackView(arrangedSubviews: [status, detail])
-        labels.axis = .vertical
-        labels.spacing = 4
-        let heading = UIStackView(arrangedSubviews: [badge, labels])
-        heading.spacing = 14
-        heading.alignment = .center
-        action.titleLabel?.font = UIFontMetrics(forTextStyle: .headline).scaledFont(for: .systemFont(ofSize: 16, weight: .semibold))
+        halo.addSubview(symbol)
+        status.font = UIFontMetrics(forTextStyle: .title1).scaledFont(for: .systemFont(ofSize: 28, weight: .bold))
+        status.accessibilityTraits = .header
+        detail.font = .preferredFont(forTextStyle: .subheadline)
+        for label in [status, detail] {
+            label.adjustsFontForContentSizeCategory = true
+            label.numberOfLines = 0
+            label.textAlignment = .center
+        }
+        action.titleLabel?.font = .preferredFont(forTextStyle: .headline)
         action.titleLabel?.adjustsFontForContentSizeCategory = true
         action.titleLabel?.numberOfLines = 0
         action.titleLabel?.textAlignment = .center
-        var configuration = UIButton.Configuration.plain()
-        configuration.contentInsets = NSDirectionalEdgeInsets(top: 13, leading: 18, bottom: 13, trailing: 18)
-        action.configuration = configuration
-        action.layer.cornerRadius = 25
-        action.layer.cornerCurve = .continuous
-        action.clipsToBounds = true
         action.accessibilityIdentifier = "NebulaLink.ConnectionAction"
         action.addTarget(self, action: #selector(pressed), for: .touchUpInside)
-        let stack = UIStackView(arrangedSubviews: [heading, action])
+        let stack = UIStackView(arrangedSubviews: [halo, status, detail, action])
         stack.axis = .vertical
-        stack.spacing = 18
+        stack.alignment = .center
+        stack.setCustomSpacing(28, after: halo)
+        stack.setCustomSpacing(10, after: status)
+        stack.setCustomSpacing(36, after: detail)
         stack.translatesAutoresizingMaskIntoConstraints = false
-        card.addSubview(stack)
+        addSubview(stack)
         NSLayoutConstraint.activate([
-            card.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
-            card.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
-            card.topAnchor.constraint(equalTo: topAnchor, constant: 10),
-            card.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12),
-            stack.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 18),
-            stack.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -18),
-            stack.topAnchor.constraint(equalTo: card.topAnchor, constant: 18),
-            stack.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -18),
-            action.heightAnchor.constraint(greaterThanOrEqualToConstant: 50)
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 24),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -24),
+            stack.topAnchor.constraint(equalTo: topAnchor, constant: 32),
+            stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12),
+            halo.widthAnchor.constraint(equalToConstant: 162),
+            halo.heightAnchor.constraint(equalTo: halo.widthAnchor),
+            symbol.widthAnchor.constraint(equalToConstant: 70),
+            symbol.heightAnchor.constraint(equalTo: symbol.widthAnchor),
+            symbol.centerXAnchor.constraint(equalTo: halo.centerXAnchor),
+            symbol.centerYAnchor.constraint(equalTo: halo.centerYAnchor),
+            status.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            detail.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            action.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            action.heightAnchor.constraint(greaterThanOrEqualToConstant: 60)
         ])
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    func update(state: String, busy: Bool, hasSelection: Bool, russian: Bool) {
+    func update(state: String, busy: Bool, hasSelection: Bool, russian: Bool, serverName: String?) {
+        let changed = connected != (state == "connected") || connecting != (state == "connecting")
         connected = state == "connected"
-        let connecting = state == "connecting"
-        self.connecting = connecting
-        symbol.image = UIImage(systemName: connected ? "lock.shield.fill" : connecting ? "arrow.triangle.2.circlepath" : "shield.fill")
+        connecting = state == "connecting"
+        let name = connected ? "checkmark.shield" : connecting ? "arrow.triangle.2.circlepath" : "shield"
+        symbol.image = UIImage(systemName: name)
         status.text = connected ? (russian ? "Подключено" : "Connected")
             : connecting ? (russian ? "Подключение…" : "Connecting…")
             : (russian ? "Не подключено" : "Not connected")
-        detail.text = connected
-            ? (russian ? "Прокси включён для Telegram. Это не системный VPN." : "Proxy enabled for Telegram. Not a system VPN.")
-            : (russian ? "Добавьте подписку и выберите сервер ниже." : "Add a subscription and choose a server below.")
-        let title = busy ? (russian ? "Подождите…" : "Please wait…")
+        detail.text = serverName ?? (hasSelection || connected || connecting
+            ? (russian ? "Только для Telegram" : "Telegram only")
+            : (russian ? "Добавьте подписку и выберите сервер" : "Add a subscription and choose a server"))
+        action.setTitle(busy ? (russian ? "Подождите…" : "Please wait…")
             : connected || connecting ? (russian ? "Отключить" : "Disconnect")
-            : (russian ? "Подключить" : "Connect")
-        action.setTitle(title, for: .normal)
+            : (russian ? "Подключить" : "Connect"), for: .normal)
         action.isEnabled = !busy && (connected || connecting || hasSelection)
-        action.alpha = action.isEnabled ? 1.0 : 0.48
+        action.alpha = action.isEnabled ? 1 : 0.48
+        if changed && window != nil && !UIAccessibility.isReduceMotionEnabled {
+            symbol.transform = CGAffineTransform(scaleX: 0.82, y: 0.82)
+            UIView.animate(withDuration: 0.22, delay: 0, options: [.beginFromCurrentState, .curveEaseOut], animations: {
+                self.symbol.transform = .identity
+            })
+        }
         setNeedsLayout()
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let baseAccent = theme?.accent ?? tintColor ?? UIColor.systemBlue
-        let stateAccent = connected ? UIColor.systemGreen : connecting ? UIColor.systemOrange : baseAccent
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        gradient.frame = card.bounds
-        gradient.startPoint = CGPoint(x: 0, y: 0)
-        gradient.endPoint = CGPoint(x: 1, y: 1)
-        gradient.colors = [stateAccent.withAlphaComponent(connected ? 0.14 : 0.08).resolvedColor(with: traitCollection).cgColor,
-                           stateAccent.withAlphaComponent(0.02).resolvedColor(with: traitCollection).cgColor]
-        CATransaction.commit()
-        card.backgroundColor = theme?.card ?? .secondarySystemGroupedBackground
-        card.layer.borderWidth = 1.0 / UIScreen.main.scale
-        card.layer.borderColor = (connected ? UIColor.systemGreen.withAlphaComponent(0.32) : (theme?.text ?? .label).withAlphaComponent(0.08))
-            .resolvedColor(with: traitCollection).cgColor
-        badge.backgroundColor = stateAccent.withAlphaComponent(0.16)
-        status.textColor = connected ? .systemGreen : (theme?.text ?? .label)
+        let dark = theme?.dark ?? (traitCollection.userInterfaceStyle == .dark)
+        let mint = UIColor(red: 0.52, green: 1, blue: 0.86, alpha: 1)
+        let teal = UIColor(red: 0, green: 0.43, blue: 0.36, alpha: 1)
+        let accent = connected ? (dark ? mint : teal) : connecting ? UIColor.systemOrange : (theme?.accent ?? .systemBlue)
+        halo.backgroundColor = accent.withAlphaComponent(dark ? 0.15 : 0.12)
+        symbol.tintColor = accent
+        status.textColor = theme?.text ?? .label
         detail.textColor = theme?.secondaryText ?? .secondaryLabel
-        symbol.tintColor = stateAccent
-        if connected || connecting {
-            action.backgroundColor = UIColor.systemRed.withAlphaComponent(0.16)
-            action.setTitleColor(.systemRed, for: .normal)
-        } else {
-            action.backgroundColor = baseAccent
-            action.setTitleColor(theme?.onAccent ?? .white, for: .normal)
-        }
-    }
-    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
-        super.traitCollectionDidChange(previousTraitCollection)
-        setNeedsLayout()
+        action.layer.cornerRadius = action.bounds.height / 2
+        action.backgroundColor = mint
+        action.setTitleColor(UIColor(red: 0.03, green: 0.12, blue: 0.12, alpha: 1), for: .normal)
     }
     @objc private func pressed() { onAction?() }
 }

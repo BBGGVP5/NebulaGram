@@ -28,6 +28,8 @@ public final class NebulaLinkService: NSObject {
     // Updated/read on main only. 'connected' means local proxy enabled, not APNs delivery.
     public private(set) var state = "disconnected"
 
+    public private(set) var activeServerName: String?
+
     private override init() {
         super.init()
         NotificationCenter.default.addObserver(self, selector: #selector(resume), name: UIApplication.didBecomeActiveNotification, object: nil)
@@ -161,9 +163,11 @@ public final class NebulaLinkService: NSObject {
         }
     }
 
-    private func publish(_ value: String) {
+    private func publish(_ value: String, serverName: String? = nil) {
         DispatchQueue.main.async {
-            guard self.state != value else { return }
+            let name = value == "connected" ? serverName : nil
+            guard self.state != value || self.activeServerName != name else { return }
+            self.activeServerName = name
             self.state = value
             NotificationCenter.default.post(name: Self.statusChanged, object: self)
         }
@@ -173,6 +177,7 @@ public final class NebulaLinkService: NSObject {
             DispatchQueue.main.async { completion?(false) }; return
         }
         let value = (status["state"] as? String) ?? "failed"
+        let name = (status["server"] as? [String: Any])?["name"] as? String
         let port = (status["socks_port"] as? Int) ?? 0
         let settings = (try? Self.raw("settings.get")) as? [String: Any]
         let routeCalls = (settings?["route_calls"] as? Bool) ?? false
@@ -180,7 +185,7 @@ public final class NebulaLinkService: NSObject {
             self.enqueueRoute { done in
                 if value == "connected", (1...65535).contains(port) {
                     self.installProxy(port: Int32(port), routeCalls: routeCalls) { ok in
-                        self.publish(ok ? "connected" : "failed"); completion?(ok); done()
+                        self.publish(ok ? "connected" : "failed", serverName: name); completion?(ok); done()
                     }
                 } else {
                     self.restoreProxy { self.publish(value); completion?(value == "disconnected"); done() }

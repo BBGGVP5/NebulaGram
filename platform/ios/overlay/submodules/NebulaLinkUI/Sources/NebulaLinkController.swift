@@ -16,6 +16,47 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
     private var orbit: NebulaLinkEntryArt?
     private weak var entryHint: UILabel?
     private var servers: [[String: Any]] = []
+    private enum Page: Int { case servers, subscriptions, settings }
+    private var pageMode: Page?
+    private var isHome: Bool { continueAction == nil && pageMode == nil }
+    private var needsRefresh = false
+    private var menuTitles: [String] {
+        [text("Серверы", "Servers"), text("Подписки", "Subscriptions"), text("Настройки соединения", "Connection settings")]
+    }
+    private func shows(_ section: Int) -> Bool {
+        guard let pageMode else { return true }
+        switch pageMode {
+        case .subscriptions: return section == 0
+        case .servers: return section == 1 || section == 2
+        case .settings: return section == 3
+        }
+    }
+    private func openPage(_ page: Page) {
+        guard !busy else { return }
+        let controller = NebulaLinkController(russian: ru, theme: theme)
+        controller.pageMode = page
+        needsRefresh = true
+        navigationController?.pushViewController(controller, animated: true)
+    }
+    @objc private func more() {
+        let sheet = UIAlertController(title: "NebulaLink", message: explanation.text, preferredStyle: .actionSheet)
+        sheet.addAction(UIAlertAction(title: text("Добавить ключ или подписку", "Import key or subscription"), style: .default) { [weak self] _ in
+            self?.openPage(.subscriptions)
+        })
+        sheet.addAction(UIAlertAction(title: text("Маршрутизация", "Routing"), style: .default) { [weak self] _ in
+            guard let self else { return }
+            self.navigationController?.pushViewController(NebulaRoutingController(russian: self.ru), animated: true)
+        })
+        sheet.addAction(UIAlertAction(title: text("Отмена", "Cancel"), style: .cancel))
+        sheet.popoverPresentationController?.barButtonItem = navigationItem.rightBarButtonItem
+        present(sheet, animated: true)
+    }
+    private func updateOverview() {
+        let chosen = servers.first(where: { $0["id"] as? String == selected })?["name"] as? String
+        let name = (service.activeServerName ?? chosen)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        overview.update(state: service.state, busy: busy, hasSelection: !selected.isEmpty || (autoEnabled && !servers.isEmpty),
+                        russian: ru, serverName: name?.isEmpty == false ? name : nil)
+    }
     private var selected = ""
     private var serverSort = "default"
     private var page = 1
@@ -65,6 +106,13 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
         navigationItem.leftBarButtonItem = continueAction == nil
             ? UIBarButtonItem(barButtonSystemItem: .close, target: self, action: #selector(close))
             : UIBarButtonItem(title: text("Пропустить", "Skip"), style: .plain, target: self, action: #selector(close))
+        if let pageMode {
+            title = menuTitles[pageMode.rawValue]
+            navigationItem.leftBarButtonItem = nil
+        } else if isHome {
+            navigationItem.rightBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "ellipsis"), style: .plain, target: self, action: #selector(more))
+            navigationItem.rightBarButtonItem?.accessibilityLabel = text("Ещё", "More")
+        }
         input.placeholder = text("Подписка или ключ сервера", "Subscription or server key")
         input.autocapitalizationType = .none
         input.autocorrectionType = .no
@@ -138,8 +186,10 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
             ])
             header.addArrangedSubview(container)
         }
-        header.addArrangedSubview(overview)
-        tableView.tableHeaderView = header
+        if pageMode == nil {
+            header.addArrangedSubview(overview)
+            tableView.tableHeaderView = header
+        }
         overview.onAction = { [weak self] in
             guard let self = self, !self.busy else { return }
             self.view.endEditing(true)
@@ -157,8 +207,8 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
         NotificationCenter.default.addObserver(self, selector: #selector(autoUpdated(_:)), name: NebulaLinkService.autoChanged, object: service)
         reloadServers()
         reloadAuto()
-        reloadSort()
-        reloadVersions()
+        if !isHome && shows(1) { reloadSort() }
+        if !isHome && shows(3) { reloadVersions() }
     }
     @objc private func entryFocused() {
         tableView.scrollToRow(at: IndexPath(row: 0, section: 0), at: .middle, animated: !UIAccessibility.isReduceMotionEnabled)
@@ -185,12 +235,13 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
             hint.textColor = failed ? .systemRed : .secondaryLabel
             orbit?.isHidden = !servers.isEmpty
         }
-        overview.update(state: service.state, busy: busy, hasSelection: !selected.isEmpty, russian: ru)
+        updateOverview()
         tableView.reloadData()
         view.setNeedsLayout()
     }
     public override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        guard pageMode == nil else { return }
         let width = tableView.bounds.width
         guard width > 0 else { return }
         let size = header.systemLayoutSizeFitting(CGSize(width: width, height: 0),
@@ -201,11 +252,20 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
         }
     }
     deinit { NotificationCenter.default.removeObserver(self) }
-    public override func viewWillAppear(_ animated: Bool) { super.viewWillAppear(animated); introductionVisibility?(true); orbit?.setPresented(true) }
+    public override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        introductionVisibility?(true)
+        orbit?.setPresented(true)
+        if needsRefresh && !busy {
+            needsRefresh = false
+            reloadServers()
+            reloadAuto()
+        }
+    }
     public override func viewWillDisappear(_ animated: Bool) { super.viewWillDisappear(animated); introductionVisibility?(false); orbit?.setPresented(false) }
     @objc private func statusUpdated() {
         // A proxy-state notification must not rebuild the subscription field while typing.
-        overview.update(state: service.state, busy: busy, hasSelection: !selected.isEmpty, russian: ru)
+        updateOverview()
         view.setNeedsLayout()
         let continuation = IndexPath(row: 0, section: 4)
         if continueAction != nil, tableView.indexPathsForVisibleRows?.contains(continuation) == true {
@@ -233,7 +293,9 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
     private func request(_ method: String, _ payload: [String: Any] = [:], after: ((Any) -> Void)? = nil) {
         guard !busy else { return }
         busy = true; input.isEnabled = false; isModalInPresentation = true
-        navigationController?.isModalInPresentation = true
+        if pageMode == nil { navigationController?.isModalInPresentation = true }
+        else { navigationItem.setHidesBackButton(true, animated: false) }
+        navigationItem.rightBarButtonItem?.isEnabled = false
         navigationItem.leftBarButtonItem?.isEnabled = false
         message = text("Подождите…", "Please wait…")
         reloadPresentation()
@@ -241,7 +303,9 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
             guard let self = self else { return }
             self.refreshControl?.endRefreshing()
             self.busy = false; self.input.isEnabled = true; self.isModalInPresentation = false
-            self.navigationController?.isModalInPresentation = false
+            if self.pageMode == nil { self.navigationController?.isModalInPresentation = false }
+            else { self.navigationItem.setHidesBackButton(false, animated: false) }
+            self.navigationItem.rightBarButtonItem?.isEnabled = true
             self.navigationItem.leftBarButtonItem?.isEnabled = true
             switch result {
             case let .success(data):
@@ -293,12 +357,14 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
         if state["state"] as? String == "ready", let id = state["server_id"] as? String, !id.isEmpty, id != selected {
             // Auto moved the tunnel: the selection in the list follows it.
             selected = id
-            if !busy { tableView.reloadSections(IndexSet(integer: 2), with: .none) }
+            if !busy && !isHome && shows(2) { tableView.reloadSections(IndexSet(integer: 2), with: .none) }
         }
         reloadAutoRow()
     }
     private func reloadAutoRow() {
-        guard !busy, tableView.numberOfSections > 3 else { return }
+        updateOverview()
+        view.setNeedsLayout()
+        guard !busy, shows(3), tableView.numberOfSections > 3 else { return }
         tableView.reloadRows(at: [IndexPath(row: 0, section: 3)], with: .none)
     }
     private var autoDetail: String {
@@ -606,8 +672,10 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
             self.reloadPresentation()
         }
     }
-    public override func numberOfSections(in tableView: UITableView) -> Int { continueAction == nil ? 4 : 5 }
+    public override func numberOfSections(in tableView: UITableView) -> Int { isHome ? 1 : (continueAction == nil ? 4 : 5) }
     public override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        if isHome { return menuTitles.count }
+        guard shows(section) else { return 0 }
         switch section {
         case 0: return 4
         case 1: return 4
@@ -617,6 +685,7 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
         }
     }
     public override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
+        guard !isHome && shows(section) else { return nil }
         switch section {
         case 0: return text("Подписки и ключи", "Subscriptions and keys")
         case 1: return text("Действия с серверами", "Server actions")
@@ -626,6 +695,9 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
         }
     }
     public override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
+        if isHome { return busy || message.isEmpty ? nil : message }
+        guard shows(section) else { return nil }
+        if pageMode != nil && !busy && !message.isEmpty && section != 2 { return message }
         if section == 0 { return explanation.text }
         if section == 1 {
             let status = message.isEmpty ? probeText : message
@@ -650,6 +722,15 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
             cell.textLabel?.textColor = busy ? .secondaryLabel : .label
         }
         cell.selectionStyle = busy ? .none : .default
+        if isHome {
+            let symbols = ["globe", "folder.fill", "slider.horizontal.3"]
+            let colors: [UIColor] = [.systemBlue, .systemPurple, .systemTeal]
+            cell.textLabel?.text = menuTitles[indexPath.row]
+            cell.imageView?.image = badgeIcon(symbols[indexPath.row], color: colors[indexPath.row])
+            cell.accessoryType = .disclosureIndicator
+            cell.contentView.heightAnchor.constraint(greaterThanOrEqualToConstant: 62).isActive = true
+            return cell
+        }
         if indexPath.section == 0 && indexPath.row == 0 {
             input.removeFromSuperview(); input.translatesAutoresizingMaskIntoConstraints = false
             cell.contentView.addSubview(input)
@@ -768,6 +849,10 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
         tableView.deselectRow(at: indexPath, animated: true)
         guard !busy else { return }
         view.endEditing(true)
+        if isHome, let page = Page(rawValue: indexPath.row) {
+            openPage(page)
+            return
+        }
         switch (indexPath.section, indexPath.row) {
         case (0, 1):
             let value = (input.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -816,6 +901,9 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
                     self?.selected = id
                     // The core turns auto off on a manual pick; mirror it at once.
                     self?.autoState["enabled"] = false
+                    if let self, self.pageMode == .servers, self.navigationController?.topViewController === self {
+                        self.navigationController?.popViewController(animated: true)
+                    }
                 }
             }
         case (3, 0): chooseAuto(from: tableView.cellForRow(at: indexPath))
