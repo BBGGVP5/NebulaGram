@@ -117,7 +117,7 @@ public final class NebulaGlassPreview extends View {
             fallback.setColor(NebulaMenuStyle.surface(null));
             source = new GlassSourceRenderNode(fallback);
             BlurredBackgroundDrawableViewFactory factory = new BlurredBackgroundDrawableViewFactory(source);
-            factory.setLiquidGlassEffectAllowed(LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS));
+            factory.setLiquidGlassEffectAllowed(true);
             glass = factory.create(owner, new BlurredBackgroundProviderBuilder(null)
                     .setBackgroundColor((r, dark) -> Theme.multAlpha(NebulaMenuStyle.surface(null), NebulaGlass.opacity()))
                     .setShadowColor(0x38000000, 0x18000000)
@@ -166,6 +166,11 @@ public final class NebulaGlassPreview extends View {
     }
 
     @Override public boolean onTouchEvent(MotionEvent event) {
+        if (hardware != null && Build.VERSION.SDK_INT >= 31) {
+            int action = event.getActionMasked();
+            boolean start = action == MotionEvent.ACTION_DOWN;
+            hardware.glass.nebulaTouch(this, event.getX(), event.getY(), start || action == MotionEvent.ACTION_MOVE, start);
+        }
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN || event.getActionMasked() == MotionEvent.ACTION_MOVE) {
             getParent().requestDisallowInterceptTouchEvent(true);
             position = Math.max(0f, Math.min(1f, (event.getY() - dp(40)) / Math.max(1, getHeight() - dp(80))));

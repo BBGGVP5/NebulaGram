@@ -1,0 +1,436 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
+@@ -178,12 +178,14 @@
+     }
+ 
+     public BlurredBackgroundDrawable setThickness(int thickness) {
++        if (boundProps.liquidThickness == thickness) return this;
+         boundProps.liquidThickness = thickness;
+         onBoundPropsChanged();
+         return this;
+     }
+ 
+     public void setIntensity(float intensity) {
++        if (boundProps.liquidIntensity == intensity) return;
+         boundProps.liquidIntensity = intensity;
+         onBoundPropsChanged();
+     }
+@@ -288,7 +290,7 @@
+             defaultShadowDy = shadowLayerDy;
+         }
+         if (colorProvider instanceof app.nebulagram.ui.NebulaMenuStyle.Material) {
+-            setThickness(org.telegram.messenger.AndroidUtilities.dp(5));
++            setThickness(org.telegram.messenger.AndroidUtilities.dp(10));
+             setIntensity(app.nebulagram.ui.NebulaGlass.refraction());
+         }
+         updateColors();
+@@ -354,7 +356,7 @@
+             int opacity = android.graphics.Color.alpha(backgroundColor);
+             if (opacity > 0) {
+                 int limit = Math.round(255f * (app.nebulagram.ui.NebulaGlass.custom()
+-                        ? Math.max(.60f, app.nebulagram.ui.NebulaGlass.opacity()) : (nebulaInput ? .72f : nebulaBar ? .65f : .69f)));
++                        ? app.nebulagram.ui.NebulaGlass.opacity() : (nebulaInput ? .72f : nebulaBar ? .65f : .69f)));
+                 backgroundColor = (backgroundColor & 0x00ffffff) | (Math.min(opacity, limit) << 24);
+             }
+         }
+@@ -365,8 +367,12 @@
+         strokeColorBottom = app.nebulagram.ui.NebulaAppearance.glassHighlights() ? colorProvider.getStrokeColorBottom() : 0;
+         // the outline and the shadow may follow the theme too (e.g. compact mode's glass)
+         if (nebulaLens && app.nebulagram.ui.NebulaGlass.highlights() && android.graphics.Color.alpha(backgroundColor) > 0) {
+-            if (android.graphics.Color.alpha(strokeColorTop) < 84) strokeColorTop = 0x54f6fbff;
+-            if (android.graphics.Color.alpha(strokeColorBottom) < 35) strokeColorBottom = 0x23daeaff;
++            // The shader supplies a directional bevel. Only the blur fallback
++            // needs a stronger rim, or the two highlights would stack.
++            if (!isLiquidGlassEffectEnabled()) {
++                if (Color.alpha(strokeColorTop) < 84) strokeColorTop = 0x54f6fbff;
++                if (Color.alpha(strokeColorBottom) < 35) strokeColorBottom = 0x23daeaff;
++            }
+         }
+         outlineShadowColor = colorProvider.getOutlineShadowColor();
+         outlineColor = colorProvider.getOutlineColor();
+@@ -780,13 +786,15 @@
+         if (!liquidGlassEffectAllowed) {
+             liquidGlassEffectAllowed = true;
+             implInvalidated = true;
++            if (colorProvider != null) updateColors();
+         }
+     }
+ 
+     private boolean isLiquidGlassEffectEnabled() {
+         // NebulaGram: reduced glass (power saving, heat, low memory) keeps the blur, drops refraction.
+         return !(colorProvider instanceof app.nebulagram.ui.NebulaChatBackdrop)
+-            && liquidGlassEffectAllowed && getGlassSettings().isLiquidGlassEnabled && Build.VERSION.SDK_INT >= 33
++            && liquidGlassEffectAllowed && Build.VERSION.SDK_INT >= 33 && getGlassSettings().isBlurEnabled
++                && getGlassSettings().isLiquidGlassEnabled
+                 && !app.nebulagram.ui.NebulaGlass.reduced();
+     }
+ 
+@@ -855,6 +863,51 @@
+     }
+ 
+ 
++
++    private app.nebulagram.ui.NebulaGlassTouch contact;
++    private float hotspotX, hotspotY;
++    private boolean hasHotspot;
++
++    // Drawables rendered by hand use the same local coordinates as their host.
++    public void nebulaTouch(View host, float x, float y, boolean down, boolean start) {
++        if (start && down && liquidGlassEffectAllowed && getAlpha() > 0
++                && !(colorProvider instanceof app.nebulagram.ui.NebulaChatBackdrop)
++                && boundProps.boundsWithPadding.contains((int) x, (int) y)
++                && app.nebulagram.ui.NebulaGlassTouch.enabled()) {
++            if (contact == null) contact = new app.nebulagram.ui.NebulaGlassTouch();
++            contact.update(host, boundProps.boundsWithPadding, x, y, true);
++        } else if (contact != null && contact.pressed()) {
++            contact.update(host, boundProps.boundsWithPadding, x, y, down && !start);
++        }
++    }
++
++    @Override public boolean isStateful() {
++        return liquidGlassEffectAllowed || super.isStateful();
++    }
++
++    @Override public void setHotspot(float x, float y) {
++        hotspotX = x;
++        hotspotY = y;
++        hasHotspot = true;
++        if (contact != null && contact.pressed() && getCallback() instanceof View) {
++            nebulaTouch((View) getCallback(), x, y, true, false);
++        }
++    }
++
++    @Override protected boolean onStateChange(int[] state) {
++        boolean changed = super.onStateChange(state);
++        if (!liquidGlassEffectAllowed || !(getCallback() instanceof View)) return changed;
++        boolean down = false;
++        for (int flag : state) if (flag == android.R.attr.state_pressed) down = true;
++        if (down != (contact != null && contact.pressed())) {
++            Rect b = boundProps.boundsWithPadding;
++            nebulaTouch((View) getCallback(), hasHotspot ? hotspotX : b.exactCenterX(),
++                    hasHotspot ? hotspotY : b.exactCenterY(), down, down);
++            if (!down) hasHotspot = false;
++            return true;
++        }
++        return changed;
++    }
+ 
+     /* Drawing */
+ 
+@@ -905,8 +958,13 @@
+             drawn = softwareSource(getUnwrappedSource());
+             impl = directImpl(drawn);
+         }
++        int save = contact == null ? -1 : contact.begin(canvas, boundProps.boundsWithPadding);
+         impl.draw(canvas, drawn);
++        if (save >= 0 && app.nebulagram.ui.NebulaGlass.highlights()) {
++            boundProps.draw(canvas, contact.light(boundProps.boundsWithPadding, getAlpha()));
++        }
+         drawRim(canvas, getAlpha() / 255f);
++        if (save >= 0) canvas.restoreToCount(save);
+     }
+ 
+     private static GlassSource softwareSource(GlassSource source) {
+@@ -1343,8 +1401,8 @@
+             if (liquidGlassEffect != null && Build.VERSION.SDK_INT >= 33) {
+                 final RectF body = boundProps.body;
+                 final int thickness = Math.max(Math.min(
+-                    boundProps.liquidThickness <= 0 ? dp(11) : boundProps.liquidThickness,
+-                    (int) (Math.min(body.width(), body.height()) / 5)), 1);
++                    boundProps.liquidThickness <= 0 ? dp(14) : boundProps.liquidThickness,
++                    (int) (Math.min(body.width(), body.height()) * .30f)), 1);
+ 
+                 if (boundProps.hasArrow()) {
+                     // the stripe the arrow changes, with the lens' band past its fillets, but clear of the corners
+@@ -1358,12 +1416,13 @@
+                 } else {
+                     liquidGlassEffect.clearArrow();
+                 }
++                liquidGlassEffect.setLighting(app.nebulagram.ui.NebulaGlass.highlights());
+                 liquidGlassEffect.update(
+                     body.width(), body.height(),
+                     body.left - b.left, body.top - b.top,
+                     boundProps.shaderRadii[0], boundProps.shaderRadii[2], boundProps.shaderRadii[4], boundProps.shaderRadii[6],
+                     thickness,
+-                    app.nebulagram.ui.NebulaGlass.animations() && app.nebulagram.ui.NebulaGlass.custom()
++                    app.nebulagram.ui.NebulaGlass.custom()
+                             ? app.nebulagram.ui.NebulaGlass.refraction() : boundProps.liquidIntensity,
+                     boundProps.liquidIndex,
+                     backgroundColor,
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/LiquidGlassEffect.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/LiquidGlassEffect.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/LiquidGlassEffect.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/LiquidGlassEffect.java
+@@ -60,6 +60,11 @@
+     private float arrowHeight, arrowTipRadius, arrowFilletRadius, arrowStripe;
+     private float arrowAxisX, arrowAxisY, arrowDirX, arrowDirY;
+     private boolean arrowChanged;
++    private boolean lighting = true, appliedLighting;
++
++    public void setLighting(boolean enabled) {
++        lighting = enabled;
++    }
+ 
+     /**
+      * An arrow on a side of the shape (a hint), see {@link org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable#setArrow}.
+@@ -126,6 +131,7 @@
+             Math.abs(this.intensity - intensity) > 0.0001f ||
+             Math.abs(this.index - index) > 0.0001f ||
+             this.foregroundColor != foregroundColor ||
++            appliedLighting != lighting ||
+             arrowChanged
+         ) {
+             arrowChanged = false;
+@@ -138,6 +144,8 @@
+                 shader = plainShader;
+             }
+             this.foregroundColor = foregroundColor;
++            appliedLighting = lighting;
++            shader.setFloatUniform("nebulaLighting", lighting ? 1f : 0f);
+ 
+             final float a = Color.alpha(foregroundColor) / 255f;
+             final float r = Color.red(foregroundColor) / 255f * a;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/chat/ChatInputViewsContainer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/chat/ChatInputViewsContainer.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/chat/ChatInputViewsContainer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/chat/ChatInputViewsContainer.java
+@@ -415,6 +415,25 @@
+     }
+ 
+ 
++    @Override
++    public boolean dispatchTouchEvent(MotionEvent event) {
++        int action = event.getActionMasked();
++        boolean start = action == MotionEvent.ACTION_DOWN;
++        boolean down = start || action == MotionEvent.ACTION_MOVE;
++        if (down || action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
++            updateGlassTouch(event, down, start);
++        }
++        boolean handled = super.dispatchTouchEvent(event);
++        if (start && !handled) updateGlassTouch(event, false, false);
++        return handled;
++    }
++
++    private void updateGlassTouch(MotionEvent event, boolean down, boolean start) {
++        float x = event.getX(), y = event.getY();
++        if (blurredBackgroundDrawable != null) blurredBackgroundDrawable.nebulaTouch(this, x, y, down, start);
++        if (nebulaComposerStyle != null) nebulaComposerStyle.glassTouch(this, x, y, down, start);
++    }
++
+     private boolean captured;
+ 
+     @Override
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
+@@ -1760,7 +1760,9 @@
+             nebulaDragOffsetX = selected == null ? 0 : selected.getX() + selected.getWidth() / 2f - x;
+             nebulaDragX = x + nebulaDragOffsetX;
+             nebulaLens.setPressed(nebulaTracking); nebulaHover = currentPosition;
++            nebulaLens.track(x, event.getEventTime());
+         } else if (action == android.view.MotionEvent.ACTION_MOVE && nebulaTracking && !delegate.isTabMenuVisible()) {
++            nebulaLens.track(x, event.getEventTime());
+             if (!nebulaDragging && Math.abs(x-nebulaDownX) > android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop()) {
+                 nebulaDragging = true;
+                 android.view.MotionEvent cancel = android.view.MotionEvent.obtain(event); cancel.setAction(android.view.MotionEvent.ACTION_CANCEL);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
+@@ -751,6 +751,9 @@
+             // The pager must not steal a drag that started on its navigation bar.
+             if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+         }
++        if (action == MotionEvent.ACTION_MOVE || action == MotionEvent.ACTION_DOWN) {
++            nebulaLens.track(ev.getX(), ev.getEventTime());
++        }
+         float dx = ev.getX() - nebulaTouchX, dy = ev.getY() - nebulaTouchY;
+         int slop = android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop();
+         if (action == MotionEvent.ACTION_MOVE && !isInLongPress && !nebulaDragging
+diff --git a/TMessagesProj/src/main/res/raw/liquid_glass_arrow_shader.agsl b/TMessagesProj/src/main/res/raw/liquid_glass_arrow_shader.agsl
+--- a/TMessagesProj/src/main/res/raw/liquid_glass_arrow_shader.agsl
++++ b/TMessagesProj/src/main/res/raw/liquid_glass_arrow_shader.agsl
+@@ -64,35 +64,58 @@
+   return sdfRect(p, size, radius);
+ }
+ 
+-half4 srcOver(half4 src, half4 dst) {
+-    half3 outRGB = (src.rgb + dst.rgb * (1.0 - src.a));
+-    float outA = src.a + (1.0 - src.a) * dst.a;
+-    return half4(outRGB, outA);
++
++// The backdrop is already blurred. Bend only its outer band, leaving the
++// center stationary and making the slope continuous at both boundaries.
++uniform float nebulaLighting;
++float nebulaEdgeLimit(float sd, float thickness, float intensity) {
++  float edge = clamp(-sd / max(thickness, 1.0), 0.0, 1.0);
++  float envelope = smoothstep(0.0, 0.24, edge) * (1.0 - smoothstep(0.24, 1.0, edge));
++  return thickness * 0.35 * clamp(intensity * 2.0, 0.0, 1.0) * envelope;
+ }
+ 
+ half4 main(in float2 fragCoord) {
+   float2 p = fragCoord - center;
+-  half sdRaw = sdShape(p);
++  float sd = sdShape(p);
++  float band = max(thickness, 1.0);
+   float2 uv = fragCoord;
+-  // past the edge the lens goes on as at the edge: the outline clips it, but a downsampled glass is upscaled over it
+-  half sd = min(sdRaw, 0.0);
+-  half sdX = sdShape(p + float2(1.0, 0.0));
+-  half sdY = sdShape(p + float2(0.0, 1.0));
+-
+-  half n_cos = max(thickness + sd, 0.0) / thickness;
+-  half n_cos2 = n_cos * n_cos;
+-  half n_sin = sqrt(1.0 - n_cos2);
+-  half3 normal = normalize(half3((sdX - sdRaw) * n_cos, (sdY - sdRaw) * n_cos, n_sin));
+-
+-  half3 refract_vec = refract(half3(0.0, 0.0, -1.0), normal, 1.0 / refract_index);
+-  half h = sd < -thickness ? thickness : sqrt(sd * (-2.0 * thickness - sd));
+-  half refract_length = (h + 8.0 * thickness) / -refract_vec.z;
+-
+-  uv += refract_vec.xy * refract_length * refract_intensity;
+-  // on a small shape the edge samples past the far side: stay within the shape, whatever the grid of a downsampled node
+-  // and the arrow
++  float light = 0.0;
++  float shade = 0.0;
++  if (sd > -band) {
++    // Central differences give the bevel the same slope on opposing corners.
++    float2 g = float2(sdShape(p + float2(0.5, 0.0)) - sdShape(p - float2(0.5, 0.0)), sdShape(p + float2(0.0, 0.5)) - sdShape(p - float2(0.0, 0.5)));
++    float2 n = g / max(length(g), 0.001);
++    float edge = clamp(-sd / band, 0.0, 1.0);
++    float limit = nebulaEdgeLimit(sd, band, refract_intensity);
++    float2 displacement = -n * band * max(refract_index - 1.0, 0.0) * refract_intensity * 2.0;
++    uv += displacement * min(1.0, limit / max(length(displacement), 0.001));
++    float facing = dot(n, float2(-0.56, -0.82849));
++    float reflection = facing * facing;
++    reflection *= reflection;
++    // Shift the brightest point along long flat sides as well as around corners.
++    float2 local = p / max(size, float2(1.0));
++    float sweep = clamp(0.50 + 0.50 * dot(n, float2(local.y, local.x)), 0.0, 1.0);
++    float rim = 1.0 - smoothstep(0.0, 0.135, edge);
++    float focus = 1.0 - smoothstep(0.0, 0.30, abs(edge - 0.42));
++    // Opposite light on the inner bevel gives depth even over a flat colour.
++    light = rim * (0.05 + sweep * 0.24 + reflection * (0.32 + 0.10 * facing))
++          + focus * (0.004 + 0.07 * (1.0 - sweep) * max(-facing, 0.0));
++    shade = (1.0 - smoothstep(0.0, 0.33, abs(edge - 0.21))) * (0.013 + 0.043 * sweep * max(facing, 0.0));
++  }
+   float2 tip = arrow_axis.zw * arrow.x;
+   uv = clamp(uv, center - size + 0.5 + min(tip, 0.0), center + size - 0.5 + max(tip, 0.0));
+-
+-  return srcOver(half4(foreground_color_premultiplied), img.eval(uv));
++  half4 sampleColor = img.eval(uv);
++  float4 tint = foreground_color_premultiplied;
++  // Ease the veil where the backdrop already contrasts with the controls.
++  // Never weaken a deliberately opaque surface or fill a transparent mask.
++  float lum = dot(float3(sampleColor.rgb), float3(0.2126, 0.7152, 0.0722));
++  float dark = 1.0 - smoothstep(0.35, 0.65, dot(tint.rgb, float3(0.2126, 0.7152, 0.0722)) / max(tint.a, 0.001));
++  float conflict = mix(1.0 - lum, lum, dark);
++  float adaptive = 1.0 - smoothstep(0.75, 1.0, tint.a);
++  tint *= 1.0 - 0.59 * adaptive * (1.0 - smoothstep(0.12, 0.72, conflict)) * sampleColor.a;
++  float4 outColor = tint + float4(sampleColor) * (1.0 - tint.a);
++  float strength = nebulaLighting * adaptive * smoothstep(0.0, 0.20, tint.a);
++  outColor.rgb *= 1.0 - shade * strength;
++  outColor.rgb = mix(outColor.rgb, float3(outColor.a), light * strength);
++  return half4(outColor);
+ }
+diff --git a/TMessagesProj/src/main/res/raw/liquid_glass_shader.agsl b/TMessagesProj/src/main/res/raw/liquid_glass_shader.agsl
+--- a/TMessagesProj/src/main/res/raw/liquid_glass_shader.agsl
++++ b/TMessagesProj/src/main/res/raw/liquid_glass_shader.agsl
+@@ -8,50 +8,64 @@
+ uniform float refract_intensity;
+ uniform float4 foreground_color_premultiplied;
+ 
+-half sdfRect(half2 p, half4 r) {
++float sdfRect(float2 p, float4 r) {
+   r.xy = (p.x > 0.0) ? r.xy : r.zw;
+   r.x  = (p.y > 0.0) ? r.x  : r.y;
+-  half2 q = abs(p) - size + r.x;
++  float2 q = abs(p) - size + r.x;
+   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r.x;
+ }
+ 
+-half4 srcOver(half4 src, half4 dst) {
+-    half3 outRGB = (src.rgb + dst.rgb * (1.0 - src.a));
+-    float outA = src.a + (1.0 - src.a) * dst.a;
+-    return half4(outRGB, outA);
+-}
+ 
+-// Fade displacement at both edges of the lens band. The center stays stable.
+-// The bound also scales with density because thickness is measured in pixels.
++// The backdrop is already blurred. Bend only its outer band, leaving the
++// center stationary and making the slope continuous at both boundaries.
++uniform float nebulaLighting;
+ float nebulaEdgeLimit(float sd, float thickness, float intensity) {
+   float edge = clamp(-sd / max(thickness, 1.0), 0.0, 1.0);
+-  float envelope = smoothstep(0.0, 0.18, edge) * (1.0 - smoothstep(0.60, 1.0, edge));
++  float envelope = smoothstep(0.0, 0.24, edge) * (1.0 - smoothstep(0.24, 1.0, edge));
+   return thickness * 0.35 * clamp(intensity * 2.0, 0.0, 1.0) * envelope;
+ }
+ 
+ half4 main(in float2 fragCoord) {
+-  half2 p = fragCoord - center;
+-  half sdRaw = sdfRect(p, radius);
+-  half2 uv = fragCoord;
+-  // past the edge the lens goes on as at the edge: the outline clips it, but a downsampled glass is upscaled over it
+-  half sd = min(sdRaw, 0.0);
+-  half sdX = sdfRect(p + half2(1.0, 0.0), radius);
+-  half sdY = sdfRect(p + half2(0.0, 1.0), radius);
+-
+-  half n_cos = max(thickness + sd, 0.0) / thickness;
+-  half n_cos2 = n_cos * n_cos;
+-  half n_sin = sqrt(1.0 - n_cos2);
+-  half3 normal = normalize(half3((sdX - sdRaw) * n_cos, (sdY - sdRaw) * n_cos, n_sin));
+-
+-  half3 refract_vec = refract(half3(0.0, 0.0, -1.0), normal, 1.0 / refract_index);
+-  half h = sd < -thickness ? thickness : sqrt(sd * (-2.0 * thickness - sd));
+-  half refract_length = (h + 8.0 * thickness) / -refract_vec.z;
+-
+-  float2 displacement = float2(refract_vec.xy) * refract_length * refract_intensity;
+-  float limit = nebulaEdgeLimit(float(sd), thickness, refract_intensity);
+-  uv += half2(displacement * min(1.0, limit / max(length(displacement), 0.001)));
+-  // on a small shape the edge samples past the far side: stay within the shape, whatever the grid of a downsampled node
++  float2 p = fragCoord - center;
++  float sd = sdfRect(p, radius);
++  float band = max(thickness, 1.0);
++  float2 uv = fragCoord;
++  float light = 0.0;
++  float shade = 0.0;
++  if (sd > -band) {
++    // Central differences give the bevel the same slope on opposing corners.
++    float2 g = float2(sdfRect(p + float2(0.5, 0.0), radius) - sdfRect(p - float2(0.5, 0.0), radius), sdfRect(p + float2(0.0, 0.5), radius) - sdfRect(p - float2(0.0, 0.5), radius));
++    float2 n = g / max(length(g), 0.001);
++    float edge = clamp(-sd / band, 0.0, 1.0);
++    float limit = nebulaEdgeLimit(sd, band, refract_intensity);
++    float2 displacement = -n * band * max(refract_index - 1.0, 0.0) * refract_intensity * 2.0;
++    uv += displacement * min(1.0, limit / max(length(displacement), 0.001));
++    float facing = dot(n, float2(-0.56, -0.82849));
++    float reflection = facing * facing;
++    reflection *= reflection;
++    // Shift the brightest point along long flat sides as well as around corners.
++    float2 local = p / max(size, float2(1.0));
++    float sweep = clamp(0.50 + 0.50 * dot(n, float2(local.y, local.x)), 0.0, 1.0);
++    float rim = 1.0 - smoothstep(0.0, 0.135, edge);
++    float focus = 1.0 - smoothstep(0.0, 0.30, abs(edge - 0.42));
++    // Opposite light on the inner bevel gives depth even over a flat colour.
++    light = rim * (0.05 + sweep * 0.24 + reflection * (0.32 + 0.10 * facing))
++          + focus * (0.004 + 0.07 * (1.0 - sweep) * max(-facing, 0.0));
++    shade = (1.0 - smoothstep(0.0, 0.33, abs(edge - 0.21))) * (0.013 + 0.043 * sweep * max(facing, 0.0));
++  }
+   uv = clamp(uv, center - size + 0.5, center + size - 0.5);
+-
+-  return srcOver(half4(foreground_color_premultiplied), img.eval(uv));
+-}
+\ No newline at end of file
++  half4 sampleColor = img.eval(uv);
++  float4 tint = foreground_color_premultiplied;
++  // Ease the veil where the backdrop already contrasts with the controls.
++  // Never weaken a deliberately opaque surface or fill a transparent mask.
++  float lum = dot(float3(sampleColor.rgb), float3(0.2126, 0.7152, 0.0722));
++  float dark = 1.0 - smoothstep(0.35, 0.65, dot(tint.rgb, float3(0.2126, 0.7152, 0.0722)) / max(tint.a, 0.001));
++  float conflict = mix(1.0 - lum, lum, dark);
++  float adaptive = 1.0 - smoothstep(0.75, 1.0, tint.a);
++  tint *= 1.0 - 0.59 * adaptive * (1.0 - smoothstep(0.12, 0.72, conflict)) * sampleColor.a;
++  float4 outColor = tint + float4(sampleColor) * (1.0 - tint.a);
++  float strength = nebulaLighting * adaptive * smoothstep(0.0, 0.20, tint.a);
++  outColor.rgb *= 1.0 - shade * strength;
++  outColor.rgb = mix(outColor.rgb, float3(outColor.a), light * strength);
++  return half4(outColor);
++}

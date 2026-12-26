@@ -36,6 +36,15 @@ public class LensCheck {
   }
   lens.drawDrag(c,100,5,200,55,0);check(Math.abs(bounds(lens).left-100)<.01,"drag takeover changed position");
   lens.setPressed(true);int count=ValueAnimator.all.size();for(int i=0;i<1000;i++)lens.setPressed(true);check(ValueAnimator.all.size()==count,"repeated press restarts animation");
+  lens.track(100,1000);lens.track(136,1016);
+  ValueAnimator decay=ValueAnimator.all.get(ValueAnimator.all.size()-1);
+  lens.drawDrag(c,100,5,200,55,0);RectF pulling=bounds(lens);
+  check(pulling.left<99&&pulling.right==200,"trailing edge should lag");
+  for(int i=0;i<60;i++){lens.drawDrag(c,100,5,200,55,0);same(pulling,bounds(lens));}
+  decay.advance(1);lens.drawDrag(c,100,5,200,55,0);
+  check(bounds(lens).left==100,"residual deformation");
+  lens.track(96,1032);lens.drawDrag(c,100,5,200,55,0);
+  check(bounds(lens).right>201&&bounds(lens).left==100,"drag reversal");
   lens.pulse();view.detach();check(ValueAnimator.all.stream().noneMatch(a->a.running),"detached view still animates");
   check(bounds(lens).isEmpty(),"detached lens retains stale outline");
   NebulaGlass.reduced=true;count=ValueAnimator.all.size();lens.draw(c,20,5,120,55,0);lens.draw(c,220,5,320,55,0);lens.pulse();lens.setPressed(true);lens.setPressed(false);

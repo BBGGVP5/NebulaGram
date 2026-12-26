@@ -11,7 +11,6 @@ import android.graphics.Shader;
 import android.view.View;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.ui.ActionBar.Theme;
-import org.telegram.ui.Components.CubicBezierInterpolator;
 
 /** A single, interruptible selection lens over the bar's native live blur. */
 public final class NebulaTabLens {
@@ -20,11 +19,56 @@ public final class NebulaTabLens {
     private final Paint tint = new Paint(Paint.ANTI_ALIAS_FLAG), edge = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Matrix gradientMatrix = new Matrix();
     private final RectF paintedBounds = new RectF(), outlineBounds = new RectF();
-    private final LinearGradient highlight = new LinearGradient(0, 0, 0, 1,
-            new int[]{0x66ffffff, 0x0affffff, 0x24ffffff}, new float[]{0, .55f, 1}, Shader.TileMode.CLAMP);
+    private final LinearGradient highlight = new LinearGradient(0, 0, .84f, .52f,
+            new int[]{0xa6ffffff, 0x20ffffff, 0x06ffffff, 0x5affffff, 0x26ffffff},
+            new float[]{0, .24f, .56f, .90f, 1}, Shader.TileMode.CLAMP);
     private ValueAnimator animation;
     private boolean initialized, pressed;
-    private float stretch, bubble, pressure;
+    private float stretch, bubble, pressure, direction;
+    private float finger, drift;
+    private long lastMove;
+    private ValueAnimator settle;
+
+    // Integrate pointer samples, never redraw intervals: identical motion at
+    // 60/120 Hz and no extra stretch during an unrelated invalidation.
+    public void track(float x, long millis) {
+        if (!pressed || !animated()) return;
+        long elapsed = millis - lastMove;
+        if (lastMove != 0 && elapsed > 0 && elapsed < 100) {
+            float velocity = (x - finger) * 32f / (elapsed * AndroidUtilities.dpf2(48));
+            float follow = 1f - (float) Math.exp(-elapsed / 26.0);
+            drift += (Math.max(-1f, Math.min(1f, velocity)) - drift) * follow;
+        }
+        finger = x;
+        lastMove = millis;
+        if (Math.abs(drift) > .001f) {
+            if (settle == null) {
+                settle = ValueAnimator.ofFloat(1, 0);
+                settle.setDuration(210);
+                settle.setInterpolator(new android.view.animation.LinearInterpolator());
+                settle.addUpdateListener(a -> {
+                    float k = (float) a.getAnimatedValue();
+                    drift = releaseDrift * k * k;
+                    host.invalidate();
+                });
+            }
+            settle.cancel();
+            releaseDrift = drift;
+            settle.start();
+        } else if (settle != null) {
+            settle.cancel();
+            drift = 0f;
+            host.invalidate();
+        }
+    }
+
+    private float releaseDrift;
+
+    // Unit step of an underdamped spring with zero starting velocity.
+    private static float spring(float t) {
+        if (t >= 1f) return 1f;
+        return 1f - (float) (Math.exp(-7.5 * t) * (Math.cos(8 * t) + .9375 * Math.sin(8 * t)));
+    }
     private ValueAnimator pulse, pressAnimation;
 
     public NebulaTabLens(View host) {
@@ -58,16 +102,20 @@ public final class NebulaTabLens {
             stretch = 0;
             target.set(left, top, right, bottom);
             final float travel = Math.abs(target.centerX() - start.centerX());
-            final float bulge = Math.min(AndroidUtilities.dpf2(20), travel * .20f);
+            final float bulge = Math.min(Math.min(start.width(), target.width()) * .23f, travel * .18f);
+            final float sign = Math.signum(target.centerX() - start.centerX());
             animation = ValueAnimator.ofFloat(0, 1);
-            animation.setDuration(280);
+            animation.setDuration(445);
             animation.setInterpolator(new android.view.animation.LinearInterpolator());
             animation.addUpdateListener(a -> {
                 float time = (float) a.getAnimatedValue();
-                float p = CubicBezierInterpolator.EASE_OUT_QUINT.getInterpolation(time);
+                float p = spring(time);
                 current.set(mix(start.left, target.left, p), mix(start.top, target.top, p),
                         mix(start.right, target.right, p), mix(start.bottom, target.bottom, p));
-                stretch = (float) Math.sin(Math.PI * time) * bulge;
+                // Leading edge pulls ahead, then the trailing edge catches up.
+                float pull = time >= 1f ? 0f : (float) (Math.sin(10 * time) * Math.exp(-5 * time) * 1.95);
+                stretch = pull * bulge;
+                direction = sign * pull;
                 host.invalidate();
             });
             animation.start();
@@ -80,30 +128,35 @@ public final class NebulaTabLens {
     public void drawDrag(Canvas canvas, float left, float top, float right, float bottom, int accent) {
         if (!animated()) stopFeedback();
         if (animation != null) { animation.cancel(); animation = null; }
-        stretch = 0;
+        stretch = direction = 0;
         current.set(left, top, right, bottom); target.set(current); initialized = true;
         draw.set(current);
         paint(canvas, draw, accent);
     }
 
     private void paint(Canvas canvas, RectF bounds, int accent) {
-        bounds.inset(bounds.width() * (pressure * .05f - bubble * .16f),
-                bounds.height() * (pressure * .095f + bubble * .20f));
+        float pull = Math.min(bounds.width() * .14f, AndroidUtilities.dpf2(13)) * drift;
+        bounds.inset(-bounds.width() * (pressure * .034f + bubble * .07f),
+                bounds.height() * (-pressure * .028f + bubble * .08f + Math.abs(drift) * .056f));
+        // Keep the leading edge under the finger and draw out the trailing side.
+        bounds.left -= Math.max(0f, pull);
+        bounds.right -= Math.min(0f, pull);
         // Limit overshoot to the inside of the glass capsule, including compact bars.
         bounds.left = Math.max(host.getPaddingLeft(), bounds.left);
         bounds.right = Math.min(host.getWidth() - host.getPaddingRight(), bounds.right);
         bounds.top = Math.max(0, bounds.top);
         bounds.bottom = Math.min(host.getHeight(), bounds.bottom);
-        if (bounds.width() <= 0) return;
+        if (bounds.isEmpty()) return;
         paintedBounds.set(bounds);
         float radius = Math.min(bounds.width(), bounds.height()) * .5f;
-        tint.setColor(Theme.multAlpha(accent, Theme.isCurrentThemeDark() ? .16f : .11f));
+        tint.setColor(Theme.multAlpha(accent, (Theme.isCurrentThemeDark() ? .16f : .11f) + .07f * pressure));
         canvas.drawRoundRect(bounds, radius, radius, tint);
         tint.setColor(Theme.isCurrentThemeDark() ? 0x0fffffff : 0x32ffffff);
         canvas.drawRoundRect(bounds, radius, radius, tint);
         if (NebulaGlass.highlights()) {
-            gradientMatrix.setScale(1, bounds.height());
-            gradientMatrix.postTranslate(0, bounds.top);
+            float travel = Math.max(-1f, Math.min(1f, drift + direction));
+            gradientMatrix.setScale(bounds.width(), bounds.height());
+            gradientMatrix.postTranslate(bounds.left + travel * bounds.width() * .24f, bounds.top);
             highlight.setLocalMatrix(gradientMatrix);
             float inset = edge.getStrokeWidth() * .5f;
             bounds.inset(inset, inset);
@@ -136,13 +189,18 @@ public final class NebulaTabLens {
     public void setPressed(boolean pressed) {
         if (this.pressed == pressed) return;
         this.pressed = pressed;
+        lastMove = 0;
         if (!animated()) { stopFeedback(); host.invalidate(); return; }
         if (pressAnimation != null) pressAnimation.cancel();
         if (pressed && pulse != null) { pulse.cancel(); bubble = 0; }
-        pressAnimation = ValueAnimator.ofFloat(pressure, pressed ? 1f : 0f);
-        pressAnimation.setDuration(pressed ? 120 : 220);
-        pressAnimation.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
-        pressAnimation.addUpdateListener(a -> { pressure = (float) a.getAnimatedValue(); host.invalidate(); });
+        float startPressure = pressure;
+        pressAnimation = ValueAnimator.ofFloat(0, 1);
+        pressAnimation.setDuration(pressed ? 275 : 420);
+        pressAnimation.setInterpolator(new android.view.animation.LinearInterpolator());
+        pressAnimation.addUpdateListener(a -> {
+            pressure = mix(startPressure, pressed ? 1f : 0f, spring((float) a.getAnimatedValue()));
+            host.invalidate();
+        });
         pressAnimation.start();
     }
 
@@ -159,6 +217,9 @@ public final class NebulaTabLens {
             && (android.os.Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled());
     }
     private void stopFeedback() {
+        if (settle != null) { settle.cancel(); settle = null; }
+        lastMove = 0;
+        drift = direction = 0f;
         if (pulse != null) { pulse.cancel(); pulse = null; }
         bubble = 0;
         if (pressAnimation != null) { pressAnimation.cancel(); pressAnimation = null; }

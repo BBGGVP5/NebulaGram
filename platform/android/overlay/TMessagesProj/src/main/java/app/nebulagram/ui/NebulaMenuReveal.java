@@ -38,7 +38,7 @@ public final class NebulaMenuReveal {
     private float closeProgress, closeStart;
     private boolean closing;
     private int focusStep = -1;
-    private float pullX, pullY, touchX, touchY;
+    private float pullX, pullY, touchX, touchY, contactX, contactY;
     private boolean touching, began, originResolved;
     private final android.view.ViewTreeObserver.OnPreDrawListener originListener = this::resolveOrigin;
     private final SpringAnimation springX, springY;
@@ -54,7 +54,7 @@ public final class NebulaMenuReveal {
                 if (horizontal) pullX = position; else pullY = position;
                 host.invalidate();
             }
-        }).setSpring(new SpringForce(0).setStiffness(420).setDampingRatio(.66f));
+        }).setSpring(new SpringForce(0).setStiffness(520).setDampingRatio(.72f));
     }
     public void onTouch(MotionEvent event) {
         int action = event.getActionMasked();
@@ -63,19 +63,25 @@ public final class NebulaMenuReveal {
         if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE && !touching) {
             if (action == MotionEvent.ACTION_MOVE) NebulaHaptics.tick(host);
             touching = true; touchX = event.getRawX(); touchY = event.getRawY();
-            springX.animateToFinalPosition(AndroidUtilities.dp(1));
-            springY.animateToFinalPosition(AndroidUtilities.dp(1));
+            contactX = contact(event.getX(), host.getWidth());
+            contactY = contact(event.getY(), host.getHeight());
+            springX.animateToFinalPosition(contactX);
+            springY.animateToFinalPosition(contactY);
         }
         if (action == MotionEvent.ACTION_MOVE && touching) {
-            springX.animateToFinalPosition(rubber(event.getRawX()-touchX));
-            springY.animateToFinalPosition(rubber(event.getRawY()-touchY));
+            springX.animateToFinalPosition(rubber(event.getRawX()-touchX, contactX));
+            springY.animateToFinalPosition(rubber(event.getRawY()-touchY, contactY));
         } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
             touching = false; springX.animateToFinalPosition(0); springY.animateToFinalPosition(0);
         }
     }
-    private float rubber(float delta) {
+    private static float contact(float coordinate, int extent) {
+        float unit = 2f * coordinate / Math.max(1, extent) - 1f;
+        return AndroidUtilities.dp(2) * Math.max(-1f, Math.min(1f, unit));
+    }
+    private float rubber(float delta, float bias) {
         float limit = AndroidUtilities.dp(9);
-        return limit * delta / (AndroidUtilities.dp(45) + Math.abs(delta));
+        return bias + (limit - Math.signum(delta) * bias) * delta / (AndroidUtilities.dp(45) + Math.abs(delta));
     }
     public void stopTouch() {
         springX.cancel(); springY.cancel(); touching = false;
@@ -228,6 +234,11 @@ public final class NebulaMenuReveal {
         return progress == 1 ? NebulaMenuStyle.radius() : frame.radius;
     }
     public void applyBounds(Rect rect, Drawable material) {
+        if (material instanceof BlurredBackgroundDrawable) {
+            float pull = (float) Math.hypot(pullX, pullY) / AndroidUtilities.dp(9);
+            float lift = Math.min(1f, pull + Math.abs(1f - progress));
+            ((BlurredBackgroundDrawable) material).setThickness(AndroidUtilities.dp(10) + Math.round(AndroidUtilities.dp(5) * lift));
+        }
         if (pullX == 0 && pullY == 0 && progress == 1) return;
         float radius = shape(rect);
         rect.set(Math.round(bounds.left), Math.round(bounds.top), Math.round(bounds.right), Math.round(bounds.bottom));
@@ -235,7 +246,6 @@ public final class NebulaMenuReveal {
         if (material instanceof BlurredBackgroundDrawable) {
             BlurredBackgroundDrawable glass = (BlurredBackgroundDrawable) material;
             glass.setRadius(radius);
-            glass.setThickness(AndroidUtilities.dp(5));
             glass.setIntensity(NebulaGlass.refraction());
         }
     }

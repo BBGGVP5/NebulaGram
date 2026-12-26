@@ -126,6 +126,12 @@ public final class NebulaComposerStyle {
 
     private final BlurredBackgroundDrawable[] surfaces = new BlurredBackgroundDrawable[6];
 
+    public void glassTouch(View parent, float x, float y, boolean down, boolean start) {
+        for (BlurredBackgroundDrawable surface : surfaces) {
+            if (surface != null) surface.nebulaTouch(parent, x, y, down, start);
+        }
+    }
+
     public boolean isActive() { return active; }
 
     public boolean ownsRecordingIsland() {
