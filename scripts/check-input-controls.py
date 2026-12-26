@@ -26,6 +26,13 @@ prefs.write_text('''package app.nebulagram.ui;public class NebulaAppearance {
 }''',encoding='utf-8')
 shortcut=w/'app/nebulagram/ui/NebulaAiSheet.java'
 shortcut.write_text('package app.nebulagram.ui; public class NebulaAiSheet { public static boolean enabled; public static boolean homeEnabled(){return enabled;} }',encoding='utf-8')
+lens=w/'app/nebulagram/ui/NebulaLens.java'
+lens.write_text('''package app.nebulagram.ui;
+public class NebulaLens {
+ public static int draws;
+ public static boolean active(){return true;}
+ public void capsule(Object canvas,Object rect,float radius,float alpha,float press,boolean dark){draws++;}
+}''',encoding='utf-8')
 source='''import app.nebulagram.ui.NebulaAppearance;
 class InputControlsCheck {
  static void check(boolean b){if(!b)throw new AssertionError();}
@@ -47,10 +54,21 @@ class InputControlsCheck {
  static class AndroidUtilities {static void cancelRunOnUIThread(Runnable r){}static void runOnUIThread(Runnable r,int t){}}
  static class ViewConfiguration {static int getLongPressTimeout(){return 500;}}
  static class Canvas {int scales;void save(){}void restore(){}void scale(float a,float b,float x,float y){scales++;}}
- static class ActionBar {static int getCurrentActionBarHeight(){return 56;}}
+ static class Rect {void set(Rect other){} void offset(float x,float y){} float height(){return 44;}}
+ static class Theme {static boolean isCurrentThemeDark(){return true;}}
+ static class ActionBar {
+  static int getCurrentActionBarHeight(){return 56;}
+  boolean search;boolean isSearchFieldVisible(){return search;}
+  float getActionModeFactor(){return 0;}boolean getCenterGlassRect(Rect rect){return true;}
+ }
  static class Base {boolean onTouchEvent(MotionEvent e){return false;}protected void dispatchDraw(Canvas c){}}
  static class Header extends Base {boolean pressed,nebulaCenteredTitle,clickable=true;int opens;Bounce bounce=new Bounce();Runnable onLongClick=()->{};
  boolean canSearch(){return true;}boolean isClickable(){return clickable;}void openProfile(boolean avatar){check(!avatar);opens++;}
+ boolean nebulaAvatarHiddenForSavedMessages;
+ app.nebulagram.ui.NebulaLens titleLens;
+ Rect titleGlass=new Rect(),localGlass=new Rect();
+ ActionBar bar=new ActionBar();Object getParent(){return bar;}
+ float getX(){return 0;}float getY(){return 0;}
  float getPivotX(){return 200;}int getHeight(){return 56;} TOUCH DRAW }
  public static void main(String[] args){
  int cases=0;
@@ -75,13 +93,17 @@ class InputControlsCheck {
  t.onTouchEvent(new MotionEvent(action));check(t.opens==(action==MotionEvent.ACTION_UP?1:0));
  }
  Header t=new Header();t.nebulaCenteredTitle=true;NebulaAppearance.floating=true;Canvas c=new Canvas();t.dispatchDraw(c);check(c.scales==0);
+ check(app.nebulagram.ui.NebulaLens.draws==1);
+ t.bar.search=true;t.dispatchDraw(c);t.bar.search=false;
+ t.nebulaAvatarHiddenForSavedMessages=true;t.dispatchDraw(c);t.nebulaAvatarHiddenForSavedMessages=false;
  t.nebulaCenteredTitle=false;t.dispatchDraw(c);check(c.scales==1);
+ check(app.nebulagram.ui.NebulaLens.draws==1);
  System.out.println(cases+" home visibility/offset cases; authoritative pager selection; cancelled and isolated header press passed");
  }
 }'''
 for k,v in [('PAGESELECTED',page_selected),('SELECTED',selected),('IDLE',idle),('VIS',visibility),('OFFSET',offset),('TOUCH',touch),('DRAW',draw)]:source=re.sub(r'\b'+k+r'\b',lambda m:v,source)
 p=w/'InputControlsCheck.java';p.write_text(source,encoding='utf-8')
-subprocess.run(['javac','-encoding','UTF-8','-d',str(w),str(prefs),str(shortcut),str(p)],check=True)
+subprocess.run(['javac','-encoding','UTF-8','-d',str(w),str(prefs),str(shortcut),str(lens),str(p)],check=True)
 subprocess.run(['java','-cp',str(w),'InputControlsCheck'],check=True)
 appearance=(o/'src/main/java/app/nebulagram/ui/NebulaAppearance.java').read_text(encoding='utf-8')
 schema=(o/'src/main/java/app/nebulagram/ui/NebulaSettingsSchema.java').read_text(encoding='utf-8')
