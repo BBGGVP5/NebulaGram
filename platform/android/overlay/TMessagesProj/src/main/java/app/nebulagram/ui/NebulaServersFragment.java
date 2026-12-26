@@ -186,6 +186,10 @@ public class NebulaServersFragment extends BaseFragment {
         content.addView(actions, cardParams());
 
         if (servers.isEmpty()) {
+            actions.add(new NebulaRow(context).icon(R.drawable.files_folder)
+                    .title(NebulaText.text("Добавить подписку или ключ", "Add subscription or key"))
+                    .trailing(NebulaRow.TRAIL_CHEVRON)
+                    .withClick(v -> presentFragment(new NebulaSubscriptionsFragment())));
             content.addView(NebulaMenuFragment.placeholder(context,
                     LocaleController.getString(R.string.NebulaNoServers)));
             return;

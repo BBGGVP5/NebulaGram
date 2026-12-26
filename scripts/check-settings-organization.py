@@ -43,11 +43,13 @@ assert 'NebulaFormUi.group(column, t("Действия"' in tools
 editor=(ui/'NebulaAiServiceEditorFragment.java').read_text(encoding='utf-8')
 assert 'NebulaFormUi.cardField' in editor and 'NebulaButton.STYLE_TEXT' in editor
 link=(ui/'NebulaMenuFragment.java').read_text(encoding='utf-8')
-assert 'SCREEN_HOME.equals(screenId)) content.addView(new NebulaSettingsHero' in link
-create=link[link.index('public View createView('):link.index('private void rebuild(')]
-rebuild=link[link.index('private void rebuild('):link.index('private View unavailable(')]
-assert 'new NebulaSettingsHero' in create and 'new NebulaSettingsHero' not in rebuild
-assert 'int keep = SCREEN_HOME.equals(screenId) ? 1 : 0' in rebuild
+assert 'new NebulaSettingsHero' not in link
+assert 'if (SCREEN_HOME.equals(screenId)) {\n            buildHome(context, sections);' in link
+home=link[link.index('private void buildHome('):link.index('private void openTarget(')]
+assert home.count('new NebulaConnectionCard(')==1 and home.count('card.add(new NebulaRow(')==3
+assert 'new NebulaServersFragment()' in home and 'new NebulaSubscriptionsFragment()' in home
+assert 'openTarget(SCREEN_ADVANCED)' in home and 'more.addSubItem(PASTE,' in home
+assert 'menuActions.put(id, row)' in home and 'menuActions.get(id)' in link
 row=(ui/'NebulaRow.java').read_text(encoding='utf-8')
 icons=row[row.index('public NebulaRow icon('):row.index('public NebulaRow artwork(')]
 assert 'NebulaSettingsIcons.resource(resource)' in icons and 'animatedEmoji(' not in icons

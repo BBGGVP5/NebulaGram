@@ -7,13 +7,23 @@ ROOT = Path(__file__).resolve().parents[1]
 android = ROOT / 'platform/android/overlay/TMessagesProj/src/main/java/app/nebulagram/ui'
 ios = ROOT / 'platform/ios/overlay/submodules'
 card = (android / 'NebulaConnectionCard.java').read_text(encoding='utf-8')
-assert 'new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)' in card
-assert 'labelParams.setMarginStart' in card
+assert 'setGravity(Gravity.CENTER_HORIZONTAL)' in card and 'statusPill' not in card
+assert 'addView(action, fullWidth(' in card and 'updatePulse(connecting)' in card
+assert 'R.drawable.nebula_link_checked' in card and 'NebulaLinkRow.serverLabel(server)' in card
+assert 'if (connected || connecting)' in card and 'request("tunnel.stop")' in card
+assert 'request("tunnel.start")' in card and 'host.presentFragment(new NebulaServersFragment())' in card
+assert 'settings.data.optBoolean("auto_select")' in card
 assert 'action.setEnabled(!busy)' in card and 'action.setEnabled(false)' in card
 assert 'render(lastStatus)' in card and 'detail.setText(result.error)' not in card
 assert 'NebulaLink.removeStatusListener(statusListener)' in card
 assert 'latency_ms' not in card and 'detail.setSingleLine(true)' in card
 controller = (ios / 'NebulaLinkUI/Sources/NebulaLinkController.swift').read_text(encoding='utf-8')
+assert 'if isHome { return menuTitles.count }' in controller
+assert 'case .servers: return section == 1 || section == 2' in controller
+assert 'case .subscriptions: return section == 0' in controller
+assert 'case .settings: return section == 3' in controller
+assert 'guard !busy, shows(3), tableView.numberOfSections > 3' in controller
+assert 'service.activeServerName ?? chosen' in controller
 status = controller.split('@objc private func statusUpdated()', 1)[1].split('@objc private func close()', 1)[0]
 assert 'reloadPresentation()' not in status and 'tableView.reloadData()' not in status
 if 'private var probeRequestId:' in controller:

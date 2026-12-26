@@ -4,9 +4,10 @@ import android.animation.ObjectAnimator;
 import android.animation.PropertyValuesHolder;
 import android.animation.ValueAnimator;
 import android.content.Context;
-import android.graphics.Color;
+import android.content.res.ColorStateList;
 import android.graphics.PorterDuff;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -18,7 +19,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.core.graphics.ColorUtils;
 
 import org.json.JSONObject;
 import org.telegram.messenger.AndroidUtilities;
@@ -29,8 +29,7 @@ import org.telegram.ui.ActionBar.BaseFragment;
 import app.nebulagram.nebulalink.NebulaLink;
 
 /**
- * The connection hero card: tunnel status, active server,
- * status pill, and the primary connect/disconnect button.
+ * Live tunnel status, active server and primary connection action.
  *
  * <p>Reads {@code tunnel.status} directly so a tunnel toggled from anywhere —
  * a deep link, quick toggle, or reconnect — stays in sync.
@@ -44,13 +43,12 @@ public class NebulaConnectionCard extends LinearLayout {
     private final ImageView badge;
     private final TextView state;
     private final TextView detail;
-    private final TextView statusPill;
     private final NebulaButton action;
 
     private JSONObject lastStatus;
     private boolean connected;
     private boolean busy;
-    private final GradientDrawable statusBackground = new GradientDrawable();
+    private boolean connecting;
     private final NebulaLink.StatusListener statusListener = this::render;
     private ObjectAnimator pulseAnimator;
 
@@ -60,82 +58,52 @@ public class NebulaConnectionCard extends LinearLayout {
         this.theme = NebulaTheme.of(context);
 
         setOrientation(VERTICAL);
-        statusBackground.setOrientation(GradientDrawable.Orientation.TL_BR);
-        statusBackground.setCornerRadius(NebulaShape.radius(24));
-        setBackground(statusBackground);
-        setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(18),
-                AndroidUtilities.dp(18), AndroidUtilities.dp(18));
-
-        LinearLayout header = new LinearLayout(context);
-        header.setOrientation(HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
+        setGravity(Gravity.CENTER_HORIZONTAL);
+        setPadding(AndroidUtilities.dp(6), AndroidUtilities.dp(16),
+                AndroidUtilities.dp(6), AndroidUtilities.dp(28));
 
         FrameLayout badgeWrap = new FrameLayout(context);
         badgeHalo = new View(context);
         badgeWrap.addView(badgeHalo, new FrameLayout.LayoutParams(
-                AndroidUtilities.dp(56), AndroidUtilities.dp(56), Gravity.CENTER));
-
+                AndroidUtilities.dp(162), AndroidUtilities.dp(162), Gravity.CENTER));
         badge = new ImageView(context);
-        badge.setImageResource(R.drawable.nebula_link_shield);
-        badge.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        badge.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(10),
-                AndroidUtilities.dp(10), AndroidUtilities.dp(10));
+        badge.setScaleType(ImageView.ScaleType.FIT_CENTER);
         badgeWrap.addView(badge, new FrameLayout.LayoutParams(
-                AndroidUtilities.dp(46), AndroidUtilities.dp(46), Gravity.CENTER));
-        header.addView(badgeWrap, new LayoutParams(AndroidUtilities.dp(56), AndroidUtilities.dp(56)));
-
-        LinearLayout labels = new LinearLayout(context);
-        labels.setOrientation(VERTICAL);
+                AndroidUtilities.dp(72), AndroidUtilities.dp(72), Gravity.CENTER));
+        addView(badgeWrap, new LayoutParams(AndroidUtilities.dp(182), AndroidUtilities.dp(182)));
 
         state = new TextView(context);
-        state.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        state.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
+        state.setTextColor(theme.onSurface());
         state.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         state.setTypeface(AndroidUtilities.bold());
-        state.setSingleLine(true);
-        state.setEllipsize(TextUtils.TruncateAt.END);
-        labels.addView(state, new LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        state.setGravity(Gravity.CENTER);
+        addView(state, fullWidth(16));
 
         detail = new TextView(context);
-        detail.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        detail.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         detail.setTextColor(theme.onSurfaceVariant());
-        detail.setSingleLine(true);
+        detail.setGravity(Gravity.CENTER);
         detail.setEllipsize(TextUtils.TruncateAt.END);
-        LayoutParams detailParams = new LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        detailParams.topMargin = AndroidUtilities.dp(2);
-        labels.addView(detail, detailParams);
-
-        LayoutParams labelParams = new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        labelParams.setMarginStart(AndroidUtilities.dp(14));
-        header.addView(labels, labelParams);
-
-        statusPill = new TextView(context);
-        statusPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
-        statusPill.setTypeface(AndroidUtilities.bold());
-        statusPill.setSingleLine(true);
-        statusPill.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(5),
-                AndroidUtilities.dp(10), AndroidUtilities.dp(5));
-        LayoutParams pillParams = new LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        pillParams.setMarginStart(AndroidUtilities.dp(8));
-        header.addView(statusPill, pillParams);
-
-        addView(header, new LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        addView(detail, fullWidth(8));
 
         action = new NebulaButton(context, NebulaButton.STYLE_FILLED);
         action.setOnClickListener(v -> toggle());
         action.setSingleLine(false);
-        action.setMaxLines(2);
-        action.setMinHeight(AndroidUtilities.dp(50));
-        LayoutParams actionParams = new LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        actionParams.topMargin = AndroidUtilities.dp(18);
-        addView(action, actionParams);
-
+        action.setMinHeight(AndroidUtilities.dp(58));
+        action.setTextColor(0xFF082020);
+        GradientDrawable mint = new GradientDrawable();
+        mint.setColor(0xFF85FFDB);
+        mint.setCornerRadius(AndroidUtilities.dp(60));
+        action.setBackground(new RippleDrawable(ColorStateList.valueOf(0x24002020), mint, null));
+        addView(action, fullWidth(32));
         render(null);
-        refresh();
+    }
+
+    private LayoutParams fullWidth(int top) {
+        LayoutParams params = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = AndroidUtilities.dp(top);
+        return params;
     }
 
     /** Asks the core where the tunnel currently stands. */
@@ -152,13 +120,37 @@ public class NebulaConnectionCard extends LinearLayout {
         action.setAlpha(.65f);
         action.setText(NebulaText.text("Подождите…", "Please wait…"));
 
-        NebulaLink.call(connected ? "tunnel.stop" : "tunnel.start", null, result -> {
+        if (connected || connecting) {
+            request("tunnel.stop");
+            return;
+        }
+        // A first visit may have no selected server yet. A manual selection is
+        // optional when the core is configured to choose a server on connect.
+        NebulaLink.call("settings.get", null, settings -> {
+            if (!isAttachedToWindow() || connected || connecting) {
+                busy = false;
+                render(lastStatus);
+                return;
+            }
+            if (settings.ok && settings.data != null && settings.data.optString("selected_server_id").isEmpty()
+                    && !settings.data.optBoolean("auto_select")) {
+                busy = false;
+                render(lastStatus);
+                host.presentFragment(new NebulaServersFragment());
+                return;
+            }
+            request("tunnel.start");
+        });
+    }
+
+    private void request(String command) {
+        NebulaLink.call(command, null, result -> {
             busy = false;
             if (result.ok) {
                 render(result.data);
             } else {
                 render(lastStatus);
-                detail.setVisibility(VISIBLE);
+                detail.setSingleLine(false);
                 // Errors can contain subscription credentials: never echo raw core output.
                 detail.setText(NebulaText.text("Не удалось выполнить действие. Проверьте сервер и повторите.",
                         "Could not complete the action. Check the server and try again."));
@@ -170,95 +162,29 @@ public class NebulaConnectionCard extends LinearLayout {
         lastStatus = status;
         String phase = status == null ? "disconnected" : status.optString("state", "disconnected");
         connected = "connected".equals(phase);
-        boolean connecting = "connecting".equals(phase);
+        connecting = "connecting".equals(phase);
 
-        int accent = connected ? theme.success() : connecting ? 0xFFF5A623 : theme.primary();
-        int cardBase = NebulaSettingsStyle.cardFillColor(getContext());
-        if (connected || connecting) {
-            statusBackground.setColors(new int[]{
-                    ColorUtils.blendARGB(cardBase, accent, connected ? (theme.isDark() ? .16f : .10f) : (theme.isDark() ? .12f : .08f)),
-                    cardBase
-            });
-            statusBackground.setStroke(Math.max(1, AndroidUtilities.dp(1)),
-                    NebulaTheme.stateLayer(accent, connected ? .34f : .22f));
-        } else {
-            statusBackground.setColors(new int[]{cardBase, cardBase});
-            int stroke = NebulaSettingsStyle.cardStrokeColor(getContext());
-            statusBackground.setStroke(Color.alpha(stroke) > 0 ? Math.max(1, AndroidUtilities.dp(0.5f)) : 0, stroke);
-        }
+        int accent = connected ? (theme.isDark() ? 0xFF85FFDB : 0xFF006E5C)
+                : connecting ? 0xFFF5A623 : theme.primary();
+        GradientDrawable halo = new GradientDrawable();
+        halo.setShape(GradientDrawable.OVAL);
+        halo.setColor(NebulaTheme.stateLayer(accent, theme.isDark() ? .15f : .12f));
+        badgeHalo.setBackground(halo);
+        badge.setImageResource(connected ? R.drawable.nebula_link_checked : R.drawable.nebula_link_shield);
+        badge.setColorFilter(accent, PorterDuff.Mode.SRC_IN);
+        updatePulse(connecting);
 
-        GradientDrawable haloBg = new GradientDrawable();
-        haloBg.setShape(GradientDrawable.RECTANGLE);
-        haloBg.setCornerRadius(NebulaShape.radius(20));
-        haloBg.setColor(NebulaTheme.stateLayer(accent, connected ? .20f : .11f));
-        badgeHalo.setBackground(haloBg);
-
-        int badgeEnd = ColorUtils.blendARGB(accent, Color.BLACK, theme.isDark() ? .20f : .14f);
-        GradientDrawable badgeBg = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR, new int[]{accent, badgeEnd});
-        badgeBg.setCornerRadius(NebulaShape.radius(15));
-        badge.setBackground(badgeBg);
-        badge.setColorFilter(0xFFFFFFFF, PorterDuff.Mode.SRC_IN);
-
-        updatePulse(connected || connecting);
-
-        state.setTextColor(connected ? accent : theme.onSurface());
-        state.setText(LocaleController.getString(connected
-                ? R.string.NebulaConnected
+        state.setText(LocaleController.getString(connected ? R.string.NebulaConnected
                 : connecting ? R.string.NebulaConnecting : R.string.NebulaDisconnected));
-
-        GradientDrawable pillBg = new GradientDrawable();
-        pillBg.setCornerRadius(AndroidUtilities.dp(12));
-        pillBg.setColor(NebulaTheme.stateLayer(accent, theme.isDark() ? .20f : .13f));
-        statusPill.setBackground(pillBg);
-        statusPill.setTextColor(accent);
-        statusPill.setText(connected
-                ? NebulaText.text("● Защищено", "● Protected")
-                : connecting ? NebulaText.text("● Сеть…", "● Linking…")
-                : NebulaText.text("Офлайн", "Offline"));
-
         JSONObject server = status == null ? null : status.optJSONObject("server");
-        if (connected && server != null) {
-            detail.setVisibility(VISIBLE);
-            detail.setTextColor(theme.success());
-            detail.setText(NebulaLinkRow.serverLabel(server));
-        } else if (connecting) {
-            detail.setVisibility(VISIBLE);
-            detail.setTextColor(theme.onSurfaceVariant());
-            detail.setText(NebulaText.text("Устанавливаем защищённый канал…", "Establishing secure tunnel…"));
-        } else {
-            detail.setVisibility(VISIBLE);
-            detail.setTextColor(theme.onSurfaceVariant());
-            if (server != null) {
-                String name = NebulaLinkRow.serverLabel(server);
-                detail.setText(name != null && !name.isEmpty()
-                        ? NebulaText.text("Сервер: ", "Server: ") + name
-                        : NebulaText.text("Нажмите, чтобы включить туннель", "Tap to start the tunnel"));
-            } else {
-                detail.setText(NebulaText.text("Нажмите, чтобы включить туннель", "Tap to start the tunnel"));
-            }
-        }
+        String name = server == null ? "" : NebulaLinkRow.serverLabel(server);
+        detail.setSingleLine(true);
+        detail.setText(TextUtils.isEmpty(name) ? NebulaText.text("Только для Telegram", "Telegram only") : name);
 
         action.setEnabled(!busy);
         action.setAlpha(busy ? .65f : 1f);
-        if (connected) {
-            GradientDrawable disconnectBg = new GradientDrawable();
-            disconnectBg.setCornerRadius(NebulaShape.radius(14));
-            disconnectBg.setColor(NebulaTheme.stateLayer(theme.onSurface(), theme.isDark() ? .11f : .07f));
-            disconnectBg.setStroke(Math.max(1, AndroidUtilities.dp(0.75f)),
-                    NebulaTheme.stateLayer(theme.onSurface(), theme.isDark() ? .16f : .12f));
-            action.setBackground(disconnectBg);
-            action.setTextColor(theme.onSurface());
-        } else {
-            GradientDrawable connectBg = new GradientDrawable(
-                    GradientDrawable.Orientation.TL_BR,
-                    new int[]{theme.primary(), ColorUtils.blendARGB(theme.primary(), Color.BLACK, .10f)});
-            connectBg.setCornerRadius(NebulaShape.radius(14));
-            action.setBackground(connectBg);
-            action.setTextColor(theme.onPrimary());
-        }
-        action.setText(busy ? NebulaText.text("Подождите…", "Please wait…") : LocaleController.getString(connected
-                ? R.string.NebulaDisconnect : R.string.NebulaConnect));
+        action.setText(busy ? NebulaText.text("Подождите…", "Please wait…")
+                : LocaleController.getString(connected || connecting ? R.string.NebulaDisconnect : R.string.NebulaConnect));
     }
 
     private void updatePulse(boolean active) {
