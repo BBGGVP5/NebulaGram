@@ -26,6 +26,8 @@ def verify_badging(badging, version, code, package):
     match = re.search(r"^package: name='([^']+)' versionCode='([0-9]+)' versionName='([^']+)'", badging, re.M)
     if not match or match.groups() != (package, str(code), version):
         raise ValueError('APK package/version differ from the update filename')
+    if not re.search(r"^sdkVersion:'24'\s*$", badging, re.M):
+        raise ValueError('Expected Android 7.0 (API 24) as the minimum SDK')
 
 
 def main():

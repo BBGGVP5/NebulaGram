@@ -1,0 +1,149 @@
+diff --git a/TMessagesProj/build.gradle b/TMessagesProj/build.gradle
+--- a/TMessagesProj/build.gradle
++++ b/TMessagesProj/build.gradle
+@@ -103,7 +103,6 @@
+     implementation "androidx.credentials:credentials:1.6.0"
+     implementation "androidx.credentials:credentials-play-services-auth:1.6.0"
+ 
+-    // 34.19.0 is the last BoM for minSdk 23: BoM 35.x requires minSdk 24 (33.16.0 was the last for Android 5).
+     api platform('com.google.firebase:firebase-bom:34.19.0')
+     implementation 'com.google.firebase:firebase-messaging'
+     implementation "com.google.firebase:firebase-pnv"
+@@ -165,7 +164,7 @@
+     }
+ 
+     defaultConfig {
+-        minSdk 23
++        minSdk 24
+ 
+         vectorDrawables.generatedDensities = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi']
+ 
+@@ -182,7 +181,7 @@
+         externalNativeBuild {
+             cmake {
+                 version '3.22.1'
+-                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-23' //, '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
++                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-24' //, '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
+                 targets 'tmessages.49', 'twidget'
+             }
+         }
+diff --git a/TMessagesProj_App/build.gradle b/TMessagesProj_App/build.gradle
+--- a/TMessagesProj_App/build.gradle
++++ b/TMessagesProj_App/build.gradle
+@@ -144,7 +144,7 @@
+     defaultConfig.versionCode = Integer.parseInt(APP_VERSION_CODE)
+ 
+     defaultConfig {
+-        minSdk 23
++        minSdk 24
+         targetSdk 36
+         versionName APP_VERSION_NAME
+         ndkVersion "27.2.12479018"
+@@ -156,7 +156,7 @@
+         externalNativeBuild {
+             cmake {
+                 version '3.22.1'
+-                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-23' // , '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
++                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-24' // , '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
+                 targets 'tmessages.49', 'twidget'
+             }
+         }
+diff --git a/TMessagesProj_AppStandalone/build.gradle b/TMessagesProj_AppStandalone/build.gradle
+--- a/TMessagesProj_AppStandalone/build.gradle
++++ b/TMessagesProj_AppStandalone/build.gradle
+@@ -135,7 +135,7 @@
+     defaultConfig.versionCode = Integer.parseInt(APP_VERSION_CODE)
+ 
+     defaultConfig {
+-        minSdk 23
++        minSdk 24
+         targetSdk 36
+         versionName (project.findProperty("nebulaVersionName") ?: "1.0.0").toString()
+         ndkVersion "27.2.12479018"
+@@ -147,7 +147,7 @@
+         externalNativeBuild {
+             cmake {
+                 version '3.22.1'
+-                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-23' //, '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
++                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-24' //, '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
+                 targets 'tmessages.49', 'twidget'
+             }
+         }
+diff --git a/TMessagesProj_AppHockeyApp/build.gradle b/TMessagesProj_AppHockeyApp/build.gradle
+--- a/TMessagesProj_AppHockeyApp/build.gradle
++++ b/TMessagesProj_AppHockeyApp/build.gradle
+@@ -141,7 +141,7 @@
+     defaultConfig.versionCode = Integer.parseInt(APP_VERSION_CODE)
+ 
+     defaultConfig {
+-        minSdk 23
++        minSdk 24
+         targetSdk 36
+         versionName APP_VERSION_NAME
+         ndkVersion "27.2.12479018"
+@@ -153,7 +153,7 @@
+         externalNativeBuild {
+             cmake {
+                 version '3.22.1'
+-                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-23' // , '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
++                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-24' // , '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
+                 targets 'tmessages.49', 'twidget'
+             }
+         }
+diff --git a/TMessagesProj_AppHuawei/build.gradle b/TMessagesProj_AppHuawei/build.gradle
+--- a/TMessagesProj_AppHuawei/build.gradle
++++ b/TMessagesProj_AppHuawei/build.gradle
+@@ -124,7 +124,7 @@
+     defaultConfig.versionCode = Integer.parseInt(APP_VERSION_CODE)
+ 
+     defaultConfig {
+-        minSdk 23
++        minSdk 24
+         targetSdk 36
+         versionName APP_VERSION_NAME
+         ndkVersion "27.2.12479018"
+@@ -136,7 +136,7 @@
+         externalNativeBuild {
+             cmake {
+                 version '3.22.1'
+-                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-23' //, '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
++                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-24' //, '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
+                 targets 'tmessages.49', 'twidget'
+             }
+         }
+diff --git a/TMessagesProj_AppTests/build.gradle b/TMessagesProj_AppTests/build.gradle
+--- a/TMessagesProj_AppTests/build.gradle
++++ b/TMessagesProj_AppTests/build.gradle
+@@ -126,7 +126,7 @@
+         externalNativeBuild {
+             cmake {
+                 version '3.22.1'
+-                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-23' //, '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
++                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-26' //, '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
+                 targets 'tmessages.49', 'twidget'
+             }
+         }
+diff --git a/TMessagesProj/src/main/AndroidManifest.xml b/TMessagesProj/src/main/AndroidManifest.xml
+--- a/TMessagesProj/src/main/AndroidManifest.xml
++++ b/TMessagesProj/src/main/AndroidManifest.xml
+@@ -83,7 +83,7 @@
+     <uses-permission android:name="com.android.vending.BILLING"/>
+     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="replace" />
+ 
+-    <uses-sdk tools:overrideLibrary="com.google.mlkit.vision.segmentation.subject,androidx.camera.camera2,androidx.camera.core,androidx.camera.lifecycle,com.google.mlkit.genai.prompt,com.google.mlkit.genai.speechrecognition,com.google.mlkit.genai.common,com.google.android.gms.common"/>
++    <uses-sdk tools:overrideLibrary="com.google.mlkit.vision.segmentation.subject,com.google.mlkit.genai.prompt,com.google.mlkit.genai.speechrecognition,com.google.mlkit.genai.common,com.google.android.gms.common"/>
+ 
+     <queries>
+         <package android:name="com.google.android.apps.maps"/>
+diff --git a/TMessagesProj/config/release/AndroidManifest_standalone.xml b/TMessagesProj/config/release/AndroidManifest_standalone.xml
+--- a/TMessagesProj/config/release/AndroidManifest_standalone.xml
++++ b/TMessagesProj/config/release/AndroidManifest_standalone.xml
+@@ -33,7 +33,7 @@
+     <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" />
+     <uses-permission android:name="android.permission.SEND_SMS" />
+ 
+-    <uses-sdk tools:overrideLibrary="androidx.camera.camera2,androidx.camera.core,androidx.camera.lifecycle,com.google.mlkit.genai.prompt,com.google.mlkit.genai.speechrecognition,com.google.mlkit.genai.common,com.google.android.gms.common" />
++    <uses-sdk tools:overrideLibrary="com.google.mlkit.genai.prompt,com.google.mlkit.genai.speechrecognition,com.google.mlkit.genai.common,com.google.android.gms.common" />
+ 
+     <application
+         android:icon="@mipmap/nebula_launcher_blue"

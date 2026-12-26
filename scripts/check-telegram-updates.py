@@ -11,9 +11,14 @@ for n in [0,-1,2147483647]:
     try:versions.build_code(n)
     except ValueError:pass
     else:raise AssertionError('Invalid build number accepted')
-versions.verify_badging("package: name='app.nebulagram.messenger' versionCode='1000001' versionName='1.0.0'",'1.0.0',1000001,'app.nebulagram.messenger')
+identity = "package: name='app.nebulagram.messenger' versionCode='1000001' versionName='1.0.0'"
+versions.verify_badging(identity + "\nsdkVersion:'24'", '1.0.0', 1000001, 'app.nebulagram.messenger')
+for sdk in ("", "sdkVersion:'23'", "sdkVersion:'25'"):
+    try: versions.verify_badging(identity + "\n" + sdk, '1.0.0', 1000001, 'app.nebulagram.messenger')
+    except ValueError: pass
+    else: raise AssertionError('Unexpected minimum SDK accepted')
 for package,code,version in [('org.telegram.messenger',1000001,'1.0.0'),('app.nebulagram.messenger',2,'1.0.0'),('app.nebulagram.messenger',1000001,'12.10.5')]:
-    try:versions.verify_badging(f"package: name='{package}' versionCode='{code}' versionName='{version}'",'1.0.0',1000001,'app.nebulagram.messenger')
+    try:versions.verify_badging(f"package: name='{package}' versionCode='{code}' versionName='{version}'\nsdkVersion:'24'",'1.0.0',1000001,'app.nebulagram.messenger')
     except ValueError:pass
     else:raise AssertionError('Mismatched APK metadata accepted')
 print('CI versions: monotonic build codes and APK/name mismatch checks passed')
