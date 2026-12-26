@@ -1,0 +1,63 @@
+diff --git a/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift b/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
+--- a/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
++++ b/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
+@@ -872,12 +872,13 @@
+ 
+     func update(size: CGSize, shape: Shape, isDark: Bool, tintColor: TintColor, isInteractive: Bool = false, isVisible: Bool = true, transition: ComponentTransition) {
+         nebulaSize = size
+-        nebulaFeedbackRecognizer.isEnabled = isInteractive && isVisible && NebulaSettingsStore.shared.glassHaptics
+         let material = NebulaExpressive.enabled
+         let reduced = !self.nebulaInNativeContainer && NebulaGlassPolicy.reduced(mode: NebulaSettingsStore.shared.glassQuality,
+             lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
+             hot: ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue,
+             reduceTransparency: UIAccessibility.isReduceTransparencyEnabled) || material
++        let animateTouch = isInteractive && isVisible && !reduced && NebulaSettingsStore.shared.liquidAnimations && !UIAccessibility.isReduceMotionEnabled
++        nebulaFeedbackRecognizer.isEnabled = animateTouch && NebulaSettingsStore.shared.glassHaptics
+         if nebulaReduced != reduced { self.params = nil; nebulaReduced = reduced }
+         nebulaFallback.frame = CGRect(origin: .zero, size: size)
+         nebulaFallbackClip.update(shape: shape, size: size, transition: transition)
+@@ -891,7 +892,7 @@
+ 
+         
+         if let glassHighlightRecognizer = self.glassHighlightRecognizer {
+-            glassHighlightRecognizer.isEnabled = isInteractive && !nebulaReduced
++            glassHighlightRecognizer.isEnabled = animateTouch
+         }
+         
+         // UIKit can sample backdrop luminance synchronously while changing
+@@ -982,7 +983,7 @@
+             innerBackgroundView.removeFromSuperview()
+         }
+         
+-        let params = Params(shape: shape, isDark: isDark, tintColor: tintColor, isInteractive: isInteractive, isVisible: isVisible)
++        let params = Params(shape: shape, isDark: isDark, tintColor: tintColor, isInteractive: animateTouch, isVisible: isVisible)
+         if self.params != params {
+             self.params = params
+             
+@@ -1050,7 +1051,7 @@
+                             let nativeTint = tintColor.nativeEffect(isDark: isDark)
+                             let glassEffectValue = UIGlassEffect(style: nativeTint.isClear ? .clear : .regular)
+                             glassEffectValue.tintColor = nativeTint.color
+-                            glassEffectValue.isInteractive = isInteractive
++                            glassEffectValue.isInteractive = animateTouch
+                             glassEffect = glassEffectValue
+                         }
+                         
+@@ -1126,7 +1127,7 @@
+         }
+         if nebulaCustom {
+             nebulaFallback.isHidden = true
+-            nebulaMaterial.frame = CGRect(origin: .zero, size: size)
++            transition.setFrame(view: nebulaMaterial, frame: CGRect(origin: .zero, size: size))
+             nebulaMaterialClip.update(shape: shape, size: size, transition: transition)
+             let nebulaTintColor: UIColor
+             switch tintColor.kind {
+@@ -1135,7 +1136,7 @@
+             }
+             let state = NebulaGlassMaterialState(style: nebulaStyle, tint: NebulaSettingsStore.shared.iosGlassTint,
+                 blur: NebulaSettingsStore.shared.glassBlur, color: nebulaTintColor,
+-                dark: isDark, reduced: reduced, opaque: UIAccessibility.isReduceTransparencyEnabled, animated: NebulaSettingsStore.shared.liquidAnimations && !UIAccessibility.isReduceMotionEnabled)
++                dark: isDark, reduced: reduced, opaque: UIAccessibility.isReduceTransparencyEnabled, animated: animateTouch)
+             if nebulaMaterialState != state {
+                 nebulaMaterialState = state
+                 state.apply(to: nebulaMaterial)

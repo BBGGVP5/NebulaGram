@@ -713,6 +713,17 @@
       "literal_default_binding": true
     },
     {
+      "key": "profile_from_avatar",
+      "type": "boolean",
+      "feature": "profile.presentation",
+      "android_store": "nebulagram",
+      "android_source": "NebulaProfileTransition.java",
+      "transfer_v1": false,
+      "ios_status": "planned",
+      "ios_mapping": "native",
+      "default": false
+    },
+    {
       "key": "profile_photo_banner",
       "type": "boolean",
       "feature": "profile.presentation",

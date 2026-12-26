@@ -12,14 +12,18 @@ struct NebulaGlassMaterialState: Equatable {
     let animated: Bool
 
     func apply(to view: UIVisualEffectView) {
-        view.contentView.backgroundColor = opaque ? color : color.withAlphaComponent(CGFloat(tint) / 100)
+        let fill = color.withAlphaComponent(CGFloat(tint) / 100)
+        view.contentView.backgroundColor = opaque ? color : .clear
         view.overrideUserInterfaceStyle = dark ? .dark : .light
         if opaque { view.effect = nil; return }
         if #available(iOS 26.0, *), style == 1 && !reduced {
             let effect = UIGlassEffect(style: .regular)
+            // Let UIKit composite the tint with its lens and specular highlights.
+            effect.tintColor = fill
             effect.isInteractive = animated
             view.effect = effect
         } else {
+            view.contentView.backgroundColor = fill
             let material: UIBlurEffect.Style
             if reduced || blur >= 75 { material = .systemThickMaterial }
             else if blur >= 35 { material = .systemMaterial }

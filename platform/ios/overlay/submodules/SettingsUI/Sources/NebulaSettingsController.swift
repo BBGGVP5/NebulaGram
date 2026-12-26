@@ -319,7 +319,7 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
             default: setting = false
             }
             let badge = setting && !detail.isEmpty && detail.count <= 14 && title.count + detail.count < 30
-            return ItemListDisclosureItem(presentationData: controlData, systemStyle: .glass,
+            return ItemListDisclosureItem(presentationData: controlData, systemStyle: .legacy,
                 icon: NebulaSettingsStyle.icon(symbol: symbol, prominent: true), title: title,
                 titleFont: .bold,
                 label: detail, labelStyle: badge ? .semitransparentBadge(presentationData.theme.list.itemAccentColor) : .multilineDetailText, sectionId: section,
@@ -331,7 +331,7 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
         case let .community(title, peer, count):
             if let peer {
                 let data = arguments.context.sharedContext.currentPresentationData.with { $0 }
-                return ItemListPeerItem(presentationData: presentationData, systemStyle: .glass,
+                return ItemListPeerItem(presentationData: presentationData, systemStyle: .legacy,
                     dateTimeFormat: data.dateTimeFormat, nameDisplayOrder: data.nameDisplayOrder, context: arguments.context,
                     peer: peer, presence: nil, text: .text(count.map { data.strings.PeerInfo_Community(Int32(clamping: $0)) } ?? "", .secondary),
                     label: .none, editing: ItemListPeerItemEditing(editable: false, editing: false, revealed: false),
@@ -350,7 +350,7 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
             magnifier.image = UIImage(systemName: "magnifyingglass", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .medium))?
                 .withTintColor(presentationData.theme.list.itemSecondaryTextColor, renderingMode: .alwaysOriginal)
             magnifier.bounds = CGRect(x: 0, y: -2, width: 18, height: 18)
-            return ItemListSingleLineInputItem(presentationData: presentationData, systemStyle: .glass,
+            return ItemListSingleLineInputItem(presentationData: presentationData, systemStyle: .legacy,
                 title: NSAttributedString(attachment: magnifier), text: value, placeholder: placeholder,
                 type: .regular(capitalization: false, autocorrection: false), returnKeyType: .search,
                 spacing: 8, clearType: .always, maxLength: 200, sectionId: section,
@@ -360,19 +360,19 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
         case let .chatHeader(_, text), let .header(text), let .transferHeader(text), let .toolsHeader(text), let .appearanceHeader(text):
             return ItemListSectionHeaderItem(presentationData: controlData, text: text, sectionId: section)
         case let .hideCounters(title, value, enabled):
-            return ItemListSwitchItem(presentationData: controlData, systemStyle: .glass, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: arguments.update)
+            return ItemListSwitchItem(presentationData: controlData, systemStyle: .legacy, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: arguments.update)
         case let .folderStyle(title, detail):
             return disclosure(title, detail, "folder", { arguments.openFolderStyle?() })
         case let .footer(text), let .transferFooter(text):
             return ItemListTextItem(presentationData: presentationData, text: .markdown(text), sectionId: section)
         case let .widePosts(title, value, enabled):
-            return ItemListSwitchItem(presentationData: controlData, systemStyle: .glass, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: { arguments.updateKey?("wide_posts", $0) })
+            return ItemListSwitchItem(presentationData: controlData, systemStyle: .legacy, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: { arguments.updateKey?("wide_posts", $0) })
         case let .stories(title, value, enabled):
-            return ItemListSwitchItem(presentationData: controlData, systemStyle: .glass, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: { arguments.updateKey?("show_stories", $0) })
+            return ItemListSwitchItem(presentationData: controlData, systemStyle: .legacy, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: { arguments.updateKey?("show_stories", $0) })
         case let .history(title, value, enabled):
-            return ItemListSwitchItem(presentationData: controlData, systemStyle: .glass, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: { arguments.updateKey?("settings_search_history", $0) })
+            return ItemListSwitchItem(presentationData: controlData, systemStyle: .legacy, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: { arguments.updateKey?("settings_search_history", $0) })
         case let .clearHistory(title):
-            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: title, kind: .generic, alignment: .natural, sectionId: section, style: .blocks, action: { arguments.clearHistory?() })
+            return ItemListActionItem(presentationData: presentationData, systemStyle: .legacy, title: title, kind: .generic, alignment: .natural, sectionId: section, style: .blocks, action: { arguments.clearHistory?() })
         case let .expressive(title):
             return disclosure(title, ru ? "Стиль, фон чата, украшения и плавность" : "Style, chat backgrounds, ornaments and motion", "paintpalette.fill", { arguments.openExpressive?() })
         case let .ai(title):
@@ -386,9 +386,9 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
         case let .transitions(title, detail):
             return disclosure(title, detail, "square.on.square", { arguments.openTransitions?() })
         case let .contacts(title, value, enabled):
-            return ItemListSwitchItem(presentationData: controlData, systemStyle: .glass, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: { arguments.updateKey?("bottom_bar_contacts", $0) })
+            return ItemListSwitchItem(presentationData: controlData, systemStyle: .legacy, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: { arguments.updateKey?("bottom_bar_contacts", $0) })
         case let .navigationToggle(key, title, value, enabled):
-            return ItemListSwitchItem(presentationData: controlData, systemStyle: .glass, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: { arguments.updateKey?(key, $0) })
+            return ItemListSwitchItem(presentationData: controlData, systemStyle: .legacy, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: { arguments.updateKey?(key, $0) })
         case let .navigation(title, detail):
             return disclosure(title, detail, "rectangle.bottomthird.inset.filled", { arguments.openNavigation?() })
         case let .glass(title, detail):
@@ -400,9 +400,9 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
                 : (ru ? "Подписки, серверы и подключение" : "Subscriptions, servers and connection")
             return disclosure(title, detail, "shield", { arguments.openLink?() })
         case let .importFile(title):
-            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: title, kind: .generic, alignment: .natural, sectionId: section, style: .blocks, action: { arguments.transfer.importFile() })
+            return ItemListActionItem(presentationData: presentationData, systemStyle: .legacy, title: title, kind: .generic, alignment: .natural, sectionId: section, style: .blocks, action: { arguments.transfer.importFile() })
         case let .exportFile(title, enabled):
-            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: title, kind: enabled ? .generic : .disabled, alignment: .natural, sectionId: section, style: .blocks, action: { if enabled { arguments.transfer.exportFile() } })
+            return ItemListActionItem(presentationData: presentationData, systemStyle: .legacy, title: title, kind: enabled ? .generic : .disabled, alignment: .natural, sectionId: section, style: .blocks, action: { if enabled { arguments.transfer.exportFile() } })
         }
     }
 }
@@ -547,7 +547,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
             .navigationToggle("formatting_toolbar", ru ? "Панель форматирования" : "Formatting toolbar", store.formattingToolbar, !store.hasLoadError),
             .navigationToggle("login_style", ru ? "Экран входа NebulaGram" : "NebulaGram welcome screen", store.loginStyle, !store.hasLoadError),
             .category(23, ru ? "Предпросмотр меню" : "Menu preview", ru ? "Сообщение, анимация и кнопки" : "Message, animation and buttons", "rectangle.stack"),
-            .category(24, ru ? "Предпросмотр профиля" : "Profile preview", ru ? "Оформление и видимые данные" : "Appearance and visible details", "person.crop.rectangle"),
+            .category(24, ru ? "Профиль и анимация открытия" : "Profile and opening animation", ru ? "Превью, переход из имени или аватарки" : "Preview, transition from name or photo", "person.crop.rectangle"),
             .category(22, ru ? "Фильтр сообщений" : "Message filter", ru ? "Слова, фразы и исключения" : "Words, phrases and exceptions", "line.3.horizontal.decrease.circle"),
             .category(20, ru ? "Сообщения и медиа" : "Messages and media", ru ? "Отметки, пересылка и голосовые" : "Labels, forwarding and voice messages", "bubble.left.and.bubble.right"),
             .category(21, ru ? "Данные профиля" : "Profile information", ru ? "Номер и DC фотографии" : "Phone number and photo data center", "person.crop.circle"),

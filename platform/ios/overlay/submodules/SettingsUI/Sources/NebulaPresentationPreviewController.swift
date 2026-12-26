@@ -41,18 +41,45 @@ final class NebulaPresentationPreviewController: UITableViewController {
     override func viewWillAppear(_ animated: Bool) { super.viewWillAppear(animated); hero.setPageVisible(true) }
     override func viewWillDisappear(_ animated: Bool) { super.viewWillDisappear(animated); hero.setPageVisible(false) }
     override func numberOfSections(in tableView: UITableView) -> Int { profile ? 2 : 3 }
-    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { section == 0 ? 1 : section == 1 ? keys.count : NebulaMessageMenuAction.allCases.count + 3 }
+    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { section == 0 ? (profile ? 3 : 1) : section == 1 ? keys.count : NebulaMessageMenuAction.allCases.count + 3 }
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
         if section == 2 { return t("«Строка иконок» выносит «Ответить», «Копировать», «Изменить», «Переслать» и «Ссылку» в ряд под списком, если таких действий хотя бы два. «Появление из сообщения» — меню вырастает из сообщения с лёгкой пружиной. Скрываются только необязательные действия; редактирование, удаление и выделение остаются доступны.", "Icon row moves Reply, Copy, Edit, Forward and Link into a row below the list when at least two of them apply. Grow from message makes the menu spring out of the message. Only optional actions are hidden; Edit, Delete and Select remain available.") }
         if section == 0 { return profile ? t("Условный профиль · информация приведена для примера", "Sample profile · illustrative information") : t("Нажмите на сообщение. Меню использует ту же анимацию и материал, что и в чате. Действия в примере ничего не отправляют.", "Tap the message. Its menu uses the same animation and material as a chat. Sample actions do not send anything.") }
         return profile ? nil : t("Кнопки ниже относятся к меню в заголовке чата; доступность звонков зависит от типа чата.", "The buttons below control the chat header menu; calls depend on the chat type.")
     }
     private func value(_ key: String) -> Bool {
-        switch key { case "profile_style": return store.profileStyle; case "profile_channel": return store.profileChannel; case "profile_birthday": return store.profileBirthday; case "profile_business": return store.profileBusiness; case "profile_background": return store.profileBackground; case "profile_emoji": return store.profileEmoji; case "profile_photo_banner": return store.profilePhotoBanner; case "message_menu_blur": return store.messageMenuBlur; case "menu_search": return store.menuSearch; case "menu_mute": return store.menuMute; case "menu_call": return store.menuCall; default: return store.menuVideo }
+        switch key { case "profile_from_avatar": return store.profileFromAvatar; case "profile_style": return store.profileStyle; case "profile_channel": return store.profileChannel; case "profile_birthday": return store.profileBirthday; case "profile_business": return store.profileBusiness; case "profile_background": return store.profileBackground; case "profile_emoji": return store.profileEmoji; case "profile_photo_banner": return store.profilePhotoBanner; case "message_menu_blur": return store.messageMenuBlur; case "menu_search": return store.menuSearch; case "menu_mute": return store.menuMute; case "menu_call": return store.menuCall; default: return store.menuVideo }
     }
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = UITableViewCell(style: .default, reuseIdentifier: nil); cell.selectionStyle = .none
         if indexPath.section == 0 {
+            if profile && indexPath.row == 0 {
+                cell.textLabel?.text = t("Открывать из имени или фото", "Expand from name or photo")
+                let toggle = NebulaSwitchControl()
+                toggle.isOn = store.profileFromAvatar
+                toggle.isEnabled = !store.hasLoadError
+                toggle.accessibilityIdentifier = "profile_from_avatar"
+                toggle.accessibilityLabel = cell.textLabel?.text
+                toggle.addTarget(self, action: #selector(change(_:)), for: .valueChanged)
+                cell.accessoryView = toggle
+                NebulaSettingsStyle.finish(cell, theme: theme)
+                return cell
+            }
+            if profile && indexPath.row == 1 {
+                let demo = NebulaProfileTransitionPreview(theme: theme, ru: ru)
+                demo.translatesAutoresizingMaskIntoConstraints = false
+                cell.contentView.addSubview(demo)
+                let margins = cell.contentView.layoutMarginsGuide
+                NSLayoutConstraint.activate([
+                    demo.leadingAnchor.constraint(equalTo: margins.leadingAnchor),
+                    demo.trailingAnchor.constraint(equalTo: margins.trailingAnchor),
+                    demo.topAnchor.constraint(equalTo: margins.topAnchor),
+                    demo.bottomAnchor.constraint(equalTo: margins.bottomAnchor),
+                    demo.heightAnchor.constraint(equalToConstant: 144)
+                ])
+                cell.backgroundColor = theme.list.itemBlocksBackgroundColor
+                return cell
+            }
             let container = NebulaExtractedPreviewHost(extracted: extracted, material: material, dark: theme.overallDarkAppearance)
             container.translatesAutoresizingMaskIntoConstraints = false; cell.contentView.addSubview(container)
             let height = sample.systemLayoutSizeFitting(CGSize(width: max(220, tableView.bounds.width - 72), height: 0), withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel).height
@@ -140,4 +167,107 @@ private final class NebulaPreviewExtractedSource: ContextExtractedContentSource 
     init(view: ContextExtractedContentContainingView, blur: Bool) { self.view = view; blurBackground = blur }
     func takeView() -> ContextControllerTakeViewInfo? { guard let window = view.window else { return nil }; return ContextControllerTakeViewInfo(containingItem: .view(view), contentAreaInScreenSpace: window.bounds.inset(by: window.safeAreaInsets)) }
     func putBack() -> ContextControllerPutBackViewInfo? { guard let window = view.window else { return nil }; return ContextControllerPutBackViewInfo(contentAreaInScreenSpace: window.bounds.inset(by: window.safeAreaInsets)) }
+}
+
+private final class NebulaProfileTransitionPreview: UIView {
+    private let avatar = UIButton(type: .system)
+    private let name = UIButton(type: .system)
+    private let hint = UILabel()
+    private let profile = UIView()
+    private let photo = UIImageView()
+    private let title = UILabel()
+    private var generation = 0
+
+    init(theme: PresentationTheme, ru: Bool) {
+        super.init(frame: .zero)
+        let accent = theme.list.itemAccentColor
+        backgroundColor = theme.list.blocksBackgroundColor
+        layer.cornerRadius = 16
+        clipsToBounds = true
+        let image = UIImage(systemName: "person.crop.circle.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 44))
+        avatar.setImage(image, for: .normal)
+        avatar.accessibilityLabel = ru ? "Открыть из фото" : "Expand from photo"
+        name.setTitle("NebulaGram", for: .normal)
+        name.titleLabel?.font = .boldSystemFont(ofSize: 17)
+        name.contentHorizontalAlignment = .leading
+        for button in [avatar, name] {
+            button.tintColor = accent
+            button.addTarget(self, action: #selector(play(_:)), for: .touchUpInside)
+            addSubview(button)
+        }
+        hint.text = ru ? "Нажмите на имя или фото для просмотра анимации" : "Tap the name or photo to preview the transition"
+        hint.textColor = theme.list.itemSecondaryTextColor
+        hint.font = .systemFont(ofSize: 14)
+        hint.numberOfLines = 0
+        addSubview(hint)
+        profile.isHidden = true
+        profile.isUserInteractionEnabled = false
+        profile.accessibilityElementsHidden = true
+        profile.backgroundColor = theme.list.itemBlocksBackgroundColor.withAlphaComponent(1)
+        profile.layer.cornerRadius = 16
+        profile.clipsToBounds = true
+        photo.image = image
+        photo.tintColor = accent
+        title.text = "NebulaGram"
+        title.font = .boldSystemFont(ofSize: 18)
+        title.textColor = theme.list.itemPrimaryTextColor
+        title.textAlignment = .center
+        profile.addSubview(photo)
+        profile.addSubview(title)
+        addSubview(profile)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        avatar.frame = CGRect(x: 12, y: 12, width: 48, height: 48)
+        name.frame = CGRect(x: 72, y: 14, width: max(0, bounds.width - 84), height: 44)
+        hint.frame = CGRect(x: 16, y: 60, width: max(0, bounds.width - 32), height: 74)
+        profile.bounds = bounds
+        profile.center = CGPoint(x: bounds.midX, y: bounds.midY)
+        photo.frame = CGRect(x: bounds.midX - 36, y: 14, width: 72, height: 72)
+        title.frame = CGRect(x: 0, y: 96, width: bounds.width, height: 28)
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window == nil { reset() }
+    }
+
+    private func reset() {
+        generation += 1
+        profile.layer.removeAllAnimations()
+        profile.isHidden = true
+        profile.transform = .identity
+    }
+
+    @objc private func play(_ sender: UIButton) {
+        reset()
+        guard !bounds.isEmpty else { return }
+        let current = generation
+        let source: UIView = sender === name ? (name.titleLabel as UIView? ?? name) : avatar
+        let rect = source.convert(source.bounds, to: self)
+        let reduced = UIAccessibility.isReduceMotionEnabled
+        let origin = reduced ? CGAffineTransform.identity : CGAffineTransform(
+            translationX: rect.midX - bounds.midX, y: rect.midY - bounds.midY
+        ).scaledBy(x: rect.width / bounds.width, y: rect.height / bounds.height)
+        profile.transform = origin
+        profile.alpha = 0
+        profile.isHidden = false
+        UIView.animate(withDuration: reduced ? 0.15 : 0.42, delay: 0, usingSpringWithDamping: 0.88, initialSpringVelocity: 0,
+                       options: [.allowUserInteraction], animations: {
+            self.profile.transform = .identity
+            self.profile.alpha = 1
+        }, completion: { [weak self] _ in
+            guard let self, self.generation == current else { return }
+            UIView.animate(withDuration: reduced ? 0.15 : 0.32, delay: 0.65, options: [.curveEaseInOut, .allowUserInteraction], animations: {
+                self.profile.transform = origin
+                self.profile.alpha = 0
+            }, completion: { [weak self] _ in
+                guard let self, self.generation == current else { return }
+                self.reset()
+            })
+        })
+    }
 }

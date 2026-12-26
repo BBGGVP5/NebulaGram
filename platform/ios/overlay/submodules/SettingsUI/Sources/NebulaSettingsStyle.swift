@@ -27,15 +27,8 @@ public enum NebulaSettingsStyle {
         controller.view.backgroundColor = theme.list.blocksBackgroundColor.withAlphaComponent(1)
         controller.view.tintColor = theme.list.itemAccentColor
         let appearance = UINavigationBarAppearance()
-        if usesGlass {
-            appearance.configureWithTransparentBackground()
-            appearance.backgroundEffect = UIBlurEffect(style: theme.overallDarkAppearance ? .systemThinMaterialDark : .systemThinMaterialLight)
-            appearance.backgroundColor = theme.list.blocksBackgroundColor.withAlphaComponent(theme.overallDarkAppearance ? 0.53 : 0.67)
-            appearance.shadowColor = theme.list.itemAccentColor.withAlphaComponent(0.10)
-        } else {
-            appearance.configureWithOpaqueBackground()
-            appearance.backgroundColor = theme.list.blocksBackgroundColor.withAlphaComponent(1)
-        }
+        appearance.configureWithOpaqueBackground()
+        appearance.backgroundColor = theme.list.blocksBackgroundColor.withAlphaComponent(1)
         appearance.titleTextAttributes = [.foregroundColor: theme.list.itemPrimaryTextColor]
         // At the scroll edge match the actual list pixel-for-pixel. A second blur
         // over empty inset space was tinting the title strip even before scrolling.
@@ -53,7 +46,7 @@ public enum NebulaSettingsStyle {
             search.overrideUserInterfaceStyle = theme.overallDarkAppearance ? .dark : .light
             search.tintColor = theme.list.itemAccentColor
             search.searchTextField.textColor = theme.list.itemPrimaryTextColor
-            glassControl(search.searchTextField, theme: theme, radius: 16)
+            search.searchTextField.backgroundColor = theme.list.itemBlocksBackgroundColor.withAlphaComponent(1)
         }
     }
 
@@ -208,23 +201,9 @@ public enum NebulaSettingsStyle {
     }
 
     static func finish(_ cell: UITableViewCell, theme: PresentationTheme? = nil) {
-        let glass = usesGlass
-        let inset = NebulaExpressive.iosSections
-        let rowRadius: CGFloat = inset ? 26 : 16
-        let margin: CGFloat = inset ? 19 : 16
+        let margin: CGFloat = NebulaExpressive.iosSections ? 19 : 16
         let fill = theme?.list.itemBlocksBackgroundColor ?? .secondarySystemGroupedBackground
-        if glass {
-            let surface = (cell.backgroundView as? NebulaSettingsGlass) ?? NebulaSettingsGlass(frame: .zero)
-            surface.tint = fill
-            surface.radius = rowRadius
-            surface.dark = theme?.overallDarkAppearance ?? (cell.traitCollection.userInterfaceStyle == .dark)
-            surface.setNeedsLayout()
-            cell.backgroundView = surface
-            cell.backgroundColor = .clear
-        } else {
-            if cell.backgroundView is NebulaSettingsGlass { cell.backgroundView = nil }
-            cell.backgroundColor = fill
-        }
+        cell.backgroundColor = fill.withAlphaComponent(1)
         if let theme {
             cell.textLabel?.textColor = theme.list.itemPrimaryTextColor
             cell.detailTextLabel?.textColor = theme.list.itemSecondaryTextColor
@@ -235,13 +214,9 @@ public enum NebulaSettingsStyle {
                 toggle.thumbTintColor = theme.list.itemSwitchColors.handleColor
             }
         }
-        // Only mask the state layer. Never clip a title, an accessory or the 44 pt hit area.
-        let selection = cell.selectedBackgroundView as? NebulaSettingsSelection ?? NebulaSettingsSelection(frame: .zero)
-        selection.layer.cornerRadius = rowRadius
-        selection.backgroundColor = (theme?.list.itemAccentColor ?? .systemBlue).withAlphaComponent(0.12)
-        cell.selectedBackgroundView = selection
+        cell.selectedBackgroundView = nil
         cell.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 11, leading: margin, bottom: 11, trailing: margin)
-        cell.textLabel?.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: .systemFont(ofSize: 16, weight: .semibold))
+        cell.textLabel?.font = .preferredFont(forTextStyle: .body)
         cell.textLabel?.adjustsFontForContentSizeCategory = true
         cell.textLabel?.numberOfLines = 0
         cell.detailTextLabel?.font = .preferredFont(forTextStyle: .footnote)
@@ -250,18 +225,6 @@ public enum NebulaSettingsStyle {
         if cell.accessoryView is NebulaSwitchControl { cell.imageView?.image = nil }
         cell.separatorInset = UIEdgeInsets(top: 0, left: cell.imageView?.image == nil ? margin : margin + 48, bottom: 0, right: margin)
     }
-}
-
-private final class NebulaSettingsSelection: UIView {
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        isUserInteractionEnabled = false
-        isAccessibilityElement = false
-        layer.cornerCurve = .continuous
-        layer.masksToBounds = true
-    }
-
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 }
 
 private final class NebulaSettingsGlass: UIView {

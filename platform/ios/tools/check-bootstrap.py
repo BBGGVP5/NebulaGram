@@ -620,7 +620,15 @@ for text in ["", "+123", "id: x", "1.0", "0", "001", "4503599627370496", "999999
         assert all(token not in live_exit + exit_view for token in ('makeContentSnapshot(', 'snapshotView(', 'UIGraphics', 'imageView', 'URLSession', 'DispatchQueue', '.anchorPoint =', '.isHidden ='))
         style = module_source('SettingsUI', 'NebulaSettingsStyle')
         assert 'controller.navigationItem.scrollEdgeAppearance = edge' in style
-        assert 'selection.layer.cornerRadius = rowRadius' in style and 'surface.radius = rowRadius' in style
+        assert 'cell.backgroundColor = fill.withAlphaComponent(1)' in style
+        assert 'NebulaSettingsSelection' not in style and 'glassControl(search.' not in style
+        assert 'systemStyle: .glass' not in module_source('SettingsUI', 'NebulaSettingsController')
+        preview = module_source('SettingsUI', 'NebulaPresentationPreviewController')
+        assert 'profile_from_avatar' in preview and 'NebulaProfileTransitionPreview' in preview
+        origin = (temp / 'submodules/Display/Source/NebulaProfileOrigin.swift').read_text(encoding='utf-8')
+        assert 'NebulaProfileOrigin.capture' not in (temp / 'submodules/TelegramUI/Sources/ChatController.swift').read_text(encoding='utf-8')
+        assert 'nebulaNameOrigin(owner:' in (temp / 'submodules/TelegramUI/Sources/ChatController.swift').read_text(encoding='utf-8')
+        assert 'UIAccessibility.isReduceMotionEnabled' in origin and 'weak var view' in origin
         assert 'avatarCornerFraction: self.nebulaAvatarFraction' in avatar and 'self.nebulaAvatarFraction' in anchor
         attach = module_source('AttachmentUI', 'AttachmentController')
         assert 'AttachmentContainer(presentationData: self.presentationData' in attach

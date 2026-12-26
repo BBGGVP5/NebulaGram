@@ -1,0 +1,286 @@
+diff --git a/submodules/TelegramUI/Sources/ChatController.swift b/submodules/TelegramUI/Sources/ChatController.swift
+--- a/submodules/TelegramUI/Sources/ChatController.swift
++++ b/submodules/TelegramUI/Sources/ChatController.swift
+@@ -451,6 +451,7 @@
+     
+     var chatTitleView: ChatNavigationBarTitleView?
+     /// Set by a tap on the header's title pill or avatar, just before the `.openChatInfo` it sends, which takes it at once.
++    var nebulaHeaderOrigin: NebulaProfileOrigin?
+     var openChatInfoFromHeader = false
+     /// The profile `.openChatInfo` pushed for a header tap: only its push expands (the push waits for the profile to be
+     /// ready, and one the profile declines never asks the chat, so nothing else could clear a flag).
+@@ -2149,23 +2150,28 @@
+             }
+             return opened
+         }, openPeer: { [weak self] peer, navigation, fromMessage, source in
++            var profileOrigin: NebulaProfileOrigin?
+             var expandAvatar = false
+             if case let .groupParticipant(storyStats, avatarHeaderNode) = source {
+                 if let storyStats, storyStats.totalCount != 0, let avatarHeaderNode = avatarHeaderNode as? ChatMessageAvatarHeaderNodeImpl {
+                     self?.openStories(peerId: peer.id, avatarHeaderNode: avatarHeaderNode, avatarNode: nil)
+                     return
+                 } else {
+-                    if let origin = avatarHeaderNode as? ChatMessageAvatarHeaderNodeImpl {
+-                        NebulaProfileOrigin.capture(peer.id.toInt64(), view: origin.view)
+-                    }
+-                    expandAvatar = true
++                    if let self, NebulaProfileOrigin.enabled {
++                        if let avatar = avatarHeaderNode as? ChatMessageAvatarHeaderNodeImpl {
++                            profileOrigin = NebulaProfileOrigin(owner: self, view: avatar.view)
++                        } else if let sender = avatarHeaderNode as? NebulaSenderNameAnchor {
++                            profileOrigin = sender.nebulaNameOrigin(owner: self)
++                        }
++                    }
++                    expandAvatar = profileOrigin == nil
+                 }
+             }
+             var fromReactionMessageId: MessageId?
+             if case .reaction = source {
+                 fromReactionMessageId = fromMessage?.id
+             }
+-            self?.openPeer(peer: peer, navigation: navigation, fromMessage: fromMessage, fromReactionMessageId: fromReactionMessageId, expandAvatar: expandAvatar)
++            self?.openPeer(peer: peer, navigation: navigation, fromMessage: fromMessage, fromReactionMessageId: fromReactionMessageId, expandAvatar: expandAvatar, nebulaOrigin: profileOrigin)
+         }, openPeerMention: { [weak self] name, progress in
+             self?.openPeerMention(name, progress: progress)
+         }, openMessageContextMenu: { [weak self] message, selectAll, node, frame, anyRecognizer, location in
+@@ -6723,7 +6729,9 @@
+                     if let button = self.rightNavigationButton, case .openChatInfo = button.action {
+                         self.nebulaActivateChatAction()
+                     } else {
+-                        self.chatTitleView?.tapAction?()
++                        self.nebulaHeaderOrigin = NebulaProfileOrigin(owner: self, view: self.avatarNode?.avatarNode.view)
++                        self.openChatInfoFromHeader = true
++                        self.navigationButtonAction(.openChatInfo(expandAvatar: false, section: nil))
+                     }
+                 }
+             }
+@@ -6759,9 +6767,7 @@
+         self.navigationItem.titleView = self.chatTitleView
+         self.chatTitleView?.tapAction = { [weak self] in
+             guard let self else { return }
+-            if case let .peer(peerId) = self.chatLocation, let avatar = self.avatarNode?.avatarNode {
+-                NebulaProfileOrigin.capture(peerId.toInt64(), view: avatar.view)
+-            }
++            self.nebulaHeaderOrigin = NebulaProfileOrigin(owner: self, view: self.chatTitleView?.nebulaTitleAnchor)
+             self.openChatInfoFromHeader = true
+             self.navigationButtonAction(.openChatInfo(expandAvatar: false, section: nil))
+         }
+@@ -8947,9 +8953,7 @@
+                 self.openStories(peerId: peerId, avatarHeaderNode: nil, avatarNode: avatarNode.avatarNode)
+             } else {
+                 if case .openChatInfo = button.action {
+-                    if case let .peer(peerId) = self.chatLocation, let avatar = self.avatarNode?.avatarNode {
+-                        NebulaProfileOrigin.capture(peerId.toInt64(), view: avatar.view)
+-                    }
++                    self.nebulaHeaderOrigin = NebulaProfileOrigin(owner: self, view: self.avatarNode?.avatarNode.view)
+                     self.openChatInfoFromHeader = true
+                 }
+                 self.navigationButtonAction(button.action)
+@@ -8970,6 +8974,15 @@
+         // While the side list is open its header is the one on screen, as for `navigationBarTransitionSource`.
+         if let sideListPanel = self.sideListPanel, self.sideListOpenFraction == 1.0, !self.isSideListDocked {
+             return sideListPanel.listController.navigationExpansionSource(above: controller, operation: operation)
++        }
++        if let origin = (controller as? NebulaProfileDestination)?.nebulaProfileOrigin, origin.owner === self {
++            if case .push = operation {
++                self.expansionProfileToPush = nil
++            }
++            guard !self.presentationInterfaceState.isNotAccessible, let rect = origin.frame(in: self.view) else {
++                return nil
++            }
++            return NebulaChatExpansionSource(host: self.view, rect: rect, isDark: self.presentationData.theme.overallDarkAppearance, preferClearGlass: self.presentationInterfaceState.preferredGlassType == .clear)
+         }
+         switch operation {
+         case .push:
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
+@@ -6670,7 +6670,8 @@
+     case collection(Int64)
+ }
+ 
+-public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortcutResponder {
++public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortcutResponder, NebulaProfileDestination {
++    public var nebulaProfileOrigin: NebulaProfileOrigin?
+     let context: AccountContext
+     let updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)?
+     public let peerId: EnginePeer.Id
+@@ -7366,9 +7367,6 @@
+     
+     override public func viewDidAppear(_ animated: Bool) {
+         super.viewDidAppear(animated)
+-        if animated && !self.didAppear {
+-            self.nebulaRevealAvatar(allowFallback: true)
+-        }
+         
+         DispatchQueue.main.async { [weak self] in
+             self?.didAppear = true
+@@ -7411,7 +7409,7 @@
+             return nil
+         }
+         let node = self.controllerNode
+-        guard peerInfoExpansionAllowed(isOpenedFromChat: self.isOpenedFromChat, isSettings: self.isSettings, scrollOffset: node.scrollNode.view.contentOffset.y, isEditing: node.state.isEditing, isSearching: node.searchDisplayController != nil) else {
++        guard peerInfoExpansionAllowed(isOpenedFromChat: self.isOpenedFromChat || self.nebulaProfileOrigin != nil, isSettings: self.isSettings, scrollOffset: node.scrollNode.view.contentOffset.y, isEditing: node.state.isEditing, isSearching: node.searchDisplayController != nil) else {
+             return nil
+         }
+         let path: ExpansionPath = peerInfoExpansionPath(isAvatarExpanded: node.headerNode.isAvatarExpanded) == .photo ? .photo : .origin
+@@ -7430,22 +7428,8 @@
+         self.validLayout = (layout, navigationHeight)
+         
+         self.controllerNode.containerLayoutUpdated(layout: layout, navigationHeight: navigationHeight, transition: transition)
+-        if transition.isAnimated && !self.didAppear {
+-            self.nebulaRevealAvatar(allowFallback: false)
+-        }
+-    }
+-
+-    private var nebulaDidRevealAvatar = false
+-
+-    private func nebulaRevealAvatar(allowFallback: Bool) {
+-        guard !self.nebulaDidRevealAvatar, !self.isSettings, !self.controllerNode.isMediaOnly else { return }
+-        let header = self.controllerNode.headerNode
+-        let avatar = header.isAvatarExpanded ? header.avatarListNode.listContainerNode.view : header.avatarListNode.avatarContainerNode.avatarNode.view
+-        self.nebulaDidRevealAvatar = NebulaProfileOrigin.reveal(
+-            self.peerId.toInt64(), in: avatar, allowFallback: allowFallback
+-        )
+-    }
+-    
++    }
++
+     override public func tabBarItemHasDoubleTapAction() -> Bool {
+         return false
+     }
+diff --git a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleComponent.swift b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleComponent.swift
+--- a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleComponent.swift
++++ b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleComponent.swift
+@@ -208,6 +208,10 @@
+ 
+     /// The header's glass pill: in a navigation transition it is the bar's second right platter, which the transition
+     /// draws (showing what it shows, lent live) while this view hides it.
++    public var nebulaTitleAnchor: UIView? {
++        return (self.title.view as? ChatTitleComponent.View)?.nebulaTitleAnchor
++    }
++
+     public var glassPillFrame: CGRect? {
+         guard let titleView = self.title.view as? ChatTitleComponent.View, let frame = titleView.glassPillFrame else {
+             return nil
+@@ -532,6 +536,10 @@
+         private var lentContentWrapper: UIView?
+ 
+         /// The pill's frame in this view, nil without one.
++        fileprivate var nebulaTitleAnchor: UIView? {
++            return self.title.view
++        }
++
+         public var glassPillFrame: CGRect? {
+             guard let backgroundView = self.backgroundView, !backgroundView.frame.isEmpty else {
+                 return nil
+diff --git a/submodules/TelegramUI/Sources/Chat/ChatControllerNavigationButtonAction.swift b/submodules/TelegramUI/Sources/Chat/ChatControllerNavigationButtonAction.swift
+--- a/submodules/TelegramUI/Sources/Chat/ChatControllerNavigationButtonAction.swift
++++ b/submodules/TelegramUI/Sources/Chat/ChatControllerNavigationButtonAction.swift
+@@ -399,6 +399,8 @@
+             }
+         case let .openChatInfo(expandAvatar, section):
+             // A tap on the header's pill or avatar: the profile this pushes expands out of them.
++            let nebulaOrigin = self.nebulaHeaderOrigin
++            self.nebulaHeaderOrigin = nil
+             let fromHeader = self.openChatInfoFromHeader
+             self.openChatInfoFromHeader = false
+             let _ = self.presentVoiceMessageDiscardAlert(action: { [weak self] in
+@@ -480,6 +482,7 @@
+                                         return
+                                     }
+                                     if fromHeader {
++                                        (infoController as? NebulaProfileDestination)?.nebulaProfileOrigin = nebulaOrigin
+                                         self.expansionProfileToPush = infoController
+                                     }
+                                     self.effectiveNavigationController?.pushViewController(infoController)
+diff --git a/submodules/TelegramUI/Sources/Chat/ChatControllerOpenPeer.swift b/submodules/TelegramUI/Sources/Chat/ChatControllerOpenPeer.swift
+--- a/submodules/TelegramUI/Sources/Chat/ChatControllerOpenPeer.swift
++++ b/submodules/TelegramUI/Sources/Chat/ChatControllerOpenPeer.swift
+@@ -134,7 +134,7 @@
+         })
+     }
+     
+-    func openPeer(peer: EnginePeer?, navigation: ChatControllerInteractionNavigateToPeer, fromMessage: MessageReference?, fromReactionMessageId: EngineMessage.Id? = nil, expandAvatar: Bool = false, peerTypes: ReplyMarkupButtonAction.PeerTypes? = nil, skipAgeVerification: Bool = false) {
++    func openPeer(peer: EnginePeer?, navigation: ChatControllerInteractionNavigateToPeer, fromMessage: MessageReference?, fromReactionMessageId: EngineMessage.Id? = nil, expandAvatar: Bool = false, peerTypes: ReplyMarkupButtonAction.PeerTypes? = nil, skipAgeVerification: Bool = false, nebulaOrigin: NebulaProfileOrigin? = nil) {
+         let _ = self.presentVoiceMessageDiscardAlert(action: { [weak self] in
+             guard let self else {
+                 return
+@@ -223,6 +223,7 @@
+                                             expandAvatar = false
+                                         }
+                                         strongSelf.context.sharedContext.pushPeerInfoController(context: strongSelf.context, updatedPresentationData: strongSelf.updatedPresentationData, peer: peer, mode: mode, avatarInitiallyExpanded: expandAvatar, source: strongSelf, push: { [weak strongSelf] infoController in
++                                            (infoController as? NebulaProfileDestination)?.nebulaProfileOrigin = nebulaOrigin
+                                             strongSelf?.effectiveNavigationController?.pushViewController(infoController)
+                                         })
+                                     }
+@@ -245,7 +246,7 @@
+                                         }
+                                         if require && !skipAgeVerification {
+                                             presentAgeVerification(context: self.context, parentController: self, completion: {
+-                                                self.openPeer(peer: peer, navigation: navigation, fromMessage: fromMessage, fromReactionMessageId: fromReactionMessageId, expandAvatar: expandAvatar, peerTypes: peerTypes)
++                                                self.openPeer(peer: peer, navigation: navigation, fromMessage: fromMessage, fromReactionMessageId: fromReactionMessageId, expandAvatar: expandAvatar, peerTypes: peerTypes, nebulaOrigin: nebulaOrigin)
+                                             })
+                                         } else {
+                                             if case let .channel(channel) = peer, channel.isForumOrMonoForum {
+diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
+--- a/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
+@@ -8138,7 +8138,7 @@
+             } else if let channel = peer as? TelegramChannel, case .broadcast = channel.info {
+                 item.controllerInteraction.openPeer(EnginePeer(peer), .chat(textInputState: nil, subject: nil, peekData: nil), messageReference, .default)
+             } else {
+-                item.controllerInteraction.openPeer(EnginePeer(peer), .info(nil), messageReference, .groupParticipant(storyStats: nil, avatarHeaderNode: nil))
++                item.controllerInteraction.openPeer(EnginePeer(peer), .info(nil), messageReference, .groupParticipant(storyStats: nil, avatarHeaderNode: NebulaProfileOrigin.enabled ? self : nil))
+             }
+         }
+     }
+@@ -9387,3 +9387,13 @@
+     path.closeSubpath()
+     return path
+ }
++
++extension ChatMessageBubbleItemNode: NebulaSenderNameAnchor {
++    public func nebulaNameOrigin(owner: AnyObject) -> NebulaProfileOrigin? {
++        guard let id = self.item?.message.id, let name = self.nameNode else { return nil }
++        return NebulaProfileOrigin(owner: owner, view: self.view) { [weak self, weak name] view in
++            guard let self, self.item?.message.id == id, let name, self.nameNode === name, name.layer.superlayer != nil, !name.isHidden else { return nil }
++            return name.layer.convert(name.layer.bounds, to: view.layer)
++        }
++    }
++}
+diff --git a/submodules/TelegramUI/Sources/Chat/ChatExpansionSource.swift b/submodules/TelegramUI/Sources/Chat/ChatExpansionSource.swift
+--- a/submodules/TelegramUI/Sources/Chat/ChatExpansionSource.swift
++++ b/submodules/TelegramUI/Sources/Chat/ChatExpansionSource.swift
+@@ -80,3 +80,31 @@
+         self.titleView?.reclaimExpansionLabels()
+     }
+ }
++
++// Borrow only the tapped rectangle. Telegram drives both directions and
++// interactive cancellation without reparenting a recyclable message node.
++final class NebulaChatExpansionSource: NavigationExpansionSourceProviding {
++    private weak var host: UIView?
++    private let rect: CGRect
++    private let isDark: Bool
++    private let preferClearGlass: Bool
++
++    init(host: UIView, rect: CGRect, isDark: Bool, preferClearGlass: Bool) {
++        self.host = host
++        self.rect = rect
++        self.isDark = isDark
++        self.preferClearGlass = preferClearGlass
++    }
++
++    var expansionBarExclusions: NavigationBarTransitionExclusions {
++        return NavigationBarTransitionExclusions(titlePill: false, nodes: [])
++    }
++
++    func lendExpansionSource(in screenView: UIView) -> NavigationExpansionSourceLoan? {
++        guard let host = self.host else { return nil }
++        let rect = host.convert(self.rect, to: screenView)
++        return NavigationExpansionSourceLoan(origin: rect, originTint: .init(kind: self.preferClearGlass ? .clear : .panel), isDark: self.isDark, companion: nil, companionPhotoDiameter: 0.0, companionView: nil, labels: [], press: .none)
++    }
++
++    func returnExpansionSource() {}
++}

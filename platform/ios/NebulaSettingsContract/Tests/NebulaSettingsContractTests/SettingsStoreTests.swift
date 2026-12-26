@@ -86,6 +86,20 @@ final class SettingsStoreTests: XCTestCase {
         }
     }
 
+    func testProfileTransitionIsOptInAndLocal() throws {
+        try withDefaults { defaults in
+            let store = NebulaSettingsStore(defaults: defaults)
+            XCTAssertFalse(store.profileFromAvatar)
+            try store.set(.boolean(true), for: "profile_from_avatar")
+            let restored = NebulaSettingsStore(defaults: defaults)
+            XCTAssertTrue(restored.profileFromAvatar)
+            let preview = try restored.previewImport(restored.exportData())
+            XCTAssertFalse(preview.activeKeys.contains("profile_from_avatar"))
+            try restored.set(.boolean(false), for: "profile_from_avatar")
+            XCTAssertFalse(NebulaSettingsStore(defaults: defaults).profileFromAvatar)
+        }
+    }
+
     func testGlassDepthPersistsLocallyWithoutTransfer() throws {
         try withDefaults { defaults in
             let store = NebulaSettingsStore(defaults: defaults)
