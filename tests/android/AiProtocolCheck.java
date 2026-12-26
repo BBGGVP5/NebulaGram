@@ -98,6 +98,17 @@ public class AiProtocolCheck {
             catch (IOException expected) { check(!expected.getMessage().contains("private error"), "safe stream errors"); }
         }
         try { NebulaAiClient.readStream(0, new ByteArrayInputStream("data: {}\n\n".getBytes()), () -> true, null); throw new AssertionError("canceled stream accepted"); } catch (InterruptedIOException expected) { }
+        for (String id : new String[]{"models/gemini-4-neon", "gemini-4-carbon", "gemini-helium", "gemini-4-hydrogen"}) {
+            JSONObject generation = NebulaAiClient.generationOptions(NebulaAiClient.GEMINI, id, new JSONObject(),
+                    new NebulaAiClient.Options(false, true, 1)).getJSONObject("generationConfig");
+            check(!generation.has("temperature") && generation.getJSONObject("thinkingConfig")
+                    .getString("thinkingLevel").equals("MEDIUM"), "Gemini 4 thinking without sampling parameters");
+        }
+        for (String id : new String[]{"models/gemini-2.0-flash", "gemini-3.8-flash-tts", "gemini-2.5-flash-image"}) {
+            check(!NebulaAiClient.generationOptions(NebulaAiClient.GEMINI, id, new JSONObject(),
+                    new NebulaAiClient.Options(false, true, 1)).getJSONObject("generationConfig")
+                    .has("thinkingConfig"), "do not send unsupported thinking settings");
+        }
         check(!NebulaAiClient.generationOptions(0, "gpt-5-model", new JSONObject(), new NebulaAiClient.Options(false, true, 1)).has("temperature"), "reasoning models omit unsupported temperature");
         for (String url : Arrays.asList("http://example.test", "https://user:password@example.test", "https://example.test?key=secret", "https://example.test#fragment")) {
             try { NebulaAiClient.base(3, url); throw new AssertionError("unsafe base accepted"); } catch (IOException expected) { }

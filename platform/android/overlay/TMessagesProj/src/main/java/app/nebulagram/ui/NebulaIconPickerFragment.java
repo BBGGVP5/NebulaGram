@@ -74,7 +74,11 @@ public final class NebulaIconPickerFragment extends BaseFragment {
         LinearLayout column = new LinearLayout(context);
         column.setOrientation(LinearLayout.VERTICAL);
         column.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.addView(column, new FrameLayout.LayoutParams(-1, -1));
+        android.widget.ScrollView viewport = new android.widget.ScrollView(context);
+        viewport.setFillViewport(true);
+        viewport.setVerticalScrollBarEnabled(false);
+        root.addView(viewport, new FrameLayout.LayoutParams(-1, -1));
+        viewport.addView(column, new FrameLayout.LayoutParams(-1, -2));
         column.addView(NebulaBrandUi.topBar(context, text("Иконка приложения", "App icon"), this::finishFragment),
                 new LinearLayout.LayoutParams(-1, AndroidUtilities.statusBarHeight + dp(60)));
         column.addView(new View(context), new LinearLayout.LayoutParams(-1, 0, 1f));
@@ -85,6 +89,7 @@ public final class NebulaIconPickerFragment extends BaseFragment {
         name = NebulaBrandUi.text(context, 32, NebulaBrandUi.TEXT, true);
         name.setGravity(Gravity.CENTER);
         name.setSingleLine(true);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(-1, -2);
         nameParams.topMargin = dp(22);
         nameParams.leftMargin = nameParams.rightMargin = dp(24);
@@ -106,7 +111,17 @@ public final class NebulaIconPickerFragment extends BaseFragment {
         strip.setLayoutManager(stripLayout);
         strip.setItemAnimator(null);
         strip.setClipToPadding(false);
-        strip.setPadding(dp(10), 0, dp(10), 0);
+        strip.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        strip.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+            int width = r - l;
+            if (width <= 0 || width == oldR - oldL) return;
+            v.post(() -> {
+                if (v != strip || v.getWidth() != width) return;
+                int space = Math.max(0, width - dp(66));
+                v.setPadding(space / 2, 0, space - space / 2, 0);
+                stripLayout.scrollToPositionWithOffset(selected, 0);
+            });
+        });
         strip.setOverScrollMode(View.OVER_SCROLL_NEVER);
         strip.setHorizontalScrollBarEnabled(false);
         strip.setAdapter(new StripAdapter());
@@ -127,14 +142,15 @@ public final class NebulaIconPickerFragment extends BaseFragment {
 
         follow(selected);
         updateSelection();
-        stripLayout.scrollToPositionWithOffset(selected, AndroidUtilities.displaySize.x / 2 - dp(32));
+        stripLayout.scrollToPositionWithOffset(selected, 0);
         return fragmentView = root;
     }
 
     private int dp(float value) { return AndroidUtilities.dp(value); }
 
     private void applySelected(View view) {
-        if (selected == applied) return;
+        if (selected == applied || carousel.getScrollState() != RecyclerView.SCROLL_STATE_IDLE
+                || Math.abs(carousel.position() - selected) > .01f) return;
         try {
             LauncherIconController.setIcon(icons[selected]);
         } catch (Exception e) {
@@ -142,7 +158,9 @@ public final class NebulaIconPickerFragment extends BaseFragment {
             return;
         }
         NebulaLaunchSplash.apply(getParentActivity(), icons[selected]);
+        int previous = applied;
         applied = selected;
+        refreshThumbnail(previous);
         view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
         Toast.makeText(view.getContext(), text("Иконка приложения обновлена", "App icon updated"), Toast.LENGTH_SHORT).show();
         updateSelection();
@@ -162,7 +180,9 @@ public final class NebulaIconPickerFragment extends BaseFragment {
         accent = NebulaBrandPalette.blend(a.accent, b.accent, t);
         int nearest = Math.round(position);
         if (nearest != selected) {
+            int previous = selected;
             selected = nearest;
+            refreshThumbnail(previous);
             updateSelection();
             centerStrip(selected);
         }
@@ -178,22 +198,33 @@ public final class NebulaIconPickerFragment extends BaseFragment {
         name.setText(NebulaLauncherIconLabels.title(name.getContext(), icons[selected]));
         boolean inUse = selected == applied;
         hint.setText(NebulaLauncherIconLabels.description(icons[selected]));
+        apply.setText(inUse ? text("Установлена", "In use") : text("Применить", "Apply"));
         apply.setEnabled(!inUse);
         apply.setTextColor(inUse ? 0x80FFFFFF : NebulaBrandUi.TEXT);
-        if (strip.getAdapter() != null) strip.getAdapter().notifyItemRangeChanged(0, icons.length);
+        refreshThumbnail(selected);
+    }
+
+    private void refreshThumbnail(int index) {
+        if (index >= 0 && index < icons.length && strip.getAdapter() != null) {
+            if (strip.isComputingLayout()) strip.post(() -> refreshThumbnail(index));
+            else strip.getAdapter().notifyItemChanged(index);
+        }
     }
 
     private void centerStrip(int index) {
+        if (strip.getScrollState() == RecyclerView.SCROLL_STATE_DRAGGING) return;
+        strip.stopScroll();
         View child = stripLayout.findViewByPosition(index);
         if (child != null && strip.getWidth() > 0) {
-            strip.smoothScrollBy(child.getLeft() + child.getWidth() / 2 - strip.getWidth() / 2, 0);
+            strip.scrollBy(child.getLeft() - strip.getPaddingLeft(), 0);
         } else {
-            stripLayout.scrollToPositionWithOffset(index, Math.max(0, strip.getWidth() / 2 - dp(32)));
+            stripLayout.scrollToPositionWithOffset(index, 0);
         }
     }
 
     private void showIcon(int index) {
-        if (carousel == null || carousel.itemWidth <= 0) return;
+        if (index < 0 || index >= icons.length || carousel == null || carousel.itemWidth <= 0) return;
+        carousel.stopScroll();
         float distance = index - carousel.position();
         if (Math.abs(distance) < 0.01f) return;
         carousel.smoothScrollBy(Math.round(distance * carousel.itemWidth), 0);
@@ -225,6 +256,7 @@ public final class NebulaIconPickerFragment extends BaseFragment {
 
         Carousel(Context context) {
             super(context);
+            setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
             layout = new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false);
             setLayoutManager(layout);
             setItemAnimator(null);
@@ -234,7 +266,7 @@ public final class NebulaIconPickerFragment extends BaseFragment {
             setHorizontalScrollBarEnabled(false);
             // A first guess from the screen width; onSizeChanged corrects it.
             int width = AndroidUtilities.displaySize.x;
-            itemWidth = Math.max(1, Math.round(width * 0.4f));
+            itemWidth = Math.min(dp(194), Math.max(1, Math.round(width * 0.4f)));
             setPadding((width - itemWidth) / 2, 0, width - itemWidth - (width - itemWidth) / 2, 0);
             layout.scrollToPositionWithOffset(selected, 0);
             setAdapter(new CarouselAdapter());
@@ -254,7 +286,8 @@ public final class NebulaIconPickerFragment extends BaseFragment {
             // Not inside the layout pass: the adapter may not be notified while
             // RecyclerView computes a layout.
             post(() -> {
-                itemWidth = Math.max(1, Math.round(w * 0.4f));
+                if (getWidth() != w || carousel != this) return;
+                itemWidth = Math.min(dp(194), Math.max(1, Math.round(w * 0.4f)));
                 int start = (w - itemWidth) / 2;
                 setPadding(start, 0, w - itemWidth - start, 0);
                 if (getAdapter() != null) getAdapter().notifyDataSetChanged();
@@ -284,6 +317,7 @@ public final class NebulaIconPickerFragment extends BaseFragment {
                 float distance = Math.min(1f, Math.abs(child.getLeft() + child.getWidth() / 2f - center) / Math.max(1, itemWidth));
                 NebulaIconArt art = (NebulaIconArt) ((ViewGroup) child).getChildAt(0);
                 View badge = ((ViewGroup) child).getChildAt(1);
+                distance = distance * distance * (3f - 2f * distance);
                 float scale = 1f - (1f - SIDE_SCALE) * distance;
                 art.setScaleX(scale);
                 art.setScaleY(scale);
@@ -360,6 +394,7 @@ public final class NebulaIconPickerFragment extends BaseFragment {
             NebulaIconArt art = (NebulaIconArt) item.getChildAt(1);
             art.setIcon(icons[position]);
             boolean active = position == selected;
+            item.setSelected(active);
             GradientDrawable shape = new GradientDrawable();
             shape.setCornerRadius(dp(19));
             shape.setColor(0);

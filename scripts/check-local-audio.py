@@ -11,8 +11,8 @@ subprocess.run(['javac', '-encoding', 'UTF-8', '-d', str(work), *[str(ui / name)
 subprocess.run(['java', '-cp', str(work), 'LocalAudioCheck'], check=True)
 
 inputs = {
-    'speech.aar': ('https://dl.google.com/dl/android/maven2/com/google/mlkit/genai-speech-recognition/1.0.0-alpha1/genai-speech-recognition-1.0.0-alpha1.aar', '380d00a0dd15ea7a6618f57405708e1ec34fc8eb7df5e45cd3fa4190a27bf410'),
-    'common.aar': ('https://dl.google.com/dl/android/maven2/com/google/mlkit/genai-common/1.0.0-beta3/genai-common-1.0.0-beta3.aar', 'b88266e12b1704c560be8ecbc9204b6983b87c49cfcf4cb7cbc98a81e4d5a447'),
+    'speech.aar': ('https://dl.google.com/dl/android/maven2/com/google/mlkit/genai-speech-recognition/1.0.0-beta1/genai-speech-recognition-1.0.0-beta1.aar', '7def5ac0097ebc9624bd878533fae0bb4cd93ba46aef651a39fd12e8991d910a'),
+    'common.aar': ('https://dl.google.com/dl/android/maven2/com/google/mlkit/genai-common/1.0.0/genai-common-1.0.0.aar', '1f42af6c00160a6bd18f1b11c03bf517da934fef1ecebdd278138a427f3b8d7b'),
     'kotlin.jar': ('https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.2.20/kotlin-stdlib-2.2.20.jar', '8836ccffd3585fadda9901244b20d42901d2f3cd581058d8434e2ffabcf3a3e7'),
     'coroutines.jar': ('https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.11.0/kotlinx-coroutines-core-jvm-1.11.0.jar', 'd1d75aa01dffbb4d1c520e67e4c4e7f5f6174718e7cb4632412503f2f0e604fa'),
 }
@@ -95,7 +95,7 @@ assert 'AudioSource.fromPfd(reader)' in source and 'fromMic(' not in source
 assert 'openConnection' not in source and 'NebulaAiSecrets' not in source
 assert 'NebulaNanoInferenceGate.acquire' in source and 'if(gate)NebulaNanoInferenceGate.release()' in source
 assert 'if(pcm!=null)pcm.delete()' in source and 'if(!fullyFed.get()||!completed.get())' in source
-print('Production decoder/recognizer compile against Android 36 and pinned ML Kit Speech alpha1; microphone, cloud fallback and incomplete-result guards retained')
+print('Production decoder/recognizer compile against Android 36 and pinned ML Kit Speech beta1; microphone, cloud fallback and incomplete-result guards retained')
 
 
 # Execute the exact Java coroutine bridge with the real Kotlin runtime, offline.

@@ -285,6 +285,7 @@ public class NebulaSectionFragment extends BaseFragment {
                     NebulaShape.setIosSections(enabled);
                     refreshPalette();
                 }));
+        NebulaTransitionSample sample = new NebulaTransitionSample(context);
         card.add(new NebulaRow(context).icon(R.drawable.msg_speed)
                 .title(NebulaText.text("Анимация переходов", "Transition animation"))
                 .value(transitionName(NebulaTransitions.style()))
@@ -300,7 +301,9 @@ public class NebulaSectionFragment extends BaseFragment {
                                     .edit().putInt("fragment_transition_style", which).apply();
                             ((NebulaRow) v).value(transitionName(which));
                             dialog.dismiss();
+                            sample.post(sample::play);
                         }).setNegativeButton(NebulaText.text("Отмена", "Cancel"), null).show()));
+        if (NebulaNavigationAnimation.enabled()) card.add(sample);
         content.addView(card, cardParams());
         buildMotion(context);
 

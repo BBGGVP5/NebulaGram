@@ -1,0 +1,97 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ImageReceiver.java b/TMessagesProj/src/main/java/org/telegram/messenger/ImageReceiver.java
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/ImageReceiver.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/ImageReceiver.java
+@@ -2333,11 +2333,40 @@
+     }
+ 
+     public final Runnable invalidateRunnable = this::invalidate;
++    private AnimatedFileDrawable nebulaOverlayAnimation;
++    private int nebulaOverlayOwners;
++
++    public boolean beginNebulaVideoOverlay() {
++        AnimatedFileDrawable animation = getAnimation();
++        if (!attachedToWindow || animation == null || !animation.isRunning()
++                || !allowStartAnimation || currentOpenedLayerFlags != 0) return false;
++        nebulaOverlayAnimation = animation;
++        nebulaOverlayOwners++;
++        return true;
++    }
++
++    public void endNebulaVideoOverlay() {
++        if (nebulaOverlayOwners > 0 && --nebulaOverlayOwners == 0) {
++            nebulaOverlayAnimation = null;
++            invalidate();
++        }
++    }
++
++    private boolean hasNebulaVideoOverlay() {
++        return nebulaOverlayAnimation != null && attachedToWindow && allowStartAnimation
++                && nebulaOverlayAnimation == getAnimation() && nebulaOverlayAnimation.isRunning();
++    }
++
+     public void invalidate() {
+         if (parentView == null) {
+             return;
+         }
+-        if (invalidateAll) {
++        if (hasNebulaVideoOverlay()) {
++            // Refresh the list's display list with the video cell in the same
++            // vsync. Replaying a cached parent can show a recycled bitmap.
++            parentView.invalidate();
++            if (parentView.getParent() instanceof View) ((View) parentView.getParent()).invalidate();
++        } else if (invalidateAll) {
+             parentView.invalidate();
+         } else {
+             parentView.invalidate((int) imageX, (int) imageY, (int) (imageX + imageW), (int) (imageY + imageH));
+@@ -3198,6 +3227,9 @@
+             if (currentLayerNum >= layer) {
+                 return;
+             }
++            // 512 only brackets transient sheet animations. Never bypass
++            // another layer, a user pause, or a cell rebound to another file.
++            if (layer == 512 && currentOpenedLayerFlags == 0 && hasNebulaVideoOverlay()) return;
+             currentOpenedLayerFlags |= layer;
+             if (currentOpenedLayerFlags != 0) {
+                 RLottieDrawable lottieDrawable = getLottieAnimation();
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
+@@ -4279,9 +4279,29 @@
+         return captionAbove && (currentAttachLayout == photoLayout || currentAttachLayout == photoPreviewLayout);
+     }
+ 
++    // Only keep decoders that were already playing in this chat. The
++    // gallery and other sheets must keep their normal heavy-operation policy.
++    private final java.util.ArrayList<org.telegram.messenger.ImageReceiver> nebulaPlaying = new java.util.ArrayList<>();
++
++    private void keepChatVideo() {
++        if (!(baseFragment instanceof ChatActivity) || !nebulaPlaying.isEmpty()) return;
++        ViewGroup list = ((ChatActivity) baseFragment).getChatListView();
++        if (list == null) return;
++        for (int i = 0; i < list.getChildCount(); i++) {
++            View view = list.getChildAt(i);
++            if (!(view instanceof org.telegram.ui.Cells.ChatMessageCell) || view.getVisibility() != View.VISIBLE
++                    || view.getY() >= list.getHeight() || view.getY() + view.getHeight() <= 0) continue;
++            org.telegram.ui.Cells.ChatMessageCell cell = (org.telegram.ui.Cells.ChatMessageCell) view;
++            if (cell.getMessageObject() == null || !cell.getMessageObject().isVideo()) continue;
++            org.telegram.messenger.ImageReceiver receiver = cell.getPhotoImage();
++            if (receiver != null && receiver.beginNebulaVideoOverlay()) nebulaPlaying.add(receiver);
++        }
++    }
++
+     @Override
+     protected void onStart() {
+         super.onStart();
++        keepChatVideo();
+ 
+         Context context = getContext();
+         if (context instanceof ContextWrapper && !(context instanceof LaunchActivity)) {
+@@ -4294,6 +4314,8 @@
+ 
+     @Override
+     protected void onStop() {
++        for (org.telegram.messenger.ImageReceiver receiver : nebulaPlaying) receiver.endNebulaVideoOverlay();
++        nebulaPlaying.clear();
+         super.onStop();
+ 
+         Context context = getContext();

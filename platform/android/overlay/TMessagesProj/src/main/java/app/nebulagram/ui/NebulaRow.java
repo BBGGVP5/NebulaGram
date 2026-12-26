@@ -388,9 +388,9 @@ public class NebulaRow extends FrameLayout {
         valueMode = true;
         GradientDrawable pill = new GradientDrawable();
         pill.setCornerRadius(AndroidUtilities.dp(18));
-        pill.setColor(NebulaTheme.stateLayer(theme.onSurface(), .085f));
+        pill.setColor(NebulaTheme.stateLayer(NebulaSettingsStyle.accent(getContext()), .11f));
         badge.setBackground(pill);
-        badge.setTextColor(theme.onSurface());
+        badge.setTextColor(NebulaSettingsStyle.headerTextColor(getContext()));
         badge.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
         badge.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(6), AndroidUtilities.dp(10), AndroidUtilities.dp(6));
         badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
@@ -406,10 +406,12 @@ public class NebulaRow extends FrameLayout {
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         if (badge != null) {
-            badge.setMaxWidth(valueMode ? Math.min(AndroidUtilities.dp(156), MeasureSpec.getSize(widthMeasureSpec) * 2 / 5)
-                    : Math.max(AndroidUtilities.dp(48), MeasureSpec.getSize(widthMeasureSpec) / 3));
-            measureChildWithMargins(badge, widthMeasureSpec, 0, heightMeasureSpec, 0);
             LayoutParams params = (LayoutParams) text.getLayoutParams();
+            int available = MeasureSpec.getSize(widthMeasureSpec) - getPaddingLeft() - getPaddingRight()
+                    - params.getMarginStart() - AndroidUtilities.dp(valueMode ? 40 : 12);
+            int limit = Math.max(AndroidUtilities.dp(48), available * (valueMode ? 45 : 35) / 100);
+            badge.setMaxWidth(Math.min(AndroidUtilities.dp(156), limit));
+            measureChildWithMargins(badge, widthMeasureSpec, 0, heightMeasureSpec, 0);
             params.setMarginEnd(badge.getMeasuredWidth() + AndroidUtilities.dp(valueMode ? 40 : 12));
             params.resolveLayoutDirection(getLayoutDirection());
         }

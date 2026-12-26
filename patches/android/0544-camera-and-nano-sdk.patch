@@ -1,0 +1,51 @@
+diff --git a/TMessagesProj/build.gradle b/TMessagesProj/build.gradle
+--- a/TMessagesProj/build.gradle
++++ b/TMessagesProj/build.gradle
+@@ -47,8 +47,8 @@
+ 
+ dependencies {
+     testImplementation 'junit:junit:4.13.2'
+-    implementation 'androidx.camera:camera-camera2:1.6.2'
+-    implementation 'androidx.camera:camera-lifecycle:1.6.2'
++    implementation 'androidx.camera:camera-camera2:1.7.0'
++    implementation 'androidx.camera:camera-lifecycle:1.7.0'
+     implementation files('libs/nebulalink.aar')  // NebulaGram: NebulaLink core
+     implementation 'androidx.core:core:1.16.0'
+     // Used directly (MutableIntList etc.). Since AGP 9 the compile classpath is no longer aligned
+@@ -85,9 +85,9 @@
+     implementation 'com.stripe:stripe-android:2.0.2'
+     implementation 'com.google.mlkit:language-id:17.0.6'
+     implementation 'com.google.mlkit:translate:17.0.3'
+-    implementation 'com.google.mlkit:genai-prompt:1.0.0-beta4'
+-    implementation 'com.google.mlkit:genai-speech-recognition:1.0.0-alpha1'
+-    // Prompt beta4 calls Job.cancel$default on the interface (coroutines >= 1.11).
++    implementation 'com.google.mlkit:genai-prompt:1.0.0'
++    implementation 'com.google.mlkit:genai-speech-recognition:1.0.0-beta1'
++    // ML Kit calls Job.cancel$default on the interface (coroutines >= 1.11).
+     implementation platform('org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.11.0')
+     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
+     implementation 'com.android.billingclient:billing:8.0.0'
+diff --git a/TMessagesProj/config/release/AndroidManifest_standalone.xml b/TMessagesProj/config/release/AndroidManifest_standalone.xml
+--- a/TMessagesProj/config/release/AndroidManifest_standalone.xml
++++ b/TMessagesProj/config/release/AndroidManifest_standalone.xml
+@@ -33,7 +33,7 @@
+     <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" />
+     <uses-permission android:name="android.permission.SEND_SMS" />
+ 
+-    <uses-sdk tools:overrideLibrary="com.google.mlkit.genai.prompt,com.google.mlkit.genai.speechrecognition,com.google.mlkit.genai.common,com.google.android.gms.common" />
++    <uses-sdk tools:overrideLibrary="androidx.camera.camera2,androidx.camera.core,androidx.camera.lifecycle,com.google.mlkit.genai.prompt,com.google.mlkit.genai.speechrecognition,com.google.mlkit.genai.common,com.google.android.gms.common" />
+ 
+     <application
+         android:icon="@mipmap/nebula_launcher_blue"
+diff --git a/TMessagesProj/src/main/AndroidManifest.xml b/TMessagesProj/src/main/AndroidManifest.xml
+--- a/TMessagesProj/src/main/AndroidManifest.xml
++++ b/TMessagesProj/src/main/AndroidManifest.xml
+@@ -83,7 +83,7 @@
+     <uses-permission android:name="com.android.vending.BILLING"/>
+     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="replace" />
+ 
+-    <uses-sdk tools:overrideLibrary="com.google.mlkit.vision.segmentation.subject,com.google.mlkit.genai.prompt,com.google.mlkit.genai.speechrecognition,com.google.mlkit.genai.common,com.google.android.gms.common"/>
++    <uses-sdk tools:overrideLibrary="com.google.mlkit.vision.segmentation.subject,androidx.camera.camera2,androidx.camera.core,androidx.camera.lifecycle,com.google.mlkit.genai.prompt,com.google.mlkit.genai.speechrecognition,com.google.mlkit.genai.common,com.google.android.gms.common"/>
+ 
+     <queries>
+         <package android:name="com.google.android.apps.maps"/>

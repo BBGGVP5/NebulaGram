@@ -24,7 +24,8 @@ def numbers(source):
 groups = [int(i) for i in re.findall(r'\.group\(\d+, (\d+), ru \?', settings)]
 categories = [int(i) for i in re.findall(r'\.category\((\d+), ru \?', settings)]
 assert groups == [2, 3, 7, 30, 31, 1, 18]
-assert len(categories) == len(set(categories)) == 32
+assert len(categories) == len(set(categories)) == 34
+assert {39, 40}.issubset(categories)
 destinations = between(settings, 'arguments.openCategory =', 'arguments.updateKey =')
 handlers = {int(i) for i in re.findall(r'index == (\d+)', destinations)}
 pages = {int(i) for i in re.findall(r'case (\d+):', between(settings, 'switch page {', 'if page == 3'))}

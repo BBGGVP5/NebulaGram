@@ -109,14 +109,25 @@ public final class NebulaNanoAi {
         public void download(DownloadCallback callback) throws Exception {
             await(client.download(callback), 30, TimeUnit.MINUTES);
         }
-        /** Whether this AICore build takes a separate system instruction. Older builds do not. */
+        // A session owns one model configuration. Query the features once,
+        // and retry after a transient AICore error instead of caching failure.
+        private java.util.List<Integer> capabilities;
+        private synchronized boolean supports(int feature) {
+            try {
+                if (capabilities == null) capabilities = await(client.getAvailableFeatures(), 10, TimeUnit.SECONDS);
+                return capabilities != null && capabilities.contains(feature);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                return false;
+            } catch (Exception ignored) {
+                return false;
+            }
+        }
         public boolean systemPromptAvailable() {
-            try { return Boolean.TRUE.equals(await(client.isSystemPromptAvailable(), 10, TimeUnit.SECONDS)); }
-            catch (Exception ignored) { return false; }
+            return supports(com.google.mlkit.genai.prompt.Feature.SYSTEM_PROMPT);
         }
         public boolean thinkingAvailable() {
-            try { return Boolean.TRUE.equals(await(client.isThinkingModeAvailable(), 10, TimeUnit.SECONDS)); }
-            catch (Exception ignored) { return false; }
+            return supports(com.google.mlkit.genai.prompt.Feature.THINKING_MODE);
         }
         /** Loads the model into memory so the first answer does not pay for it. */
         public void warmup() throws Exception { await(client.warmup(), 60, TimeUnit.SECONDS); }

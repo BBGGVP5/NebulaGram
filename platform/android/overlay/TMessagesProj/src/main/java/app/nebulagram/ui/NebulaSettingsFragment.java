@@ -18,17 +18,13 @@ import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
 
-/**
- * Настройки NebulaGram: входная страница.
- *
- * <p>Раньше это был один длинный список, в котором туннель, цвета, шапка чата
- * и вкладки шли подряд. Разделы решают ту же задачу, что и в самом Telegram:
- * искать нужное глазами по трём строкам быстрее, чем по пятнадцати, а каждый
- * раздел может начинаться с превью — на общем списке для них нет места.
- */
+/** Pinned search, live appearance shortcuts and the complete settings directory. */
 public class NebulaSettingsFragment extends BaseFragment {
 
-    private LinearLayout content;
+    private LinearLayout content, searchHeader;
+    private ScrollView scroll;
+    private NebulaSettingsShortcuts shortcuts;
+    private int directoryOffset;
     private LinearLayout sections;
     private LinearLayout searchResults;
     private View searchChips;
@@ -56,7 +52,7 @@ public class NebulaSettingsFragment extends BaseFragment {
             public void onItemClick(int id) {
                 if (id >= NebulaSettingsTransfer.EXPORT) { transfer.action(NebulaSettingsFragment.this, id); return; }
                 if (id == -1) {
-                    finishFragment();
+                    if (!clearSearch(true)) finishFragment();
                 }
             }
         });
@@ -66,15 +62,22 @@ public class NebulaSettingsFragment extends BaseFragment {
         styleSignature = NebulaSettingsStyle.signature(context);
         NebulaSettingsStyle.applyPageBackground(root);
 
-        ScrollView scroll = new ScrollView(context);
+        LinearLayout column = new LinearLayout(context);
+        column.setOrientation(LinearLayout.VERTICAL);
+        root.addView(column, new FrameLayout.LayoutParams(-1, -1));
+        searchHeader = new LinearLayout(context);
+        searchHeader.setOrientation(LinearLayout.VERTICAL);
+        searchHeader.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(6),
+                AndroidUtilities.dp(14), AndroidUtilities.dp(6));
+        column.addView(searchHeader, new LinearLayout.LayoutParams(-1, -2));
+        scroll = new ScrollView(context);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setFillViewport(true);
-        root.addView(scroll, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        column.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(8),
+        content.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(5),
                 AndroidUtilities.dp(14), AndroidUtilities.dp(28));
         scroll.addView(content, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -92,6 +95,9 @@ public class NebulaSettingsFragment extends BaseFragment {
 
     private void build(Context context) {
         if (pendingSearch != null) AndroidUtilities.cancelRunOnUIThread(pendingSearch);
+        final String restore = search == null ? "" : search.getText().toString();
+        final int offset = scroll.getScrollY();
+        searchHeader.removeAllViews();
         displayedQuery = null;
         content.removeAllViews();
         NebulaTheme theme = NebulaTheme.of(context);
@@ -99,7 +105,7 @@ public class NebulaSettingsFragment extends BaseFragment {
         FrameLayout searchBox = new FrameLayout(context);
         NebulaWinter.Trim searchWinter = new NebulaWinter.Trim(searchBox);
         searchBox.setBackground(NebulaSettingsStyle.searchBackground(context, false));
-        content.addView(searchBox, new LinearLayout.LayoutParams(
+        searchHeader.addView(searchBox, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         search = new android.widget.EditText(context) {
@@ -110,21 +116,27 @@ public class NebulaSettingsFragment extends BaseFragment {
         };
         searchWinter.bind(search);
         search.setSingleLine(true);
+        search.setMinimumHeight(AndroidUtilities.dp(48));
+        search.setOnEditorActionListener((v, action, event) -> {
+            if (action != android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH) return false;
+            AndroidUtilities.hideKeyboard(v);
+            return true;
+        });
         search.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        search.setHint(NebulaText.text("Поиск по настройкам NebulaGram", "Search NebulaGram settings"));
+        search.setHint(NebulaText.text("Поиск по настройкам", "Search settings"));
         search.setContentDescription(NebulaText.text("Поиск настроек", "Search settings"));
         search.setTextColor(theme.onSurface());
         search.setHintTextColor(theme.onSurfaceVariant());
         search.setInputType(android.text.InputType.TYPE_CLASS_TEXT);
         search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         search.setBackground(null);
-        search.setCompoundDrawablesWithIntrinsicBounds(R.drawable.msg_search, 0, 0, 0);
+        search.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.msg_search, 0, 0, 0);
         search.setCompoundDrawablePadding(AndroidUtilities.dp(10));
-        Drawable searchIcon = search.getCompoundDrawables()[0];
+        Drawable searchIcon = search.getCompoundDrawablesRelative()[0];
         if (searchIcon != null) {
             searchIcon.mutate().setColorFilter(theme.onSurfaceVariant(), PorterDuff.Mode.SRC_IN);
         }
-        search.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(12), AndroidUtilities.dp(44), AndroidUtilities.dp(12));
+        search.setPaddingRelative(AndroidUtilities.dp(16), AndroidUtilities.dp(12), AndroidUtilities.dp(52), AndroidUtilities.dp(12));
         searchBox.addView(search, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -141,19 +153,19 @@ public class NebulaSettingsFragment extends BaseFragment {
             AndroidUtilities.hideKeyboard(search);
         });
         FrameLayout.LayoutParams clearParams = new FrameLayout.LayoutParams(
-                AndroidUtilities.dp(34), AndroidUtilities.dp(34), Gravity.CENTER_VERTICAL | Gravity.END);
+                AndroidUtilities.dp(44), AndroidUtilities.dp(44), Gravity.CENTER_VERTICAL | Gravity.END);
         clearParams.setMarginEnd(AndroidUtilities.dp(6));
         searchBox.addView(searchClear, clearParams);
 
         searchChips = buildSearchChips(context);
         searchChips.setVisibility(View.GONE);
-        content.addView(searchChips, new LinearLayout.LayoutParams(
+        searchHeader.addView(searchChips, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         search.setOnFocusChangeListener((v, hasFocus) -> {
             if (hasFocus) searchWinter.focus();
             searchBox.setBackground(NebulaSettingsStyle.searchBackground(context, hasFocus));
-            Drawable icon = search.getCompoundDrawables()[0];
+            Drawable icon = search.getCompoundDrawablesRelative()[0];
             if (icon != null) {
                 icon.mutate().setColorFilter(hasFocus ? NebulaSettingsStyle.accent(context) : theme.onSurfaceVariant(),
                         PorterDuff.Mode.SRC_IN);
@@ -182,6 +194,26 @@ public class NebulaSettingsFragment extends BaseFragment {
             @Override public void afterTextChanged(android.text.Editable s) { }
         });
         buildSections(context);
+        if (!restore.isEmpty()) {
+            search.setText(restore);
+            search.setSelection(restore.length());
+            showSearch(context, restore);
+        }
+        scroll.post(() -> scroll.scrollTo(0, offset));
+    }
+
+    private boolean clearSearch(boolean invoked) {
+        if (search == null || (!search.hasFocus() && search.length() == 0)) return false;
+        if (invoked) {
+            search.setText("");
+            search.clearFocus();
+            AndroidUtilities.hideKeyboard(search);
+        }
+        return true;
+    }
+
+    @Override public boolean onBackPressed(boolean invoked) {
+        return super.onBackPressed(invoked) && !clearSearch(invoked);
     }
 
     private View buildSearchChips(Context context) {
@@ -254,6 +286,12 @@ public class NebulaSettingsFragment extends BaseFragment {
         if (normalized.equals(displayedQuery)) return;
         displayedQuery = normalized;
         boolean searching = query.trim().length() >= 2;
+        boolean wasSearching = searchResults.getVisibility() == View.VISIBLE;
+        if (searching && !wasSearching) directoryOffset = scroll.getScrollY();
+        if (searching || wasSearching) {
+            int target = searching ? 0 : directoryOffset;
+            scroll.post(() -> scroll.scrollTo(0, target));
+        }
         sections.setVisibility(searching ? View.GONE : View.VISIBLE);
         searchResults.setVisibility(searching ? View.VISIBLE : View.GONE);
         searchResults.removeAllViews();
@@ -292,14 +330,19 @@ public class NebulaSettingsFragment extends BaseFragment {
     }
 
     private void buildSections(Context context) {
+        shortcuts = new NebulaSettingsShortcuts(context,
+                () -> presentFragment(new NebulaIconPickerFragment()),
+                () -> presentFragment(new NebulaSectionFragment(NebulaSectionFragment.SECTION_CHATS)),
+                () -> presentFragment(new NebulaSectionFragment(NebulaSectionFragment.SECTION_TABS)));
+        sections.addView(shortcuts, new LinearLayout.LayoutParams(-1, -2));
         NebulaCard main = new NebulaCard(context);
-        sections.addView(NebulaCard.header(context, NebulaText.text("Категории", "Categories")));
+        sections.addView(NebulaCard.header(context, NebulaText.text("Подключение и аккаунт", "Connection and account")));
         main.add(new NebulaRow(context).icon(R.drawable.nebula_link_shield)
                 .title("NebulaLink").subtitle(NebulaText.text("Серверы и подключение", "Servers and connection"), false)
                 .settingsLandingSize().trailing(NebulaRow.TRAIL_CHEVRON)
                 .withClick(v -> presentFragment(new NebulaMenuFragment())));
         main.add(hub(context, R.drawable.nebula_set_general, "Основные", "General",
-                "Аккаунты, боты, истории и поведение", "Accounts, bots, stories and behavior", NebulaSettingsHubFragment.GENERAL));
+                "Аккаунты, боты и истории", "Accounts, bots, stories and behavior", NebulaSettingsHubFragment.GENERAL));
         sections.addView(main, new LinearLayout.LayoutParams(-1, -2));
 
         sections.addView(NebulaCard.header(context, NebulaText.text("Интерфейс", "Interface")));
@@ -307,20 +350,20 @@ public class NebulaSettingsFragment extends BaseFragment {
         main.add(hub(context, R.drawable.nebula_set_appearance, "Внешний вид", "Appearance",
                 "Тема, стекло, иконки и анимации", "Theme, glass, icons and motion", NebulaSettingsHubFragment.APPEARANCE));
         main.add(hub(context, R.drawable.nebula_set_chats, "Чаты", "Chats",
-                "Шапка, пузыри, поле ввода и меню сообщений", "Header, bubbles, composer and message menu", NebulaSettingsHubFragment.CHATS));
+                "Шапка, сообщения и поле ввода", "Header, bubbles, composer and message menu", NebulaSettingsHubFragment.CHATS));
         main.add(hub(context, R.drawable.nebula_set_navigation, "Навигация", "Navigation",
                 "Нижняя панель и папки", "Bottom bar and folders", NebulaSettingsHubFragment.NAVIGATION));
         sections.addView(main, new LinearLayout.LayoutParams(-1, -2));
 
-        sections.addView(NebulaCard.header(context, NebulaText.text("Функции", "Features")));
+        sections.addView(NebulaCard.header(context, NebulaText.text("Медиа и помощники", "Media and assistants")));
         main = new NebulaCard(context);
         main.add(hub(context, R.drawable.msg_filled_data_music, "Медиа", "Media",
-                "Плеер, загрузка, камера и документы", "Player, downloads, camera and documents", NebulaSettingsHubFragment.MEDIA));
+                "Плеер, камера и загрузки", "Player, downloads, camera and documents", NebulaSettingsHubFragment.MEDIA));
         main.add(hub(context, R.drawable.nebula_set_ai, "ИИ и перевод", "AI and translation",
-                "Ассистент, локальные модели, перевод и голоса", "Assistant, local models, translation and voices", NebulaSettingsHubFragment.TOOLS));
+                "Модели, перевод и озвучивание", "Assistant, local models, translation and voices", NebulaSettingsHubFragment.TOOLS));
         sections.addView(main, new LinearLayout.LayoutParams(-1, -2));
 
-        sections.addView(NebulaCard.header(context, NebulaText.text("Ссылки", "Links")));
+        sections.addView(NebulaCard.header(context, NebulaText.text("О NebulaGram", "About NebulaGram")));
         NebulaCard about = new NebulaCard(context);
         about.add(new NebulaRow(context).artwork(R.drawable.nebula_set_about).title(NebulaText.text("О приложении", "About"))
                 .settingsLandingSize().trailing(NebulaRow.TRAIL_CHEVRON)
@@ -361,7 +404,10 @@ public class NebulaSettingsFragment extends BaseFragment {
         if (root == null) return;
         Context context = root.getContext();
         long nextSignature = NebulaSettingsStyle.signature(context);
-        if (styleSignature == nextSignature) return;
+        if (styleSignature == nextSignature) {
+            if (shortcuts != null) shortcuts.refresh();
+            return;
+        }
         styleSignature = nextSignature;
         NebulaTheme theme = NebulaTheme.of(context);
         NebulaSettingsStyle.applyPageBackground(root);

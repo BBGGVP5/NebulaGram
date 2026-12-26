@@ -11,7 +11,9 @@ assert body.index('.title("NebulaLink")') < body.index('main.add(hub(')
 assert 'presentFragment(new NebulaMenuFragment())' in body
 assert '.settingsLandingSize()' in home[home.index('private NebulaRow hub('):]
 assert 'tunnel.status' not in home and 'refreshLinkStatus' not in home
-headers = ['"Категории"', '"Интерфейс"', '"Функции"', '"Ссылки"', 'artwork(R.drawable.nebula_set_about)']
+assert 'new NebulaSettingsShortcuts' in body and 'searchHeader.addView(searchBox' in home
+assert 'clearSearch(invoked)' in home and 'SECTION_CHATS' in body and 'SECTION_TABS' in body
+headers = ['"Подключение и аккаунт"', '"Интерфейс"', '"Медиа и помощники"', '"О NebulaGram"', 'artwork(R.drawable.nebula_set_about)']
 positions = [body.index(text) for text in headers]
 assert positions == sorted(positions) and body.count('NebulaCard.header(') == 4
 assert 'row.subtitle(NebulaText.text(detailRu, detailEn), false)' in home

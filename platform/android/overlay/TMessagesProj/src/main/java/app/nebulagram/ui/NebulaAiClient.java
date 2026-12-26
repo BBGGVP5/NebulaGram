@@ -110,9 +110,18 @@ public final class NebulaAiClient {
     public static JSONObject generationOptions(int provider, String model, JSONObject body, Options options) throws JSONException {
         if (options == null) return body;
         if (provider == GEMINI) {
-            JSONObject config = new JSONObject().put("temperature", options.temperature);
-            if (options.reasoning) config.put("thinkingConfig", model.startsWith("gemini-3")
-                    ? new JSONObject().put("thinkingLevel", "MEDIUM") : new JSONObject().put("thinkingBudget", 1024));
+            String id = model.startsWith("models/") ? model.substring(7) : model;
+            boolean fourth = id.startsWith("gemini-4-") || id.equals("gemini-helium");
+            JSONObject config = new JSONObject();
+            if (!fourth) config.put("temperature", options.temperature);
+            if (options.reasoning && !id.contains("image") && !id.contains("tts") && !id.contains("live")) {
+                if (fourth || id.startsWith("gemini-3")) {
+                    config.put("thinkingConfig", new JSONObject().put("thinkingLevel",
+                            id.startsWith("gemini-3-pro") ? "HIGH" : "MEDIUM"));
+                } else if (id.startsWith("gemini-2.5")) {
+                    config.put("thinkingConfig", new JSONObject().put("thinkingBudget", 1024));
+                }
+            }
             body.put("generationConfig", config);
         } else {
             if (options.stream) body.put("stream", true);
@@ -199,7 +208,11 @@ public final class NebulaAiClient {
                 JSONObject item = data.getJSONObject(i);
                 if (provider == GEMINI) {
                     JSONArray methods = item.optJSONArray("supportedGenerationMethods");
-                    if (methods == null || !methods.toString().contains("generateContent")) continue;
+                    boolean generate = false;
+                    for (int j = 0; methods != null && j < methods.length(); j++) {
+                        if ("generateContent".equals(methods.optString(j))) { generate = true; break; }
+                    }
+                    if (!generate) continue;
                 }
                 String name = item.optString(provider == GEMINI ? "name" : "id");
                 if (!name.isEmpty()) result.add(name.startsWith("models/") ? name.substring(7) : name);

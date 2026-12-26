@@ -10,10 +10,10 @@ import org.telegram.messenger.UserConfig;
 
 /** Section introduction with Telegram's animated emoji and a readable grouped-settings layout. */
 public final class NebulaSettingsHero extends LinearLayout {
-    private static final int EMOJI_SIZE = 88;
-    private static final int COMPACT_EMOJI_SIZE = 72;
-    private static final int TITLE_SIZE = 24;
-    private static final int DESCRIPTION_SIZE = 15;
+    private static final int EMOJI_SIZE = 52;
+    private static final int COMPACT_EMOJI_SIZE = 40;
+    private static final int TITLE_SIZE = 21;
+    private static final int DESCRIPTION_SIZE = 14;
     private final TextView status;
     private final TextView heading;
 
@@ -23,33 +23,36 @@ public final class NebulaSettingsHero extends LinearLayout {
     public NebulaSettingsHero(Context context, String emoji, String title, String description) {
         super(context);
         NebulaTheme theme = NebulaTheme.of(context);
-        setOrientation(VERTICAL);
-        setGravity(Gravity.CENTER_HORIZONTAL);
+        setOrientation(HORIZONTAL);
+        setBaselineAligned(false);
+        setGravity(Gravity.TOP | Gravity.START);
         setLayoutParams(new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-        setPadding(dp(12), dp(4), dp(12), dp(16));
-        int imageSize=context.getResources().getConfiguration().screenHeightDp<550?COMPACT_EMOJI_SIZE:EMOJI_SIZE;
-        NebulaAnimatedEmoji image=new NebulaAnimatedEmoji(context,UserConfig.selectedAccount,emoji,imageSize);
-        LayoutParams imageParams=new LayoutParams(dp(imageSize),dp(imageSize));imageParams.bottomMargin=dp(12);
-        addView(image,imageParams);
-        heading=label(title,TITLE_SIZE,theme.onSurface());heading.setGravity(Gravity.CENTER);heading.setTypeface(AndroidUtilities.bold());
-        addView(heading,new LayoutParams(-1,-2));
-        TextView explanation = label(descriptionText(description), DESCRIPTION_SIZE, theme.onSurfaceVariant());
-        explanation.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        // One- and two-line descriptions share a baseline and section start.
-        // Longer translations and larger accessibility fonts can still grow.
-        explanation.setMinLines(2);
-        explanation.setLineSpacing(dp(2), 1f);
-        LayoutParams explanationParams=new LayoutParams(-1,-2);explanationParams.topMargin=dp(8);
-        addView(explanation, explanationParams);
-        status = label("", 12, theme.primary());
-        status.setGravity(Gravity.CENTER);
-        LayoutParams params = new LayoutParams(-1, -2);
-        params.topMargin = dp(6);
-        addView(status, params);
+        setPaddingRelative(dp(8), dp(8), dp(8), dp(18));
+        int size = context.getResources().getConfiguration().screenHeightDp < 550 ? COMPACT_EMOJI_SIZE : EMOJI_SIZE;
+        LayoutParams imageParams = new LayoutParams(dp(size), dp(size));
+        imageParams.setMarginEnd(dp(14));
+        addView(new NebulaAnimatedEmoji(context, UserConfig.selectedAccount, emoji, size), imageParams);
+        LinearLayout copy = new LinearLayout(context);
+        copy.setOrientation(VERTICAL);
+        addView(copy, new LayoutParams(0, -2, 1));
+        heading = label(title, TITLE_SIZE, theme.onSurface());
+        heading.setTypeface(AndroidUtilities.bold());
+        copy.addView(heading, new LayoutParams(-1, -2));
+        String detail = descriptionText(description);
+        if (!detail.isEmpty()) {
+            TextView explanation = label(detail, DESCRIPTION_SIZE, theme.onSurfaceVariant());
+            explanation.setLineSpacing(dp(2), 1f);
+            LayoutParams params = new LayoutParams(-1, -2);
+            params.topMargin = dp(5);
+            copy.addView(explanation, params);
+        }
+        status = label("", 13, theme.primary());
+        status.setPadding(0, dp(5), 0, 0);
+        copy.addView(status, new LayoutParams(-1, -2));
         setStatus("");
     }
     /** Scroll position at which the large title reaches the native bar. */
-    public int titleScrollAnchor() { return getTop() + heading.getTop(); }
+    public int titleScrollAnchor() { return getTop() + getPaddingTop() + heading.getTop(); }
     public static String descriptionText(String value) {
         if(value==null)return "";String text=value.trim();
         while(text.endsWith("."))text=text.substring(0,text.length()-1).trim();

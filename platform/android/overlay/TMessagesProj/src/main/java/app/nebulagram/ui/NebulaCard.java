@@ -138,12 +138,12 @@ public class NebulaCard extends LinearLayout {
     public static View header(Context context, CharSequence text) {
         TextView view = new Header(context);
         view.setText(text);
-        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
-        view.setTextColor(NebulaTheme.of(context).onSurface());
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        view.setTextColor(NebulaSettingsStyle.headerTextColor(context));
         view.setTypeface(AndroidUtilities.bold());
         view.setAllCaps(false);
-        view.setPadding(AndroidUtilities.dp(3), AndroidUtilities.dp(18),
-                AndroidUtilities.dp(3), AndroidUtilities.dp(9));
+        view.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(18),
+                AndroidUtilities.dp(8), AndroidUtilities.dp(7));
         return view;
     }
 
@@ -164,7 +164,7 @@ public class NebulaCard extends LinearLayout {
             // The introduction already owns the gap to the first setting.
             // Later group headers retain their separation from the last card.
             int top = afterIntroduction ? 0 : NebulaShape.gap(18);
-            int side = AndroidUtilities.dp(getParent() instanceof NebulaCard ? 15 : NebulaShape.iosSections() ? 6 : 3);
+            int side = AndroidUtilities.dp(getParent() instanceof NebulaCard ? 15 : NebulaShape.iosSections() ? 12 : 8);
             if (getPaddingTop() != top || getPaddingLeft() != side) {
                 setPadding(side, top, side, getPaddingBottom());
             }

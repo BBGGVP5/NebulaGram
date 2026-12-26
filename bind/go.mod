@@ -5,7 +5,7 @@ go 1.27.5
 require (
 	github.com/nebulagram/nebulagram/core v0.0.0
 	github.com/nebulagram/nebulagram/runtime/xray v0.0.0
-	github.com/xtls/xray-core v1.260327.1-0.20261221023941-900fb489636b
+	github.com/xtls/xray-core v1.260327.1-0.20261222153708-cb0b20ee851d
 	golang.org/x/mobile v0.0.0-20261011034528-197770444867
 )
 

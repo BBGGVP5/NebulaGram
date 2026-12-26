@@ -8,7 +8,7 @@ import android.hardware.camera2.params.StreamConfigurationMap;
 import android.os.Build;
 import android.os.Handler;
 import android.util.Size;
-import androidx.camera.camera2.interop.Camera2CameraInfo;
+import androidx.camera.camera2.interop.Camera2Interop;
 import androidx.camera.core.CameraInfo;
 import androidx.camera.lifecycle.ProcessCameraProvider;
 import com.google.common.util.concurrent.ListenableFuture;
@@ -33,11 +33,11 @@ public final class NebulaCameraXLenses {
             ready.addListener(() -> {
                 try {
                     for (CameraInfo camera : ready.get().getAvailableCameraInfos()) {
-                        if (!logicalId.equals(Camera2CameraInfo.from(camera).getCameraId())) continue;
+                        if (!logicalId.equals(Camera2Interop.getCameraId(camera))) continue;
                         List<NebulaRoundLens> available = new ArrayList<>();
                         for (CameraInfo module : camera.getPhysicalCameraInfos()) {
                             try {
-                                String id = Camera2CameraInfo.from(module).getCameraId();
+                                String id = Camera2Interop.getCameraId(module);
                                 CameraCharacteristics physical = manager.getCameraCharacteristics(id);
                                 StreamConfigurationMap map = physical.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
                                 Size[] sizes = map == null ? null : map.getOutputSizes(SurfaceTexture.class);
