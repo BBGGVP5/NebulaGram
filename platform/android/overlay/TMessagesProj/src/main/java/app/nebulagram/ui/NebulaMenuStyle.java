@@ -39,7 +39,7 @@ public final class NebulaMenuStyle {
         return content != null && content.nebulaReveal.isMorphEnabled() && animated();
     }
     /** Меню следует единому скруглению; без него остаётся прежний радиус. */
-    public static int radius() { return NebulaShape.radius(enabled() ? 24 : 12); }
+    public static int radius() { return NebulaShape.radius(enabled() ? 30 : 12); }
     public static int surface(Theme.ResourcesProvider provider) {
         return NebulaMenuPalette.surface(provider != null ? provider.isDark() : Theme.isCurrentThemeDark());
     }
@@ -215,7 +215,10 @@ public final class NebulaMenuStyle {
         ValueAnimator frame = ValueAnimator.ofFloat(0f, 1f);
         frame.setInterpolator(new android.view.animation.LinearInterpolator());
         frame.addUpdateListener(a -> {
-            float t = (float) a.getAnimatedValue();
+            // Keep the source visible for the first frames, then let the
+            // existing width and height springs settle independently.
+            float clock = (float) a.getAnimatedValue();
+            float t = clock * (.68f + clock * (.86f - .54f * clock));
             content.nebulaReveal.setProgress(t);
             if (cascade) NebulaMenuCascade.step(content, t);
         });
@@ -234,7 +237,10 @@ public final class NebulaMenuStyle {
         content.nebulaReveal.prepareClose();
         ValueAnimator frame = ValueAnimator.ofFloat(0f, 1f);
         frame.setInterpolator(new android.view.animation.LinearInterpolator());
-        frame.addUpdateListener(a -> content.nebulaReveal.setCloseProgress((float) a.getAnimatedValue()));
+        frame.addUpdateListener(a -> {
+            float t = (float) a.getAnimatedValue();
+            content.nebulaReveal.setCloseProgress(t * (.75f + .25f * t));
+        });
         AnimatorSet set = new AnimatorSet(); set.playTogether(frame);
         set.setDuration(content.nebulaReveal.getCloseDuration());
         return set;

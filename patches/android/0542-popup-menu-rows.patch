@@ -1,0 +1,248 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenuSubItem.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenuSubItem.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenuSubItem.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenuSubItem.java
+@@ -138,7 +138,11 @@
+     @Override
+     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+         final int insets = edgeInsetTop + edgeInsetBottom;
+-        super.onMeasure(widthMeasureSpec, View.MeasureSpec.makeMeasureSpec(dp(itemHeight) + insets, View.MeasureSpec.EXACTLY));
++        final boolean regular = itemHeight == 48 && subtextView == null && !expandIfMultiline
++                && getParent() instanceof app.nebulagram.ui.NebulaMenuRows
++                && app.nebulagram.ui.NebulaMenuStyle.enabled();
++        final int rowHeight = regular ? 44 : itemHeight;
++        super.onMeasure(widthMeasureSpec, View.MeasureSpec.makeMeasureSpec(dp(rowHeight) + insets, View.MeasureSpec.EXACTLY));
+         if (expandIfMultiline && textView.getLayout().getLineCount() > 1) {
+             super.onMeasure(widthMeasureSpec, View.MeasureSpec.makeMeasureSpec(dp(itemHeight + 8) + insets, View.MeasureSpec.EXACTLY));
+         }
+@@ -498,8 +502,46 @@
+         updateBackground();
+     }
+ 
++    private boolean nebulaMenuRow;
++
++    @Override protected void onAttachedToWindow() {
++        super.onAttachedToWindow();
++        boolean styled = getParent() instanceof app.nebulagram.ui.NebulaMenuRows
++                && app.nebulagram.ui.NebulaMenuStyle.enabled();
++        if (styled != nebulaMenuRow) {
++            nebulaMenuRow = styled;
++            if (getBackground() == appliedSelectorBackground || getBackground() == null) updateBackground();
++            requestLayout();
++        }
++    }
++
++    @Override protected void drawableStateChanged() {
++        super.drawableStateChanged();
++        if (nebulaMenuRow && getParent() instanceof app.nebulagram.ui.NebulaMenuRows) {
++            ((View) getParent()).invalidate();
++        }
++    }
++
++    @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
++        super.onLayout(changed, left, top, right, bottom);
++        // Use the iOS 32dp leading slot, mirrored for RTL. Keep custom rows,
++        // avatars, checkboxes and disclosures in their original layout.
++        if (!nebulaMenuRow || checkView != null || rightIcon != null || backupImageView != null
++                || imageView.getVisibility() != VISIBLE || imageView.getWidth() > dp(32)
++                || getChildCount() != (subtextView == null ? 2 : 3)) return;
++        boolean rtl = LocaleController.isRTL;
++        int slot = rtl ? textView.getPaddingRight() : textView.getPaddingLeft();
++        if (slot != dp(43) || (rtl ? getPaddingRight() : getPaddingLeft()) != dp(18)) return;
++        int center = rtl ? getWidth() - dp(36) : dp(36);
++        imageView.offsetLeftAndRight(center - imageView.getWidth() / 2 - imageView.getLeft());
++        int shift = (rtl ? -1 : 1) * (dp(60) - dp(18) - slot);
++        textView.offsetLeftAndRight(shift);
++        if (subtextView != null) subtextView.offsetLeftAndRight(shift);
++    }
++
+     public void updateBackground() {
+-        setBackground(appliedSelectorBackground = Theme.createRadSelectorDrawable(selectorColor, top ? selectorRad : 0, bottom ? selectorRad : 0));
++        setBackground(appliedSelectorBackground = nebulaMenuRow ? null
++                : Theme.createRadSelectorDrawable(selectorColor, top ? selectorRad : 0, bottom ? selectorRad : 0));
+     }
+ 
+     private int getThemedColor(int key) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
+@@ -216,7 +216,7 @@
+                 }
+             }
+ 
+-            linearLayout = new LinearLayout(context) {
++            linearLayout = new app.nebulagram.ui.NebulaMenuRows(context) {
+                 @Override
+                 protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                     if (fitItems) {
+@@ -709,6 +709,7 @@
+             int count = linearLayout.getChildCount();
+             for (int a = 0; a < count; a++) {
+                 View child = linearLayout.getChildAt(a);
++                if (child instanceof ActionBarMenuSubItem && app.nebulagram.ui.NebulaMenuStyle.enabled()) continue;
+                 child.setBackground(Theme.createRadSelectorDrawable(color, a == 0 ? 6 : 0, a == count - 1 ? 6 : 0));
+             }
+         }
+@@ -1060,6 +1061,16 @@
+ 
+             ViewGroup viewGroup = (ViewGroup) getContentView();
+             ActionBarPopupWindowLayout content = null;
++            if (viewGroup instanceof app.nebulagram.ui.NebulaMenuGroup && app.nebulagram.ui.NebulaMenuStyle.animated()) {
++                windowAnimatorSet = ((app.nebulagram.ui.NebulaMenuGroup) viewGroup).transition(true);
++                windowAnimatorSet.addListener(new AnimatorListenerAdapter() {
++                    @Override public void onAnimationEnd(Animator animation) {
++                        if (windowAnimatorSet == animation) windowAnimatorSet = null;
++                    }
++                });
++                windowAnimatorSet.start();
++                return;
++            }
+             if (viewGroup instanceof ActionBarPopupWindowLayout) {
+                 content = (ActionBarPopupWindowLayout) viewGroup;
+                 content.startAnimationPending = true;
+@@ -1205,6 +1216,8 @@
+             if (outEmptyTime > 0) {
+                 windowAnimatorSet.playTogether(ValueAnimator.ofFloat(0, 1f));
+                 windowAnimatorSet.setDuration(outEmptyTime);
++            } else if (viewGroup instanceof app.nebulagram.ui.NebulaMenuGroup && app.nebulagram.ui.NebulaMenuStyle.animated()) {
++                windowAnimatorSet = ((app.nebulagram.ui.NebulaMenuGroup) viewGroup).transition(false);
+             } else if (app.nebulagram.ui.NebulaMenuStyle.animated(content != null ? content
+                     : viewGroup instanceof ActionBarPopupWindowLayout ? (ActionBarPopupWindowLayout) viewGroup : null)) {
+                 windowAnimatorSet = app.nebulagram.ui.NebulaMenuStyle.closing(
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/SimpleActionBarMenuOverlay.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/SimpleActionBarMenuOverlay.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/SimpleActionBarMenuOverlay.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/SimpleActionBarMenuOverlay.java
+@@ -443,7 +443,7 @@
+ 
+     private void prepareContent(ActionBarPopupWindow.ActionBarPopupWindowLayout content) {
+         // the glass is drawn by the overlay: no popup background, rows to the edges of the shape
+-        takeOffPopupLook(content, dp(5));
++        takeOffPopupLook(content, app.nebulagram.ui.NebulaMenuStyle.enabled() ? 0 : dp(5));
+         content.setTranslationX(0);
+         content.setTranslationY(0);
+         content.setAlpha(1f);
+@@ -465,7 +465,7 @@
+                 if (swipeBack.getChildAt(i) instanceof ActionBarPopupWindow.ActionBarPopupWindowLayout) {
+                     final ActionBarPopupWindow.ActionBarPopupWindowLayout page = (ActionBarPopupWindow.ActionBarPopupWindowLayout) swipeBack.getChildAt(i);
+                     // the padding of the popup's background: the rows go to the edges of the glass as on the main page
+-                    takeOffPopupLook(page, dp(5));
++                    takeOffPopupLook(page, app.nebulagram.ui.NebulaMenuStyle.enabled() ? 0 : dp(5));
+                     ThemeBind.updateTree(page, false);
+                     ItemOptions.setGapBackgroundColor(page, Theme.multAlpha(Theme.getColor(Theme.key_actionBarDefaultSubmenuItem, bar.getMenuResourcesProvider()), 0.06f));
+                 }
+@@ -498,8 +498,18 @@
+         return 1 - Math.exp(-z * w0 * t) * (Math.cos(wd * t) + z / Math.sqrt(1 - z * z) * Math.sin(wd * t));
+     }
+ 
++    private boolean nebulaMenu, nebulaMotion;
++    private float nebulaFromWidth, nebulaFromHeight;
++    private int nebulaRadius = dp(MENU_RADIUS);
++
+     private void startAnimation() {
++        nebulaMenu = app.nebulagram.ui.NebulaMenuStyle.enabled();
++        nebulaMotion = app.nebulagram.ui.NebulaMenuStyle.animated();
++        nebulaRadius = nebulaMenu ? app.nebulagram.ui.NebulaMenuStyle.radius() : dp(MENU_RADIUS);
++        if (glass != null && nebulaMotion) glass.setLiquidGlassEffectAllowed();
+         animFrom = Math.max(menuW, menuH);
++        nebulaFromWidth = menuW;
++        nebulaFromHeight = menuH;
+         lastMenuH = menuH;
+         lastStepTime = 0;
+         animStart = 0; // the clock starts with the first frame drawn: opening measures the items first
+@@ -545,19 +555,21 @@
+         if (!animating) {
+             return;
+         }
+-        final float t = animationTime();
++        final float t = nebulaMenu && !nebulaMotion ? 10f : animationTime();
+         final float f = animFrom;
+         if (opened) {
+             wobble = 0;
+-            menuW = t > 0.7f ? 1f : f + (1f - f) * (float) springStep(t, 0.78, 0.30);        // ≈2% overshoot
+-            menuH = t > 0.7f ? 1f : f + (1f - f) * (float) springStep(t - 0.02, 0.80, 0.34); // ≈1.5%
+-            if (t > 0.7f) {
++            float settle = nebulaMotion ? .42f : .7f;
++            float w = nebulaMotion ? nebulaFromWidth : f, h = nebulaMotion ? nebulaFromHeight : f;
++            menuW = t > settle ? 1f : w + (1f - w) * (float) springStep(t, .78, nebulaMotion ? .25 : .30);
++            menuH = t > settle ? 1f : h + (1f - h) * (float) springStep(t - (nebulaMotion ? .012 : .02), .80, nebulaMotion ? .29 : .34);
++            if (t > settle) {
+                 setAnimating(false);
+             }
+         } else {
+             final float u = Utilities.clamp01(t / 0.2f), uw = Utilities.clamp01(t / 0.17f);
+-            menuW = f * (1f - uw * uw * (3f - 2f * uw));
+-            menuH = f * (1f - u * u * (3f - 2f * u));
++            menuW = (nebulaMotion ? nebulaFromWidth : f) * (1f - uw * uw * (3f - 2f * uw));
++            menuH = (nebulaMotion ? nebulaFromHeight : f) * (1f - u * u * (3f - 2f * u));
+             // the button settles after the menu pours back: a small squash, ~0.35 s
+             final float tw = t - 0.2f;
+             wobble = tw > 0 && pillGlass ? 0.07f * f * (float) Math.exp(-tw / 0.11f) * (float) Math.sin(2 * Math.PI * tw / 0.17f) : 0f;
+@@ -754,7 +766,7 @@
+             final float hw = shapeRect.width() / 2f * (1f + wobble * 0.5f), hh = shapeRect.height() / 2f * (1f - wobble);
+             shapeRect.set(cx - hw, cy - hh, cx + hw, cy + hh);
+         }
+-        final float radius = Math.min(Math.min(shapeRect.height(), shapeRect.width()) / 2f, lerp(startRect.height() / 2f, dp(MENU_RADIUS), Utilities.clamp01(ph)));
++        final float radius = Math.min(Math.min(shapeRect.height(), shapeRect.width()) / 2f, lerp(startRect.height() / 2f, nebulaRadius, Utilities.clamp01(ph)));
+         // out of a pill below (the QR screen's chip menu): the moving top edge bulges forward with its speed, as liquid;
+         // a dome of the glass's own shape, the top raised and its corners rounder, so the rim follows it
+         final float bulge = pillBelow ? 0.75f * dp(5) * Utilities.clamp01(menuHVel / 9f) : 0f;
+@@ -792,6 +804,11 @@
+             glassColorsFactor = pillGlass ? Utilities.clamp01(m) : 1f;
+             // and from the button's glass to the frosted glass of the open menu
+             bar.setMenuGlassFrostedProgress(glassColorsFactor);
++            if (nebulaMotion) {
++                float lift = animating ? Utilities.clamp01(Math.abs(menuHVel) / 9f) : 0f;
++                glass.setThickness(dp(10) + Math.round(dp(5) * lift));
++                glass.setIntensity(app.nebulagram.ui.NebulaGlass.refraction());
++            }
+             glass.updateColors();
+             // the stroke's width goes over too: the buttons' glass may have thinner or thicker lines than the menu's
+             glass.setStrokeWidth(
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.java
+@@ -338,7 +338,7 @@
+ 
+     private ItemOptions(ActionBarPopupWindow.ActionBarPopupWindowLayout parentLayout, Theme.ResourcesProvider resourcesProvider) {
+         this.context = parentLayout.getContext();
+-        this.linearLayout = new LinearLayout(context);
++        this.linearLayout = new app.nebulagram.ui.NebulaMenuRows(context);
+         this.linearLayout.setOrientation(LinearLayout.VERTICAL);
+         this.resourcesProvider = Theme.getWindowsProvider(resourcesProvider);
+     }
+@@ -998,7 +998,7 @@
+     }
+     public ItemOptions addSpaceGap(boolean vertical) {
+         if (!(layout instanceof LinearLayout)) {
+-            layout = new LinearLayout(context);
++            layout = new app.nebulagram.ui.NebulaMenuGroup(context);
+             ((LinearLayout) layout).setOrientation(vertical ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+             layout.addView(lastLayout, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, maxHeight > 0 ? maxHeight / AndroidUtilities.density : LayoutHelper.WRAP_CONTENT, Gravity.TOP));
+         }
+@@ -1875,7 +1875,7 @@
+             menuGlassBg = bg;
+ 
+             if (app.nebulagram.ui.NebulaMenuStyle.enabled()) {
+-                bg.setThickness(dp(5)); bg.setIntensity(.22f);
++                bg.setThickness(dp(10)); bg.setIntensity(app.nebulagram.ui.NebulaGlass.refraction());
+             }
+             bg.setSourceOffset(X + this.translateX, Y + this.translateY);
+             if (layout != lastLayout && layout instanceof LinearLayout && ((LinearLayout) layout).getChildCount() > 1) {
+@@ -1885,7 +1885,7 @@
+                 for (int i = 0; i < layout.getChildCount(); i++) {
+                     final View island = layout.getChildAt(i);
+                     if (!(island instanceof ActionBarPopupWindow.ActionBarPopupWindowLayout)) continue;
+-                    final BlurredBackgroundDrawable ib = new BlurredBackgroundDrawableViewFactory(scrimBlur3SourceBitmap)
++                    final BlurredBackgroundDrawable ib = menuFactory
+                         .create(island, true)
+                         .setColorProvider(glassColors)
+                         .setPadding(dp(8))
+@@ -1902,6 +1902,9 @@
+         }
+ 
+         lastLayout.nebulaReveal.setAnchor(scrimView, revealAnchorX, revealAnchorY);
++        if (layout instanceof app.nebulagram.ui.NebulaMenuGroup) {
++            ((app.nebulagram.ui.NebulaMenuGroup) layout).anchor(scrimView, revealAnchorX, revealAnchorY);
++        }
+         app.nebulagram.ui.NebulaMenuStyle.styleRows(layout, resourcesProvider);
+         actionBarPopupWindow.setScaleOut(scaleOut);
+         actionBarPopupWindow.showAtLocation(

@@ -228,6 +228,7 @@ jobs:
           python3 scripts/check-tab-lens-motion.py
           python3 scripts/check-liquid-popup.py
           python3 scripts/check-menu-api.py
+          python3 scripts/check-menu-rows.py
           python3 scripts/check-menu-focus.py
           python3 scripts/check-menu-reference.py
           python3 scripts/check-menu-anchor-shape.py

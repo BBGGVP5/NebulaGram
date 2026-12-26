@@ -27,6 +27,10 @@ public class ActionBarPopupWindow {public static class ActionBarPopupWindowLayou
  public app.nebulagram.ui.NebulaMenuReveal nebulaReveal;public boolean shownFromBottom;public ActionBarPopupWindowLayout(android.content.Context c){super(c);}
  public int getItemsCount(){return 0;}public android.view.View getItemAt(int i){return getChildAt(i);}
  public android.graphics.drawable.Drawable getBackgroundDrawable(){return getBackground();}}}''',
+    'org/telegram/ui/ActionBar/ActionBarMenuSubItem.java': '''package org.telegram.ui.ActionBar;
+public class ActionBarMenuSubItem extends android.widget.FrameLayout {
+ public ActionBarMenuSubItem(android.content.Context c){super(c);}
+ }''',
     'org/telegram/ui/ActionBar/ActionBarMenu.java': '''package org.telegram.ui.ActionBar;
 public class ActionBarMenu extends android.widget.LinearLayout {public ActionBarMenu(android.content.Context c){super(c);}}''',
     'org/telegram/ui/ActionBar/ActionBarMenuItem.java': '''package org.telegram.ui.ActionBar;
@@ -49,7 +53,7 @@ public class SpringAnimation {public <T> SpringAnimation(T x,FloatPropertyCompat
     'androidx/dynamicanimation/animation/SpringForce.java': '''package androidx.dynamicanimation.animation;
 public class SpringForce {public SpringForce(float v){}public SpringForce setStiffness(float x){return this;}public SpringForce setDampingRatio(float x){return this;} }''',
     'app/nebulagram/ui/NebulaMenuStyle.java': '''package app.nebulagram.ui;
-public class NebulaMenuStyle {public static boolean animated(){return true;}public static boolean animated(org.telegram.ui.ActionBar.ActionBarPopupWindow.ActionBarPopupWindowLayout c){return c.nebulaReveal.isMorphEnabled();}public static float radius(){return 24;} }''',
+public class NebulaMenuStyle {public static boolean enabled(){return true;}public static int drawnTint(android.view.View v,Object o){return 0;}public static boolean animated(){return true;}public static boolean animated(org.telegram.ui.ActionBar.ActionBarPopupWindow.ActionBarPopupWindowLayout c){return c.nebulaReveal.isMorphEnabled();}public static float radius(){return 24;} }''',
     'app/nebulagram/ui/NebulaShapeProgress.java': 'package app.nebulagram.ui;class NebulaShapeProgress {static boolean reducedMotion(){return false;}}',
     'app/nebulagram/ui/NebulaGlass.java': '''package app.nebulagram.ui;
 public class NebulaGlass {public static float refraction(){return 1;}public static boolean reduced(){return false;}public static boolean animations(){return true;}public static boolean highlights(){return true;} }''',
@@ -65,7 +69,7 @@ with tempfile.TemporaryDirectory(prefix='nebula-menu-api-') as folder:
         path = work / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(source, encoding='utf-8')
-    production = ['NebulaGlassTouch.java', 'NebulaGlassPulse.java', 'NebulaTabLens.java', 'NebulaMenuReveal.java', 'NebulaMenuMotion.java', 'NebulaMenuBubble.java',
+    production = ['NebulaMenuRows.java', 'NebulaMenuGroup.java', 'NebulaGlassTouch.java', 'NebulaGlassPulse.java', 'NebulaTabLens.java', 'NebulaMenuReveal.java', 'NebulaMenuMotion.java', 'NebulaMenuBubble.java',
                   'NebulaMenuFocus.java', 'NebulaSelectionGlass.java', 'NebulaMenuViewport.java', 'NebulaLinkClipboard.java']
     subprocess.run(['javac', '-encoding', 'UTF-8', '-cp', str(platforms[-1]), '-d', folder,
                     *map(str, work.rglob('*.java')), *[str(ui / name) for name in production]], check=True)

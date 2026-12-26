@@ -70,7 +70,7 @@ public final class NebulaMenuBackdrop {
         BlurredBackgroundDrawable material = factory.create(popup, true)
                 .setColorProvider(sheet ? NebulaMenuStyle.sheetProvider(provider) : NebulaMenuStyle.provider(provider)).setRadius(NebulaMenuStyle.radius())
                 .setPadding(padded ? AndroidUtilities.dp(8) : 0).setHasPadding(padded);
-        material.setThickness(AndroidUtilities.dp(5)); material.setIntensity(NebulaGlass.refraction());
+        material.setThickness(AndroidUtilities.dp(sheet ? 5 : 10)); material.setIntensity(NebulaGlass.refraction());
         popup.setBackground(material);
         int[] origin = new int[2], position = new int[2];
         ViewTreeObserver.OnPreDrawListener capture = () -> {

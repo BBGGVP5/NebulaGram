@@ -63,8 +63,10 @@ public final class NebulaMenuReveal {
         if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE && !touching) {
             if (action == MotionEvent.ACTION_MOVE) NebulaHaptics.tick(host);
             touching = true; touchX = event.getRawX(); touchY = event.getRawY();
-            contactX = contact(event.getX(), host.getWidth());
-            contactY = contact(event.getY(), host.getHeight());
+            // The overflow button can forward events in its own local space.
+            host.getLocationOnScreen(location);
+            contactX = contact(touchX - location[0], host.getWidth());
+            contactY = contact(touchY - location[1], host.getHeight());
             springX.animateToFinalPosition(contactX);
             springY.animateToFinalPosition(contactY);
         }
