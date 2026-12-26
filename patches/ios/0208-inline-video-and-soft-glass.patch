@@ -1,0 +1,284 @@
+diff --git a/submodules/TelegramUI/Components/ChatControllerInteraction/Sources/ChatControllerInteraction.swift b/submodules/TelegramUI/Components/ChatControllerInteraction/Sources/ChatControllerInteraction.swift
+--- a/submodules/TelegramUI/Components/ChatControllerInteraction/Sources/ChatControllerInteraction.swift
++++ b/submodules/TelegramUI/Components/ChatControllerInteraction/Sources/ChatControllerInteraction.swift
+@@ -382,6 +382,8 @@
+     public var recommendedChannelsOpenUp: Bool = false
+     public var enableFullTranslucency: Bool = true
+     public var chatIsRotated: Bool = true
++    // Scoped to this chat. The picker must never re-enable history reads.
++    public weak var nebulaMediaPicker: AnyObject?
+     public var canReadHistory: Bool = false
+     public var summarizedMessageIds: Set<EngineMessage.Id> = Set()
+     public var focusedTextInputIsMedia: Bool = false
+diff --git a/submodules/TelegramUI/Sources/ChatControllerOpenAttachmentMenu.swift b/submodules/TelegramUI/Sources/ChatControllerOpenAttachmentMenu.swift
+--- a/submodules/TelegramUI/Sources/ChatControllerOpenAttachmentMenu.swift
++++ b/submodules/TelegramUI/Sources/ChatControllerOpenAttachmentMenu.swift
+@@ -488,7 +488,9 @@
+                     }
+                     return false
+                 }
+-                attachmentController.didDismiss = { [weak self] in
++                attachmentController.didDismiss = { [weak self, weak attachmentController] in
++                    guard self?.attachmentController === attachmentController else { return }
++                    self?.controllerInteraction?.nebulaMediaPicker = nil
+                     self?.attachmentController = nil
+                     self?.canReadHistory.set(true)
+                 }
+@@ -502,6 +504,11 @@
+                 attachmentController.requestController = { [weak self, weak attachmentController] type, completion in
+                     guard let strongSelf = self else {
+                         return true
++                    }
++                    if case .gallery = type {
++                        strongSelf.controllerInteraction?.nebulaMediaPicker = attachmentController
++                    } else {
++                        strongSelf.controllerInteraction?.nebulaMediaPicker = nil
+                     }
+                     switch type {
+                     case .gallery:
+diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageMediaBubbleContentNode/Sources/ChatMessageMediaBubbleContentNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageMediaBubbleContentNode/Sources/ChatMessageMediaBubbleContentNode.swift
+--- a/submodules/TelegramUI/Components/Chat/ChatMessageMediaBubbleContentNode/Sources/ChatMessageMediaBubbleContentNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatMessageMediaBubbleContentNode/Sources/ChatMessageMediaBubbleContentNode.swift
+@@ -32,7 +32,9 @@
+     
+     override public var visibility: ListViewItemNodeVisibility {
+         didSet {
+-            self.interactiveImageNode.visibility = self.visibility != .none
++            self.interactiveImageNode.nebulaSetBubbleVisibility(
++                self.visibility != .none, behindPicker: self.item?.controllerInteraction.nebulaMediaPicker != nil
++            )
+         }
+     }
+     
+diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveMediaNode/Sources/ChatMessageInteractiveMediaNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveMediaNode/Sources/ChatMessageInteractiveMediaNode.swift
+--- a/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveMediaNode/Sources/ChatMessageInteractiveMediaNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveMediaNode/Sources/ChatMessageInteractiveMediaNode.swift
+@@ -508,8 +508,29 @@
+     private var secretTimer: SwiftSignalKit.Timer?
+     
+     public var visibilityPromise = ValuePromise<Bool>(false, ignoreRepeated: true)
++    // A keyboard-to-picker relayout may report .none and then visible in the
++    // same pass. Avoid tearing down a playing decoder between those callbacks.
++    // A real disappearance still detaches on the next main queue turn.
++    private var nebulaPendingDetach = false
++    public func nebulaSetBubbleVisibility(_ visible: Bool, behindPicker: Bool) {
++        if !visible, behindPicker, self.visibility, self.internallyVisible,
++           self.message?.containsSecretMedia == false, let file = self.media as? TelegramMediaFile,
++           file.isVideo, !file.isInstantVideo, !file.isVideoSticker,
++           self.videoNode?.canAttachContent == true, let status = self.playerStatus, case .playing = status.status {
++            if self.nebulaPendingDetach { return }
++            self.nebulaPendingDetach = true
++            DispatchQueue.main.async { [weak self] in
++                guard let self, self.nebulaPendingDetach else { return }
++                self.visibility = false
++            }
++        } else {
++            self.visibility = visible
++        }
++    }
++
+     public var visibility: Bool = false {
+         didSet {
++            self.nebulaPendingDetach = false
+             self.updateVisibility()
+         }
+     }
+diff --git a/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift b/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
+--- a/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
++++ b/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
+@@ -673,6 +673,7 @@
+     private var nebulaObservation: SettingsObservation?
+     private let nebulaDepthView = UIView()
+     private let nebulaMaterial = UIVisualEffectView()
++    private let nebulaSheen = CAGradientLayer()
+     private var nebulaMaterialState: NebulaGlassMaterialState?
+     private lazy var nebulaMaterialClip = ClippingShapeContext(view: self.nebulaMaterial)
+     private let nebulaFallback = UIView()
+@@ -751,6 +752,12 @@
+         super.init(frame: frame)
+         nebulaMaterial.isUserInteractionEnabled = false
+         nebulaMaterial.clipsToBounds = true
++        nebulaSheen.startPoint = CGPoint(x: 0.15, y: 0)
++        nebulaSheen.endPoint = CGPoint(x: 0.75, y: 1)
++        nebulaSheen.locations = [0, 0.48, 1]
++        nebulaSheen.colors = [UIColor.white.withAlphaComponent(0.08).cgColor, UIColor.clear.cgColor,
++            UIColor.black.withAlphaComponent(0.04).cgColor]
++        nebulaMaterial.contentView.layer.addSublayer(nebulaSheen)
+         insertSubview(nebulaMaterial, at: 0)
+         nebulaDepthView.isUserInteractionEnabled = false
+         insertSubview(nebulaDepthView, at: 0)
+@@ -1011,32 +1018,23 @@
+             
+             if let foregroundView = self.foregroundView {
+                 let fillColor: UIColor
+-                let borderWidthFactor: CGFloat
+                 switch tintColor.kind {
+                 case .panel, .untinted:
+-                    borderWidthFactor = 1.0
+                     if isDark {
+                         fillColor = UIColor(white: 1.0, alpha: 1.0).mixedWith(.black, alpha: 1.0 - 0.11).withAlphaComponent(0.85)
+                     } else {
+                         fillColor = UIColor(white: 1.0, alpha: 0.7)
+                     }
+                 case .clear:
+-                    borderWidthFactor = 2.0
+                     fillColor = UIColor(white: 1.0, alpha: 0.0)
+-                case let .custom(style, color):
++                case let .custom(_, color):
+                     fillColor = color
+-                    switch style {
+-                    case .clear:
+-                        borderWidthFactor = 2.0
+-                    case .default:
+-                        borderWidthFactor = 1.0
+-                    }
+                 }
+                 switch shape {
+                 case let .roundedRect(cornerRadius):
+-                    foregroundView.image = GlassBackgroundView.generateLegacyGlassImage(size: CGSize(width: cornerRadius * 2.0, height: cornerRadius * 2.0), inset: shadowInset, borderWidthFactor: drawsMaterialBorder ? borderWidthFactor : 0.0, isDark: isDark, fillColor: fillColor)
++                    foregroundView.image = GlassBackgroundView.generateLegacyGlassImage(size: CGSize(width: cornerRadius * 2.0, height: cornerRadius * 2.0), inset: shadowInset, borderWidthFactor: 0.0, isDark: isDark, fillColor: fillColor)
+                 case let .customRoundedRect(cornerRadii):
+-                    foregroundView.image = GlassBackgroundView.generateLegacyGlassImage(cornerRadii: GlassBackgroundView.clampedCornerRadii(size: size, cornerRadii: cornerRadii), inset: shadowInset, borderWidthFactor: drawsMaterialBorder ? borderWidthFactor : 0.0, isDark: isDark, fillColor: fillColor)
++                    foregroundView.image = GlassBackgroundView.generateLegacyGlassImage(cornerRadii: GlassBackgroundView.clampedCornerRadii(size: size, cornerRadii: cornerRadii), inset: shadowInset, borderWidthFactor: 0.0, isDark: isDark, fillColor: fillColor)
+                 }
+                 #if DEBUG
+                 //foregroundView.image = nil
+@@ -1105,8 +1103,17 @@
+         foregroundView?.isHidden = nebulaCustom || material
+         let nebulaHighlights = NebulaSettingsStore.shared.glassHighlights && !reduced
+         legacyHighlightContainerView?.isHidden = nebulaCustom || !nebulaHighlights || !drawsMaterialBorder
+-        nebulaMaterial.layer.borderWidth = drawsMaterialBorder && nebulaCustom && nebulaHighlights ? 0.8 : 0.0
+-        nebulaMaterial.layer.borderColor = UIColor.white.withAlphaComponent(isDark ? 0.22 : 0.70).cgColor
++        // The native lens already renders its own specular highlights. On
++        // earlier systems use a soft directional reflection, not a white rim.
++        CATransaction.begin()
++        CATransaction.setDisableActions(true)
++        nebulaSheen.isHidden = !nebulaCustom || !isVisible || !drawsMaterialBorder || !nebulaHighlights
++        if #available(iOS 26.0, *), nebulaStyle == 1 { nebulaSheen.isHidden = true }
++        if !nebulaSheen.isHidden {
++            nebulaSheen.frame = CGRect(origin: .zero, size: size)
++            nebulaSheen.opacity = isDark ? 0.72 : 1.0
++        }
++        CATransaction.commit()
+         let nebulaDepth = NebulaSettingsStore.shared.glassDepthEnabled ? CGFloat(NebulaSettingsStore.shared.glassDepth) / 100.0 : 0.0
+         if let shadowView = self.shadowView {
+             shadowView.alpha = !material && isVisible && !nebulaCustom ? nebulaDepth : 0.0
+@@ -1115,9 +1122,9 @@
+         if !nebulaDepthView.isHidden {
+             nebulaDepthView.frame = CGRect(origin: .zero, size: size)
+             nebulaDepthView.layer.shadowColor = UIColor.black.cgColor
+-            nebulaDepthView.layer.shadowOpacity = Float(0.08 + nebulaDepth * 0.38)
+-            nebulaDepthView.layer.shadowRadius = 4.0 + nebulaDepth * 18.0
+-            nebulaDepthView.layer.shadowOffset = CGSize(width: 0.0, height: 2.0 + nebulaDepth * 9.0)
++            nebulaDepthView.layer.shadowOpacity = Float(0.06 + nebulaDepth * 0.24)
++            nebulaDepthView.layer.shadowRadius = 4.0 + nebulaDepth * 12.0
++            nebulaDepthView.layer.shadowOffset = CGSize(width: 0.0, height: 1.0 + nebulaDepth * 6.0)
+             switch shape {
+             case let .roundedRect(radius):
+                 nebulaDepthView.layer.shadowPath = UIBezierPath(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: radius).cgPath
+@@ -1647,6 +1654,7 @@
+                 var ellipseRect = CGRect(origin: CGPoint(), size: size).insetBy(dx: inset, dy: inset)
+                 context.fillEllipse(in: ellipseRect)
+                 
++                guard borderWidthFactor > 0 else { return }
+                 let lineWidth: CGFloat = (isDark ? 0.8 : 0.8) * borderWidthFactor
+                 let strokeColor: UIColor
+                 let blendMode: CGBlendMode
+@@ -1768,6 +1776,7 @@
+             context.addPath(GlassBackgroundView.generateRoundedRectPath(rect: innerRect, cornerRadii: cornerRadii))
+             context.fillPath()
+ 
++            guard borderWidthFactor > 0 else { return }
+             let lineWidth: CGFloat = (isDark ? 0.8 : 0.8) * borderWidthFactor
+             let strokeColor: UIColor
+             let blendMode: CGBlendMode
+diff --git a/submodules/ItemListUI/Sources/ItemListController.swift b/submodules/ItemListUI/Sources/ItemListController.swift
+--- a/submodules/ItemListUI/Sources/ItemListController.swift
++++ b/submodules/ItemListUI/Sources/ItemListController.swift
+@@ -150,6 +150,15 @@
+     private var validLayout: ContainerViewLayout?
+     
+     public var additionalInsets: UIEdgeInsets = UIEdgeInsets()
++    /// Optional, non-scrolling accessory under the navigation bar.
++    public var nebulaPinnedSearch: UIView? {
++        didSet {
++            if oldValue !== nebulaPinnedSearch {
++                oldValue?.removeFromSuperview()
++                if self.validLayout != nil { self.requestLayout(transition: .immediate) }
++            }
++        }
++    }
+     public var additionalSectionInset: CGFloat = 0.0 {
+         didSet {
+             if oldValue != self.additionalSectionInset, self.validLayout != nil {
+@@ -647,7 +656,15 @@
+         super.containerLayoutUpdated(layout, transition: transition)
+         
+         self.controllerNode.navigationBarSideColumn = self.navigationBarSideColumnExtent(layout: layout)
+-        self.controllerNode.containerLayoutUpdated(layout, navigationBarHeight: self.cleanNavigationHeight, transition: transition, additionalInsets: self.additionalInsets)
++        var listTop = self.cleanNavigationHeight
++        if let search = self.nebulaPinnedSearch {
++            let host: UIView = self.controllerNode.view
++            if search.superview !== host { host.addSubview(search) }
++            let height = max(52.0, search.sizeThatFits(CGSize(width: layout.size.width, height: 60.0)).height)
++            search.frame = CGRect(x: 0.0, y: listTop, width: layout.size.width, height: height)
++            listTop += height
++        }
++        self.controllerNode.containerLayoutUpdated(layout, navigationBarHeight: listTop, transition: transition, additionalInsets: self.additionalInsets)
+     }
+ 
+     @objc func leftNavigationButtonPressed() {
+diff --git a/submodules/TelegramUI/Components/Chat/ChatAvatarNavigationNode/Sources/ChatAvatarNavigationNode.swift b/submodules/TelegramUI/Components/Chat/ChatAvatarNavigationNode/Sources/ChatAvatarNavigationNode.swift
+--- a/submodules/TelegramUI/Components/Chat/ChatAvatarNavigationNode/Sources/ChatAvatarNavigationNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatAvatarNavigationNode/Sources/ChatAvatarNavigationNode.swift
+@@ -64,6 +64,14 @@
+     }()
+ 
+     // Move the existing node, including story rings and video, without restarting its image signal.
++    public func nebulaAvatarContains(_ point: CGPoint, in host: UIView) -> Bool {
++        guard self.nebulaShowsMenu, self.containerNode.view.superview === host else { return false }
++        let local = self.containerNode.view.convert(point, from: host)
++        let frame = self.avatarNode.frame
++        let radius = min(frame.width, frame.height) * self.nebulaAvatarFraction
++        return UIBezierPath(roundedRect: frame, cornerRadius: radius).contains(local)
++    }
++
+     public func nebulaPlaceAvatar(in host: UIView?, tint: UIColor) -> Bool {
+         if let host, self.contextActionIsEnabled, self.contextAction != nil, self.communityAvatarBadgeBackgroundView?.isHidden != false {
+             if self.containerNode.view.superview !== host {
+diff --git a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleComponent.swift b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleComponent.swift
+--- a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleComponent.swift
++++ b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleComponent.swift
+@@ -157,7 +157,18 @@
+     private var activities: ChatTitleComponent.Activities?
+     private var nebulaSettingsObservation: SettingsObservation?
+     private var nebulaWasMaterial = NebulaExpressive.enabled
+-    private let nebulaAvatarButton = UIButton(type: .custom)
++    private final class AvatarButton: UIButton {
++        var accepts: ((CGPoint, UIView) -> Bool)?
++        override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
++            guard super.point(inside: point, with: event) else { return false }
++            if UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning { return true }
++            return self.accepts?(point, self) ?? true
++        }
++    }
++    private let nebulaAvatarButton = AvatarButton(frame: .zero)
++    public var nebulaAvatarContains: ((CGPoint, UIView) -> Bool)? {
++        didSet { self.nebulaAvatarButton.accepts = self.nebulaAvatarContains }
++    }
+     public var nebulaPlaceAvatar: ((UIView?, UIColor) -> Bool)?
+     public var nebulaAvatarTapped: (() -> Void)?
+ 
+diff --git a/submodules/TelegramUI/Sources/ChatController.swift b/submodules/TelegramUI/Sources/ChatController.swift
+--- a/submodules/TelegramUI/Sources/ChatController.swift
++++ b/submodules/TelegramUI/Sources/ChatController.swift
+@@ -6709,6 +6709,9 @@
+             chatInfoButtonItem = UIBarButtonItem(customDisplayNode: avatarNode)!
+             self.avatarNode = avatarNode
+             if case .peer = chatLocation {
++                self.chatTitleView?.nebulaAvatarContains = { [weak avatarNode] point, host in
++                    return avatarNode?.nebulaAvatarContains(point, in: host) ?? false
++                }
+                 self.chatTitleView?.nebulaPlaceAvatar = { [weak self, weak avatarNode] host, tint in
+                     guard let self, let avatarNode else { return false }
+                     let moved = avatarNode.nebulaPlaceAvatar(in: host, tint: tint)

@@ -12,6 +12,25 @@ import ItemListPeerItem
 import NebulaSettingsContract
 import RadialStatusNode
 
+private final class NebulaDirectorySearch: UISearchBar, UISearchBarDelegate {
+    var changed: ((String) -> Void)?
+
+    func searchBar(_ searchBar: UISearchBar, textDidChange searchText: String) {
+        changed?(searchText)
+    }
+
+    func searchBarSearchButtonClicked(_ searchBar: UISearchBar) {
+        searchBar.resignFirstResponder()
+    }
+
+    func update(theme: PresentationTheme, russian: Bool) {
+        placeholder = russian ? "Поиск по настройкам" : "Search settings"
+        backgroundColor = theme.list.blocksBackgroundColor
+        tintColor = theme.list.itemAccentColor
+        overrideUserInterfaceStyle = theme.overallDarkAppearance ? .dark : .light
+    }
+}
+
 private final class NebulaSettingsArguments {
     let context: AccountContext
     let update: (Bool) -> Void
@@ -48,6 +67,8 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
     /// Root page entry inside one of the Interface / Features / Accounts and security / NebulaGram groups.
     case group(Int32, Int, String, String, String)
     case search(String, String)
+    case shortcuts(String?, Bool, Bool, Bool)
+    case transitionPreview(Int, Bool)
     case empty(String)
     case toolsHeader(String)
     case appearanceHeader(String)
@@ -81,7 +102,8 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
     var section: ItemListSectionId {
         switch self {
         case .introduction: return -2
-        case .search, .empty: return -1
+        case .search, .empty, .shortcuts: return -1
+        case .transitionPreview: return 1
         case let .group(section, _, _, _, _): return section
         case let .category(index, _, _, _):
             switch index {
@@ -118,11 +140,13 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
     private var order: Int {
         switch self {
         case .introduction: return -3
-        case let .group(_, index, _, _, _): return [2, 3, 7, 30, 31, 1, 18].firstIndex(of: index) ?? index
+        case let .group(_, index, _, _, _): return [2, 3, 7, 39, 30, 31, 1, 18].firstIndex(of: index) ?? index
         case .category(38, _, _, _): return 48
         case .category(39, _, _, _): return 49
         case .category(40, _, _, _): return 44
         case let .category(index, _, _, _): return index == 35 ? 110 : index == 34 ? 115 : index == 33 ? 95 : index == 30 ? 35 : index == 7 ? 45 : index == 31 ? 48 : index == 8 ? 35 : index * 10
+        case .shortcuts: return -1
+        case .transitionPreview: return 48
         case .search: return -2
         case .empty: return -1
         case .toolsHeader: return 0
@@ -184,6 +208,8 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
         case .introduction: return -3
         case let .category(index, _, _, _): return Int32(200 + index)
         case let .group(_, index, _, _, _): return Int32(600 + index)
+        case .shortcuts: return 801
+        case .transitionPreview: return 802
         case .search: return 19
         case .empty: return 20
         case .toolsHeader: return 16
@@ -345,6 +371,13 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
             return disclosure(title, detail, symbol, { arguments.openCategory?(index) })
         case let .group(_, index, title, detail, symbol):
             return disclosure(title, detail, symbol, { arguments.openCategory?(index) })
+        case let .shortcuts(icon, compact, labels, russian):
+            return NebulaSettingsIntroItem.shortcuts(theme: presentationData.theme, ru: russian, compact: compact,
+                captions: labels, icon: icon) { index in
+                if index == 0 { arguments.openIcons?() } else { arguments.openCategory?(index) }
+            }
+        case let .transitionPreview(style, russian):
+            return NebulaSettingsIntroItem.transition(theme: presentationData.theme, ru: russian, style: style)
         case let .search(value, placeholder):
             let magnifier = NSTextAttachment()
             magnifier.image = UIImage(systemName: "magnifyingglass", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .medium))?
@@ -412,6 +445,16 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
     let store = NebulaSettingsStore.shared
     let writeFailed = ValuePromise(false, ignoreRepeated: true)
     let searchQuery = ValuePromise(search, ignoreRepeated: true)
+    let iconChoice = ValuePromise(UIApplication.shared.alternateIconName ?? "", ignoreRepeated: true)
+    let pinnedSearch = page == 0 ? NebulaDirectorySearch(frame: .zero) : nil
+    if let pinnedSearch {
+        pinnedSearch.searchBarStyle = .minimal
+        pinnedSearch.autocorrectionType = .no
+        pinnedSearch.autocapitalizationType = .none
+        pinnedSearch.text = search
+        pinnedSearch.delegate = pinnedSearch
+        pinnedSearch.changed = { searchQuery.set($0) }
+    }
     let loadingStyle = ValuePromise(NebulaMediaProgressStyle.current, ignoreRepeated: true)
     let transfer = NebulaSettingsFileTransfer(store: store, isRussian: {
         context.sharedContext.currentPresentationData.with { $0 }.strings.baseLanguageCode.lowercased().hasPrefix("ru")
@@ -435,16 +478,17 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
     arguments.searchUpdated = { searchQuery.set($0) }
     let communityReload = ValuePromise(0, ignoreRepeated: false)
     var communityPeer: EnginePeer?
-    let signal = combineLatest(queue: .mainQueue(), context.sharedContext.presentationData, combineLatest(settings, loadingStyle.get()), writeFailed.get(), searchQuery.get(), communityReload.get() |> mapToSignal { _ -> Signal<NebulaCommunityState, NoError> in
+    let signal = combineLatest(queue: .mainQueue(), context.sharedContext.presentationData, combineLatest(settings, loadingStyle.get(), iconChoice.get()), writeFailed.get(), searchQuery.get(), communityReload.get() |> mapToSignal { _ -> Signal<NebulaCommunityState, NoError> in
         // The community row is on About (18), and can also appear in root search results.
         return page == 0 || page == 18 ? nebulaCommunity(context: context) : .single(NebulaCommunityState(peer: nil, count: nil))
     })
     |> deliverOnMainQueue
     |> map { presentationData, preferences, failed, query, community -> (ItemListControllerState, (ItemListNodeState, Any)) in
-        let (hideCounters, mediaStyle) = preferences
+        let (hideCounters, mediaStyle, iconName) = preferences
         // Follow the active Telegram theme, including custom backgrounds and accents.
         let ru = presentationData.strings.baseLanguageCode.lowercased().hasPrefix("ru")
         arguments.russian = ru
+        pinnedSearch?.update(theme: presentationData.theme, russian: ru)
         communityPeer = community.peer
         let modes = ru ? ["Автоматически", "Полное", "Облегчённое"] : ["Automatic", "Full", "Light"]
         let transitionModes = ru ? ["Стандартная", "Системная", "Spring"] : ["Standard", "System", "Spring"]
@@ -617,21 +661,21 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
         }
         let searching = !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         if page == 0 {
+            entries.removeAll { if case .search = $0 { return true } else { return false } }
             let rootEntries: [NebulaSettingsEntry] = [
-                .search(query, ru ? "Поиск настроек" : "Search settings"),
+                .shortcuts(iconName.isEmpty ? nil : iconName, store.compactBottomBar, store.showTabLabels, ru),
+                .chatHeader(0, ru ? "Подключение и аккаунт" : "Connection and account"),
                 .link("NebulaLink"),
-                // Each group answers one question, as on Android: how it looks,
-                // what it can do, whose it is and who we are.
                 .chatHeader(20, ru ? "Интерфейс" : "Interface"),
                 .group(20, 2, ru ? "Оформление" : "Appearance", ru ? "Тема, стекло, значки и анимации" : "Theme, glass, icons and motion", "paintpalette"),
                 .group(20, 3, ru ? "Чаты" : "Chats", ru ? "Шапка, пузыри, поле ввода и меню сообщений" : "Header, bubbles, composer and message menu", "bubble.left"),
                 .group(20, 7, ru ? "Навигация" : "Navigation", ru ? "Нижняя панель и папки" : "Bottom bar and folders", "rectangle.bottomthird.inset.filled"),
-                .chatHeader(21, ru ? "Функции" : "Features"),
+                .chatHeader(21, ru ? "Медиа и помощники" : "Media and assistants"),
+                .group(21, 39, ru ? "Плеер и мини-плеер" : "Player and mini player", ru ? "Обложка, кнопки и жесты" : "Artwork, controls and gestures", "music.note"),
                 .group(21, 30, ru ? "ИИ и перевод" : "AI and translation", ru ? "Ассистент, перевод, расшифровка и голоса" : "Assistant, translation, transcription and voices", "sparkles"),
-                .chatHeader(22, ru ? "Аккаунты и настройки" : "Accounts and settings"),
-                .group(22, 31, ru ? "Аккаунты" : "Accounts", ru ? "Поиск, порядок и переключение" : "Search, order and switching", "person.2"),
-                .group(22, 1, ru ? "Основные" : "General", ru ? "Поведение приложения и копия настроек" : "App behavior and settings backup", "gearshape"),
-                .chatHeader(23, "NebulaGram"),
+                .group(0, 31, ru ? "Аккаунты" : "Accounts", ru ? "Поиск, порядок и переключение" : "Search, order and switching", "person.2"),
+                .group(0, 1, ru ? "Основные" : "General", ru ? "Поведение приложения и копия настроек" : "App behavior and settings backup", "gearshape"),
+                .chatHeader(23, ru ? "О NebulaGram" : "About NebulaGram"),
                 .group(23, 18, ru ? "О приложении" : "About", ru ? "Версия, значки, сообщество и поддержка" : "Version, badges, community and support", "info.circle")
             ]
             if searching {
@@ -671,6 +715,9 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
                     switch entry { case .support, .community, .buildInfo: return true; default: return false }
                 default: return false
                 }
+            }
+            if page == 2 && !UIAccessibility.isReduceMotionEnabled {
+                entries.append(.transitionPreview(store.transitionStyle, ru))
             }
             if page == 3 {
                 let titles = ru ? ["Список чатов", "Заголовок и меню", "Ввод сообщения", "Сообщения", "Истории"] : ["Chat list", "Header and menu", "Composer", "Messages", "Stories"]
@@ -743,6 +790,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
         return (state, (ItemListNodeState(presentationData: data, entries: entries, style: .blocks, animateChanges: false), arguments))
     }
     let controller = ItemListController(context: context, state: signal)
+    controller.nebulaPinnedSearch = pinnedSearch
     arguments.updateSectionInsets = { [weak controller] in
         controller?.additionalSectionInset = NebulaExpressive.iosSections ? 3.0 : 0.0
     }
@@ -1016,7 +1064,9 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
         guard let controller = controller, controller.presentedViewController == nil else { return }
         let data = context.sharedContext.currentPresentationData.with { $0 }
         let ru = data.strings.baseLanguageCode.lowercased().hasPrefix("ru")
-        controller.present(UINavigationController(rootViewController: NebulaIconController(russian: ru, theme: data.theme)), animated: true)
+        let picker = NebulaIconController(russian: ru, theme: data.theme)
+        picker.didChange = { iconChoice.set(UIApplication.shared.alternateIconName ?? "") }
+        controller.present(UINavigationController(rootViewController: picker), animated: true)
     }
     arguments.openBuildInfo = { [weak controller] in
         guard let controller = controller, controller.presentedViewController == nil else { return }

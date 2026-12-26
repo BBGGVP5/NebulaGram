@@ -23,7 +23,10 @@ def numbers(source):
 # Each page on the landing screen (and in nested pages) needs a destination.
 groups = [int(i) for i in re.findall(r'\.group\(\d+, (\d+), ru \?', settings)]
 categories = [int(i) for i in re.findall(r'\.category\((\d+), ru \?', settings)]
-assert groups == [2, 3, 7, 30, 31, 1, 18]
+assert groups == [2, 3, 7, 39, 30, 31, 1, 18]
+assert '.shortcuts(iconName.isEmpty ? nil : iconName' in settings
+assert 'controller.nebulaPinnedSearch = pinnedSearch' in settings and 'picker.didChange =' in settings
+assert 'entries.append(.transitionPreview(store.transitionStyle, ru))' in settings
 assert len(categories) == len(set(categories)) == 34
 assert {39, 40}.issubset(categories)
 destinations = between(settings, 'arguments.openCategory =', 'arguments.updateKey =')

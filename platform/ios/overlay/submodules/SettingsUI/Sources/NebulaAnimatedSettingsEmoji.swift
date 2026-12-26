@@ -26,7 +26,7 @@ final class NebulaAnimatedSettingsEmoji: UIView {
         self.context = context; self.emoji = emoji
         super.init(frame: .zero)
         isAccessibilityElement = false
-        fallback.text = emoji; fallback.font = .systemFont(ofSize: 72)
+        fallback.text = emoji; fallback.font = .systemFont(ofSize: 44)
         fallback.textAlignment = .center; addSubview(fallback)
         NotificationCenter.default.addObserver(self, selector: #selector(resumeApplication), name: UIApplication.didBecomeActiveNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(pauseApplication), name: UIApplication.willResignActiveNotification, object: nil)
@@ -82,7 +82,7 @@ final class NebulaAnimatedSettingsEmoji: UIView {
         sticker = node; insertSubview(node.view, belowSubview: fallback)
         let path = context.engine.resources.shortLivedResourceCachePathPrefix(id: EngineMediaResource.Id(file.resource.id))
         node.setup(source: AnimatedStickerResourceSource(account: context.account, resource: file.resource, isVideo: file.isVideoSticker),
-            width: Int(88 * UIScreen.main.scale), height: Int(88 * UIScreen.main.scale), playbackMode: .loop, mode: .direct(cachePathPrefix: path))
+            width: Int(52 * UIScreen.main.scale), height: Int(52 * UIScreen.main.scale), playbackMode: .loop, mode: .direct(cachePathPrefix: path))
         fetch.set(context.engine.resources.fetch(reference: .media(media: .standalone(media: file), resource: file.resource), userLocation: .other, userContentType: .other).start())
         active = false; rewind = true; setNeedsLayout(); updatePlayback()
     }

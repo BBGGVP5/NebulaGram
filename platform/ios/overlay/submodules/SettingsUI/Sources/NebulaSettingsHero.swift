@@ -13,16 +13,16 @@ final class NebulaSettingsHero: UIView {
 
     init(symbol: String, title: String, summary: String, context: AccountContext? = nil, theme: PresentationTheme? = nil) {
         super.init(frame: .zero)
-        stack.axis = .vertical
-        stack.spacing = 8
-        stack.alignment = .center
+        stack.axis = .horizontal
+        stack.spacing = 14
+        stack.alignment = .top
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
         NSLayoutConstraint.activate([
             stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 20),
             stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -20),
-            stack.topAnchor.constraint(equalTo: topAnchor, constant: 16),
-            stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -24)
+            stack.topAnchor.constraint(equalTo: topAnchor, constant: 10),
+            stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -16)
         ])
         let emoji = Self.emoji(for: symbol)
         let artwork: UIView
@@ -31,32 +31,35 @@ final class NebulaSettingsHero: UIView {
             animatedEmoji = animation; artwork = animation
         } else {
             let image = UILabel(); image.text = emoji; image.textAlignment = .center
-            image.font = .systemFont(ofSize: 72); artwork = image
+            image.font = .systemFont(ofSize: 44); artwork = image
         }
         artwork.isAccessibilityElement = false
         stack.addArrangedSubview(artwork)
-        artwork.widthAnchor.constraint(equalToConstant: 88).isActive = true
-        artwork.heightAnchor.constraint(equalToConstant: 88).isActive = true
-        stack.setCustomSpacing(12, after: artwork)
+        artwork.widthAnchor.constraint(equalToConstant: 52).isActive = true
+        artwork.heightAnchor.constraint(equalToConstant: 52).isActive = true
+        let copy = UIStackView()
+        copy.axis = .vertical
+        copy.spacing = 5
+        copy.alignment = .fill
+        stack.addArrangedSubview(copy)
         titleLabel.text = title
-        titleLabel.font = UIFontMetrics(forTextStyle: .title1).scaledFont(for: .systemFont(ofSize: 28, weight: .bold))
+        titleLabel.font = UIFontMetrics(forTextStyle: .title2).scaledFont(for: .systemFont(ofSize: 22, weight: .bold))
         titleLabel.adjustsFontForContentSizeCategory = true; titleLabel.numberOfLines = 0
-        titleLabel.textAlignment = .center; titleLabel.accessibilityTraits.insert(.header)
+        titleLabel.textAlignment = .natural; titleLabel.accessibilityTraits.insert(.header)
         titleLabel.textColor = theme?.list.itemPrimaryTextColor ?? .label
-        stack.addArrangedSubview(titleLabel)
+        copy.addArrangedSubview(titleLabel)
         summaryLabel.text = summary.trimmingCharacters(in: CharacterSet(charactersIn: ". "))
         summaryLabel.font = .preferredFont(forTextStyle: .subheadline)
         summaryLabel.adjustsFontForContentSizeCategory = true; summaryLabel.numberOfLines = 0
-        summaryLabel.textAlignment = .center; summaryLabel.textColor = theme?.list.itemSecondaryTextColor ?? .secondaryLabel
-        stack.addArrangedSubview(summaryLabel)
-        summaryLabel.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
-        summaryLabel.heightAnchor.constraint(greaterThanOrEqualToConstant: summaryLabel.font.lineHeight * 2).isActive = true
+        summaryLabel.textAlignment = .natural; summaryLabel.textColor = theme?.list.itemSecondaryTextColor ?? .secondaryLabel
+        copy.addArrangedSubview(summaryLabel)
+        summaryLabel.isHidden = summaryLabel.text?.isEmpty != false
         statusLabel.font = .preferredFont(forTextStyle: .footnote)
         statusLabel.adjustsFontForContentSizeCategory = true
         statusLabel.numberOfLines = 0
-        statusLabel.textAlignment = .center
+        statusLabel.textAlignment = .natural
         statusLabel.textColor = .systemBlue
-        stack.addArrangedSubview(statusLabel)
+        copy.addArrangedSubview(statusLabel)
         statusLabel.isHidden = true
     }
 
