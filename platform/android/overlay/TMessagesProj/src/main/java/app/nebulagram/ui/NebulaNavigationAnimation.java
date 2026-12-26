@@ -18,17 +18,24 @@ public final class NebulaNavigationAnimation {
     public static boolean enabled() {
         return !NebulaGlass.reduced() && (Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled());
     }
+    public static boolean ios() {
+        return enabled() && NebulaGlass.animations() && NebulaTransitions.style() == NebulaTransitions.SPRING;
+    }
+
     public void start(View front, View back, boolean open, int style, java.util.function.Consumer<Float> progress, Runnable end) {
-        float width = Math.max(1, front.getWidth());
         java.util.function.Consumer<Float> frame = value -> {
             if (canceled) return;
             float p = Math.max(0, Math.min(1, value));
             front.setAlpha(1); back.setAlpha(1);
-            front.setTranslationX(open ? (1-p)*width : -(1-p)*width*.35f);
-            back.setTranslationX(open ? -p*width*.35f : p*width);
+            float width = Math.max(1, Math.max(front.getWidth(), back.getWidth()));
             View foreground = open ? front : back;
             View background = open ? back : front;
-            float scale = style == NebulaTransitions.SPRING ? (open ? .85f+.15f*p : 1-.15f*p) : 1;
+            float exposed = (open ? 1 - p : p) * width;
+            foreground.setTranslationX(exposed);
+            background.setTranslationX(style == NebulaTransitions.SPRING
+                    ? NebulaTransitions.parallax(width, exposed) : (exposed - width) * .35f);
+            // Keep the leading edge flush with its shadow throughout the push.
+            float scale = 1f;
             foreground.setScaleX(scale); foreground.setScaleY(scale);
             background.setScaleX(1); background.setScaleY(1);
             progress.accept(p);
@@ -37,7 +44,7 @@ public final class NebulaNavigationAnimation {
         if (!enabled()) { frame.accept(1f); end.run(); return; }
         if (style == NebulaTransitions.SPRING) {
             float mult = NebulaTransitions.speedMultiplier();
-            float stiffness = Math.max(225f, Math.min(3600f, 900f * mult * mult));
+            float stiffness = Math.max(156.25f, Math.min(2500f, 625f * mult * mult));
             spring = new SpringAnimation(new FloatValueHolder(0f));
             spring.setSpring(new SpringForce(1000f).setStiffness(stiffness).setDampingRatio(1f));
             spring.addUpdateListener((animation, value, velocity) -> frame.accept(value/1000f));

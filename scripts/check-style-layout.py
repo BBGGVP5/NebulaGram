@@ -23,6 +23,8 @@ methods = '\n'.join(method(source, signature) for signature in [
 bar = (tree / 'TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java').read_text(encoding='utf-8')
 center = method(bar, 'private boolean nebulaCenterTitle()')
 expanded = method(source, 'public boolean nebulaIsHeaderExpanded()')
+transitions = (root / 'platform/android/overlay/TMessagesProj/src/main/java/app/nebulagram/ui/NebulaTransitions.java').read_text(encoding='utf-8')
+settle = method(transitions, 'public static float settle(float t)')
 draw = method(switch, 'private void drawAlternative(Canvas canvas, int style)')
 motion = method(switch, 'public static int animationDuration(int style)') + method(switch, 'public static android.animation.TimeInterpolator animationInterpolator(int style)')
 java = '''class StyleLayoutCheck {
@@ -56,6 +58,11 @@ java = '''class StyleLayoutCheck {
   void drawCircle(float x,float y,float r,Paint p){bounds(x-r,y-r,x+r,y+r);}
   void drawRoundRect(RectF r,float x,float y,Paint p){bounds(r.l,r.t,r.r,r.b);}
  }
+ static class NebulaNavigationAnimation {static boolean active; static boolean ios(){return active;}}
+ static class NebulaTransitions {
+  static long scaleDuration(long ms){return ms;}
+''' + settle + '''
+ }
  static class Toggle {
   static final int LAYOUT_DIRECTION_RTL=1;int direction;
   int getLayoutDirection(){return direction;}
@@ -76,6 +83,9 @@ java = '''class StyleLayoutCheck {
    }
   }
   check(durations.size()==5,"Switch styles share one timing");
+  NebulaNavigationAnimation.active=true;
+  check(Toggle.animationDuration(0)==Toggle.animationDuration(1),"Shared iOS timing");
+  check(Toggle.animationInterpolator(0).getInterpolation(.5f)==NebulaTransitions.settle(.5f),"Shared iOS curve");
   int cases=0;
   for(float d:new float[]{1,2,2.75f,3.5f})for(boolean stories:new boolean[]{false,true})
   for(float p:new float[]{0,.5f,1})for(float slide:new float[]{0,.5f,1}){

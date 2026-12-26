@@ -34,13 +34,6 @@ public final class NebulaLens {
             new int[]{0x26f8fbff, 0x0ae7f1ff, 0x00dceaff}, new float[]{0f, .52f, 1f}, Shader.TileMode.CLAMP);
     private final Shader bounce = new RadialGradient(0f, 0f, 1f,
             new int[]{0x18ddf2ff, 0x06c1e7ff, 0x00b1dfff}, new float[]{0f, .46f, 1f}, Shader.TileMode.CLAMP);
-    private final Shader darkEdge = new LinearGradient(0, 0, .85f, .66f,
-            new int[]{0x94ffffff, 0x30f3faff, 0x09daebf9, 0x18eefaff, 0x62e7f4ff},
-            new float[]{0f, .23f, .51f, .79f, 1f}, Shader.TileMode.CLAMP);
-    private final Shader lightEdge = new LinearGradient(0, 0, .46f, .92f,
-            new int[]{0xfaffffff, 0xbcffffff, 0x15345976, 0x83ffffff},
-            new float[]{0f, .34f, .72f, 1f}, Shader.TileMode.CLAMP);
-
     private void light(Canvas canvas, Path shape, Shader shader, float rx, float ry, float x, float y, int alpha) {
         transform.setScale(rx, ry);
         transform.postTranslate(x, y);
@@ -68,12 +61,6 @@ public final class NebulaLens {
                     b.right - b.width() * (.10f + offset), b.bottom + glint * .13f,
                     Math.round((section ? 232 : dark ? 148 : 215) * coverage));
         }
-        // Single fractional hairline, independent of the RenderNode/fallback fill.
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeJoin(Paint.Join.ROUND);
-        paint.setStrokeWidth(Math.max(1f, AndroidUtilities.dpf2(section ? 1f : bubble ? .48f : .58f)));
-        light(c, shape, dark ? darkEdge : lightEdge, b.width(), b.height(),
-                b.left + b.width() * offset * .6f, b.top + b.height() * offset * .32f, Math.round(212 * coverage));
         paint.setShader(null);
     }
 
@@ -135,7 +122,6 @@ public final class NebulaLens {
         int tail = Color.alpha(fill) == 0 ? 0x04ffffff : androidx.core.graphics.ColorUtils.blendARGB(fill, 0xffabd5f8, dark ? .019f : .047f);
         d.setOrientation(GradientDrawable.Orientation.TL_BR);
         d.setColors(new int[]{light, fill, tail});
-        d.setStroke(Math.max(1, Math.round(AndroidUtilities.dpf2(.52f))), dark ? 0x1ee5f2ff : 0x13274562);
         return d;
     }
 }

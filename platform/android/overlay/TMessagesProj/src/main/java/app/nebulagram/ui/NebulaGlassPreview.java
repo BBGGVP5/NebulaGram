@@ -156,13 +156,6 @@ public final class NebulaGlassPreview extends View {
         paint.setAlpha(blur ? Math.round(NebulaGlass.opacity() * 255) : 255);
         canvas.drawRoundRect(capsule, dp(32), dp(32), paint);
         canvas.restoreToCount(save); paint.setAlpha(255);
-        if (NebulaGlass.highlights()) {
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(AndroidUtilities.dpf2(.65f));
-            paint.setColor(0x60ffffff);
-            canvas.drawRoundRect(capsule, dp(32), dp(32), paint);
-            paint.setStyle(Paint.Style.FILL);
-        }
     }
 
     @Override public boolean onTouchEvent(MotionEvent event) {

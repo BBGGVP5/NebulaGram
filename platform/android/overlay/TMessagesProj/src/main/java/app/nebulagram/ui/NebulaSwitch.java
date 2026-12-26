@@ -96,14 +96,13 @@ public class NebulaSwitch extends View {
     }
 
     public static int animationDuration(int style) {
-        return style == 1 ? 350 : style == 2 ? 240 : style == 3 ? 180 : style == 4 ? 205 : 230;
+        if (style == 1 || style == 0 && NebulaNavigationAnimation.ios()) return (int) NebulaTransitions.scaleDuration(290);
+        return style == 2 ? 240 : style == 3 ? 180 : style == 4 ? 205 : 230;
     }
 
     public static android.animation.TimeInterpolator animationInterpolator(int style) {
-        // iOS: быстрый старт и мягкая, почти пружинная посадка без перелёта
-        // (критически затухающая кривая, нормированная к точной единице).
-        return t -> style == 1 ? (float) ((1 - (1 + 7 * t) * Math.exp(-7 * t)) / (1 - 8 * Math.exp(-7)))
-                : style == 2 ? (1f - (float) Math.cos(Math.PI * t)) * .5f
+        if (style == 1 || style == 0 && NebulaNavigationAnimation.ios()) return NebulaTransitions::settle;
+        return t -> style == 2 ? (1f - (float) Math.cos(Math.PI * t)) * .5f
                 : style == 3 ? 1f - (1f - t) * (1f - t) : t * t * (3f - 2f * t);
     }
 

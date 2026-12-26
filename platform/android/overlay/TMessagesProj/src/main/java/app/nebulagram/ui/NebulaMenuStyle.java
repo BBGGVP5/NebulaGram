@@ -100,9 +100,7 @@ public final class NebulaMenuStyle {
         return new Material(provider)
                 .setBackgroundColor((r, dark) -> Theme.multAlpha(surface(r),
                         opacity()))
-                .setStrokeColorTop(0x30ffffff, 0x30ffffff)
-                .setStrokeColorBottom(0x12000000, 0x14ffffff)
-                .setStrokeWidth(AndroidUtilities.dpf2(.55f), AndroidUtilities.dpf2(.4f))
+                .setStrokeWidth(0f, 0f)
                 .setShadowColor(0x20000000, 0x38000000)
                 .setShadowLayer(AndroidUtilities.dpf2(4), 0, AndroidUtilities.dpf2(2)).build();
     }
@@ -127,9 +125,7 @@ public final class NebulaMenuStyle {
                 .setBackgroundColor((r, dark) -> Theme.multAlpha(
                         attachmentBase(Theme.getColor(Theme.key_dialogBackground, r), dark),
                         Math.max(readableModal ? (dark ? .88f : .91f) : (dark ? .64f : .73f), opacity())))
-                .setStrokeColorTop(0x30ffffff, 0x30ffffff)
-                .setStrokeColorBottom(0x12000000, 0x14ffffff)
-                .setStrokeWidth(AndroidUtilities.dpf2(.55f), AndroidUtilities.dpf2(.4f))
+                .setStrokeWidth(0f, 0f)
                 .setShadowColor(0x20000000, 0x38000000)
                 .setShadowLayer(AndroidUtilities.dpf2(4), 0, AndroidUtilities.dpf2(2)).build();
     }
@@ -139,7 +135,7 @@ public final class NebulaMenuStyle {
     public static Drawable fallback(Theme.ResourcesProvider provider) {
         GradientDrawable fill = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[] {ColorUtils.blendARGB(surface(provider), Color.WHITE, .06f), surface(provider)});
-        fill.setCornerRadius(radius()); fill.setStroke(AndroidUtilities.dp(1), 0x28ffffff);
+        fill.setCornerRadius(radius());
         return new MenuBackground(fill, surface(provider));
     }
     private static final class MenuBackground extends InsetDrawable {
@@ -215,14 +211,13 @@ public final class NebulaMenuStyle {
         ValueAnimator frame = ValueAnimator.ofFloat(0f, 1f);
         frame.setInterpolator(new android.view.animation.LinearInterpolator());
         frame.addUpdateListener(a -> {
-            // Keep the source visible for the first frames, then let the
-            // existing width and height springs settle independently.
-            float clock = (float) a.getAnimatedValue();
-            float t = clock * (.68f + clock * (.86f - .54f * clock));
+            // Sample the surface springs in real time. Re-easing the clock
+            // delayed the first frames and made the cascade jump on release.
+            float t = (float) a.getAnimatedValue();
             content.nebulaReveal.setProgress(t);
             if (cascade) NebulaMenuCascade.step(content, t);
         });
-        AnimatorSet set = new AnimatorSet(); set.playTogether(frame); set.setDuration(NebulaMenuBubble.OPEN_DURATION_MS);
+        AnimatorSet set = new AnimatorSet(); set.playTogether(frame); set.setDuration(NebulaTransitions.scaleDuration(NebulaMenuBubble.OPEN_DURATION_MS));
         set.addListener(new AnimatorListenerAdapter() {
             private boolean cancelled;
             @Override public void onAnimationCancel(Animator animation) { cancelled = true; if (cascade) NebulaMenuCascade.settle(content); }
@@ -239,10 +234,10 @@ public final class NebulaMenuStyle {
         frame.setInterpolator(new android.view.animation.LinearInterpolator());
         frame.addUpdateListener(a -> {
             float t = (float) a.getAnimatedValue();
-            content.nebulaReveal.setCloseProgress(t * (.75f + .25f * t));
+            content.nebulaReveal.setCloseProgress(t);
         });
         AnimatorSet set = new AnimatorSet(); set.playTogether(frame);
-        set.setDuration(content.nebulaReveal.getCloseDuration());
+        set.setDuration(NebulaTransitions.scaleDuration(content.nebulaReveal.getCloseDuration()));
         return set;
     }
 }

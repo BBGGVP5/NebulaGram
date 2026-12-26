@@ -22,14 +22,17 @@ final class NebulaGlassPulse {
     float value(long now) {
         float target = pressed ? 1f : 0f;
         if (!moving) return target;
-        float t = Math.max(0, now - start) / (pressed ? 175f : 310f);
+        float t = Math.max(0, now - start) / (pressed ? 155f : 305f);
         if (t >= 1f) {
             finish();
             return target;
         }
         // Fast rise, gently damped return. Short taps still have a visible tail.
         float k = 1f - t;
-        if (pressed) return 1f - (1f - from) * k * k * k;
-        return from * k * k * (1f + 2f * t) + (1f - from) * 3f * t * k * k * k;
+        float rest = (float) ((1 + 8.0 * t) * Math.exp(-8 * t));
+        float residual = (float) (9 * Math.exp(-8));
+        float rise = (1f - rest) / (1f - residual);
+        if (pressed) return from + (1f - from) * rise;
+        return from * (1f - rise) + (1f - from) * 3f * t * k * k * k;
     }
 }

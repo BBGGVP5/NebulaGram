@@ -17,8 +17,15 @@ def run_jvm_tests():
             "android/content/Context.java": "package android.content; public class Context { public static final int MODE_PRIVATE = 0; public SharedPreferences getSharedPreferences(String n, int m) { return new SharedPreferences(); } }",
             "android/content/SharedPreferences.java": """package android.content;
 public class SharedPreferences {
- public int getInt(String k, int d) { return d; }
- public boolean getBoolean(String k, boolean d) { return d; }
+ public static Integer transition;
+ public boolean contains(String k) { return k.equals("fragment_transition_style") && transition != null; }
+ public static boolean liquid = true, material;
+ public int getInt(String k, int d) {
+  return k.equals("fragment_transition_style") && transition != null ? transition : d;
+ }
+ public boolean getBoolean(String k, boolean d) {
+  return k.equals("liquid_animations") ? liquid : k.equals("expressive_design") ? material : d;
+ }
  public String getString(String k, String d) { return d; }
  public Editor edit() { return new Editor(); }
  public static class Editor {
@@ -50,7 +57,7 @@ public class SharedPreferences {
             p.write_text(body, encoding="utf-8")
             sources.append(str(p))
 
-        for name in ("NebulaText.java", "NebulaPeerId.java", "NebulaStreaks.java", "NebulaBottomBar.java", "NebulaTransitions.java"):
+        for name in ("NebulaText.java", "NebulaPeerId.java", "NebulaStreaks.java", "NebulaBottomBar.java", "NebulaTransitions.java", "NebulaHeaderHit.java"):
             sources.append(str(OVERLAY / name))
 
         check = work / "CallsStreaksCheck.java"
@@ -110,6 +117,36 @@ public class CallsStreaksCheck {
         ok(NebulaBottomBar.barHeightDp(100) == 56 && NebulaBottomBar.barHeightDp(135) == 76 && NebulaBottomBar.barHeightDp(80) == 45, "bar height scale");
         ok(NebulaBottomBar.barMaxWidthDp(100) == 328 && NebulaBottomBar.barMaxWidthDp(135) == 443, "bar width scale");
 
+        int[] circle = {20, 20, 20, 20};
+        for (int y = -2; y < 42; y++) for (int x = -2; x < 42; x++) {
+            double dx = x + .5 - 20, dy = y + .5 - 20;
+            ok(NebulaHeaderHit.contains(x + .5f, y + .5f, 40, 40, circle)
+                == (dx * dx + dy * dy <= 400), "only visible avatar accepts down");
+        }
+        ok(!NebulaHeaderHit.contains(2, 1, 200, 46, null), "transparent title corner");
+        ok(NebulaHeaderHit.contains(90, 1, 200, 46, null), "visible title");
+        ok(NebulaHeaderHit.contains(0, 0, 40, 40, new int[]{0, 20, 20, 20}), "square corner");
+        org.telegram.messenger.ApplicationLoader.applicationContext = new android.content.Context();
+        ok(NebulaTransitions.style() == NebulaTransitions.SPRING, "liquid navigation");
+        android.content.SharedPreferences.material = true;
+        ok(NebulaTransitions.style() == NebulaTransitions.STANDARD, "Material navigation");
+        android.content.SharedPreferences.material = false;
+        android.content.SharedPreferences.liquid = false;
+        ok(NebulaTransitions.style() == NebulaTransitions.STANDARD, "disabled motion");
+        android.content.SharedPreferences.liquid = true;
+        for (int style = 0; style <= 2; style++) {
+            android.content.SharedPreferences.transition = style;
+            ok(NebulaTransitions.style() == style, "explicit selection wins");
+        }
+        float prev = 0, closed = 0;
+        for (int i = 0; i <= 1000; i++) {
+            float t = i / 1000f;
+            float v = NebulaTransitions.settle(t), d = NebulaTransitions.dismiss(t);
+            ok(v >= prev && v <= 1 && d >= closed && d <= 1, "smooth travel");
+            ok(Math.abs(NebulaTransitions.parallax(1000, i) + .28f * (1000-i)) < .001f, "interactive return");
+            prev = v; closed = d;
+        }
+        ok(prev == 1 && closed == 1 && NebulaTransitions.settle(0) == 0, "exact endpoints");
         // 3. NebulaTransitions speed bounds.
         ok(NebulaTransitions.clampSpeed(1) == 50 && NebulaTransitions.clampSpeed(500) == 200, "speed clamp");
         ok(NebulaTransitions.scaleDuration(220, 100) == 220, "speed 1x");

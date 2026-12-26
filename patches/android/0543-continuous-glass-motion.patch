@@ -1,0 +1,353 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
+@@ -2509,7 +2509,10 @@
+                     child = findChildUnder(this, x, y, null);
+                 }
+ 
+-                boolean contains = false;
++                boolean contains = nebulaFloatingChatHeader && nebulaChatMenuHidden
++                        && !isSearchFieldVisible && getActionModeFactor() == 0f && nebulaChatAvatarContainer != null
++                        && nebulaChatAvatarContainer.nebulaAvatarHit(ev.getX() - nebulaChatAvatarContainer.getX(),
++                                ev.getY() - nebulaChatAvatarContainer.getY());
+                 contains |= glassDrawable != null && glassDrawable.getBounds().contains(x, y);
+                 if (child != null && child != chatAvatarContainer) {
+                     contains |= glassDrawableBack != null && glassDrawableBack.getBounds().contains(x, y);
+@@ -2542,6 +2545,12 @@
+     @Override
+     public boolean onTouchEvent(MotionEvent event) {
+         if (forceSkipTouches) {
++            return false;
++        }
++        // The visible title, avatar and back control already got first refusal.
++        // Leave the transparent gaps to the chat underneath.
++        if (nebulaFloatingChatHeader && nebulaChatMenuHidden && !isSearchFieldVisible
++                && getActionModeFactor() == 0f && event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+             return false;
+         }
+         return super.onTouchEvent(event) || interceptTouches;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java
+@@ -636,6 +636,7 @@
+     private AccelerateDecelerateInterpolator accelerateDecelerateInterpolator = new AccelerateDecelerateInterpolator();
+ 
+     public float innerTranslationX;
++    private boolean nebulaIosSwipe;
+     private app.nebulagram.ui.NebulaProfileTransition.Motion nebulaProfileSlide;
+ 
+     private void resetNebulaProfileSlide() {
+@@ -1304,6 +1305,12 @@
+         if ((inPreviewMode || transitionAnimationPreviewMode) && child == containerView) {
+             drawPreviewDrawables(canvas, containerView);
+         }
++        // Shift only the exposed content, leaving the clip, scrim and shadow
++        // in screen coordinates. No view properties survive a cancelled swipe.
++        if (child == containerViewBack && nebulaIosSwipe && (startedTracking || backAnimator != null)
++                && !newBackTransitions() && !isTransitionAnimationInProgress() && innerTranslationX > 0) {
++            canvas.translate(app.nebulagram.ui.NebulaTransitions.parallax(width, innerTranslationX), 0);
++        }
+         final boolean result = super.drawChild(canvas, child, drawingTime);
+         canvas.restoreToCount(restoreCount);
+ 
+@@ -1489,6 +1496,7 @@
+     private void prepareForMoving() {
+         maybeStartTracking = false;
+         startedTracking = true;
++        nebulaIosSwipe = !isSheet && !inPreviewMode && app.nebulagram.ui.NebulaNavigationAnimation.ios();
+         layoutToIgnore = containerViewBack;
+         containerViewBack.setVisibility(View.VISIBLE);
+         beginTrackingSent = false;
+@@ -1802,6 +1810,9 @@
+         });
+         backAnimator = animatorSet;
+         backAnimatorIsBack = backAnimation;
++        if (nebulaIosSwipe && !overrideTransition && !newBackTransitions() && nebulaProfileSlide == null) {
++            animatorSet.setInterpolator(app.nebulagram.ui.NebulaTransitions::settle);
++        }
+         animatorSet.start();
+         animationInProgress = true;
+         layoutToIgnore = containerViewBack;
+@@ -1954,7 +1965,9 @@
+ 
+     private void startLayoutAnimation(final boolean open, final boolean first, final boolean preview) {
+ 
+-        if (first && !preview && app.nebulagram.ui.NebulaTransitions.style() != app.nebulagram.ui.NebulaTransitions.STANDARD) {
++        boolean nativeProfile = newFragment instanceof org.telegram.ui.ProfileActivity
++                || oldFragment instanceof org.telegram.ui.ProfileActivity;
++        if (first && !preview && app.nebulagram.ui.NebulaTransitions.style() != app.nebulagram.ui.NebulaTransitions.STANDARD && !nativeProfile) {
+             if (animationRunnable != null) { AndroidUtilities.cancelRunOnUIThread(animationRunnable); animationRunnable = null; }
+             transitionAnimationStartTime = System.currentTimeMillis();
+             final app.nebulagram.ui.NebulaNavigationAnimation animation = new app.nebulagram.ui.NebulaNavigationAnimation();
+@@ -2015,7 +2028,7 @@
+                     dt = 18;
+                 }
+                 lastFrameTime = newTime;
+-                int transitionStyle = preview ? app.nebulagram.ui.NebulaTransitions.STANDARD : app.nebulagram.ui.NebulaTransitions.style();
++                int transitionStyle = preview || nativeProfile ? app.nebulagram.ui.NebulaTransitions.STANDARD : app.nebulagram.ui.NebulaTransitions.style();
+                 float duration = preview && open ? 190.0f : transitionStyle == app.nebulagram.ui.NebulaTransitions.SPRING ? 240.0f
+                         : transitionStyle == app.nebulagram.ui.NebulaTransitions.AOSP ? 130.0f : 150.0f;
+                 animationProgress += dt / duration;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BottomSheet.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BottomSheet.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BottomSheet.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BottomSheet.java
+@@ -1980,8 +1980,14 @@
+                 currentSheetAnimation.setDuration(openDuration);
+                 currentSheetAnimation.setInterpolator(openInterpolator);
+             }
+-            currentSheetAnimation.setStartDelay(waitingKeyboard ? 0 : 20);
+-            currentSheetAnimation.setInterpolator(openInterpolator);
++            if (!transitionFromRight && openDuration == 400 && openInterpolator == CubicBezierInterpolator.EASE_OUT_QUINT
++                    && app.nebulagram.ui.NebulaNavigationAnimation.ios()) {
++                currentSheetAnimation.setDuration(app.nebulagram.ui.NebulaTransitions.scaleDuration(385));
++                currentSheetAnimation.setInterpolator(app.nebulagram.ui.NebulaTransitions::settle);
++            } else {
++                currentSheetAnimation.setStartDelay(waitingKeyboard ? 0 : 20);
++                currentSheetAnimation.setInterpolator(openInterpolator);
++            }
+             int finalAccount = currentAccount;
+             notificationsLocker.lock();
+             currentSheetAnimation.addListener(new AnimatorListenerAdapter() {
+@@ -2269,6 +2275,9 @@
+                 if (transitionFromRight) {
+                     currentSheetAnimation.setDuration(200);
+                     currentSheetAnimation.setInterpolator(CubicBezierInterpolator.DEFAULT);
++                } else if (app.nebulagram.ui.NebulaNavigationAnimation.ios()) {
++                    currentSheetAnimation.setDuration(duration = (int) app.nebulagram.ui.NebulaTransitions.scaleDuration(245));
++                    currentSheetAnimation.setInterpolator(app.nebulagram.ui.NebulaTransitions::dismiss);
+                 } else {
+                     currentSheetAnimation.setDuration(duration = 250);
+                     currentSheetAnimation.setInterpolator(CubicBezierInterpolator.EASE_OUT);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
+@@ -78,6 +78,17 @@
+     private boolean nebulaInput;
+     private boolean nebulaBar;
+     private boolean nebulaBarOutline;
++    private boolean nebulaHome;
++    private Paint nebulaVolume;
++    private Matrix nebulaLightMatrix;
++
++    public void setNebulaHomeSurface() {
++        nebulaHome = true;
++        setShadowAlpha(0);
++        setThickness(dp(18));
++        setIntensity(.16f);
++        updateColors();
++    }
+ 
+     public void setNebulaInputSurface() {
+         nebulaInput = true;
+@@ -356,7 +367,7 @@
+             int opacity = android.graphics.Color.alpha(backgroundColor);
+             if (opacity > 0) {
+                 int limit = Math.round(255f * (app.nebulagram.ui.NebulaGlass.custom()
+-                        ? app.nebulagram.ui.NebulaGlass.opacity() : (nebulaInput ? .72f : nebulaBar ? .65f : .69f)));
++                        ? app.nebulagram.ui.NebulaGlass.opacity() : (nebulaHome ? .61f : nebulaInput ? .72f : nebulaBar ? .68f : .69f)));
+                 backgroundColor = (backgroundColor & 0x00ffffff) | (Math.min(opacity, limit) << 24);
+             }
+         }
+@@ -365,16 +376,7 @@
+         setShadowParams(dpf2(1f + depth * 12f), 0f, dpf2(depth * 5f));
+         strokeColorTop = app.nebulagram.ui.NebulaAppearance.glassHighlights() ? colorProvider.getStrokeColorTop() : 0;
+         strokeColorBottom = app.nebulagram.ui.NebulaAppearance.glassHighlights() ? colorProvider.getStrokeColorBottom() : 0;
+-        // the outline and the shadow may follow the theme too (e.g. compact mode's glass)
+-        if (nebulaLens && app.nebulagram.ui.NebulaGlass.highlights() && android.graphics.Color.alpha(backgroundColor) > 0) {
+-            // The shader supplies a directional bevel. Only the blur fallback
+-            // needs a stronger rim, or the two highlights would stack.
+-            if (!isLiquidGlassEffectEnabled()) {
+-                if (Color.alpha(strokeColorTop) < 84) strokeColorTop = 0x54f6fbff;
+-                if (Color.alpha(strokeColorBottom) < 35) strokeColorBottom = 0x23daeaff;
+-            }
+-        }
+-        outlineShadowColor = colorProvider.getOutlineShadowColor();
++        outlineShadowColor = usesNebulaVolume() ? 0 : colorProvider.getOutlineShadowColor();
+         outlineColor = colorProvider.getOutlineColor();
+         outlineWidth = colorProvider.getOutlineWidth();
+         if (colorProvider instanceof BlurredBackgroundProvider) {
+@@ -445,6 +447,33 @@
+                     outlineWidth, outlineColor);
+         }
+         return rimFromColors;
++    }
++
++    private boolean usesNebulaVolume() {
++        return liquidGlassEffectAllowed || nebulaHome || nebulaBar || nebulaInput
++                || colorProvider instanceof app.nebulagram.ui.NebulaMenuStyle.Material;
++    }
++
++    // Hardware glass already shades the refracted edge. A second outline
++    // would be visible even on a flat dark background. Use a soft interior
++    // gradient for the frosted fallback and across the full-width header.
++    private void drawNebulaVolume(Canvas canvas) {
++        if (getAlpha() == 0 || Color.alpha(backgroundColor) == 0 || boundProps.boundsWithPadding.isEmpty()
++                || !app.nebulagram.ui.NebulaGlass.highlights()
++                || (!nebulaHome && isLiquidGlassEffectEnabled() && canvas.isHardwareAccelerated())) return;
++        if (nebulaVolume == null) {
++            nebulaLightMatrix = new Matrix();
++            nebulaVolume = new Paint(Paint.ANTI_ALIAS_FLAG);
++            nebulaVolume.setShader(new android.graphics.LinearGradient(0, 0, nebulaHome ? .25f : .58f, 1f,
++                    new int[]{0x16c6def9, 0x03a5bad0, 0x00152638, 0x19112030},
++                    new float[]{0f, .34f, .62f, 1f}, Shader.TileMode.CLAMP));
++        }
++        Rect b = boundProps.boundsWithPadding;
++        nebulaLightMatrix.setScale(b.width(), b.height());
++        nebulaLightMatrix.postTranslate(b.left, b.top);
++        nebulaVolume.getShader().setLocalMatrix(nebulaLightMatrix);
++        nebulaVolume.setAlpha(getAlpha());
++        boundProps.draw(canvas, nebulaVolume);
+     }
+ 
+     private void drawRim(Canvas canvas, float alpha) {
+@@ -963,7 +992,11 @@
+         if (save >= 0 && app.nebulagram.ui.NebulaGlass.highlights()) {
+             boundProps.draw(canvas, contact.light(boundProps.boundsWithPadding, getAlpha()));
+         }
+-        drawRim(canvas, getAlpha() / 255f);
++        if (usesNebulaVolume()) {
++            drawNebulaVolume(canvas);
++        } else {
++            drawRim(canvas, getAlpha() / 255f);
++        }
+         if (save >= 0) canvas.restoreToCount(save);
+     }
+ 
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
+@@ -492,6 +492,13 @@
+         return super.drawChild(canvas, child, drawingTime);
+     }
+ 
++    public boolean nebulaAvatarHit(float x, float y) {
++        return nebulaCenteredTitle && !nebulaAvatarHiddenForSavedMessages
++                && avatarImageView.getVisibility() == VISIBLE && avatarImageView.getAlpha() > 0
++                && app.nebulagram.ui.NebulaHeaderHit.contains(x - avatarImageView.getX(), y - avatarImageView.getY(),
++                        avatarImageView.getWidth(), avatarImageView.getHeight(), avatarImageView.getRoundRadius());
++    }
++
+     public boolean ignoreTouches;
+     @Override
+     public boolean dispatchTouchEvent(MotionEvent ev) {
+@@ -500,12 +507,13 @@
+             float y = ev.getY();
+             int capsuleWidth = getNebulaCenteredHeaderWidth() - dp(12);
+             float capsuleLeft = app.nebulagram.ui.NebulaChatStyle.headerLeft(getWidth() + dp(12), capsuleWidth + dp(12));
+-            boolean inTitle = x >= capsuleLeft && x <= capsuleLeft + capsuleWidth
+-                    && y >= titleTextView.getTop() - dp(6)
+-                    && y <= titleTextView.getTop() + dp(46);
+-            boolean inAvatar = avatarImageView.getVisibility() == VISIBLE
+-                    && x >= avatarImageView.getLeft() - dp(2) && x <= avatarImageView.getRight() + dp(2)
+-                    && y >= avatarImageView.getTop() - dp(2) && y <= avatarImageView.getBottom() + dp(2);
++            boolean inTitle = app.nebulagram.ui.NebulaHeaderHit.contains(
++                    x - capsuleLeft, y - titleTextView.getTop() + dp(6), capsuleWidth, dp(46), null);
++            if (getParent() instanceof ActionBar && ((ActionBar) getParent()).getCenterGlassRect(titleGlass)) {
++                inTitle = app.nebulagram.ui.NebulaHeaderHit.contains(x + getX() - titleGlass.left,
++                        y + getY() - titleGlass.top, titleGlass.width(), titleGlass.height(), null);
++            }
++            boolean inAvatar = nebulaAvatarHit(x, y);
+             if (!inTitle && !inAvatar) return false;
+         }
+         if (ignoreTouches) return false;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+@@ -995,6 +995,7 @@
+                 if (nebulaHeaderGlass == null) {
+                     nebulaHeaderGlass = iBlur3FactoryLiquidGlass.create(this, BlurredBackgroundProviderImpl.topPanel(resourceProvider));
+                     nebulaHeaderGlass.setPadding(0);
++                    nebulaHeaderGlass.setNebulaHomeSurface();
+                     nebulaHeaderGlass.setRadius(0, 0, dp(22), dp(22));
+                 }
+                 nebulaHeaderGlass.setBounds(rectTmp);
+diff --git a/TMessagesProj/src/main/res/raw/liquid_glass_arrow_shader.agsl b/TMessagesProj/src/main/res/raw/liquid_glass_arrow_shader.agsl
+--- a/TMessagesProj/src/main/res/raw/liquid_glass_arrow_shader.agsl
++++ b/TMessagesProj/src/main/res/raw/liquid_glass_arrow_shader.agsl
+@@ -89,18 +89,16 @@
+     float limit = nebulaEdgeLimit(sd, band, refract_intensity);
+     float2 displacement = -n * band * max(refract_index - 1.0, 0.0) * refract_intensity * 2.0;
+     uv += displacement * min(1.0, limit / max(length(displacement), 0.001));
+-    float facing = dot(n, float2(-0.56, -0.82849));
+-    float reflection = facing * facing;
+-    reflection *= reflection;
+-    // Shift the brightest point along long flat sides as well as around corners.
++    // A broad lens, with two off-axis reflections inside the surface.
++    // The light and the occlusion both reach zero at the silhouette.
+     float2 local = p / max(size, float2(1.0));
+-    float sweep = clamp(0.50 + 0.50 * dot(n, float2(local.y, local.x)), 0.0, 1.0);
+-    float rim = 1.0 - smoothstep(0.0, 0.135, edge);
+-    float focus = 1.0 - smoothstep(0.0, 0.30, abs(edge - 0.42));
+-    // Opposite light on the inner bevel gives depth even over a flat colour.
+-    light = rim * (0.05 + sweep * 0.24 + reflection * (0.32 + 0.10 * facing))
+-          + focus * (0.004 + 0.07 * (1.0 - sweep) * max(-facing, 0.0));
+-    shade = (1.0 - smoothstep(0.0, 0.33, abs(edge - 0.21))) * (0.013 + 0.043 * sweep * max(facing, 0.0));
++    float facing = dot(n, float2(-0.49, -0.87172));
++    float lobe = smoothstep(0.0, 0.32, edge) * (1.0 - smoothstep(0.32, 1.0, edge));
++    float key = max(0.0, facing) * (0.50 - 0.36 * local.x);
++    float bounce = max(0.0, -facing) * (0.42 + 0.30 * local.x);
++    float concave = smoothstep(0.0, 0.12, edge) * (1.0 - smoothstep(0.12, 0.64, edge));
++    light = lobe * (0.105 * key + 0.055 * bounce);
++    shade = concave * (0.032 + 0.090 * max(0.0, -facing));
+   }
+   float2 tip = arrow_axis.zw * arrow.x;
+   uv = clamp(uv, center - size + 0.5 + min(tip, 0.0), center + size - 0.5 + max(tip, 0.0));
+@@ -112,10 +110,11 @@
+   float dark = 1.0 - smoothstep(0.35, 0.65, dot(tint.rgb, float3(0.2126, 0.7152, 0.0722)) / max(tint.a, 0.001));
+   float conflict = mix(1.0 - lum, lum, dark);
+   float adaptive = 1.0 - smoothstep(0.75, 1.0, tint.a);
+-  tint *= 1.0 - 0.59 * adaptive * (1.0 - smoothstep(0.12, 0.72, conflict)) * sampleColor.a;
++  tint *= 1.0 - 0.46 * adaptive * (1.0 - smoothstep(0.12, 0.72, conflict)) * sampleColor.a;
+   float4 outColor = tint + float4(sampleColor) * (1.0 - tint.a);
+   float strength = nebulaLighting * adaptive * smoothstep(0.0, 0.20, tint.a);
+   outColor.rgb *= 1.0 - shade * strength;
+-  outColor.rgb = mix(outColor.rgb, float3(outColor.a), light * strength);
++  float3 ambient = mix(float3(0.68, 0.81, 0.97) * outColor.a, outColor.rgb, 0.37);
++  outColor.rgb = mix(outColor.rgb, ambient, light * strength);
+   return half4(outColor);
+ }
+diff --git a/TMessagesProj/src/main/res/raw/liquid_glass_shader.agsl b/TMessagesProj/src/main/res/raw/liquid_glass_shader.agsl
+--- a/TMessagesProj/src/main/res/raw/liquid_glass_shader.agsl
++++ b/TMessagesProj/src/main/res/raw/liquid_glass_shader.agsl
+@@ -40,18 +40,16 @@
+     float limit = nebulaEdgeLimit(sd, band, refract_intensity);
+     float2 displacement = -n * band * max(refract_index - 1.0, 0.0) * refract_intensity * 2.0;
+     uv += displacement * min(1.0, limit / max(length(displacement), 0.001));
+-    float facing = dot(n, float2(-0.56, -0.82849));
+-    float reflection = facing * facing;
+-    reflection *= reflection;
+-    // Shift the brightest point along long flat sides as well as around corners.
++    // A broad lens, with two off-axis reflections inside the surface.
++    // The light and the occlusion both reach zero at the silhouette.
+     float2 local = p / max(size, float2(1.0));
+-    float sweep = clamp(0.50 + 0.50 * dot(n, float2(local.y, local.x)), 0.0, 1.0);
+-    float rim = 1.0 - smoothstep(0.0, 0.135, edge);
+-    float focus = 1.0 - smoothstep(0.0, 0.30, abs(edge - 0.42));
+-    // Opposite light on the inner bevel gives depth even over a flat colour.
+-    light = rim * (0.05 + sweep * 0.24 + reflection * (0.32 + 0.10 * facing))
+-          + focus * (0.004 + 0.07 * (1.0 - sweep) * max(-facing, 0.0));
+-    shade = (1.0 - smoothstep(0.0, 0.33, abs(edge - 0.21))) * (0.013 + 0.043 * sweep * max(facing, 0.0));
++    float facing = dot(n, float2(-0.49, -0.87172));
++    float lobe = smoothstep(0.0, 0.32, edge) * (1.0 - smoothstep(0.32, 1.0, edge));
++    float key = max(0.0, facing) * (0.50 - 0.36 * local.x);
++    float bounce = max(0.0, -facing) * (0.42 + 0.30 * local.x);
++    float concave = smoothstep(0.0, 0.12, edge) * (1.0 - smoothstep(0.12, 0.64, edge));
++    light = lobe * (0.105 * key + 0.055 * bounce);
++    shade = concave * (0.032 + 0.090 * max(0.0, -facing));
+   }
+   uv = clamp(uv, center - size + 0.5, center + size - 0.5);
+   half4 sampleColor = img.eval(uv);
+@@ -62,10 +60,11 @@
+   float dark = 1.0 - smoothstep(0.35, 0.65, dot(tint.rgb, float3(0.2126, 0.7152, 0.0722)) / max(tint.a, 0.001));
+   float conflict = mix(1.0 - lum, lum, dark);
+   float adaptive = 1.0 - smoothstep(0.75, 1.0, tint.a);
+-  tint *= 1.0 - 0.59 * adaptive * (1.0 - smoothstep(0.12, 0.72, conflict)) * sampleColor.a;
++  tint *= 1.0 - 0.46 * adaptive * (1.0 - smoothstep(0.12, 0.72, conflict)) * sampleColor.a;
+   float4 outColor = tint + float4(sampleColor) * (1.0 - tint.a);
+   float strength = nebulaLighting * adaptive * smoothstep(0.0, 0.20, tint.a);
+   outColor.rgb *= 1.0 - shade * strength;
+-  outColor.rgb = mix(outColor.rgb, float3(outColor.a), light * strength);
++  float3 ambient = mix(float3(0.68, 0.81, 0.97) * outColor.a, outColor.rgb, 0.37);
++  outColor.rgb = mix(outColor.rgb, ambient, light * strength);
+   return half4(outColor);
+ }

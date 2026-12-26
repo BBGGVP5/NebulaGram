@@ -294,7 +294,7 @@ public class NebulaSectionFragment extends BaseFragment {
                         .setSelectedIndex(NebulaTransitions.style()).setItems(new CharSequence[]{
                                 NebulaText.text("Стандартная", "Standard"),
                                 NebulaText.text("Системная AOSP", "AOSP system"),
-                                "Spring"
+                                "iOS · Spring"
                         }, (dialog, which) -> {
                             context.getSharedPreferences("nebulagram", Context.MODE_PRIVATE)
                                     .edit().putInt("fragment_transition_style", which).apply();
@@ -403,7 +403,7 @@ public class NebulaSectionFragment extends BaseFragment {
 
     private static String transitionName(int style) {
         return style == NebulaTransitions.AOSP ? NebulaText.text("Системная AOSP", "AOSP system")
-                : style == NebulaTransitions.SPRING ? "Spring" : NebulaText.text("Стандартная", "Standard");
+                : style == NebulaTransitions.SPRING ? "iOS · Spring" : NebulaText.text("Стандартная", "Standard");
     }
 
     private void buildChats(Context context) {
