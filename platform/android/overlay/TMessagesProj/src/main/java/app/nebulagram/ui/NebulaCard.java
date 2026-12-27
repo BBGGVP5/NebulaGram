@@ -24,6 +24,9 @@ public class NebulaCard extends LinearLayout {
     private final boolean separate = NebulaShape.separateRows();
     private final boolean insetGroups = NebulaShape.iosSections();
     private ViewGroup.MarginLayoutParams insetParams;
+    private LinearLayout.LayoutParams spacedParams;
+    private int originalTop;
+    private int appliedTop;
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
@@ -32,6 +35,56 @@ public class NebulaCard extends LinearLayout {
             insetParams.leftMargin += AndroidUtilities.dp(3);
             insetParams.rightMargin += AndroidUtilities.dp(3);
             setLayoutParams(insetParams);
+        }
+        updateGroupSpacing();
+    }
+
+    @Override protected void onVisibilityChanged(View changedView, int visibility) {
+        super.onVisibilityChanged(changedView, visibility);
+        if (changedView == this && isAttachedToWindow()) updateGroupSpacing();
+    }
+
+    // Only the two joins next to this card can change when a section expands or collapses.
+    private void updateGroupSpacing() {
+        if (!(getParent() instanceof LinearLayout) || getParent() instanceof NebulaCard) return;
+        LinearLayout column = (LinearLayout) getParent();
+        if (column.getOrientation() != VERTICAL) return;
+        int index = column.indexOfChild(this);
+        if (index < 0) return;
+        View previous = null;
+        for (int i = index - 1; i >= 0; i--) {
+            if (column.getChildAt(i).getVisibility() == GONE) continue;
+            previous = column.getChildAt(i);
+            break;
+        }
+        if (getVisibility() != GONE) {
+            spaceAfter(previous);
+            previous = this;
+        }
+        for (int i = index + 1; i < column.getChildCount(); i++) {
+            View next = column.getChildAt(i);
+            if (next.getVisibility() == GONE) continue;
+            if (next instanceof NebulaCard) ((NebulaCard) next).spaceAfter(previous);
+            break;
+        }
+    }
+
+    private void spaceAfter(View previous) {
+        if (!(getLayoutParams() instanceof LinearLayout.LayoutParams)) return;
+        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) getLayoutParams();
+        if (spacedParams != params || params.topMargin != appliedTop) {
+            spacedParams = params;
+            originalTop = params.topMargin;
+        }
+        appliedTop = originalTop;
+        if (previous instanceof NebulaCard && previous.getLayoutParams() instanceof LayoutParams) {
+            int bottom = ((LayoutParams) previous.getLayoutParams()).bottomMargin;
+            int gap = Math.max(AndroidUtilities.dp(6), NebulaShape.gap(12));
+            appliedTop = Math.max(originalTop, gap - bottom);
+        }
+        if (params.topMargin != appliedTop) {
+            params.topMargin = appliedTop;
+            setLayoutParams(params);
         }
     }
 
