@@ -593,7 +593,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
             .category(23, ru ? "Предпросмотр меню" : "Menu preview", ru ? "Сообщение, анимация и кнопки" : "Message, animation and buttons", "rectangle.stack"),
             .category(24, ru ? "Профиль и анимация открытия" : "Profile and opening animation", ru ? "Превью, переход из имени или аватарки" : "Preview, transition from name or photo", "person.crop.rectangle"),
             .category(22, ru ? "Фильтр сообщений" : "Message filter", ru ? "Слова, фразы и исключения" : "Words, phrases and exceptions", "line.3.horizontal.decrease.circle"),
-            .category(20, ru ? "Сообщения и медиа" : "Messages and media", ru ? "Отметки, пересылка и голосовые" : "Labels, forwarding and voice messages", "bubble.left.and.bubble.right"),
+            .category(20, ru ? "Сообщения и медиа" : "Messages and media", ru ? "Обводка пузырей, пересылка и голосовые" : "Bubble outlines, forwarding and voice messages", "bubble.left.and.bubble.right"),
             .category(21, ru ? "Данные профиля" : "Profile information", ru ? "Номер и DC фотографии" : "Phone number and photo data center", "person.crop.circle"),
             .category(27, ru ? "Панель папок" : "Folder panel", ru ? "Стекло, обычная или минимальная" : "Glass, solid or minimal", "rectangle.bottomthird.inset.filled"),
             .category(28, ru ? "Расположение папок" : "Folder position", ru ? "Сверху или снизу" : "Top or bottom", "arrow.up.arrow.down"),

@@ -1,0 +1,294 @@
+diff --git a/submodules/ChatMessageBackground/Sources/ChatMessageBackground.swift b/submodules/ChatMessageBackground/Sources/ChatMessageBackground.swift
+--- a/submodules/ChatMessageBackground/Sources/ChatMessageBackground.swift
++++ b/submodules/ChatMessageBackground/Sources/ChatMessageBackground.swift
+@@ -4,6 +4,43 @@
+ import Display
+ import TelegramPresentationData
+ import WallpaperBackgroundNode
++import NebulaSettingsContract
++
++// All chat rows sharing a mask reuse one small, stretchable outline. No drawing during scrolling.
++private final class NebulaStrokeCache {
++    static let shared = NebulaStrokeCache()
++    private final class Entry {
++        let color: Int
++        let steps: Int
++        let image: UIImage
++        init(color: Int, steps: Int, image: UIImage) {
++            self.color = color
++            self.steps = steps
++            self.image = image
++        }
++    }
++
++    private let images = NSCache<UIImage, Entry>()
++
++    private init() {
++        self.images.countLimit = 48
++    }
++
++    func image(type: ChatMessageBackgroundType, graphics: PrincipalThemeEssentialGraphics, style: NebulaBubbleOutline) -> UIImage? {
++        guard let mask = bubbleMaskForType(type, graphics: graphics) else { return nil }
++        let rgb: Int
++        switch type {
++        case .incoming: rgb = style.incoming
++        case .outgoing: rgb = style.outgoing
++        case .none: return nil
++        }
++        if let result = self.images.object(forKey: mask), result.color == rgb, result.steps == style.steps { return result.image }
++        let color = nebulaBubbleColor(rgb)
++        guard let image = nebulaBubbleStroke(mask: mask, color: color, width: CGFloat(style.steps) / 2.0) else { return nil }
++        self.images.setObject(Entry(color: rgb, steps: style.steps, image: image), forKey: mask)
++        return image
++    }
++}
+ 
+ public enum ChatMessageBackgroundMergeType: Equatable {
+     case None, Side, Top(side: Bool), Bottom, Both, Extracted
+@@ -67,6 +104,21 @@
+     private var graphics: PrincipalThemeEssentialGraphics?
+     private var maskMode: Bool?
+     private let outlineImageNode: ASImageNode
++    private var nativeOutline: UIImage?
++
++    @objc private func nebulaOutlineChanged(_ notification: Notification) {
++        self.refreshNebulaOutline()
++    }
++
++    private func refreshNebulaOutline() {
++        let style = NebulaMessagePreferences.shared.bubbleOutline
++        if style.enabled, let type = self.type, let graphics = self.graphics,
++           let stroke = NebulaStrokeCache.shared.image(type: type, graphics: graphics, style: style) {
++            self.outlineImageNode.image = stroke
++        } else {
++            self.outlineImageNode.image = self.nativeOutline
++        }
++    }
+     private weak var backgroundNode: WallpaperBackgroundNode?
+     
+     private var imageFrame: CGRect?
+@@ -104,7 +156,10 @@
+         
+         let imageView = UIImageView()
+         self.imageView = imageView
+-        self.view.addSubview(imageView)
++        // The custom outline sits inside the fill, so the fill must be below it.
++        self.view.insertSubview(imageView, at: 0)
++        NotificationCenter.default.addObserver(self, selector: #selector(self.nebulaOutlineChanged(_:)), name: NebulaBubbleOutline.changed, object: NebulaMessagePreferences.shared)
++        self.refreshNebulaOutline()
+         
+         imageView.image = self.imageViewImage
+         imageView.tintColor = self.customHighlightColor
+@@ -401,7 +456,8 @@
+             imageView.image = image
+         }
+         
+-        self.outlineImageNode.image = outlineImage
++        self.nativeOutline = outlineImage
++        self.refreshNebulaOutline()
+     }
+ 
+     public func animateFrom(sourceView: UIView, transition: CombinedTransition) {
+diff --git a/submodules/TelegramUI/Components/ChatList/ChatListFilterTabContainerNode/Sources/ChatListFilterTabContainerNode.swift b/submodules/TelegramUI/Components/ChatList/ChatListFilterTabContainerNode/Sources/ChatListFilterTabContainerNode.swift
+--- a/submodules/TelegramUI/Components/ChatList/ChatListFilterTabContainerNode/Sources/ChatListFilterTabContainerNode.swift
++++ b/submodules/TelegramUI/Components/ChatList/ChatListFilterTabContainerNode/Sources/ChatListFilterTabContainerNode.swift
+@@ -108,6 +108,7 @@
+     private let shortTitleActiveNode: ImmediateTextNodeWithEntities
+     private let badgeContainerNode: ASDisplayNode
+     private let badgeTextNode: ImmediateTextNode
++    private var nebulaBadgeInk: UIColor?
+     private let badgeBackgroundActiveNode: ASImageNode
+     private let badgeBackgroundInactiveNode: ASImageNode
+     
+@@ -342,8 +343,10 @@
+         }
+         
+         if unreadCount != 0 {
+-            if themeUpdated || unreadCountUpdated || self.badgeTextNode.attributedText == nil {
+-                self.badgeTextNode.attributedText = NSAttributedString(string: "\(unreadCount)", font: Font.regular(14.0), textColor: presentationData.theme.list.itemCheckColors.foregroundColor)
++            let badgeInk = (unreadHasUnmuted || selectionFraction > 0.5) ? presentationData.theme.list.itemCheckColors.foregroundColor : presentationData.theme.chatList.unreadBadgeInactiveTextColor
++            if themeUpdated || unreadCountUpdated || self.nebulaBadgeInk != badgeInk {
++                self.nebulaBadgeInk = badgeInk
++                self.badgeTextNode.attributedText = NSAttributedString(string: "\(unreadCount)", font: Font.regular(14.0), textColor: badgeInk)
+             }
+             
+             let badgeSelectionFraction: CGFloat = unreadHasUnmuted ? 1.0 : selectionFraction
+@@ -754,8 +757,8 @@
+         // the current Telegram theme and the existing live settings observer.
+         if NebulaSettingsStore.shared.folderOutline {
+             self.selectedBackgroundNode.layer.cornerRadius = 18.0
+-            self.selectedBackgroundNode.layer.borderWidth = 1.0
+-            self.selectedBackgroundNode.layer.borderColor = presentationData.theme.chat.inputPanel.panelControlColor.withAlphaComponent(0.35).cgColor
++            self.selectedBackgroundNode.layer.borderWidth = 1.25
++            self.selectedBackgroundNode.layer.borderColor = presentationData.theme.chat.inputPanel.panelControlColor.withAlphaComponent(0.88).cgColor
+         } else {
+             self.selectedBackgroundNode.layer.borderWidth = 0.0
+         }
+diff --git a/submodules/ChatListUI/Sources/ChatListSearchListPaneNode.swift b/submodules/ChatListUI/Sources/ChatListSearchListPaneNode.swift
+--- a/submodules/ChatListUI/Sources/ChatListSearchListPaneNode.swift
++++ b/submodules/ChatListUI/Sources/ChatListSearchListPaneNode.swift
+@@ -1,4 +1,5 @@
+ import Foundation
++import NebulaSettingsContract
+ import UIKit
+ import AsyncDisplayKit
+ import Display
+@@ -1758,7 +1759,7 @@
+ }
+ 
+ private func nebulaLocalSearch(context: AccountContext, query: String, predicate: ChatListFilterPredicate?) -> Signal<[EngineRenderedPeer], NoError> {
+-    let normal = context.engine.contacts.searchLocalPeers(query: query.lowercased(), predicate: predicate)
++    let normal = context.engine.contacts.searchLocalPeers(query: NebulaPeerLookup.handle(query).lowercased(), predicate: predicate)
+     guard predicate == nil, var value = nebulaSearchId(query) else { return normal }
+     let user = value > 0
+     if value < -1000000000000 && value > -2000000000000 { value += 1000000000000 }
+@@ -2617,7 +2618,7 @@
+                 }
+             } else if let query = query, key == .channels {
+                 foundLocalPeers = combineLatest(
+-                    context.engine.contacts.searchLocalPeers(query: query.lowercased(), scope: .channels),
++                    context.engine.contacts.searchLocalPeers(query: NebulaPeerLookup.handle(query).lowercased(), scope: .channels),
+                     context.engine.peers.recommendedChannelPeerIds(peerId: nil)
+                 )
+                 |> mapToSignal { local, recommended -> Signal<(peers: [EngineRenderedPeer], unread: [EnginePeer.Id: (Int32, Bool)], recentlySearchedPeerIds: Set<EnginePeer.Id>), NoError> in
+@@ -2834,7 +2835,7 @@
+                     foundRemotePeers = (
+                         .single((currentRemotePeersValue.0, currentRemotePeersValue.1, currentRemotePeersValue.2, true))
+                         |> then(
+-                            globalPeerSearchContext.searchRemotePeers(engine: context.engine, query: query)
++                            globalPeerSearchContext.searchRemotePeers(engine: context.engine, query: NebulaPeerLookup.handle(query))
+                             |> mapToSignal { result in
+                                 return context.engine.peers.searchAdPeers(query: query)
+                                 |> map { adPeers in
+@@ -2848,7 +2849,7 @@
+                 foundRemotePeers = (
+                     .single((currentRemotePeersValue.0, currentRemotePeersValue.1, currentRemotePeersValue.2, true))
+                     |> then(
+-                        globalPeerSearchContext.searchRemotePeers(engine: context.engine, query: query, scope: .channels)
++                        globalPeerSearchContext.searchRemotePeers(engine: context.engine, query: NebulaPeerLookup.handle(query), scope: .channels)
+                         |> map { ($0.0, $0.1, [], false) }
+                     )
+                 )
+diff --git a/submodules/TelegramUI/Components/HorizontalTabsComponent/Sources/HorizontalTabsComponent.swift b/submodules/TelegramUI/Components/HorizontalTabsComponent/Sources/HorizontalTabsComponent.swift
+--- a/submodules/TelegramUI/Components/HorizontalTabsComponent/Sources/HorizontalTabsComponent.swift
++++ b/submodules/TelegramUI/Components/HorizontalTabsComponent/Sources/HorizontalTabsComponent.swift
+@@ -843,13 +843,17 @@
+             self.plainContainer.isHidden = style == 0
+             let scrollParent = style == 0 ? self.lensView.contentView : self.plainContainer
+             if self.scrollView.superview !== scrollParent { scrollParent.addSubview(self.scrollView) }
+-            let selectionFrame = CGRect(x: 3.0 - self.scrollView.contentOffset.x + layoutData.selectedItemFrame.minX, y: 3.0,
+-                width: layoutData.selectedItemFrame.width, height: layoutData.size.height - 6.0)
+-            self.nebulaSelection.isHidden = material || (style == 0 && !component.nebulaOutline)
++            // Match the native lens viewport. Clamp both ends while scrolling or lifting a tab.
++            let origin = layoutData.selectedItemFrame.minX - self.scrollView.contentOffset.x
++            let left = max(0, origin)
++            let right = min(lensSize.width, origin + layoutData.selectedItemFrame.width)
++            let selectionFrame = CGRect(x: lensInset + left, y: lensInset, width: max(0, right - left), height: max(0, lensSize.height))
++            self.nebulaSelection.isHidden = material || layoutData.isSelectionHidden || selectionFrame.width < 2.5
++                || self.reorderingItem != nil || (style == 0 && (!component.nebulaOutline || isLifted))
+             self.nebulaSelection.backgroundColor = style == 2 ? component.theme.list.itemAccentColor : style == 1 ? component.theme.list.itemAccentColor.withAlphaComponent(0.12) : .clear
+-            self.nebulaSelection.layer.cornerRadius = style == 2 ? 1.5 : selectionFrame.height * 0.5
+-            self.nebulaSelection.layer.borderWidth = component.nebulaOutline && style != 2 ? 1.0 : 0.0
+-            self.nebulaSelection.layer.borderColor = component.theme.list.itemAccentColor.withAlphaComponent(0.4).cgColor
++            self.nebulaSelection.layer.cornerRadius = style == 2 ? 1.5 : min(selectionFrame.width, selectionFrame.height) * 0.5
++            self.nebulaSelection.layer.borderWidth = component.nebulaOutline && style != 2 ? 1.25 : 0.0
++            self.nebulaSelection.layer.borderColor = component.theme.list.itemAccentColor.withAlphaComponent(0.88).cgColor
+             transition.setFrame(view: self.nebulaSelection, frame: style == 2 ? CGRect(x: selectionFrame.minX + 8.0, y: selectionFrame.maxY - 3.0, width: max(0, selectionFrame.width - 16.0), height: 3.0) : selectionFrame)
+             if material { return }
+             self.lensView.update(size: lensSize, selectionOrigin: CGPoint(x:  -self.scrollView.contentOffset.x + layoutData.selectedItemFrame.minX, y: 0.0), selectionSize: CGSize(width: layoutData.selectedItemFrame.width, height: lensSize.height), inset: 0.0, liftedInset: 6.0, isDark: component.theme.overallDarkAppearance, isLifted: isLifted, isCollapsed: layoutData.isSelectionHidden, transition: transition)
+@@ -1038,6 +1042,10 @@
+                     }
+                     itemTransition.setFrame(view: itemRegularView, frame: itemFrame)
+                     itemTransition.setFrame(view: itemSelectedView, frame: itemFrame)
++                    // Keep the Material contour on the segment itself so the scroll view clips it.
++                    let outlined = material && component.nebulaOutline && tabId == component.selectedTab
++                    itemRegularView.layer.borderWidth = outlined ? 1.25 : 0
++                    itemRegularView.layer.borderColor = outlined ? nebulaReadableInk(component.theme.list.itemAccentColor, on: NebulaExpressive.tabSurface(tone, active: true, dark: component.theme.overallDarkAppearance)).cgColor : nil
+                     // Material uses only the regular scroll view and has no floating lens.
+                     if material {
+                         let active = tabId == component.selectedTab
+@@ -1465,7 +1473,7 @@
+                         text: badgeData.title,
+                         font: Font.medium(12.0),
+                         background: badgeData.isAccent ? component.theme.list.itemCheckColors.fillColor : component.theme.chatList.unreadBadgeInactiveBackgroundColor,
+-                        foreground: component.theme.list.itemCheckColors.foregroundColor,
++                        foreground: badgeData.isAccent ? component.theme.list.itemCheckColors.foregroundColor : component.theme.chatList.unreadBadgeInactiveTextColor,
+                         insets: UIEdgeInsets(top: 1.0, left: 5.0, bottom: 2.0, right: 5.0)
+                     )),
+                     environment: {},
+diff --git a/submodules/TelegramPresentationData/Sources/PresentationTheme.swift b/submodules/TelegramPresentationData/Sources/PresentationTheme.swift
+--- a/submodules/TelegramPresentationData/Sources/PresentationTheme.swift
++++ b/submodules/TelegramPresentationData/Sources/PresentationTheme.swift
+@@ -82,7 +82,7 @@
+         self.selectedTextColor = selectedTextColor
+         self.badgeBackgroundColor = badgeBackgroundColor
+         self.badgeStrokeColor = badgeStrokeColor
+-        self.badgeTextColor = badgeTextColor
++        self.badgeTextColor = nebulaReadableInk(badgeTextColor, on: badgeBackgroundColor)
+     }
+     
+     public func withUpdated(backgroundColor: UIColor? = nil, separatorColor: UIColor? = nil, iconColor: UIColor? = nil, selectedIconColor: UIColor? = nil, textColor: UIColor? = nil, selectedTextColor: UIColor? = nil, badgeBackgroundColor: UIColor? = nil, badgeStrokeColor: UIColor? = nil, badgeTextColor: UIColor? = nil) -> PresentationThemeRootTabBar {
+@@ -145,7 +145,7 @@
+         self.separatorColor = separatorColor
+         self.badgeBackgroundColor = badgeBackgroundColor
+         self.badgeStrokeColor = badgeStrokeColor
+-        self.badgeTextColor = badgeTextColor
++        self.badgeTextColor = nebulaReadableInk(badgeTextColor, on: badgeBackgroundColor)
+         self.segmentedBackgroundColor = segmentedBackgroundColor
+         self.segmentedForegroundColor = segmentedForegroundColor
+         self.segmentedTextColor = segmentedTextColor
+@@ -539,7 +539,7 @@
+         self.freeMonoIconColor = freeMonoIconColor
+         self.itemSwitchColors = itemSwitchColors
+         self.itemDisclosureActions = itemDisclosureActions
+-        self.itemCheckColors = itemCheckColors
++        self.itemCheckColors = itemCheckColors.withUpdated(foregroundColor: nebulaReadableInk(itemCheckColors.foregroundColor, on: itemCheckColors.fillColor))
+         self.controlSecondaryColor = controlSecondaryColor
+         self.freeInputField = freeInputField
+         self.freePlainInputField = freePlainInputField
+@@ -675,9 +675,9 @@
+         self.failedForegroundColor = failedForegroundColor
+         self.muteIconColor = muteIconColor
+         self.unreadBadgeActiveBackgroundColor = unreadBadgeActiveBackgroundColor
+-        self.unreadBadgeActiveTextColor = unreadBadgeActiveTextColor
++        self.unreadBadgeActiveTextColor = nebulaReadableInk(unreadBadgeActiveTextColor, on: unreadBadgeActiveBackgroundColor)
+         self.unreadBadgeInactiveBackgroundColor = unreadBadgeInactiveBackgroundColor
+-        self.unreadBadgeInactiveTextColor = unreadBadgeInactiveTextColor
++        self.unreadBadgeInactiveTextColor = nebulaReadableInk(unreadBadgeInactiveTextColor, on: unreadBadgeInactiveBackgroundColor)
+         self.reactionBadgeActiveBackgroundColor = reactionBadgeActiveBackgroundColor
+         self.pinnedBadgeColor = pinnedBadgeColor
+         self.pinnedSearchBarColor = pinnedSearchBarColor
+@@ -1196,7 +1196,7 @@
+         self.inputTextColor = inputTextColor
+         self.inputControlColor = inputControlColor
+         self.actionControlFillColor = actionControlFillColor
+-        self.actionControlForegroundColor = actionControlForegroundColor
++        self.actionControlForegroundColor = nebulaReadableInk(actionControlForegroundColor, on: actionControlFillColor)
+         self.primaryTextColor = primaryTextColor
+         self.secondaryTextColor = secondaryTextColor
+         self.mediaRecordingDotColor = mediaRecordingDotColor
+@@ -1353,7 +1353,7 @@
+         self.buttonStrokeColor = buttonStrokeColor
+         self.buttonHighlightedFillColor = buttonHighlightedFillColor
+         self.buttonHighlightedStrokeColor = buttonHighlightedStrokeColor
+-        self.buttonTextColor = buttonTextColor
++        self.buttonTextColor = nebulaReadableInk(buttonTextColor, on: buttonFillColor)
+     }
+     
+     public func withUpdated(panelSeparatorColor: UIColor? = nil, panelBackgroundColor: UIColor? = nil, buttonFillColor: UIColor? = nil, buttonHighlightColor: UIColor? = nil, buttonStrokeColor: UIColor? = nil, buttonHighlightedFillColor: UIColor? = nil, buttonHighlightedStrokeColor: UIColor? = nil, buttonTextColor: UIColor? = nil) -> PresentationThemeInputButtonPanel {
+@@ -1375,7 +1375,7 @@
+         self.foregroundColor = foregroundColor
+         self.badgeBackgroundColor = badgeBackgroundColor
+         self.badgeStrokeColor = badgeStrokeColor
+-        self.badgeTextColor = badgeTextColor
++        self.badgeTextColor = nebulaReadableInk(badgeTextColor, on: badgeBackgroundColor)
+     }
+     
+     public func withUpdated(fillColor: UIColor? = nil, strokeColor: UIColor? = nil, foregroundColor: UIColor? = nil, badgeBackgroundColor: UIColor? = nil, badgeStrokeColor: UIColor? = nil, badgeTextColor: UIColor? = nil) -> PresentationThemeChatHistoryNavigation {
+diff --git a/submodules/ChatMessageBackground/BUILD b/submodules/ChatMessageBackground/BUILD
+--- a/submodules/ChatMessageBackground/BUILD
++++ b/submodules/ChatMessageBackground/BUILD
+@@ -14,2 +14,3 @@
+     deps = [
++        "//submodules/NebulaSettingsContract:NebulaSettingsContract",
+         "//submodules/AsyncDisplayKit:AsyncDisplayKit",

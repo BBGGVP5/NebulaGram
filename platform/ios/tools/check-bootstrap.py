@@ -605,7 +605,18 @@ for text in ["", "+123", "id: x", "1.0", "0", "001", "4503599627370496", "999999
         assert '!UIAccessibility.isReduceMotionEnabled' in particles and 'editor.isDescendant(of: host)' in particles
         assert 'self.bursts.count >= 3' in particles and 'self.nebulaComposerParticles.stop()' in input_panel
         assert all(token not in particles for token in ('attributedText', 'insertText(', 'deleteBackward(', 'UserDefaults', 'snapshotView('))
+        bubble_settings = module_source('SettingsUI', 'NebulaBubbleOutlineController')
+        bubble_background = module_source('ChatMessageBackground', 'ChatMessageBackground')
+        bubble_stroke = module_source('TelegramPresentationData', 'NebulaBubbleStroke')
+        assert 'bubbleMaskForType(type, graphics: graphics)' in bubble_background
+        assert 'self.nativeOutline = outlineImage' in bubble_background and 'NebulaBubbleOutline.changed' in bubble_background
+        assert 'self.view.insertSubview(imageView, at: 0)' in bubble_background
+        assert 'mask.capInsets' in bubble_stroke and 'ctx.clip(to: rect.offsetBy' in bubble_stroke
+        assert 'nebulaBubbleStroke(' in bubble_settings and 'neighbors: .top(side: false)' in bubble_settings
+        assert 'nebulaReadableInk(unreadBadgeActiveTextColor' in module_source('TelegramPresentationData', 'PresentationTheme')
+        assert module_source('ChatListUI', 'ChatListSearchListPaneNode').count('NebulaPeerLookup.handle(query)') == 4
         message_controls = module_source('SettingsUI', 'NebulaMessageControlsController')
+        assert 'NebulaBubbleOutlineController(context:' in message_controls
         assert 'NebulaMessageControlsController(context: context, profile: index == 21)' in preferences
         for key in ('typing_sparks', 'typing_dust', 'delete_dust'):
             assert message_controls.count('"' + key + '"') >= 3, key

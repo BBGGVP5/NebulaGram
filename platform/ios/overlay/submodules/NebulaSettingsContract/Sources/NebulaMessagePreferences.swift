@@ -5,7 +5,18 @@ public final class NebulaMessagePreferences {
     public static let shared = NebulaMessagePreferences()
     public static let changed = Notification.Name("NebulaMessagePreferencesChanged")
     private let defaults: UserDefaults
-    public init(defaults: UserDefaults = .standard) { self.defaults = defaults }
+    public private(set) var bubbleOutline: NebulaBubbleOutline
+    public init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        self.bubbleOutline = NebulaBubbleOutline.load(from: defaults)
+    }
+
+    public func setBubbleOutline(_ value: NebulaBubbleOutline) {
+        guard self.bubbleOutline != value else { return }
+        self.bubbleOutline = value
+        value.save(to: self.defaults)
+        NotificationCenter.default.post(name: NebulaBubbleOutline.changed, object: self)
+    }
     public func enabled(_ key: String) -> Bool {
         defaults.object(forKey: "nebula.messages." + key) as? Bool ?? ["direct_share", "voice_autoplay", "premium_effects", "reaction_effects", "instant_view", "typing_sparks", "typing_dust", "delete_dust", "profile_registration"].contains(key)
     }
