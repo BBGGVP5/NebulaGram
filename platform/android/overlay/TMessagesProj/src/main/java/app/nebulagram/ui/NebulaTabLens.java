@@ -14,6 +14,14 @@ public final class NebulaTabLens {
     private final RectF current = new RectF(), target = new RectF(), start = new RectF(), draw = new RectF();
     private final Paint tint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF paintedBounds = new RectF(), outlineBounds = new RectF();
+    private float insetX, insetY;
+
+    /** Keep the animated fill and its optional stroke inside the same visible capsule. */
+    public void setInsets(float horizontal, float vertical) {
+        insetX = horizontal;
+        insetY = vertical;
+    }
+
     private ValueAnimator animation;
     private boolean initialized, pressed;
     private float stretch, bubble, pressure;
@@ -72,7 +80,10 @@ public final class NebulaTabLens {
     }
 
     public void draw(Canvas canvas, float left, float top, float right, float bottom, int accent) {
-        if (right <= left || bottom <= top) return;
+        if (right <= left || bottom <= top) {
+            paintedBounds.setEmpty();
+            return;
+        }
         if (!initialized || !animated()) {
             if (animation != null) { animation.cancel(); animation = null; }
             stretch = 0;
@@ -128,11 +139,14 @@ public final class NebulaTabLens {
         bounds.left -= Math.max(0f, pull);
         bounds.right -= Math.min(0f, pull);
         // Limit overshoot to the inside of the glass capsule, including compact bars.
-        bounds.left = Math.max(host.getPaddingLeft(), bounds.left);
-        bounds.right = Math.min(host.getWidth() - host.getPaddingRight(), bounds.right);
-        bounds.top = Math.max(0, bounds.top);
-        bounds.bottom = Math.min(host.getHeight(), bounds.bottom);
-        if (bounds.isEmpty()) return;
+        bounds.left = Math.max(Math.max(insetX, host.getPaddingLeft()), bounds.left);
+        bounds.right = Math.min(host.getWidth() - Math.max(insetX, host.getPaddingRight()), bounds.right);
+        bounds.top = Math.max(insetY, bounds.top);
+        bounds.bottom = Math.min(host.getHeight() - insetY, bounds.bottom);
+        if (bounds.isEmpty()) {
+            paintedBounds.setEmpty();
+            return;
+        }
         paintedBounds.set(bounds);
         float radius = Math.min(bounds.width(), bounds.height()) * .5f;
         tint.setColor(Theme.multAlpha(accent, (Theme.isCurrentThemeDark() ? .16f : .11f) + .07f * pressure));
@@ -159,6 +173,7 @@ public final class NebulaTabLens {
         if (paintedBounds.isEmpty()) return;
         outlineBounds.set(paintedBounds);
         outlineBounds.inset(outline.getStrokeWidth() / 2f, outline.getStrokeWidth() / 2f);
+        if (outlineBounds.isEmpty()) return;
         float radius = Math.min(outlineBounds.width(), outlineBounds.height()) / 2f;
         canvas.drawRoundRect(outlineBounds, radius, radius, outline);
     }

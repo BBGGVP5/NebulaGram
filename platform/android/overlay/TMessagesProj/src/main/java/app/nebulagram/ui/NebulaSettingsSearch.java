@@ -320,6 +320,7 @@ public final class NebulaSettingsSearch {
         result.add(new Entry(-70, NebulaText.text("12-гранное печенье (аватары)", "12-Sided Cookie avatars"), NebulaText.text("Волнистый контур Material 3 Expressive для аватаров", "Scalloped Material 3 Expressive avatar shape"), R.drawable.msg_palette));
         result.add(new Entry(NebulaSectionFragment.SECTION_PROFILE, NebulaText.text("Разворачивать профиль из имени или аватарки", "Expand profile from name or avatar"),
                 NebulaText.text("Анимация открытия и закрытия профиля в чате", "Profile opening and closing animation in chat"), R.drawable.msg_openprofile));
+        result.add(new Entry(NebulaSectionFragment.SECTION_MESSAGES, NebulaText.text("Обводка пузырей", "Bubble outlines"), NebulaText.text("Толщина и цвет входящих и исходящих сообщений", "Line width and colours for incoming and outgoing messages"), R.drawable.msg_msgbubble));
         return result;
     }
 

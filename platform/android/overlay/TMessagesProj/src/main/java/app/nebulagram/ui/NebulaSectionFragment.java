@@ -483,7 +483,7 @@ public class NebulaSectionFragment extends BaseFragment {
                 }));
         tintRow.setVisibility(NebulaMessageBlur.enabled() ? View.VISIBLE : View.GONE);
         bubbles.add(tintRow);
-        content.addView(bubbles, cardParams());
+        addBubbleOutline(context, bubbles);
 
         composerPreview = new NebulaComposerPreview(context);
         NebulaCard composer = new NebulaCard(context);
@@ -774,7 +774,90 @@ public class NebulaSectionFragment extends BaseFragment {
         content.addView(card, cardParams());
     }
 
+    private void addBubbleOutline(Context context, NebulaCard bubbles) {
+        NebulaCard options = new NebulaCard(context);
+        NebulaBubblePreview preview = new NebulaBubblePreview(context);
+        options.add(preview);
+        String[] widths = {"0.5 dp", "1 dp", "1.5 dp", "2 dp", "2.5 dp", "3 dp"};
+        String title = NebulaText.text("Толщина линии", "Line width");
+        NebulaRow thickness = new NebulaRow(context).icon(R.drawable.msg_customize).title(title)
+                .value(widths[NebulaBubbleOutline.steps() - 1]).trailing(NebulaRow.TRAIL_CHEVRON);
+        thickness.withClick(v -> showDialog(new NebulaDialog.Builder(context).setTitle(title)
+                .setSelectedIndex(NebulaBubbleOutline.steps() - 1)
+                .setItems(widths, (d, index) -> {
+                    NebulaMessagePreferences.set(NebulaBubbleOutline.WIDTH, index + 1);
+                    thickness.value(widths[index]);
+                    preview.invalidate();
+                }).create()));
+        options.add(thickness);
+        options.add(outlineColorRow(context, false, preview));
+        options.add(outlineColorRow(context, true, preview));
+        options.setVisibility(NebulaBubbleOutline.enabled() ? View.VISIBLE : View.GONE);
+        bubbles.add(new NebulaRow(context).icon(R.drawable.msg_msgbubble)
+                .title(NebulaText.text("Обводка пузырей", "Bubble outlines"))
+                .trailing(NebulaRow.TRAIL_SWITCH).checked(NebulaBubbleOutline.enabled())
+                .withClick(v -> {
+                    boolean enabled = ((NebulaRow) v).toggleChecked();
+                    NebulaMessagePreferences.set(NebulaBubbleOutline.ENABLED, enabled);
+                    options.setVisibility(enabled ? View.VISIBLE : View.GONE);
+                    preview.invalidate();
+                }));
+        content.addView(bubbles, cardParams());
+        content.addView(options, cardParams());
+    }
+
+    private static String outlineHex(int color) {
+        return String.format(java.util.Locale.ROOT, "#%06X", color & 0xffffff);
+    }
+
+    private NebulaRow outlineColorRow(Context context, boolean out, View preview) {
+        String title = out ? NebulaText.text("Исходящие", "Outgoing") : NebulaText.text("Входящие", "Incoming");
+        NebulaRow row = new NebulaRow(context).icon(R.drawable.msg_palette).title(title)
+                .value(outlineHex(NebulaBubbleOutline.color(out))).trailing(NebulaRow.TRAIL_CHEVRON);
+        int[] colors = {0xffffffff, 0xff000000, 0xff969ba4, 0xff71caff, 0xffb49aff, 0xffff90b3, 0xff76dfa7, 0xffffba67};
+        CharSequence[] names = {NebulaText.text("Белый", "White"), NebulaText.text("Чёрный", "Black"),
+                NebulaText.text("Серый", "Grey"), NebulaText.text("Голубой", "Blue"),
+                NebulaText.text("Сиреневый", "Lilac"), NebulaText.text("Розовый", "Pink"),
+                NebulaText.text("Мятный", "Mint"), NebulaText.text("Оранжевый", "Orange"),
+                NebulaText.text("Свой цвет…", "Custom colour…")};
+        for (int i = 0; i < colors.length; i++) {
+            android.text.SpannableString sample = new android.text.SpannableString("●  " + names[i]);
+            sample.setSpan(new android.text.style.ForegroundColorSpan(colors[i]), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            names[i] = sample;
+        }
+        org.telegram.messenger.Utilities.Callback<Integer> save = color -> {
+            NebulaMessagePreferences.set(out ? NebulaBubbleOutline.OUT : NebulaBubbleOutline.IN, color.intValue());
+            row.value(outlineHex(color));
+            preview.invalidate();
+        };
+        row.withClick(v -> {
+            int current = NebulaBubbleOutline.color(out);
+            int selected = colors.length;
+            for (int i = 0; i < colors.length; i++) if (colors[i] == current) selected = i;
+            showDialog(new NebulaDialog.Builder(context).setTitle(title).setSelectedIndex(selected)
+                    .setItems(names, (d, i) -> {
+                        if (i < colors.length) {
+                            save.run(colors[i]);
+                        } else {
+                            ask(context, title, NebulaText.text("Цвет в формате #RRGGBB", "Colour in #RRGGBB format"),
+                                    outlineHex(current), value -> {
+                                        String hex = value.trim().replaceFirst("^#", "");
+                                        if (hex.matches("[0-9a-fA-F]{6}")) {
+                                            save.run(0xff000000 | Integer.parseInt(hex, 16));
+                                        } else {
+                                            Toast.makeText(context, NebulaText.text("Введите цвет в формате #RRGGBB",
+                                                    "Enter a colour in #RRGGBB format"), Toast.LENGTH_SHORT).show();
+                                        }
+                                    });
+                        }
+                    }).create());
+        });
+        return row;
+    }
+
     private void buildMessages(Context context) {
+        content.addView(NebulaCard.header(context, NebulaText.text("Пузыри сообщений", "Message bubbles")));
+        addBubbleOutline(context, new NebulaCard(context));
         NebulaExtras.messages(this, content);
         NebulaMediaControls.add(this, content);
         NebulaCard camera = new NebulaCard(context);

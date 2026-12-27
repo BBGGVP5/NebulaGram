@@ -126,7 +126,23 @@ public class SharedPreferences {
  public SharedPreferences getSharedPreferences(String n,int m){lookups++;return p;}
 }''',
         'org/telegram/messenger/ApplicationLoader.java': '''package org.telegram.messenger; public class ApplicationLoader {public static android.content.Context applicationContext=new android.content.Context();}''',
-        'GlassPrefsCheck.java': '''import app.nebulagram.ui.NebulaGlass;\nimport app.nebulagram.ui.NebulaMessageBlur;
+        'android/graphics/Path.java': 'package android.graphics; public class Path {public boolean isEmpty(){return false;}}',
+        'android/graphics/Paint.java': '''package android.graphics; public class Paint {
+ public static final int ANTI_ALIAS_FLAG=1;public enum Style{STROKE}public enum Join{ROUND}public enum Cap{ROUND}
+ public Paint(int flags){}public void setStyle(Style style){}public void setStrokeJoin(Join j){}public void setStrokeCap(Cap c){}
+ public int rgb,alpha;public float width;public void setStrokeWidth(float w){width=w;}public void setColor(int c){rgb=c;}public void setAlpha(int a){alpha=a;}
+}''',
+        'android/graphics/Canvas.java': '''package android.graphics; public class Canvas {
+ public int depth,draws;public Path clip;public Paint paint;
+ public int save(){return depth++;}public void clipPath(Path p){clip=p;}public void restoreToCount(int i){depth=i;clip=null;}
+ public void drawPath(Path p,Paint ink){if(depth!=1||clip!=p)throw new AssertionError("outline outside bubble");paint=ink;draws++;}
+}''',
+        'org/telegram/messenger/AndroidUtilities.java': 'package org.telegram.messenger;public class AndroidUtilities{public static float density=2;public static int dp(float n){return (int)Math.ceil(density*n);} public static float dpf2(float n){return density*n;}}',
+        'GlassPrefsCheck.java': '''import app.nebulagram.ui.NebulaBubbleOutline;
+import org.telegram.messenger.AndroidUtilities;
+import app.nebulagram.ui.NebulaContrast;
+import app.nebulagram.ui.NebulaPeerSearch;
+import app.nebulagram.ui.NebulaGlass;\nimport app.nebulagram.ui.NebulaMessageBlur;
 import org.telegram.messenger.ApplicationLoader;
 class GlassPrefsCheck {
  static void check(boolean b,String why){if(!b)throw new AssertionError(why);}
@@ -182,12 +198,42 @@ class GlassPrefsCheck {
   check(p.reads==reads && c.lookups==lookups,"bubble draw polls preferences");
   p.edit().clear().apply();
   check(NebulaMessageBlur.enabled()==NebulaGlass.animations() && NebulaMessageBlur.tintPercent()==55,"reset");
+  for(int dpi=120;dpi<=640;dpi++) {
+   AndroidUtilities.density=dpi/160f;
+   int extra=AndroidUtilities.dp(6)-NebulaBubbleOutline.joinedInset();
+   int wall=AndroidUtilities.dp(6)-extra+AndroidUtilities.dp(2);
+   check(wall==AndroidUtilities.dp(8) && extra>=0 && extra<=1,"group wall at "+dpi);
+  }
+  AndroidUtilities.density=2;
+  check(!NebulaBubbleOutline.enabled(),"outlines must be opt-in");
+  p.edit().putBoolean("bubble_outline",true).putInt("bubble_outline_in",0xff71caff).putInt("bubble_outline_out",0xff76dfa7).apply();
+  var canvas=new android.graphics.Canvas();var path=new android.graphics.Path();
+  for(int step=0;step<=7;step++) {
+   p.edit().putInt("bubble_outline_half_dp",step).apply();reads=p.reads;lookups=c.lookups;
+   for(int i=0;i<1000;i++) {
+    boolean out=i%2==1;check(NebulaBubbleOutline.enabled(),"outline flag");
+    NebulaBubbleOutline.draw(canvas,path,out,193);
+    near(canvas.paint.width/2f,Math.max(1,Math.min(step,6)));
+    check(canvas.depth==0 && canvas.paint.rgb==(out?0xff76dfa7:0xff71caff) && canvas.paint.alpha==193,"outline state");
+   }
+   check(p.reads==reads && c.lookups==lookups,"outline draw polls preferences");
+  }
+  p.edit().clear().apply();check(!NebulaBubbleOutline.enabled(),"reset outlines");
+  check(NebulaContrast.legible(-1,0xfefafafa)==0xff000000,"white on white");
+  check(NebulaContrast.legible(0xff000000,0xfe242a2f)==-1,"dark on dark");
+  check(NebulaContrast.legible(0x99ffffff,0xff121212)==0x99ffffff,"preserve readable ink and fade");
+  check(NebulaContrast.legible(0,0xff000000)==0,"do not reveal hidden text");
+  for(String q:new String[]{"User_Name","@User_Name","https://t.me/User_Name/","telegram.me/User_Name","t.me/User_Name"})
+   check("User_Name".equals(NebulaPeerSearch.handle(q)),"handle "+q);
+  for(String q:new String[]{"@","id: 12345","@name text","test@example.org","t.me/+token","t.me/channel/20","https://t.me/addtheme/abc","t.me2/foo","обычный запрос"})
+   check(q.equals(NebulaPeerSearch.handle(q)),"altered search "+q);
+  System.out.println("8,000 inset outline draws, 6 widths, two colours, contrast and peer lookups passed");
   System.out.println("Bubble blur settings: 20,000 cached reads, live override and reset passed");
   System.out.println("Glass preferences: 40,000 warmed getter calls without preference access; edits, bounds and reset passed");
  }
 }'''
     }
-    sources=[str(ui/'NebulaMessagePreferences.java')]
+    sources=[str(ui/name) for name in ('NebulaMessagePreferences.java', 'NebulaBubbleOutline.java', 'NebulaContrast.java', 'NebulaPeerSearch.java')]
     for path, text in files.items():
         p=work/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(text,encoding='utf-8');sources.append(str(p))
     sources.append(str(root/'platform/android/overlay/TMessagesProj/src/main/java/app/nebulagram/ui/NebulaGlassPolicy.java'))

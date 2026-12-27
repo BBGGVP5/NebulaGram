@@ -140,6 +140,7 @@ with tempfile.TemporaryDirectory(prefix='nebula-settings-routes-') as work:
      check(NebulaSettingsSearch.match("NebulaGram").size()==12,"result cap");
      check(NebulaSettingsSearch.match(null).isEmpty() && NebulaSettingsSearch.match(" ").isEmpty(),"empty query");
      first("NebulaLink",-65);
+     first(russian?"Обводка пузырей":"Bubble outlines",6);
      first(russian?"  ЧаТы  ":"  CHATS  ",-66);
      first(russian?"Профиль":"Profile",7);
      first(russian?"Разворачивать профиль из имени или аватарки":"Expand profile from name or avatar",7);

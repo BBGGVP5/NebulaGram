@@ -19,7 +19,7 @@ def method(source, signature):
 
 methods = '\n'.join(method(source, signature) for signature in [
     'public int getActionBarFullHeight()', 'private int getMaxScrollYOffsetWithoutSearch()',
-    'private int getMaxScrollYOffset()', 'private int nebulaSearchSlotHeight()'])
+    'private int getMaxScrollYOffset()', 'private int nebulaSearchSlotHeight()', 'private float nebulaOpenSearchY()'])
 bar = (tree / 'TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java').read_text(encoding='utf-8')
 center = method(bar, 'private boolean nebulaCenterTitle()')
 expanded = method(source, 'public boolean nebulaIsHeaderExpanded()')
@@ -32,12 +32,14 @@ java = '''class StyleLayoutCheck {
  static float density=1;
  static int dp(float n){return (int)Math.ceil(n*density);}
  static class DialogStoriesCell {static final int HEIGHT_IN_DP=88;}
- static class Bar {int getHeight(){return dp(80);}}
+ static class Bar {int getHeight(){return dp(80);}int getMeasuredHeight(){return getHeight();}}
+ static class ActionBar {static int getCurrentActionBarHeight(){return dp(56);}}
+ static class Field {int top;int getTop(){return top;}int getMeasuredHeight(){return dp(48);}}
  static class BoolAnimator {float factor;float getFloatValue(){return factor;}}
  static class Sliding {float openedProgress;boolean hasFragment(){return true;}}
  static class Home {
   static final int SEARCH_FIELD_HEIGHT=48;
-  Bar actionBar=new Bar();Sliding rightSlidingDialogContainer=new Sliding();
+  Field fragmentSearchField=new Field();Bar actionBar=new Bar();Sliding rightSlidingDialogContainer=new Sliding();
   BoolAnimator animatorSearchVisible=new BoolAnimator();
   boolean hasStories,searching,searchIsShowed;float scrollYOffset,progressToActionMode,searchAnimationProgress,storiesOverscroll;
 ''' + methods + expanded + '''
@@ -89,7 +91,13 @@ java = '''class StyleLayoutCheck {
   int cases=0;
   for(float d:new float[]{1,2,2.75f,3.5f})for(boolean stories:new boolean[]{false,true})
   for(float p:new float[]{0,.5f,1})for(float slide:new float[]{0,.5f,1}){
-   density=d;Home h=new Home();h.hasStories=stories;h.searchAnimationProgress=p;h.rightSlidingDialogContainer.openedProgress=slide;
+   density=d;Home h=new Home();h.hasStories=stories;
+   for(int oldStories:new int[]{0,88}){
+    h.fragmentSearchField.top=dp(80+oldStories+2);
+    float fieldBottom=h.fragmentSearchField.getTop()+h.nebulaOpenSearchY()+h.fragmentSearchField.getMeasuredHeight();
+    check(fieldBottom<=dp(80) && Math.abs(fieldBottom-dp(76))<=1,"Search overlaps tabs after stories relayout");
+   }
+   h.searchAnimationProgress=p;h.rightSlidingDialogContainer.openedProgress=slide;
    app.nebulagram.ui.NebulaAppearance.hidden=false;int shown=h.getActionBarFullHeight();int maxShown=h.getMaxScrollYOffset();
    app.nebulagram.ui.NebulaAppearance.hidden=true;int hidden=h.getActionBarFullHeight();
    check(Math.abs((shown-hidden)-dp(48)*(1-p)*(1-slide))<=1,"Hidden search keeps header space");

@@ -54,6 +54,12 @@ public class LensCheck {
   c.draws=0;lens.draw(c,420,5,520,55,0);check(c.draws==2,"no diagonal glare with highlights enabled");
   NebulaGlass.highlights=false;c.draws=0;lens.draw(c,420,5,520,55,0);check(c.draws==2,"disabled highlights still paint edges");
   int redraws=view.invalidations;for(int i=0;i<10000;i++)lens.draw(c,420,5,520,55,0);check(view.invalidations==redraws,"idle lens invalidates itself");
+  lens.setInsets(10,8);
+  lens.drawDrag(c,-42,2,225,59,0);
+  RectF left=bounds(lens);check(left.left==10 && left.top==8 && left.bottom==52,"first folder clipped");
+  lens.drawDrag(c,380,3,643,58,0);check(bounds(lens).right==590,"last folder clipped");
+  lens.drawDrag(c,-180,3,7,58,0);check(bounds(lens).isEmpty(),"old outline reappeared during scroll");
+  lens.drawDrag(c,0,3,180,58,0);lens.reset();check(bounds(lens).isEmpty(),"popup retained stretched lens");
   System.out.println("Lens: 200 interrupted transitions, drag takeover, duplicate press, detach, reduced motion/highlights and 10,000 idle frames passed");
  }
 }'''

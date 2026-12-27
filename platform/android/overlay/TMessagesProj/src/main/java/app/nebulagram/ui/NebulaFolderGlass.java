@@ -1,7 +1,6 @@
 package app.nebulagram.ui;
 
 import android.os.Build;
-import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProvider;
@@ -16,13 +15,14 @@ public final class NebulaFolderGlass {
                 .setBackgroundColor((r, dark) -> {
                     int color = Theme.getColor(Theme.key_windowBackgroundWhite, r);
                     boolean fallback = Build.VERSION.SDK_INT < 31 || !SharedConfig.chatBlurEnabled() || NebulaGlass.reduced();
-                    return Theme.multAlpha(color, fallback ? .90f : dark ? .22f : .30f);
+                    // A nearly transparent strip lets bright avatars split the selector at its edge.
+                    return Theme.multAlpha(color | 0xff000000, fallback ? .94f : dark ? .58f : .68f);
                 })
-                .setStrokeColorTop(0xBFFFFFFF, 0x50FFFFFF)
-                .setStrokeColorBottom(0x22000000, 0x18FFFFFF)
+                .setStrokeColorTop(0, 0)
+                .setStrokeColorBottom(0, 0)
                 .setStrokeWidth(0, 0)
-                .setShadowColor(0x18000000, 0x14000000)
-                .setShadowLayer(AndroidUtilities.dpf2(3), 0, AndroidUtilities.dpf2(1))
+                .setShadowColor(0, 0)
+                .setShadowLayer(0, 0, 0)
                 .build();
     }
 }
