@@ -63,7 +63,7 @@ diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveMediaNo
 +    private var nebulaPendingDetach = false
 +    public func nebulaSetBubbleVisibility(_ visible: Bool, behindPicker: Bool) {
 +        if !visible, behindPicker, self.visibility, self.internallyVisible,
-+           self.message?.containsSecretMedia == false, let file = self.media as? TelegramMediaFile,
++           self.message?.containsSecretMedia == false, let file = self.media?._asMedia() as? TelegramMediaFile,
 +           file.isVideo, !file.isInstantVideo, !file.isVideoSticker,
 +           self.videoNode?.canAttachContent == true, let status = self.playerStatus, case .playing = status.status {
 +            if self.nebulaPendingDetach { return }

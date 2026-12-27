@@ -117,6 +117,11 @@ def main():
         assert 'if parameters.nebulaStyle != .telegram' in spinner
         files = (media_root / 'ChatMessageInteractiveFileNode/Sources/ChatMessageInteractiveFileNode.swift').read_text(encoding='utf-8')
         media = (media_root / 'ChatMessageInteractiveMediaNode/Sources/ChatMessageInteractiveMediaNode.swift').read_text(encoding='utf-8')
+        # EngineMedia is a wrapper, not a TelegramMediaFile. Parsing Swift alone cannot catch an invalid cast.
+        picker_visibility = media.split('public func nebulaSetBubbleVisibility(', 1)[1].split('public var visibility:', 1)[0]
+        assert 'self.media?._asMedia() as? TelegramMediaFile' in picker_visibility
+        assert 'containsSecretMedia == false' in picker_visibility and '!file.isInstantVideo' in picker_visibility
+        assert '!file.isVideoSticker' in picker_visibility and 'case .playing' in picker_visibility
         assert files.count('nebulaMediaProgress: true') == 2 and 'nebulaMediaProgress: !isPreview' in media
         picker = (temp / 'submodules/SettingsUI/Sources/NebulaMediaProgressPicker.swift').read_text(encoding='utf-8')
         assert 'style.draw(in: context' in picker and 'NebulaMediaProgressStyle.current = selected' in picker
