@@ -21,8 +21,19 @@ listview = (org / 'Components/RecyclerListView.java').read_text(encoding='utf-8'
 actions = (org / 'Components/ProfileActionsView.java').read_text(encoding='utf-8')
 assert 'profileSections(listView, resourcesProvider); // NebulaGram' in activity
 assert 'sections(mediaPages[a].listView, resourcesProvider)' in (org / 'Components/SharedMediaLayout.java').read_text(encoding='utf-8')
-assert 'installSections(list, provider, false);' in style and 'installSections(list, provider, true);' not in style
-assert 'new NebulaSectionGlass(list, allowWhiteSweep)' in style and 'new NebulaSectionGlass(scroll, false)' in style
+assert 'installSections(list, provider, false);' in style
+assert 'installSections(list, provider, NebulaProfileControl.enabled());' in style
+assert 'new NebulaSectionGlass(list, true)' not in style
+assert 'grouped ? null : new NebulaSectionGlass(list)' in style and 'new NebulaSectionGlass(scroll, false)' in style
+assert 'surface.draw(canvas, bounds, top, bottom, alpha, true);' in style
+assert 'actionLens' not in art and 'actionRim' not in art
+assert 'buttonsGlass.setNebulaBanner(app.nebulagram.ui.NebulaProfileArt.bannerSource(actionsView));' in activity
+banner = (org / 'Components/ProfileButtonsGlass.java').read_text(encoding='utf-8')
+assert 'this == headerSource && nebulaBanner != null && canvas.isHardwareAccelerated()' in banner
+blur = (org / 'Components/blur3/drawable/BlurredBackgroundDrawable.java').read_text(encoding='utf-8')
+assert 'if (nebulaClearProfile) return false;' in blur and 'nebulaClearProfile ? dp(4)' in blur
+gifts = (org / 'Stars/ProfileGiftsView.java').read_text(encoding='utf-8')
+assert 'if (dialogId <= 0 || !nebulaDecorated() || avatarContainer.getWidth() <= 0) return;' in gifts
 assert 'this(owner, false);' in glass
 assert 'specular' not in glass and 'specularTransform' not in glass
 settings = (org / 'SettingsActivity.java').read_text(encoding='utf-8')
@@ -38,7 +49,7 @@ assert 'canvas.drawColor(Theme.multAlpha(dim, dimProgress));' in options
 assert 'child.getVisibility() != View.VISIBLE || child.getAlpha() <= 0' in listview
 assert actions.count('top + (round ? dpf2(2) : 0f)') == 2
 assert 'hit.rect.contains(x, y)' in actions and 'info.addAction(AccessibilityNodeInfo.ACTION_CLICK);' in actions
-assert 'return cell.top + diameter() + dp(lines > 1 ? 1 : 4);' in art
+assert 'return cell.top + diameter() + dp(lines > 1 ? 1 : wideButtons() ? 4 : 3);' in art
 assert 'return rect.top + (diameter() - actionIconSize()) * .5f;' in art
 assert 'glass.draw(canvas, iconCircle, key, radius, alpha, getX(), getY());' in art and 'canvas.drawCircle(cx, cy, radius, actionFill);' in art
 cap = re.search(r'                final View capturedAnchor = [^\n]+\n.*?                \}\);', options, re.S).group(0)
@@ -62,18 +73,19 @@ final class ProfileAnchorCheck {
                     for(boolean rtl : new boolean[]{true,false}) for(int lines=1;lines<=3;lines++){
                         density=ds;
                         ActionRow row = new ActionRow();
-                        row.measure(dp(w),n,dp(22),true,owner,rtl);
+                        row.measure(dp(w),n,dp(16),true,rtl);
                         float slot=row.width(), caption=dp(18*lines), height=dp(owner?106:98);
                         int room=Math.max(dp(48), (int)Math.min(slot-2*dp(1),height-caption));
                         int diameter=Math.min(room,dp(60));
                         int icon=dp(30), center=(diameter-icon)/2+icon/2;
                         float fitted=Math.min(Math.min(center,diameter-center),slot*.5f-dp(1));
                         float r=actionCircleRadius(fitted,icon);
-                        if (r>fitted+.001f || r<=0 || r<fitted-2*ds-.001f) fail("circle no longer compact");
+                        if (r>fitted+.001f || r<=0 || r<fitted-3*ds-.51f) fail("circle no longer compact");
                         if (r<Math.min(fitted,icon*.5f+3*ds)-.001f) fail("lost icon clearance");
                         if (w>=320 && slot/ds<47.9f) fail("target unexpectedly narrowed");
-                        if (n<=4 && w >= 390 && Math.abs(fitted-r-2*ds)>.001f) fail("normal buttons must shrink 4dp");
-                        if (n<=4 && w >= 390 && (lines==1 || owner && lines<=2) && Math.abs(r*2-56*ds)>2.01f) fail("own and peer circles must match 56dp");
+                        if (r>27*ds+.001f) fail("oversized glass circle");
+                        if (n<=4 && w >= 390 && (lines==1 || owner && lines<=2) && Math.abs(r*2-54*ds)>1.01f) fail("own and peer circles must match 54dp");
+                        if (n>1 && w>=512 && Math.abs(Math.abs(row.left(1)-row.left(0))-(n<=3?96:n==4?84:75)*ds)>.001f) fail("iOS circle pitch");
                         for(int i=0;i<n;i++)if(row.left(i)<-.001f||row.left(i)+slot>dp(w)+.001f)fail("slot outside layout");
                         circles++;
                     }

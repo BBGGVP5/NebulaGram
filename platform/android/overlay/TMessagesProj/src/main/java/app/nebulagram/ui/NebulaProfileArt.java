@@ -42,9 +42,6 @@ public final class NebulaProfileArt {
     private static boolean dark(Theme.ResourcesProvider provider) {
         return ColorUtils.calculateLuminance(surface(provider) | 0xff000000) < .5;
     }
-    private static int ink(Theme.ResourcesProvider provider) {
-        return Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, provider);
-    }
 
     public static int sectionColor(Context context, Theme.ResourcesProvider provider) {
         NebulaTheme material = NebulaTheme.of(context);
@@ -73,12 +70,32 @@ public final class NebulaProfileArt {
         private int surfaceColor() { return surface(provider); }
 
         public void draw(Canvas canvas, RectF rect, float top, float bottom, float alpha) {
+            draw(canvas, rect, top, bottom, alpha, false);
+        }
+
+        void draw(Canvas canvas, RectF rect, float top, float bottom, float alpha, boolean grouped) {
             radii[0] = radii[1] = radii[2] = radii[3] = top;
             radii[4] = radii[5] = radii[6] = radii[7] = bottom;
             path.rewind();
             path.addRoundRect(rect, radii, Path.Direction.CW);
             paint.setStyle(Paint.Style.FILL);
-            if (page != null && page.getAsInt() != 0) {
+            final int backdrop = page == null ? 0 : page.getAsInt();
+            if (grouped) {
+                // A section belongs to the scrolling content, not the floating
+                // controls. Keep the page hue and paint just one continuous fill.
+                int tint = surfaceColor();
+                if (backdrop != 0) {
+                    if (dark(provider) && ColorUtils.calculateLuminance(backdrop | 0xff000000) < .06) {
+                        tint = ColorUtils.blendARGB(backdrop, Color.WHITE, .075f);
+                    } else {
+                        tint = ColorUtils.blendARGB(backdrop, tint, dark(provider) ? .68f : .87f);
+                    }
+                }
+                paint.setColor(Theme.multAlpha(tint | 0xff000000, alpha));
+                canvas.drawPath(path, paint);
+                return;
+            }
+            if (backdrop != 0) {
                 // На цветной странице карточка — затемнённый тон того же цвета
                 // ночью и почти белая плашка днём; текст темы читается на обеих.
                 paint.setColor(Theme.multAlpha(dark(provider) ? (iosProfile() ? 0x570b0004 : 0x42000000) : 0xebffffff, alpha));
@@ -416,11 +433,12 @@ public final class NebulaProfileArt {
         }
     }
 
-    /**
-     * Профиль как в iOS-бете Telegram: круглые стеклянные кнопки с подписью под
-     * ними, стеклянный ободок у аватарки, заголовки секций без плашек. Работает
-     * поверх стиля профиля NebulaGram.
-     */
+    /** The banner already limits brightness. One neutral veil lifts black
+     * pixels and attenuates bright ones without sampling a moving decoder. */
+    public static int controlTint(boolean lightIcons) {
+        return lightIcons ? 0x66656970 : 0x99f6f7fa;
+    }
+
     public static boolean wideButtons() {
         return NebulaMessagePreferences.enabled("profile_wide_actions", false);
     }
@@ -482,7 +500,7 @@ public final class NebulaProfileArt {
      * Dense channel rows spend side margins before giving up tappable surface. */
     public static final class ActionRow {
         private float width, start, step;
-        public void measure(int available, int count, float margin, boolean round, boolean owner, boolean rtl) {
+        public void measure(int available, int count, float margin, boolean round, boolean rtl) {
             int n = Math.max(1, count);
             float inset = margin;
             if (round) {
@@ -492,9 +510,17 @@ public final class NebulaProfileArt {
             }
             float gap = inset * .5f;
             width = Math.max(0f, (available - 2f * inset - gap * (n - 1)) / n);
-            if (round && owner && !wideButtons()) width = Math.min(width, dp(76));
             step = width + gap;
-            start = (available - width * n - gap * (n - 1)) * .5f;
+            if (round && !wideButtons()) {
+                // ProfileHeaderLayout: 54pt circles, 42/30/21pt gaps, 74pt columns.
+                // Compress the spacing before shrinking the hit areas on narrow phones.
+                float pitch = AndroidUtilities.dpf2(n <= 3 ? 96 : n == 4 ? 84 : 75);
+                float room = (available - 2f * margin - dp(54)) / Math.max(1, n - 1);
+                step = Math.min(pitch, Math.max(dp(48) + 1f, room));
+                step = Math.min(step, Math.max(0f, (available - 2f * dp(4)) / n));
+                width = Math.max(0f, Math.min(dp(74), step - 1f));
+            }
+            start = (available - width - step * (n - 1)) * .5f;
             if (round && rtl) {
                 start = available - start - width;
                 step = -step;
@@ -504,11 +530,16 @@ public final class NebulaProfileArt {
         public float left(int index) { return start + step * index; }
     }
 
+    /** Publish only after endRecording, never during a clear or a software pass. */
+    public static org.telegram.utils.glass.source.GlassSource bannerSource(View view) {
+        if (!(view instanceof Actions)) return null;
+        Actions row = (Actions) view;
+        return row.bannerReady && row.glass != null ? row.glass.headerSource() : null;
+    }
+
     /** Native hit targets and press animation, with a shared photographic glass source. */
     public static final class Actions extends ProfileActionsView {
         private final Paint actionFill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private NebulaLens actionLens;
-        private final Paint actionRim = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF cell = new RectF();
         private final RectF iconCircle = new RectF();
         private boolean hasCell;
@@ -557,14 +588,21 @@ public final class NebulaProfileArt {
             return iosProfile() ? dp(30) : super.actionIconSize();
         }
         @Override protected boolean actionLabelRegular() { return iosProfile(); }
+        @Override protected CharSequence actionLabel(CharSequence text) {
+            // Keep styled labels intact.
+            if (!iosProfile() || !(text instanceof String)) return text;
+            java.util.Locale locale = org.telegram.messenger.LocaleController.getInstance().getCurrentLocale();
+            return text.toString().toLowerCase(locale != null ? locale : java.util.Locale.getDefault());
+        }
         @Override protected float actionTextY(float y, int lines) {
             if (!iosProfile() || !hasCell) return y;
-            return cell.top + diameter() + dp(lines > 1 ? 1 : 4);
+            return cell.top + diameter() + dp(lines > 1 ? 1 : wideButtons() ? 4 : 3);
         }
         static float actionCircleRadius(float fittedRadius, float iconSize) {
             // Change only the paint. Keep the existing slot, icon centre, label anchor and touch target.
             float iconClearance = iconSize * .5f + AndroidUtilities.dpf2(3f);
-            return Math.max(fittedRadius - AndroidUtilities.dpf2(2f), Math.min(fittedRadius, iconClearance));
+            float preferred = Math.min(AndroidUtilities.dpf2(27f), fittedRadius - AndroidUtilities.dpf2(1f));
+            return Math.max(preferred, Math.min(fittedRadius, iconClearance));
         }
 
         @Override protected void drawActionIconBackground(Canvas canvas, Rect bounds, int key, int lines, float alpha) {
@@ -582,29 +620,27 @@ public final class NebulaProfileArt {
             if (bannerReady && glass != null && canvas.isHardwareAccelerated() && NebulaProfileGlass.supported()) {
                 glass.draw(canvas, iconCircle, key, radius, alpha, getX(), getY());
             } else {
-                actionFill.setColor(bannerActive ? 0xb022282f : nativeHasColorById
-                        ? (dark(provider) ? 0x620b0004 : 0x66000000) : mode == MODE_BOT
-                        ? ColorUtils.blendARGB(surface(provider), accent(provider), dark(provider) ? .15f : .10f)
-                        : surface(provider));
+                if (bannerActive) {
+                    actionFill.setColor(NebulaMenuStyle.enabled() ? controlTint(true) : 0xb022282f);
+                } else if (nativeHasColorById) {
+                    actionFill.setColor(NebulaMenuStyle.enabled() ? 0x47253240 : dark(provider) ? 0x620b0004 : 0x66000000);
+                } else {
+                    actionFill.setColor(mode == MODE_BOT
+                            ? ColorUtils.blendARGB(surface(provider), accent(provider), dark(provider) ? .15f : .10f)
+                            : surface(provider));
+                }
                 actionFill.setAlpha(Math.round(Color.alpha(actionFill.getColor()) * alpha));
                 if (wide) canvas.drawRoundRect(iconCircle, radius, radius, actionFill);
                 else canvas.drawCircle(cx, cy, radius, actionFill);
             }
-            if (NebulaLens.active() && !materialButtons()) {
-                if (actionLens == null) actionLens = new NebulaLens();
-                actionLens.capsule(canvas, iconCircle, radius, alpha, nebulaActionPressure, tinted || dark(provider));
-                return;
+            // The native button already springs under the finger. Fade an
+            // even tint only during the press; an idle button has no second lens.
+            float pressure = clamp(nebulaActionPressure);
+            if (pressure > 0f) {
+                actionFill.setColor(tinted || dark(provider) ? Color.WHITE : Color.BLACK);
+                actionFill.setAlpha(Math.round(32f * alpha * pressure));
+                canvas.drawRoundRect(iconCircle, radius, radius, actionFill);
             }
-            actionRim.setStyle(Paint.Style.STROKE);
-            final float stroke = Math.max(1f, dp(1));
-            actionRim.setStrokeWidth(stroke);
-            actionRim.setColor(tinted ? Color.WHITE : ink(provider));
-            actionRim.setAlpha(Math.round((nativeHasColorById && !bannerActive ? 8 : tinted ? 44 : 20) * alpha));
-            float rim = Math.max(0f, radius - stroke / 2f);
-            if (wide) {
-                iconCircle.set(cx - half + stroke / 2f, cy - rim, cx + half - stroke / 2f, cy + rim);
-                canvas.drawRoundRect(iconCircle, rim, rim, actionRim);
-            } else canvas.drawCircle(cx, cy, rim, actionRim);
         }
         @Override protected int actionTextColor(int color) {
             if (materialButtons() && !bannerActive && !nativeHasColorById) return materialOnTonal(provider);

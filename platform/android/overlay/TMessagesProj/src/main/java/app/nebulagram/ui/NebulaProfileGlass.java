@@ -9,7 +9,7 @@ import org.telegram.messenger.LiteMode;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
-import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProvider;
+import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider;
 import org.telegram.utils.glass.source.GlassSourceColor;
 import org.telegram.utils.glass.source.GlassSourceRenderNode;
 
@@ -19,7 +19,8 @@ final class NebulaProfileGlass {
     private final GlassSourceRenderNode source;
     private final BlurredBackgroundDrawableViewFactory factory;
     private final SparseArray<BlurredBackgroundDrawable> buttons = new SparseArray<>();
-    private final BlurredBackgroundProvider material;
+    private final BlurredBackgroundColorProvider material;
+    private float lastBlur = -1f;
 
     static boolean supported() {
         return Build.VERSION.SDK_INT >= 31 && NebulaMenuStyle.enabled()
@@ -34,18 +35,28 @@ final class NebulaProfileGlass {
         factory.setLiquidGlassEffectAllowed(NebulaMenuStyle.animated());
         // The photograph supplies colour; the neutral veil keeps the native white
         // labels legible. No stroke on either edge of the glass.
-        material = new NebulaMenuStyle.Material(provider)
-                .setBackgroundColor((r, dark) -> 0x72212a32)
-                .setStrokeColorTop(0, 0).setStrokeColorBottom(0, 0)
-                .setStrokeWidth(0, 0).setShadowColor(0, 0).build();
+        material = NebulaProfileControl.enabled()
+                ? (NebulaProfileControl) () -> NebulaProfileArt.controlTint(true)
+                : new NebulaMenuStyle.Material(provider)
+                        .setBackgroundColor((r, dark) -> 0x72212a32)
+                        .setStrokeColorTop(0, 0).setStrokeColorBottom(0, 0)
+                        .setStrokeWidth(0, 0).setShadowColor(0, 0).build();
     }
 
     Canvas begin(int width, int height) {
-        source.setBlur(AndroidUtilities.dpf2(NebulaGlass.blur()));
+        float blur = AndroidUtilities.dpf2(NebulaGlass.blur());
+        if (blur != lastBlur) {
+            source.setBlur(blur);
+            lastBlur = blur;
+        }
         return source.beginRecording(width, height);
     }
 
     void end() { source.endRecording(); }
+
+    org.telegram.utils.glass.source.GlassSource headerSource() {
+        return material instanceof NebulaProfileControl ? source : null;
+    }
 
     void draw(Canvas canvas, RectF rect, int key, float radius, float alpha, float x, float y) {
         if (!canvas.isHardwareAccelerated()) return;

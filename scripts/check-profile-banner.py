@@ -95,13 +95,16 @@ contracts = {
  'app/nebulagram/ui/NebulaTheme.java': """package app.nebulagram.ui;public class NebulaTheme {
  public static NebulaTheme of(android.content.Context c){return new NebulaTheme();}public boolean isDynamic(){return false;}public int surfaceContainer(){return 0xff112233;}}""",
  'app/nebulagram/ui/NebulaMenuStyle.java': 'package app.nebulagram.ui;public class NebulaMenuStyle {public static boolean enabled(){return true;}}',
- 'app/nebulagram/ui/NebulaMessagePreferences.java': 'package app.nebulagram.ui;public class NebulaMessagePreferences {public static boolean ios=false;public static boolean enabled(String key,boolean fallback){return "profile_ios".equals(key)?ios:fallback;}}',
- 'app/nebulagram/ui/NebulaLens.java': """package app.nebulagram.ui;class NebulaLens {
- static boolean active(){return false;}
- void capsule(android.graphics.Canvas c,android.graphics.RectF b,float r,float a,float p,boolean dark){}}""",
+ 'app/nebulagram/ui/NebulaMessagePreferences.java': 'package app.nebulagram.ui;public class NebulaMessagePreferences {public static boolean ios=false,wide=false;public static boolean enabled(String key,boolean fallback){return "profile_ios".equals(key)?ios:"profile_wide_actions".equals(key)?wide:fallback;}}',
+ 'org/telegram/messenger/LocaleController.java': """package org.telegram.messenger;public class LocaleController {
+ public static LocaleController getInstance(){return new LocaleController();}
+ public java.util.Locale getCurrentLocale(){return java.util.Locale.ROOT;}}""",
+ 'org/telegram/utils/glass/source/GlassSource.java': 'package org.telegram.utils.glass.source;public interface GlassSource {}',
  'app/nebulagram/ui/NebulaProfileGlass.java': """package app.nebulagram.ui;class NebulaProfileGlass {
  static boolean enabled=true;static int captures,ends,draws;static CanvasSize last;static android.graphics.Canvas lastCanvas;
  static class CanvasSize {int w,h;CanvasSize(int w,int h){this.w=w;this.h=h;}}
+ final org.telegram.utils.glass.source.GlassSource source=new org.telegram.utils.glass.source.GlassSource(){};
+ org.telegram.utils.glass.source.GlassSource headerSource(){return NebulaProfileArt.iosProfile()?source:null;}
  static boolean supported(){return enabled;}NebulaProfileGlass(org.telegram.ui.ActionBar.Theme.ResourcesProvider p){}
  android.graphics.Canvas begin(int w,int h){captures++;last=new CanvasSize(w,h);return lastCanvas=new android.graphics.Canvas();}
  void end(){ends++;}void draw(android.graphics.Canvas c,android.graphics.RectF r,int key,float radius,float alpha,float x,float y){draws++;}}""",
@@ -144,7 +147,7 @@ android = {
  public int saveLayerAlpha(RectF bounds,int alpha){layers++;layerAlpha=alpha;return save();}
  public void clipPath(Path p){}public void drawRect(RectF r,Paint p){ops.add(new Op(r.bottom,p));}
  public void drawRect(float l,float t,float r,float b,Paint p){ops.add(new Op(b,p));}
- public void drawPath(Path x,Paint p){}public void drawCircle(float x,float y,float r,Paint p){if(ops.isEmpty()){this.x=x;this.y=y;this.r=r;}ops.add(new Op(y+r,p));}public void drawRoundRect(RectF r,float x,float y,Paint p){ops.add(new Op(r.bottom,p));}}""",
+ public void drawPath(Path x,Paint p){ops.add(new Op(0,p));}public void drawCircle(float x,float y,float r,Paint p){if(ops.isEmpty()){this.x=x;this.y=y;this.r=r;}ops.add(new Op(y+r,p));}public void drawRoundRect(RectF r,float x,float y,Paint p){ops.add(new Op(r.bottom,p));}}""",
  'android/graphics/ColorFilter.java':'package android.graphics;public class ColorFilter {}',
  'android/graphics/PixelFormat.java':'package android.graphics;public class PixelFormat {public static int TRANSLUCENT=-3;}',
  'android/graphics/drawable/Drawable.java':"""package android.graphics.drawable;public abstract class Drawable {
@@ -192,12 +195,22 @@ class ProfileCheck {
    int height=NebulaProfileArt.actionsHeight();
    check(height==AndroidUtilities.dp(98),"changed header height");
    NebulaProfileArt.Actions row=new NebulaProfileArt.Actions(null,height,null);
+   check("звонок".contentEquals(row.actionLabel("Звонок")),"iOS action label casing");
     check(row.actionIconSize()==dp(30),"round glyph size");
     int ownHeight=NebulaProfileArt.actionsHeight(true);
     check(ownHeight==dp(106),"own buttons collide with music");
     NebulaProfileArt.ActionRow slots=new NebulaProfileArt.ActionRow();
-    slots.measure(dp(320),0,16*d,true,false,false);
+    slots.measure(dp(320),0,16*d,true,false);
     check(Float.isFinite(slots.width()) && Float.isFinite(slots.left(0)),"empty row");
+    NebulaMessagePreferences.wide=true;
+    slots.measure(dp(402),3,16*d,true,false);
+    check(slots.width()>dp(110)&&Math.abs(slots.left(0)-16*d)<.01f,"wide buttons must still use the full row");
+    NebulaMessagePreferences.wide=false;
+    for(int page:new int[]{0,0xff121212,0xff763291,0xffeeeeee}){
+     Canvas card=new Canvas();RectF bounds=new RectF();bounds.set(0,0,dp(360),dp(160));
+     new NebulaProfileArt.Surface(null,null,()->page).draw(card,bounds,dp(24),dp(24),1f,true);
+     check(card.ops.size()==1 && card.ops.get(0).shader==null,"profile section must be one even fill");
+    }
     for(int mode=0;mode<=6;mode++)for(boolean rtl:new boolean[]{false,true}){
      boolean owner=mode==6;
      row.mode=mode;
@@ -207,11 +220,15 @@ class ProfileCheck {
      for(int width:new int[]{240,320,360,390,411,460,720,844})for(int count:new int[]{2,3,4,5,6})for(int lines:new int[]{1,2,3}){
       if(owner && count>3 || !owner && width<320)continue;
       int w=dp(width);
-      slots.measure(w,count,16*d,true,owner,rtl);
+      slots.measure(w,count,16*d,true,rtl);
       float cellWidth=slots.width();
       check(cellWidth>=dp(48) && targetHeight>=dp(48),"touch targets");
       check(Math.abs(slots.left(0)+slots.left(count-1)+cellWidth-w)<.001f,"row centering");
-      if(owner)check(cellWidth<=dp(76),"compact owner's QR group");
+      check(cellWidth<=dp(74),"iOS column width");
+      if(width>=460 && count<=5){
+       int pitch=count<=3?96:count==4?84:75;
+       check(Math.abs(Math.abs(slots.left(1)-slots.left(0))-pitch*d)<.01f,"iOS button gap");
+      }
       Action a=new Action();a.text.lines=lines;a.text.height=dp(18+14*(lines-1));
       float caption=measureCaption(a,cellWidth,true);
       check(measureCaption(a,cellWidth,true)==caption && a.text.layouts==1,"caption reflowed at rest");
@@ -226,23 +243,23 @@ class ProfileCheck {
        Rect b=new Rect();b.left=(int)(cx-size/2f);b.right=(int)(cx+size/2f);b.top=(int)top;b.bottom=(int)(top+size);
        Canvas c=new Canvas();
        row.drawActionIconBackground(c,b,i,lines,1f);
-       check(c.ops.size()==2 && c.r>0 && Math.abs(c.x-cx)<=1,"circle/outline or anchor");
-       check(c.x-c.r>=cell.left-.001f && c.x+c.r<=cell.right+.001f && c.y-c.r>=cell.top-.01f,"clipped rim");
+       check(c.ops.size()==1 && c.ops.get(0).shader==null && c.r>0 && Math.abs(c.x-cx)<=1,"expected one flat circle, no second rim or lens");
+       check(c.x-c.r>=cell.left-.001f && c.x+c.r<=cell.right+.001f && c.y-c.r>=cell.top-.01f,"clipped circle");
        check((int)cell.right-(int)cell.left>=dp(48) && (int)cell.bottom-(int)cell.top>=dp(48),"virtual node size");
        if(i>0)check((slots.left(i)-slots.left(i-1))*(rtl?-1:1)>cellWidth,"direction or overlap");
        float originalDiameter=Math.min(dp(60),Math.max(dp(48),(int)Math.min(cellWidth-2*dp(1),targetHeight-caption)));
        float label=row.actionTextY(-1,lines);
-       check(Math.abs(label-(cell.top+originalDiameter+dp(lines>1?1:4)))<.01f,"caption moved with paint-only radius");
+       check(Math.abs(label-(cell.top+originalDiameter+dp(lines>1?1:3)))<.01f,"caption moved with paint-only radius");
        check(c.y+c.r<=label+.01f && label+a.text.height*a.textScale<=cell.bottom+.01f,"caption clipping");
        float fitted=Math.min(Math.min(c.y-cell.top,cell.top+originalDiameter-c.y),cellWidth*.5f-dp(1));
        float padding=fitted-Math.max(b.width(),b.height())*.5f;
-       float expectedDrop=Math.min(2*d,Math.max(0f,padding-3*d));
-       check(Math.abs(c.r-(fitted-expectedDrop))<.01f,"only the painted circle shrinks, preserving glyph clearance");
+       check(c.r<=fitted+.01f && c.r>=fitted-3*d-.51f,"painted circle inside the action");
+       check(c.r>=Math.min(fitted,fitted-padding+3*d)-.01f,"preserve glyph clearance");
        if(width>=390 && count<=3 && (lines==1 || owner && lines<=2)){
-        check(Math.abs(c.r*2-56*d)<=1.5f,"own and peer round actions share the unified 56dp size");
+        check(Math.abs(c.r*2-54*d)<=1.5f,"own and peer round actions share the unified 54dp size");
        }
        if(width==460 && count==4 && d==1.25f && lines==1){
-        check(Math.abs(c.x-(83+136*(rtl?3-i:i)))<=1 && Math.abs(c.r*2-70)<=2,"compact channel profile at 575 px");
+        check(Math.abs(c.x-(130+105*(rtl?3-i:i)))<=1 && Math.abs(c.r*2-67.5f)<=1.5f,"compact channel profile at 575 px");
        }
        tested++;
       }
@@ -267,6 +284,7 @@ class ProfileCheck {
    check(canvas.ops.size()==2&&canvas.ops.get(0).alpha==110&&canvas.ops.get(1).alpha==51,
      "decorative photo fades before the native alpha-zero gallery handoff");
    check(buttons.hasCustomActionSurface(canvas),"glass missing during expansion");
+   check(NebulaProfileArt.bannerSource(buttons)==null,"normal Telegram profile received the iOS backdrop");
    check(NebulaProfileGlass.last.h==(int)Math.ceil(end),"capture does not include complete header/music row");
    hero.drawForeground(canvas);Canvas.Op fade=canvas.ops.get(canvas.ops.size()-1);
    check(fade.alpha==255&&fade.bottom==end+1,"fade disappears on expansion or exposes fractional seam");
@@ -321,6 +339,14 @@ class ProfileCheck {
     hero.draw(decorated,393,avatar,title,subtitle,buttons,gallery,474.5f,1,0,0,1,null);
     hero.drawForeground(decorated);
     boolean visible=step==1||step==3;
+    check((NebulaProfileArt.bannerSource(buttons)!=null)==(styled&&visible),"header did not follow banner visibility");
+    if(styled&&visible){
+     int draws=NebulaProfileGlass.draws;
+     RectF slot=new RectF();slot.set(0,0,74,86);buttons.actionIconTop(0,slot);
+     Rect icon=new Rect();icon.left=22;icon.right=52;icon.top=15;icon.bottom=45;
+     Canvas control=new Canvas();buttons.drawActionIconBackground(control,icon,1,1,1f);
+     check(control.ops.isEmpty()&&NebulaProfileGlass.draws==draws+1,"second lens on banner control");
+    }
     check(!decorated.ops.isEmpty()==visible&&(small.receiver.draws>previous)==visible&&buttons.byId!=visible,
      "colored profile banner on load, disable or re-enable, style="+styled+" step="+step);cases++;
    }
@@ -358,11 +384,13 @@ class ProfileCheck {
    Canvas canvas=new Canvas();canvas.hardware=fallback!=0;NebulaProfileGlass.enabled=fallback!=1;
    hero.draw(canvas,393,avatar,title,subtitle,buttons,gallery,474.5f,1,1,0,1,null);
    check(buttons.hasCustomActionSurface(canvas),"software/reduced mode retains the uniform action surface");
+   check(NebulaProfileArt.bannerSource(buttons)==null,"software fallback published a stale banner");
    buttons.drawActionSurface(canvas,new RectF(),0,18,1);check(!canvas.ops.isEmpty()&&canvas.ops.get(canvas.ops.size()-1).shader==null,"fallback buttons must use uniform paint, without glossy gradient");cases++;
   }
   NebulaProfileGlass.enabled=true;
   Canvas canvas=new Canvas();hero.draw(canvas,393,avatar,title,subtitle,buttons,gallery,474.5f,1,1,0,1,null);
   hero.clear(buttons);canvas.ops.clear();hero.drawForeground(canvas);
+  check(NebulaProfileArt.bannerSource(buttons)==null,"landscape header reused portrait source");
   check(canvas.ops.isEmpty()&&buttons.color==0xff778899,"landscape reset retains portrait material");
   canvas=new Canvas();hero.draw(canvas,393,avatar,title,subtitle,buttons,gallery,474.5f,1,1,0,1,null);
   buttons.onDetachedFromWindow();check(buttons.color==0xff778899&&buttons.byId,"detach leaves captured glass or neutral colour behind");

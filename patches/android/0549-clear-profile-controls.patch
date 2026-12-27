@@ -1,0 +1,161 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
+@@ -358,6 +358,8 @@
+         }
+         nebulaGlassRevision = app.nebulagram.ui.NebulaGlass.revision();
+ 
++        nebulaClearProfile = colorProvider instanceof app.nebulagram.ui.NebulaProfileControl
++                && app.nebulagram.ui.NebulaProfileControl.enabled();
+         backgroundColor = colorProvider.getBackgroundColor();
+         // Keep per-control colors, including the transparent glass used for selection masks.
+         boolean nebulaLens = liquidGlassEffectAllowed && app.nebulagram.ui.NebulaGlass.animations()
+@@ -379,6 +381,9 @@
+         outlineShadowColor = usesNebulaVolume() ? 0 : colorProvider.getOutlineShadowColor();
+         outlineColor = colorProvider.getOutlineColor();
+         outlineWidth = colorProvider.getOutlineWidth();
++        if (nebulaClearProfile) {
++            shadowColor = outlineShadowColor = outlineColor = strokeColorTop = strokeColorBottom = 0;
++        }
+         if (colorProvider instanceof BlurredBackgroundProvider) {
+             final BlurredBackgroundProvider provider = (BlurredBackgroundProvider) colorProvider;
+             setShadowParams(provider.getShadowRadius(), provider.getShadowDx(), provider.getShadowDy());
+@@ -449,7 +454,10 @@
+         return rimFromColors;
+     }
+ 
++    private boolean nebulaClearProfile;
++
+     private boolean nebulaLighting() {
++        if (nebulaClearProfile) return false;
+         // The dock already refracts the content below it. A moving specular
+         // stripe competes with the selected tab, especially over dark chats.
+         return !(nebulaBar && nebulaBarOutline) && app.nebulagram.ui.NebulaGlass.highlights();
+@@ -1440,7 +1448,7 @@
+             if (liquidGlassEffect != null && Build.VERSION.SDK_INT >= 33) {
+                 final RectF body = boundProps.body;
+                 final int thickness = Math.max(Math.min(
+-                    boundProps.liquidThickness <= 0 ? dp(14) : boundProps.liquidThickness,
++                    nebulaClearProfile ? dp(4) : boundProps.liquidThickness <= 0 ? dp(14) : boundProps.liquidThickness,
+                     (int) (Math.min(body.width(), body.height()) * .30f)), 1);
+ 
+                 if (boundProps.hasArrow()) {
+@@ -1461,7 +1469,8 @@
+                     body.left - b.left, body.top - b.top,
+                     boundProps.shaderRadii[0], boundProps.shaderRadii[2], boundProps.shaderRadii[4], boundProps.shaderRadii[6],
+                     thickness,
+-                    app.nebulagram.ui.NebulaGlass.custom()
++                    nebulaClearProfile ? app.nebulagram.ui.NebulaGlass.refraction() * .5f
++                            : app.nebulagram.ui.NebulaGlass.custom()
+                             ? app.nebulagram.ui.NebulaGlass.refraction() : boundProps.liquidIntensity,
+                     boundProps.liquidIndex,
+                     backgroundColor,
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileButtonsGlass.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileButtonsGlass.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileButtonsGlass.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileButtonsGlass.java
+@@ -102,6 +102,17 @@
+     private boolean hasColorById;
+     @Nullable
+     private GlassSource coloredSource;
++    @Nullable
++    private GlassSource nebulaBanner;
++
++    /** Already blurred, in the coordinates of the profile root. Never
++     * replace the sources of the media tabs or of the music pill. */
++    public void setNebulaBanner(@Nullable GlassSource banner) {
++        if (nebulaBanner != banner) {
++            nebulaBanner = banner;
++            invalidate();
++        }
++    }
+     private float photoProgress;
+     private float simpleProgress;
+     private float coloredProgress;
+@@ -417,12 +428,14 @@
+          * beyond its bounds by outset.
+          */
+         private void drawFill(Canvas canvas, float left, float top, float right, float bottom, float alpha, float outset) {
+-            if (hasColorById && coloredSource != null) {
++            final GlassSource fillSource = this == headerSource && nebulaBanner != null && canvas.isHardwareAccelerated()
++                    ? nebulaBanner : hasColorById ? coloredSource : null;
++            if (fillSource != null) {
+                 final float l = left - outset, t = top - outset, r = right + outset, b = bottom + outset;
+                 if (alpha < 1f) {
+                     canvas.saveLayerAlpha(l, t, r, b, (int) (0xFF * alpha));
+                 }
+-                coloredSource.draw(canvas, l, t, r, b);
++                fillSource.draw(canvas, l, t, r, b);
+                 if (alpha < 1f) {
+                     canvas.restore();
+                 }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileActionsView.java
+@@ -241,7 +241,7 @@
+     private final app.nebulagram.ui.NebulaProfileArt.ActionRow actionRow = new app.nebulagram.ui.NebulaProfileArt.ActionRow();
+ 
+     private void measureActions(boolean round) {
+-        actionRow.measure(getMeasuredWidth(), activeCount, xpadding, round, mode == MODE_MY_PROFILE,
++        actionRow.measure(getMeasuredWidth(), activeCount, xpadding, round,
+                 org.telegram.messenger.LocaleController.isRTL);
+     }
+ 
+@@ -1060,7 +1060,7 @@
+         public void setText(CharSequence cs) {
+             cs = actionLabel(cs);
+             captionWidth = -1;
+-            this.text = (actionLabelRegular() ? new Text(cs, 12) : new Text(cs, 11, AndroidUtilities.bold()))
++            this.text = (actionLabelRegular() ? new Text(cs, 11) : new Text(cs, 11, AndroidUtilities.bold()))
+                 .multiline(3)
+                 .align(Layout.Alignment.ALIGN_CENTER);
+         }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -5809,6 +5809,9 @@
+                 } else {
+                     nebulaHero.clear(actionsView);
+                 }
++                if (buttonsGlass != null) {
++                    buttonsGlass.setNebulaBanner(app.nebulagram.ui.NebulaProfileArt.bannerSource(actionsView));
++                }
+                 super.dispatchDraw(canvas);
+                 if (transitionOnlineText != null) {
+                     canvas.save();
+@@ -6715,7 +6718,7 @@
+      * The glass of the header's buttons as the profile's action buttons: their color over the colored header,
+      * a dark tint over the expanded photo, the glass of the simple screens over the rows and the media.
+      */
+-    private final BlurredBackgroundColorProvider headerButtonsGlassColors = new BlurredBackgroundColorProvider() {
++    private final BlurredBackgroundColorProvider headerButtonsGlassColors = new app.nebulagram.ui.NebulaProfileControl() {
+         @Override
+         public int getShadowColor() {
+             return Theme.multAlpha(headerMenuGlassColors.getShadowColor(), getHeaderButtonsSimpleFactor());
+@@ -6723,6 +6726,13 @@
+ 
+         @Override
+         public int getBackgroundColor() {
++            if (app.nebulagram.ui.NebulaProfileControl.enabled()) {
++                // Both corners use the same material as the row of actions. On collapse,
++                // crossfade the tint with the icons so they stay readable over the list.
++                final boolean lightIcons = ColorUtils.calculateLuminance(profileIconsColor | 0xff000000) > .5;
++                return ColorUtils.blendARGB(app.nebulagram.ui.NebulaProfileArt.controlTint(lightIcons),
++                        headerMenuGlassColors.getBackgroundColor(), getHeaderButtonsSimpleFactor());
++            }
+             // the profile's color of the buttons is their source's, see buttonsGlass
+             return Theme.multAlpha(headerMenuGlassColors.getBackgroundColor(), getHeaderButtonsSimpleFactor());
+         }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java
+@@ -804,7 +804,9 @@
+     private void nebulaPrepareRing() {
+         nebulaRingAlpha = 0f;
+         nebulaRingMoving = false;
+-        if (dialogId <= 0 || (!app.nebulagram.ui.NebulaProfileArt.iosProfile() && !nebulaDecorated()) || avatarContainer.getWidth() <= 0) return;
++        // The extra halo belongs to the explicit gift decoration, not to
++        // every profile photo. Story rings and the actual gifts draw separately.
++        if (dialogId <= 0 || !nebulaDecorated() || avatarContainer.getWidth() <= 0) return;
+         final float w = avatarContainer.getWidth() * avatarContainer.getScaleX();
+         final float h = avatarContainer.getHeight() * avatarContainer.getScaleY();
+         nebulaRingX = avatarContainer.getX() + w / 2f;

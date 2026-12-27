@@ -193,7 +193,7 @@ public final class NebulaProfileStyle {
     }
 
     public static void profileSections(RecyclerListView list, Theme.ResourcesProvider provider) {
-        installSections(list, provider, false);
+        installSections(list, provider, NebulaProfileControl.enabled());
     }
 
     public static void settingsSections(RecyclerListView list, Theme.ResourcesProvider provider) {
@@ -201,7 +201,7 @@ public final class NebulaProfileStyle {
         list.setSectionsDrawBackground(true);
     }
 
-    private static void installSections(RecyclerListView list, Theme.ResourcesProvider provider, boolean allowWhiteSweep) {
+    private static void installSections(RecyclerListView list, Theme.ResourcesProvider provider, boolean grouped) {
         if (list == null) return;
         final boolean enabled = NebulaAppearance.profileStyle();
         if (!enabled) {
@@ -209,7 +209,7 @@ public final class NebulaProfileStyle {
             return;
         }
         final NebulaProfileArt.Surface surface = new NebulaProfileArt.Surface(list.getContext(), provider, () -> pageColor(list));
-        final NebulaSectionGlass glass = new NebulaSectionGlass(list, allowWhiteSweep);
+        final NebulaSectionGlass glass = grouped ? null : new NebulaSectionGlass(list);
         // These are the native section boundaries. Special rows and shared
         // media retain the tags and grouping chosen by their own adapters.
         list.setSections(view -> !(view instanceof TextInfoPrivacyCell ||
@@ -219,7 +219,9 @@ public final class NebulaProfileStyle {
                         !Objects.equals(view.getTag(), RecyclerListView.TAG_NOT_SECTION),
                 AndroidUtilities.dp(16), AndroidUtilities.dp(24),
                 (canvas, bounds, top, bottom, alpha) -> {
-                    if (NebulaSectionGlass.enabled()) {
+                    if (grouped) {
+                        surface.draw(canvas, bounds, top, bottom, alpha, true);
+                    } else if (NebulaSectionGlass.enabled()) {
                         int page = pageColor(list);
                         int base = Theme.getColor(Theme.key_windowBackgroundGray, provider);
                         glass.draw(canvas, bounds, top, bottom, alpha, page == 0 ? base : page,
