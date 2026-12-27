@@ -157,6 +157,8 @@ def main():
             return (temp / 'submodules' / module / 'Sources' / (name + '.swift')).read_text(encoding='utf-8')
         history = module_source('ChatListUI', 'ChatListSearchListPaneNode')
         item = module_source('ContactsPeerItem', 'ContactsPeerItem')
+        assert 'nebulaReadableInk(list.itemCheckColors.foregroundColor, on: list.itemAccentColor)' in item
+        assert 'textColor: buttonInk' in item
         search = module_source('ChatListSearchItemHeader', 'ChatListSearchItemHeader')
         section_header = module_source('ListSectionHeaderNode', 'ListSectionHeaderNode')
         assert history.count('isRecentHistory: true') == 1

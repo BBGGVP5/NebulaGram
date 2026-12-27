@@ -1,0 +1,12 @@
+diff --git a/submodules/ContactsPeerItem/Sources/ContactsPeerItem.swift b/submodules/ContactsPeerItem/Sources/ContactsPeerItem.swift
+--- a/submodules/ContactsPeerItem/Sources/ContactsPeerItem.swift
++++ b/submodules/ContactsPeerItem/Sources/ContactsPeerItem.swift
+@@ -1262,5 +1262,7 @@
+             var actionButtonTitleLayoutAndApply: (TextNodeLayout, () -> TextNode)?
+             if let buttonAction = item.buttonAction {
+-                actionButtonTitleLayoutAndApply = makeActionButtonTitleLayuout(TextNodeLayoutArguments(attributedString: NSAttributedString(string: buttonAction.title, font: Font.semibold(15.0), textColor: item.presentationData.theme.list.itemCheckColors.foregroundColor, paragraphAlignment: .center), backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: params.width, height: CGFloat.infinity), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
++                let list = item.presentationData.theme.list
++                let buttonInk = nebulaReadableInk(list.itemCheckColors.foregroundColor, on: list.itemAccentColor)
++                actionButtonTitleLayoutAndApply = makeActionButtonTitleLayuout(TextNodeLayoutArguments(attributedString: NSAttributedString(string: buttonAction.title, font: Font.semibold(15.0), textColor: buttonInk, paragraphAlignment: .center), backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: params.width, height: CGFloat.infinity), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
+                 
+                 if let (actionButtonTitleLayout, _) = actionButtonTitleLayoutAndApply {
