@@ -241,6 +241,39 @@ class GlassPrefsCheck {
     subprocess.run(['javac','-encoding','UTF-8','-d',str(work),*sources],check=True)
     subprocess.run(['java','-cp',str(work),'GlassPrefsCheck'],check=True)
 
+    # One recycled result can display an active counter, a muted one, an invite or a bot button.
+    cells = tree / 'TMessagesProj/src/main/java/org/telegram/ui/Cells'
+    search = (cells / 'ProfileSearchCell.java').read_text(encoding='utf-8')
+    assert 'new StaticLayout(countString, badgeTextPaint,' in search
+    assert 'updateBadgeColors(muted ? Theme.key_chats_unreadCounterMuted : Theme.key_chats_unreadCounter,' in search
+    assert 'updateBadgeColors(Theme.key_featuredStickers_addButton, Theme.key_featuredStickers_buttonText)' in search
+    assert 'badgeTextPaint.getColor()' in next(line for line in search.splitlines() if 'openButtonText.draw(' in line)
+    badge = '''class SearchBadgeCheck {
+    static class Paint { int color; void setColor(int color) { this.color = color; } }
+    static class Theme { static int getColor(int key, int[] provider) { return provider[key]; } }
+    final Paint badgeTextPaint = new Paint(), badgeBackgroundPaint = new Paint();
+    final int[] resourcesProvider = {0xfffafafa, 0xff404040, 0xffffffff, 0xff121212};
+    ''' + method(search, 'private void updateBadgeColors(') + '''
+    void check(int key, int expected) {
+        updateBadgeColors(key, 2);
+        if (badgeTextPaint.color != expected || badgeBackgroundPaint.color != resourcesProvider[key])
+            throw new AssertionError("Search badge ink or fill " + key);
+    }
+    public static void main(String[] args) {
+        SearchBadgeCheck row = new SearchBadgeCheck();
+        row.check(0, 0xff000000);
+        row.check(1, 0xffffffff);
+        row.check(0, 0xff000000);
+        row.resourcesProvider[2] = 0xff121212;
+        row.check(3, 0xffffffff);
+        row.check(0, 0xff121212);
+        System.out.println("Recycled search results, muted counts and bot buttons passed");
+    }
+}'''
+    (work / 'SearchBadgeCheck.java').write_text(badge, encoding='utf-8')
+    subprocess.run(['javac', '-encoding', 'UTF-8', '-cp', str(work), str(work / 'SearchBadgeCheck.java')], check=True)
+    subprocess.run(['java', '-cp', str(work), 'SearchBadgeCheck'], check=True)
+
     source=(tree/'TMessagesProj/src/main/java/org/telegram/utils/glass/source/GlassSourceRenderNode.java').read_text(encoding='utf-8')
     methods='\n'.join(method(source,s) for s in ['public void setBlur(float radius)', 'public void setBlur(float radius, RenderEffect effect)', 'private void nebulaSetBlur(float radius, RenderEffect input)'])
     methods=methods.replace('app.nebulagram.ui.NebulaGlass.','Settings.').replace('org.telegram.messenger.AndroidUtilities.dpf2','dp')

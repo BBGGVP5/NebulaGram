@@ -1,0 +1,285 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ProfileSearchCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ProfileSearchCell.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ProfileSearchCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ProfileSearchCell.java
+@@ -123,6 +123,8 @@
+     private int countLeft;
+     private int countWidth;
+     private StaticLayout countLayout;
++    // Search rows alternate between muted and active badges. Never recolour Telegram's shared TextPaint.
++    private final TextPaint badgeTextPaint = new TextPaint();
+ 
+     private boolean[] isOnline;
+ 
+@@ -257,9 +259,17 @@
+     }
+ 
+     private final ButtonBounce openButtonBounce = new ButtonBounce(this);
+-    private final Paint openButtonBackgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private final Paint badgeBackgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+     private final RectF openButtonRect = new RectF();
+     private Text openButtonText;
++
++    private void updateBadgeColors(int fillKey, int inkKey) {
++        int fill = Theme.getColor(fillKey, resourcesProvider);
++        int ink = Theme.getColor(inkKey, resourcesProvider);
++        badgeBackgroundPaint.setColor(fill);
++        badgeTextPaint.setColor(app.nebulagram.ui.NebulaContrast.legible(ink, fill));
++    }
++
+     public void setOpenBotButton(boolean show) {
+         if (openBot == show) return;
+         if (openButtonText == null) {
+@@ -579,10 +589,12 @@
+                 nameLeft += adWidth;
+             }
+         }
++        actionLayout = null;
+         if (contact != null) {
+-            int w = (int) (Theme.dialogs_countTextPaint.measureText(getString(R.string.Invite)) + 1);
+-
+-            actionLayout = new StaticLayout(getString(R.string.Invite), Theme.dialogs_countTextPaint, w, Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
++            badgeTextPaint.set(Theme.dialogs_countTextPaint);
++            int w = (int) (badgeTextPaint.measureText(getString(R.string.Invite)) + 1);
++
++            actionLayout = new StaticLayout(getString(R.string.Invite), badgeTextPaint, w, Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
+             if (!LocaleController.isRTL) {
+                 actionLeft = getMeasuredWidth() - w - dp(19) - dp(16);
+             } else {
+@@ -601,9 +613,10 @@
+             int unreadCount = MessagesController.getInstance(currentAccount).getDialogUnreadCount(dialog);
+             if (unreadCount != 0) {
+                 lastUnreadCount = unreadCount;
++                badgeTextPaint.set(Theme.dialogs_countTextPaint);
+                 String countString = String.format(Locale.US, "%d", unreadCount);
+-                countWidth = Math.max(dp(12), (int) Math.ceil(Theme.dialogs_countTextPaint.measureText(countString)));
+-                countLayout = new StaticLayout(countString, Theme.dialogs_countTextPaint, countWidth, Layout.Alignment.ALIGN_CENTER, 1.0f, 0.0f, false);
++                countWidth = Math.max(dp(12), (int) Math.ceil(badgeTextPaint.measureText(countString)));
++                countLayout = new StaticLayout(countString, badgeTextPaint, countWidth, Layout.Alignment.ALIGN_CENTER, 1.0f, 0.0f, false);
+                 int w = countWidth + dp(18);
+                 nameWidth -= w;
+                 statusWidth -= w;
+@@ -1071,7 +1084,9 @@
+         if (countLayout != null) {
+             final int x = countLeft - dp(5.5f);
+             rect.set(x, countTop, x + countWidth + dp(11), countTop + dp(23));
+-            canvas.drawRoundRect(rect, 11.5f * AndroidUtilities.density, 11.5f * AndroidUtilities.density, MessagesController.getInstance(currentAccount).isDialogMuted(dialog_id, 0) ? Theme.dialogs_countGrayPaint : Theme.dialogs_countPaint);
++            boolean muted = MessagesController.getInstance(currentAccount).isDialogMuted(dialog_id, 0);
++            updateBadgeColors(muted ? Theme.key_chats_unreadCounterMuted : Theme.key_chats_unreadCounter, Theme.key_chats_unreadCounterText);
++            canvas.drawRoundRect(rect, 11.5f * AndroidUtilities.density, 11.5f * AndroidUtilities.density, badgeBackgroundPaint);
+             canvas.save();
+             canvas.translate(countLeft, countTop + dp(4));
+             countLayout.draw(canvas);
+@@ -1079,7 +1094,8 @@
+         }
+ 
+         if (actionLayout != null) {
+-            actionButton.setColor(Theme.getColor(Theme.key_chats_unreadCounter), Theme.getColor(Theme.key_chats_unreadCounterText));
++            updateBadgeColors(Theme.key_chats_unreadCounter, Theme.key_chats_unreadCounterText);
++            actionButton.setColor(badgeBackgroundPaint.getColor(), badgeTextPaint.getColor());
+             AndroidUtilities.rectTmp.set(actionLeft, countTop, actionLeft + actionLayout.getWidth(), countTop + dp(23));
+             AndroidUtilities.rectTmp.inset(-dp(16), -dp(4));
+             actionButton.setRect(AndroidUtilities.rectTmp);
+@@ -1152,13 +1168,13 @@
+             final float x = LocaleController.isRTL ? dp(15) : getWidth() - buttonWidth - dp(15);
+             final float h = dp(28);
+ 
+-            openButtonBackgroundPaint.setColor(Theme.getColor(Theme.key_featuredStickers_addButton));
++            updateBadgeColors(Theme.key_featuredStickers_addButton, Theme.key_featuredStickers_buttonText);
+             openButtonRect.set(x, (getHeight() - h) / 2.0f, x + buttonWidth, (getHeight() + h) / 2.0f);
+             canvas.save();
+             final float s = openButtonBounce.getScale(.06f);
+             canvas.scale(s, s, openButtonRect.centerX(), openButtonRect.centerY());
+-            canvas.drawRoundRect(openButtonRect, openButtonRect.height() / 2.0f, openButtonRect.height() / 2.0f, openButtonBackgroundPaint);
+-            openButtonText.draw(canvas, x + dp(14), getHeight() / 2.0f, 0xFFFFFFFF, 1.0f);
++            canvas.drawRoundRect(openButtonRect, openButtonRect.height() / 2.0f, openButtonRect.height() / 2.0f, badgeBackgroundPaint);
++            openButtonText.draw(canvas, x + dp(14), getHeight() / 2.0f, badgeTextPaint.getColor(), 1.0f);
+             canvas.restore();
+         }
+     }
+@@ -1245,7 +1261,7 @@
+         if ((user != null || chat != null) && avatarStoryParams.checkOnTouchEvent(event, this)) {
+             return true;
+         }
+-        if (actionButton != null && actionButton.checkTouchEvent(event)) {
++        if (actionLayout != null && actionButton != null && actionButton.checkTouchEvent(event)) {
+             return true;
+         }
+         return super.onTouchEvent(event);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/CounterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/CounterView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/CounterView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/CounterView.java
+@@ -310,8 +310,11 @@
+ 
+         public void draw(Canvas canvas) {
+             if (type != TYPE_CHAT_PULLING_DOWN && type != TYPE_CHAT_REACTIONS) {
++                int circleColor = getThemedColor(circleColorKey);
+                 int textColor = getThemedColor(textColorKey);
+-                int circleColor = getThemedColor(circleColorKey);
++                if (drawBackground && circlePaint != null) {
++                    textColor = app.nebulagram.ui.NebulaContrast.legible(textColor, circleColor);
++                }
+                 if (this.textColor != textColor) {
+                     this.textColor = textColor;
+                     textPaint.setColor(textColor);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/UnreadCounterTextView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/UnreadCounterTextView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/UnreadCounterTextView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/UnreadCounterTextView.java
+@@ -233,13 +233,13 @@
+         if (textColor != color) {
+             layoutPaint.setColor(textColor = color);
+         }
+-        color = Theme.getColor(Theme.key_chat_messagePanelBackground, getResourceProvider());
+-        if (panelBackgroundColor != color) {
+-            textPaint.setColor(panelBackgroundColor = color);
+-        }
+-        color = Theme.getColor(Theme.key_chat_goDownButtonCounterBackground, getResourceProvider());
+-        if (counterColor != color) {
+-            paint.setColor(counterColor = color);
++        int panel = Theme.getColor(Theme.key_chat_messagePanelBackground, getResourceProvider());
++        int fill = Theme.getColor(Theme.key_chat_goDownButtonCounterBackground, getResourceProvider());
++        if (panelBackgroundColor != panel || counterColor != fill) {
++            panelBackgroundColor = panel;
++            counterColor = fill;
++            textPaint.setColor(app.nebulagram.ui.NebulaContrast.legible(panel, fill));
++            paint.setColor(fill);
+         }
+ 
+         if (getParent() != null) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/TopicsSidePanel.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/TopicsSidePanel.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/TopicsSidePanel.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/TopicsSidePanel.java
+@@ -1530,7 +1530,7 @@
+                 paint.setColor(getThemedColor(muted ? Theme.key_chats_unreadCounterMuted : Theme.key_chats_unreadCounter));
+                 AndroidUtilities.rectTmp.set(right - w, dp(34), right, dp(34 + 23));
+                 canvas.drawRoundRect(AndroidUtilities.rectTmp, dp(11.5f), dp(11.5f), paint);
+-                counterPaint.setColor(getThemedColor(Theme.key_chats_unreadCounterText));
++                counterPaint.setColor(app.nebulagram.ui.NebulaContrast.legible(getThemedColor(Theme.key_chats_unreadCounterText), paint.getColor()));
+                 canvas.drawText(counter, AndroidUtilities.rectTmp.centerX() - counterPaint.measureText(counter) / 2f, AndroidUtilities.rectTmp.centerY() - (counterPaint.descent() + counterPaint.ascent()) / 2f, counterPaint);
+             }
+             if (divider && !selected) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/TopicsTabsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/TopicsTabsView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/TopicsTabsView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/TopicsTabsView.java
+@@ -1202,7 +1202,6 @@
+             counterText = new AnimatedTextView.AnimatedTextDrawable();
+             counterText.setTextSize(dp(11));
+             counterText.setTypeface(AndroidUtilities.bold());
+-            counterText.setTextColor(Theme.getColor(Theme.key_chats_unreadCounterText, resourcesProvider));
+             counterText.setOverrideFullWidth(AndroidUtilities.displaySize.x);
+             counterText.setGravity(Gravity.CENTER);
+             imageLayoutView = new FrameLayout(context) {
+@@ -1244,6 +1243,7 @@
+                         AndroidUtilities.rectTmp.set(cx - w / 2f, cy - r, cx + w / 2f, cy + r);
+                         canvas.drawRoundRect(AndroidUtilities.rectTmp, r, r, backgroundPaint.setByKey(counterBackgroundColorKey, counterAlpha));
+                         counterText.setBounds(AndroidUtilities.rectTmp);
++                        counterText.setTextColor(app.nebulagram.ui.NebulaContrast.legible(Theme.getColor(Theme.key_chats_unreadCounterText, resourcesProvider), backgroundPaint.getColor()));
+                         counterText.setAlpha((int) (0xFF * counterAlpha));
+                         counterText.draw(canvas);
+                         canvas.restore();
+@@ -1774,8 +1774,8 @@
+                         canvas.drawRoundRect(AndroidUtilities.rectTmp, dp(8.33f), dp(8.33f), backgroundPaint.setByKey(counterBackgroundColorKey).blendTo(getTextColor(), selectT).multAlpha(counterAlpha));
+                         // canvas.translate(0, -dp(1));
+                         counterText.setBounds(AndroidUtilities.rectTmp);
++                        counterText.setTextColor(app.nebulagram.ui.NebulaContrast.legible(Theme.getColor(Theme.key_chats_unreadCounterText, resourcesProvider), backgroundPaint.getColor()));
+                         counterText.setAlpha((int) (0xFF * counterAlpha));
+-                        counterText.setTextColor(Theme.getColor(Theme.key_chats_unreadCounterText, resourcesProvider));
+                         counterText.draw(canvas);
+                         canvas.restore();
+                     }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
+@@ -884,8 +884,9 @@
+             counter.setGravity(Gravity.CENTER);
+             counter.setMinWidth(dp(20));
+             counter.setPadding(dp(5), 0, dp(5), 0);
+-            counter.setTextColor(getThemedColor(Theme.key_chats_unreadCounterText));
+-            counter.setBackground(Theme.createRoundRectDrawable(dp(10), getThemedColor(Theme.key_chats_unreadCounter)));
++            int badgeFill = getThemedColor(Theme.key_chats_unreadCounter);
++            counter.setTextColor(app.nebulagram.ui.NebulaContrast.legible(getThemedColor(Theme.key_chats_unreadCounterText), badgeFill));
++            counter.setBackground(Theme.createRoundRectDrawable(dp(10), badgeFill));
+             btn.addView(counter, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 20, Gravity.CENTER_VERTICAL, 0, 0, 14, 0));
+         }
+ 
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/community/cells/CommunityRequestsCell.java b/TMessagesProj/src/main/java/org/telegram/ui/community/cells/CommunityRequestsCell.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/community/cells/CommunityRequestsCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/community/cells/CommunityRequestsCell.java
+@@ -15,7 +15,6 @@
+ import org.telegram.messenger.AndroidUtilities;
+ import org.telegram.messenger.LocaleController;
+ import org.telegram.ui.ActionBar.Theme;
+-import org.telegram.ui.ActionBar.ThemeBind;
+ import org.telegram.ui.Components.IconBackgroundColors;
+ import org.telegram.ui.Components.LayoutHelper;
+ import org.telegram.ui.Components.RecyclerListView;
+@@ -88,28 +87,32 @@
+             this.mUnreadMode = unreadMode;
+             valueView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, unreadMode ? 13 : 16);
+             valueView.setTypeface(unreadMode ? AndroidUtilities.bold() : null);
+-            ThemeBind.textColor(valueView, unreadMode ?
+-                Theme.key_chats_unreadCounterText :
+-                Theme.key_windowBackgroundWhiteBlueText, resourcesProvider);
+-
+-            valueView.setBackground(unreadMode ? Theme.createRoundRectDrawable(dp(10.33f), Theme.getColor(Theme.key_chats_unreadCounter, resourcesProvider)) : null);
++            updateValueColors();
+         }
+     }
+ 
+     @Override
+     public void updateColors() {
+         titleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider));
+-        valueView.setTextColor(Theme.getColor(mUnreadMode ?
+-            Theme.key_chats_unreadCounterText :
+-            Theme.key_windowBackgroundWhiteBlueText, resourcesProvider));
+-        valueView.setBackground(mUnreadMode ? Theme.createRoundRectDrawable(dp(10.33f), Theme.getColor(Theme.key_chats_unreadCounter, resourcesProvider)) : null);
++        updateValueColors();
+ 
+         iconBackground.setDrawBorder(resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark());
+     }
++
++    private void updateValueColors() {
++        int fill = Theme.getColor(Theme.key_chats_unreadCounter, resourcesProvider);
++        valueView.setTextColor(mUnreadMode
++            ? app.nebulagram.ui.NebulaContrast.legible(Theme.getColor(Theme.key_chats_unreadCounterText, resourcesProvider), fill)
++            : Theme.getColor(Theme.key_windowBackgroundWhiteBlueText, resourcesProvider));
++        valueView.setBackground(mUnreadMode ? Theme.createRoundRectDrawable(dp(10.33f), fill) : null);
++    }
++
+     @Override
+     public void addColorKeys(HashSet<Integer> colors) {
+         colors.add(Theme.key_windowBackgroundWhiteBlackText);
+         colors.add(Theme.key_chats_unreadCounter);
++        colors.add(Theme.key_chats_unreadCounterText);
++        colors.add(Theme.key_windowBackgroundWhiteBlueText);
+     }
+ 
+     public void set(
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/DialogCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/DialogCell.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/DialogCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/DialogCell.java
+@@ -4669,11 +4669,14 @@
+                         rect.set(x, countTop, x + mentionWidth + dp(BADGE_TEXT_PADDING * 2), countTop + dp(BADGE_SIZE));
+                         Paint paint = drawCounterMuted && folderId != 0 ? Theme.dialogs_countGrayPaint : Theme.dialogs_countPaint;
+                         canvas.drawRoundRect(rect, rect.height() / 2f, rect.height() / 2f, paint);
++                        int mentionInk = Theme.dialogs_countTextPaint2.getColor();
++                        Theme.dialogs_countTextPaint2.setColor(app.nebulagram.ui.NebulaContrast.legible(mentionInk | 0xff000000, paint.getColor()));
+                         Theme.dialogs_countTextPaint2.setAlpha((int) ((1.0f - reorderIconProgress) * 255));
+ 
+                         canvas.save();
+                         canvas.translate(mentionLeft + dp(BADGE_TEXT_PADDING), countTop + dp(4));
+                         mentionLayout.draw(canvas);
++                        Theme.dialogs_countTextPaint2.setColor(mentionInk);
+                         canvas.restore();
+                     } else {
+                         final Drawable drawable = Theme.dialogs_mentionDrawable;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+@@ -21087,6 +21087,7 @@
+                         canvas.drawCircle(_cx, _cy, (sz / 2f + dp(2)) * countScale * countBounceScale, Theme.PAINT_CLEAR);
+                         canvas.drawCircle(_cx, _cy, sz / 2f * countScale * countBounceScale, backgroundPaint);
+                     }
++                    count.setTextColor(app.nebulagram.ui.NebulaContrast.legible(0xFFFFFFFF, backgroundPaint.getColor()));
+                     count.setAlpha((int) (0xFF * countScale));
+                     count.draw(canvas);
+                     canvas.restore();
