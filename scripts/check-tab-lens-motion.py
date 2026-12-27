@@ -51,6 +51,7 @@ public class LensCheck {
   check(ValueAnimator.all.size()==count&&Math.abs(bounds(lens).left-220)<.01,"reduced mode still creates animations");
   NebulaGlass.reduced=false;NebulaGlass.animations=false;lens.draw(c,420,5,520,55,0);check(ValueAnimator.all.size()==count,"disabled motion ignored");
   NebulaGlass.animations=true;ValueAnimator.enabled=false;lens.draw(c,420,5,520,55,0);check(ValueAnimator.all.size()==count,"system animation setting ignored");
+  c.draws=0;lens.draw(c,420,5,520,55,0);check(c.draws==2,"no diagonal glare with highlights enabled");
   NebulaGlass.highlights=false;c.draws=0;lens.draw(c,420,5,520,55,0);check(c.draws==2,"disabled highlights still paint edges");
   int redraws=view.invalidations;for(int i=0;i<10000;i++)lens.draw(c,420,5,520,55,0);check(view.invalidations==redraws,"idle lens invalidates itself");
   System.out.println("Lens: 200 interrupted transitions, drag takeover, duplicate press, detach, reduced motion/highlights and 10,000 idle frames passed");

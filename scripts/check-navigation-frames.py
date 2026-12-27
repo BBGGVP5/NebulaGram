@@ -10,6 +10,12 @@ begin = layout.index('if (nebulaNavigation != null && (child == containerView')
 end = layout.index('if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !isSheet', begin)
 assert 'nebulaOpening = open;' in layout
 assert 'setInnerTranslationX(open ?' not in layout
+photo = (ui / 'PhotoViewer.java').read_text(encoding='utf-8')
+left = photo.index('int available = right - left - itemsLayout.getMeasuredWidth();')
+right = photo.index('itemsLayout.layout(x,', left)
+center = photo[left:right].replace('itemsLayout.getMeasuredWidth()', 'toolbar')
+glass = (ui / 'Components/blur3/drawable/BlurredBackgroundDrawable.java').read_text(encoding='utf-8')
+assert "!(nebulaBar && nebulaBarOutline)" in glass and "liquidGlassEffect.setLighting(nebulaLighting())" in glass
 code = """
 class Base {
     static class View { float x; float getX() { return x; } }
@@ -41,6 +47,10 @@ class Navigation extends Base {
         """ + layout[begin:end] + """
         return false;
     }
+    static int center(int left, int right, int toolbar, int rightMargin) {
+        """ + center + """
+        return x;
+    }
     void run(boolean open) {
         nebulaOpening = open;
         View active = open ? containerView : containerViewBack;
@@ -57,6 +67,15 @@ class Navigation extends Base {
         }
     }
     public static void main(String[] args) {
+        assert center(0,575,72,81)==251;
+        for(int w=200;w<=1200;w++)for(int margin:new int[]{0,63,81}){
+            for(int t=40;t<=w-margin;t+=8){
+                int pos=center(7,7+w,t,margin);
+                assert pos>=0 && pos+t<=w-margin;
+                if(w-t>=2*margin) assert Math.abs(2*pos+t-w)<=1;
+                else assert pos+t==w-margin;
+            }
+        }
         Navigation n = new Navigation();
         n.run(true); n.run(false);
         assert !n.drawChild(new Canvas(), new View(), 0);

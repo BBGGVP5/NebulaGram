@@ -136,6 +136,7 @@ public final class NebulaProfileTransition {
         private float radius;
         private int insetX, insetY;
         private boolean finished;
+        private NebulaNameFrame frame;
 
         Motion(View page, float x, float y, float sourceWidth, float sourceHeight) {
             this.page = page;
@@ -163,13 +164,20 @@ public final class NebulaProfileTransition {
             float f = Math.max(0f, Math.min(1f, progress));
             float k = 1f - f;
             int width = page.getWidth(), height = page.getHeight();
-            page.setAlpha(alpha * Math.min(1f, f * 6f));
+            float opacity = Math.min(1f, f * 6f);
+            if (frame == null) page.setAlpha(alpha * opacity);
             if (width <= 0 || height <= 0) return;
             float start = Math.max(sourceWidth / width, sourceHeight / height);
             float scale = f + k * start;
             insetX = Math.round(Math.max(0f, width * start - sourceWidth) * .5f * k / scale);
             insetY = Math.round(Math.max(0f, height * start - sourceHeight) * .5f * k / scale);
             radius = (Math.min(sourceWidth, sourceHeight) * .5f * k + AndroidUtilities.dpf2(24) * Math.min(f, 4f * k)) / scale;
+            if (frame != null) {
+                frame.transform(width, height, insetX, insetY, radius, scale,
+                        (x - width * .5f) * k, (y - height * .5f) * k, opacity);
+                page.invalidate();
+                return;
+            }
             page.setScaleX(scale * sx);
             page.setScaleY(scale * sy);
             page.setTranslationX(tx + (x - width * .5f) * k + (page.getPivotX() - width * .5f) * (1f - scale));
@@ -180,6 +188,11 @@ public final class NebulaProfileTransition {
         public void restore() {
             if (finished) return;
             finished = true;
+            if (frame != null) {
+                frame.release();
+                frame = null;
+                page.invalidate();
+            }
             page.setOutlineProvider(previous);
             page.setClipToOutline(clipped);
             page.setScaleX(sx);
@@ -195,11 +208,21 @@ public final class NebulaProfileTransition {
         if (motion == null) return null;
         // The new fragment can still be 0 x 0 here. Keep the first frame
         // anchored until layout, then let the animator run on display pulses.
-        AnimatorSet set = animation(motion, open, finish);
+        if (fromName && Build.VERSION.SDK_INT >= 29 && page.isHardwareAccelerated()) {
+            page.setOutlineProvider(motion.previous);
+            page.setClipToOutline(motion.clipped);
+            motion.frame = new NebulaNameFrame();
+            nameMotion = motion;
+        }
+        AnimatorSet set = animation(motion, open, () -> {
+            if (nameMotion == motion) nameMotion = null;
+            finish.run();
+        });
         View.OnAttachStateChangeListener pending = new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(View view) {}
             @Override public void onViewDetachedFromWindow(View view) {
                 view.removeOnAttachStateChangeListener(this);
+                if (nameMotion == motion) nameMotion = null;
                 motion.restore();
             }
         };
@@ -208,7 +231,7 @@ public final class NebulaProfileTransition {
             page.removeOnAttachStateChangeListener(pending);
             if (motion.finished) return;
             motion.apply(open ? 0f : 1f);
-            if (page.isHardwareAccelerated() && page.getLayerType() == View.LAYER_TYPE_NONE
+            if (motion.frame == null && page.isHardwareAccelerated() && page.getLayerType() == View.LAYER_TYPE_NONE
                     && (long) page.getWidth() * page.getHeight() <= 4_200_000L
                     && org.telegram.messenger.SharedConfig.getDevicePerformanceClass()
                             > org.telegram.messenger.SharedConfig.PERFORMANCE_CLASS_LOW) {
@@ -222,6 +245,18 @@ public final class NebulaProfileTransition {
             set.start();
         });
         return set;
+    }
+
+    private Motion nameMotion;
+
+    public boolean hasNameFrame() {
+        return nameMotion != null && nameMotion.frame != null;
+    }
+
+    public boolean drawNameFrame(android.graphics.Canvas canvas, View page,
+                                 java.util.function.Consumer<android.graphics.Canvas> content) {
+        if (!hasNameFrame() || nameMotion.page != page || !canvas.isHardwareAccelerated()) return false;
+        return nameMotion.frame.draw(canvas, page.getWidth(), page.getHeight(), content);
     }
 
     static AnimatorSet animation(Motion motion, boolean open, Runnable finish) {

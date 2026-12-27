@@ -1,0 +1,89 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
+@@ -6397,7 +6397,10 @@
+                 super.onLayout(changed, left, top, right, bottom);
+                 if (itemsLayout.getVisibility() != GONE) {
+                     int rightMargin = pickerViewSendButton.getVisibility() == View.VISIBLE ? dp(63) : 0;
+-                    int x = (right - left - rightMargin - itemsLayout.getMeasuredWidth()) / 2;
++                    // Center on the media, not on the space left of the confirm
++                    // button. Only shift a wide toolbar if it would hit the button.
++                    int available = right - left - itemsLayout.getMeasuredWidth();
++                    int x = Math.max(0, Math.min(available / 2, available - rightMargin));
+                     itemsLayout.layout(x, itemsLayout.getTop(), x + itemsLayout.getMeasuredWidth(), itemsLayout.getTop() + itemsLayout.getMeasuredHeight());
+                 }
+             }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
+@@ -449,6 +449,12 @@
+         return rimFromColors;
+     }
+ 
++    private boolean nebulaLighting() {
++        // The dock already refracts the content below it. A moving specular
++        // stripe competes with the selected tab, especially over dark chats.
++        return !(nebulaBar && nebulaBarOutline) && app.nebulagram.ui.NebulaGlass.highlights();
++    }
++
+     private boolean usesNebulaVolume() {
+         return liquidGlassEffectAllowed || nebulaHome || nebulaBar || nebulaInput
+                 || colorProvider instanceof app.nebulagram.ui.NebulaMenuStyle.Material;
+@@ -459,7 +465,7 @@
+     // gradient for the frosted fallback and across the full-width header.
+     private void drawNebulaVolume(Canvas canvas) {
+         if (getAlpha() == 0 || Color.alpha(backgroundColor) == 0 || boundProps.boundsWithPadding.isEmpty()
+-                || !app.nebulagram.ui.NebulaGlass.highlights()
++                || !nebulaLighting()
+                 || (!nebulaHome && isLiquidGlassEffectEnabled() && canvas.isHardwareAccelerated())) return;
+         if (nebulaVolume == null) {
+             nebulaLightMatrix = new Matrix();
+@@ -989,7 +995,7 @@
+         }
+         int save = contact == null ? -1 : contact.begin(canvas, boundProps.boundsWithPadding);
+         impl.draw(canvas, drawn);
+-        if (save >= 0 && app.nebulagram.ui.NebulaGlass.highlights()) {
++        if (save >= 0 && nebulaLighting()) {
+             boundProps.draw(canvas, contact.light(boundProps.boundsWithPadding, getAlpha()));
+         }
+         if (usesNebulaVolume()) {
+@@ -1449,7 +1455,7 @@
+                 } else {
+                     liquidGlassEffect.clearArrow();
+                 }
+-                liquidGlassEffect.setLighting(app.nebulagram.ui.NebulaGlass.highlights());
++                liquidGlassEffect.setLighting(nebulaLighting());
+                 liquidGlassEffect.update(
+                     body.width(), body.height(),
+                     body.left - b.left, body.top - b.top,
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -3826,6 +3826,11 @@
+             @Override
+             protected void dispatchDraw(Canvas canvas) {
+                 if (app.nebulagram.ui.NebulaChatLocks.draw(canvas, this)) return;
++                if (nebulaOrigin != null && nebulaOrigin.hasNameFrame() && nebulaOrigin.drawNameFrame(canvas, this, this::drawProfileContent)) return;
++                drawProfileContent(canvas);
++            }
++
++            private void drawProfileContent(Canvas canvas) {
+                 drawScreenBackground(canvas);
+                 whitePaint.setColor(getThemedColor(Theme.key_windowBackgroundGray));
+                 if (listView.getVisibility() == VISIBLE) {
+@@ -11113,12 +11118,13 @@
+             return null;
+         }
+ 
+-        updateRowsIds();
+-
++        // createView already populated the rows. A name/portrait reveal
++        // doesn't use any of the stock transition's row measurements.
+         if (nebulaOrigin != null && !isPulledDown && !disableProfileAnimation) {
+             AnimatorSet reveal = nebulaOrigin.run(fragmentView, isOpen, callback);
+             if (reveal != null) return reveal;
+         }
++        updateRowsIds();
+         if (!(playProfileAnimation != 0 && allowProfileAnimation && !isPulledDown && !disableProfileAnimation)) {
+             return null;
+         }

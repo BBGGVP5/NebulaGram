@@ -67,8 +67,25 @@ class View {
     void setTranslationX(float a){tx=a;} void setTranslationY(float a){ty=a;}
     void setScaleX(float a){sx=a;} void setScaleY(float a){sy=a;} void setAlpha(float a){alpha=a;}
     ViewOutlineProvider getOutlineProvider(){return provider;}
-    void setOutlineProvider(ViewOutlineProvider p){provider=p;} void invalidateOutline(){}
+    void setOutlineProvider(ViewOutlineProvider p){provider=p;} void invalidateOutline(){} void invalidate(){}
     boolean getClipToOutline(){return clip;} void setClipToOutline(boolean c){clip=c;}
+}
+class Canvas {
+    int draws;
+    void drawRenderNode(RenderNode n){if(!n.recorded)throw new AssertionError();draws++;}
+}
+class SharedConfig {static int PERFORMANCE_CLASS_LOW=0;static int getDevicePerformanceClass(){return 2;}}
+class RenderNode {
+    boolean recorded;
+    RenderNode(String label){}
+    void setClipToOutline(boolean b){} void setPosition(int x,int y,int w,int h){}
+    void setUseCompositingLayer(boolean b,Object p){}
+    void setOutline(Outline o){} void setScaleX(float v){} void setScaleY(float v){}
+    void setTranslationX(float v){} void setTranslationY(float v){} void setAlpha(float v){}
+    boolean hasDisplayList(){return recorded;}
+    void discardDisplayList(){recorded=false;}
+    Canvas beginRecording(int w,int h){return new Canvas();}
+    void endRecording(){recorded=true;}
 }
 class SimpleTextView extends View {
     SimpleTextView getLayout(){return this;}
@@ -143,10 +160,27 @@ class Check {
         title.x=85;
         m=origin.begin(page);m.apply(0);check(page.tx+page.w/2f==131);m.restore();
         origin.release();check(origin.begin(page)==null);
-        System.out.println("Sender name and avatar: default, reattach, recycling, 101 frames and cancellation passed");
+        NebulaNameFrame frame = new NebulaNameFrame();
+        int[] captures = {0}; Canvas canvas = new Canvas();
+        for(int i=0;i<240;i++){
+            frame.transform(360,800,0,240-i,16, .3f+.7f*i/240f,0,0,1f);
+            check(frame.draw(canvas,360,800,c->{captures[0]++;check(!frame.draw(canvas,360,800,b->{}));}));
+        }
+        check(canvas.draws==240 && captures[0]==1);
+        check(!frame.draw(canvas,800,360,c->{}));
+        frame.transform(800,360,0,0,0,1f,0,0,1f);
+        check(frame.draw(canvas,800,360,c->captures[0]++) && captures[0]==2);
+        frame.release();
+        check(frame.draw(canvas,800,360,c->captures[0]++) && captures[0]==3);
+        System.out.println("Sender name and avatar: default, reattach, recycling, cancellation and 240 cached frames passed");
     }
 }
 """
+frame = (ui/'NebulaNameFrame.java').read_text(encoding='utf-8')
+stubs += frame[frame.index("final class NebulaNameFrame"):].replace("org.telegram.messenger.SharedConfig", "SharedConfig").replace("Consumer<Canvas>", "java.util.function.Consumer<Canvas>")
+assert "if (fromName && Build.VERSION.SDK_INT >= 29 && page.isHardwareAccelerated())" in source
+profile = (tree / 'ProfileActivity.java').read_text(encoding='utf-8')
+assert profile.index("NebulaChatLocks.draw(canvas, this)") < profile.index("nebulaOrigin.drawNameFrame(")
 with tempfile.TemporaryDirectory(prefix='nebula-avatar-') as tmp:
     file = Path(tmp) / 'NebulaProfileTransition.java'
     file.write_text(stubs + body + '}\n' + cases, encoding='utf-8')
