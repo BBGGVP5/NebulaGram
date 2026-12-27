@@ -1,0 +1,80 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java
+@@ -1239,6 +1239,25 @@
+             canvas.restoreToCount(restoreCount2);
+             return drawn;
+         }
++        if (nebulaNavigation != null && (child == containerView || child == containerViewBack)) {
++            // On pop Telegram swaps the two containers before the animation.
++            // Draw the destination under the moving page, with no predictive
++            // back crop. Parallax always leaves it covering the exposed area.
++            View moving = nebulaOpening ? containerView : containerViewBack;
++            boolean underneath = child != moving;
++            if (underneath && !isSheet && !isLayersLayout) {
++                canvas.drawColor(Theme.getColor(Theme.key_windowBackgroundWhite) | 0xff000000);
++            }
++            boolean drawn = super.drawChild(canvas, child, drawingTime);
++            float edge = moving.getX();
++            if (underneath && edge > getPaddingLeft() && width > 0) {
++                float covered = 1f - (edge - getPaddingLeft()) / width;
++                scrimPaint.setColor(Color.argb(Math.round(72 * MathUtils.clamp(covered, 0f, 1f)), 0, 0, 0));
++                canvas.drawRect(getPaddingLeft(), 0, edge, getHeight(), scrimPaint);
++            }
++            canvas.restoreToCount(restoreCount2);
++            return drawn;
++        }
+         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !isSheet && (translationX != 0 || overrideWidthOffset != -1)) {
+             if (child == containerView) {
+                 final WindowInsets insets = getRootWindowInsets();
+@@ -1852,6 +1871,7 @@
+         }
+     }
+ 
++    private boolean nebulaOpening;
+     private app.nebulagram.ui.NebulaNavigationAnimation nebulaNavigation;
+     private void onAnimationEndCheck(boolean byCheck) {
+         if (nebulaNavigation != null) {
+@@ -1971,13 +1991,16 @@
+             if (animationRunnable != null) { AndroidUtilities.cancelRunOnUIThread(animationRunnable); animationRunnable = null; }
+             transitionAnimationStartTime = System.currentTimeMillis();
+             final app.nebulagram.ui.NebulaNavigationAnimation animation = new app.nebulagram.ui.NebulaNavigationAnimation();
++            nebulaOpening = open;
+             nebulaNavigation = animation;
+             animation.start(containerView, containerViewBack, open, app.nebulagram.ui.NebulaTransitions.style(), value -> {
+                 if (nebulaNavigation != animation) return;
+                 animationProgress = value;
+                 if (newFragment != null) newFragment.onTransitionAnimationProgress(true, value);
+                 if (oldFragment != null) oldFragment.onTransitionAnimationProgress(false, value);
+-                setInnerTranslationX(open ? containerView.getTranslationX() : containerViewBack.getTranslationX());
++                // No interactive swipe is running. Its clip and onSlideProgress
++                // would transform the incoming page a second time on pop.
++                invalidate();
+             Integer oldNavigationBarColor = oldFragment != null ? oldFragment.getNavigationBarColor() : null;
+             Integer newNavigationBarColor = newFragment != null ? newFragment.getNavigationBarColor() : null;
+             if (oldFragment != null && oldFragment.isSupportEdgeToEdge() && newNavigationBarColor != null) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
+@@ -4287,14 +4287,21 @@
+         if (!(baseFragment instanceof ChatActivity) || !nebulaPlaying.isEmpty()) return;
+         ViewGroup list = ((ChatActivity) baseFragment).getChatListView();
+         if (list == null) return;
++        boolean videoVisible = false;
+         for (int i = 0; i < list.getChildCount(); i++) {
+             View view = list.getChildAt(i);
+             if (!(view instanceof org.telegram.ui.Cells.ChatMessageCell) || view.getVisibility() != View.VISIBLE
+                     || view.getY() >= list.getHeight() || view.getY() + view.getHeight() <= 0) continue;
+             org.telegram.ui.Cells.ChatMessageCell cell = (org.telegram.ui.Cells.ChatMessageCell) view;
+             if (cell.getMessageObject() == null || !cell.getMessageObject().isVideo()) continue;
++            videoVisible = true;
+             org.telegram.messenger.ImageReceiver receiver = cell.getPhotoImage();
+             if (receiver != null && receiver.beginNebulaVideoOverlay()) nebulaPlaying.add(receiver);
++        }
++        // A paused or still-loading video may start after the entrance animation.
++        if (videoVisible && nebulaSheetSurface != null) {
++            Activity activity = baseFragment.getParentActivity();
++            nebulaSheetSurface.useVideoBackdrop(activity == null ? null : activity.getWindow());
+         }
+     }
+ 

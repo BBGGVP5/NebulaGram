@@ -193,8 +193,34 @@ public final class NebulaProfileTransition {
     public AnimatorSet run(View page, boolean open, Runnable finish) {
         Motion motion = begin(page);
         if (motion == null) return null;
+        // The new fragment can still be 0 x 0 here. Keep the first frame
+        // anchored until layout, then let the animator run on display pulses.
         AnimatorSet set = animation(motion, open, finish);
-        AndroidUtilities.runOnUIThread(set::start);
+        View.OnAttachStateChangeListener pending = new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View view) {}
+            @Override public void onViewDetachedFromWindow(View view) {
+                view.removeOnAttachStateChangeListener(this);
+                motion.restore();
+            }
+        };
+        page.addOnAttachStateChangeListener(pending);
+        androidx.core.view.OneShotPreDrawListener.add(page, () -> {
+            page.removeOnAttachStateChangeListener(pending);
+            if (motion.finished) return;
+            motion.apply(open ? 0f : 1f);
+            if (page.isHardwareAccelerated() && page.getLayerType() == View.LAYER_TYPE_NONE
+                    && (long) page.getWidth() * page.getHeight() <= 4_200_000L
+                    && org.telegram.messenger.SharedConfig.getDevicePerformanceClass()
+                            > org.telegram.messenger.SharedConfig.PERFORMANCE_CLASS_LOW) {
+                page.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+                set.addListener(new AnimatorListenerAdapter() {
+                    @Override public void onAnimationEnd(Animator animator) {
+                        page.setLayerType(View.LAYER_TYPE_NONE, null);
+                    }
+                });
+            }
+            set.start();
+        });
         return set;
     }
 
@@ -204,8 +230,8 @@ public final class NebulaProfileTransition {
         progress.addUpdateListener(a -> motion.apply((float) a.getAnimatedValue()));
         AnimatorSet set = new AnimatorSet();
         set.play(progress);
-        set.setDuration(NebulaTransitions.scaleDuration(open ? 350 : 285));
-        set.setInterpolator(open ? new PathInterpolator(.18f, .76f, .24f, 1f) : new PathInterpolator(.45f, 0f, .24f, 1f));
+        set.setDuration(NebulaTransitions.scaleDuration(open ? 365 : 300));
+        set.setInterpolator(open ? new PathInterpolator(.25f, .16f, .25f, 1f) : new PathInterpolator(.4f, 0f, .25f, 1f));
         set.addListener(new AnimatorListenerAdapter() {
             @Override public void onAnimationEnd(Animator animator) {
                 motion.restore();

@@ -249,6 +249,7 @@ jobs:
           python3 scripts/check-round-lens-stops.py vendor/telegram-android
           python3 scripts/check-camera-lenses.py vendor/telegram-android
           python3 scripts/check-gallery-video.py vendor/telegram-android
+          python3 scripts/check-navigation-frames.py vendor/telegram-android
           python3 scripts/check-profile-default-tab.py vendor/telegram-android
           python3 scripts/check-svg-viewer.py vendor/telegram-android
           python3 scripts/check-quick-send.py vendor/telegram-android

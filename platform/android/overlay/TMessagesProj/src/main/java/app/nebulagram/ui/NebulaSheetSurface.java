@@ -69,6 +69,44 @@ public final class NebulaSheetSurface implements View.OnAttachStateChangeListene
 
     public boolean isReady() { return ready && NebulaMenuStyle.enabled(); }
 
+    // A RenderNode from another live window can keep a decoder buffer in
+    // two display lists. Sample the already presented surface once instead.
+    // The movie itself remains visible through the area above the sheet.
+    private Object videoRequest;
+    private boolean videoBackdropReady;
+
+    public void useVideoBackdrop(android.view.Window window) {
+        final Object request = videoRequest = new Object();
+        ready = videoBackdropReady = false;
+        int w = root.getWidth(), h = root.getHeight();
+        if (window == null || root != window.peekDecorView() || w <= 0 || h <= 0
+                || (window.getAttributes().flags & android.view.WindowManager.LayoutParams.FLAG_SECURE) != 0) return;
+        android.graphics.Bitmap small = android.graphics.Bitmap.createBitmap(
+                Math.max(1, w / 6), Math.max(1, h / 6), android.graphics.Bitmap.Config.ARGB_8888);
+        try {
+            android.view.PixelCopy.request(window, small, result -> {
+                if (request != videoRequest || result != android.view.PixelCopy.SUCCESS
+                        || !host.isAttachedToWindow() || !root.isAttachedToWindow()
+                        || w != root.getWidth() || h != root.getHeight()) {
+                    small.recycle();
+                    return;
+                }
+                Canvas capture = source.beginRecording(w, h);
+                try {
+                    capture.drawBitmap(small, null, new Rect(0, 0, w, h),
+                            new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG));
+                } finally {
+                    source.endRecording();
+                }
+                videoBackdropReady = true;
+                host.invalidate();
+            }, new android.os.Handler(android.os.Looper.getMainLooper()));
+        } catch (IllegalArgumentException unavailableSurface) {
+            // The window may lose its surface during dismissal. Use the native tray.
+            small.recycle();
+        }
+    }
+
     @Override public boolean onPreDraw() {
         final boolean wasReady = ready;
         ready = false;
@@ -79,8 +117,13 @@ public final class NebulaSheetSurface implements View.OnAttachStateChangeListene
             updateSectionViews(wasReady);
             return true;
         }
-        Canvas capture = source.beginRecording(root.getWidth(), root.getHeight());
-        try { root.draw(capture); } finally { source.endRecording(); }
+        if (videoRequest == null) {
+            Canvas capture = source.beginRecording(root.getWidth(), root.getHeight());
+            try { root.draw(capture); } finally { source.endRecording(); }
+        } else if (!videoBackdropReady) {
+            updateSectionViews(wasReady);
+            return true;
+        }
         root.getLocationOnScreen(origin);
         host.getLocationOnScreen(position);
         for (BlurredBackgroundDrawable material : materials)
@@ -183,7 +226,13 @@ public final class NebulaSheetSurface implements View.OnAttachStateChangeListene
         view.getViewTreeObserver().addOnPreDrawListener(this);
     }
     @Override public void onViewDetachedFromWindow(View view) {
-        ready = false;
+        if (videoBackdropReady && !source.inRecording()) {
+            // The dialog can be kept for the next tap. Drop the recorded image.
+            source.beginRecording(1, 1);
+            source.endRecording();
+        }
+        videoRequest = null;
+        ready = videoBackdropReady = false;
         sections.clear();
         if (view.getViewTreeObserver().isAlive()) view.getViewTreeObserver().removeOnPreDrawListener(this);
     }

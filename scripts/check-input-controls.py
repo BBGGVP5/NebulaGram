@@ -196,6 +196,7 @@ class SectionPoolCheck {
  static class Factory {BlurredBackgroundDrawable create(){return new BlurredBackgroundDrawable();}}
  static class Source {boolean recording;boolean inRecording(){return recording;}Canvas beginRecording(int w,int h){recording=true;return new Canvas();}void endRecording(){recording=false;}}
  static class Host {View root=new View(),host=new View();Source source=new Source();boolean ready;Object provider;
+ Object videoRequest;boolean videoBackdropReady;
  BUCKET
  WeakHashMap<View,Sections> sections=new WeakHashMap<>();Factory factory=new Factory();int[] origin=new int[2],position=new int[2],sectionPosition=new int[2];
  BlurredBackgroundDrawable[] materials={new BlurredBackgroundDrawable(),new BlurredBackgroundDrawable(),new BlurredBackgroundDrawable()};
@@ -209,6 +210,13 @@ class SectionPoolCheck {
  DETACH
  }
  public static void main(String[] args){
+ Host video=new Host();video.videoRequest=new Object();
+ check(video.onPreDraw()&&!video.ready&&video.root.draws==0);
+ video.videoBackdropReady=true;
+ for(int i=0;i<180;i++)check(video.onPreDraw()&&video.ready&&video.root.draws==0);
+ video.onViewDetachedFromWindow(video.host);
+ check(!video.ready&&video.videoRequest==null&&!video.videoBackdropReady);
+ check(video.onPreDraw()&&video.ready&&video.root.draws==1);
  Host h=new Host();h.root.x=10;h.root.y=20;h.host.x=30;h.host.y=40;
  View list=new View();list.x=50;list.y=90;Canvas c=new Canvas();RectF r=new RectF(12,18,300,180);
  check(!h.drawSection(list,c,r,16,8,1));check(h.onPreDraw());check(list.invalidations==1);check(h.ready&&h.root.draws==1&&!h.source.recording);

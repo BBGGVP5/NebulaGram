@@ -10,6 +10,11 @@ sheet = (root / 'ui/Components/ChatAttachAlert.java').read_text(encoding="utf-8"
 assert 'super.onStart();\n        keepChatVideo();' in sheet
 assert 'receiver.endNebulaVideoOverlay();\n        nebulaPlaying.clear();' in sheet
 assert 'cell.getMessageObject().isVideo()' in sheet and 'view.getY() >= list.getHeight()' in sheet
+assert sheet.index('videoVisible = true;') < sheet.index('receiver.beginNebulaVideoOverlay()')
+assert 'if (videoVisible && nebulaSheetSurface != null)' in sheet and 'nebulaSheetSurface.useVideoBackdrop(' in sheet
+surface = (Path(__file__).resolve().parents[1] / 'platform/android/overlay/TMessagesProj/src/main/java/app/nebulagram/ui/NebulaSheetSurface.java').read_text(encoding="utf-8")
+assert 'request != videoRequest' in surface and 'FLAG_SECURE' in surface
+assert 'PixelCopy.request(window' in surface and 'videoRequest = null;' in surface
 code = source[source.index('private AnimatedFileDrawable nebulaOverlayAnimation;'):source.index('public void getParentPosition(')]
 skip = next(line for line in source.splitlines() if 'layer == 512' in line and 'hasNebulaVideoOverlay()' in line)
 test = """
