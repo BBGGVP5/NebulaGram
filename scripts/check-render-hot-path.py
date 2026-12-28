@@ -274,6 +274,72 @@ class GlassPrefsCheck {
     subprocess.run(['javac', '-encoding', 'UTF-8', '-cp', str(work), str(work / 'SearchBadgeCheck.java')], check=True)
     subprocess.run(['java', '-cp', str(work), 'SearchBadgeCheck'], check=True)
 
+    # Reuse a single button through theme switches, icon swaps and the old unfilled composer.
+    enter = (cells.parent / 'Components/ChatActivityEnterView.java').read_text(encoding='utf-8')
+    button = enter[enter.index('public void setResourceId(int resId)', enter.index('class SendButton ')):]
+    assert 'sendColorsApplied = false;' in method(button, 'public void setResourceId(')
+    assert 'loadingPaint.setColor(onFillColor);' in button
+    send = '''class SendCheck {
+        static class Theme {
+            static final int key_chat_messagePanelSend=0,key_glass_defaultIcon=1,key_chat_messagePanelVoicePressed=2;
+            static int getColor(int key,int[] colors){ return colors[key]; }
+        }
+        static class Color {
+            static final int WHITE=-1;
+            static int argb(int a,int r,int g,int b){return a<<24 | r<<16 | g<<8 | b;}
+            static int red(int c){return c>>16&255;}
+            static int green(int c){return c>>8&255;}
+            static int blue(int c){return c&255;}
+        }
+        static class ColorUtils {static int setAlphaComponent(int c,int a){return c&0xffffff | a<<24;}}
+        static class PorterDuff {enum Mode {SRC_IN}}
+        static class PorterDuffColorFilter {
+            int color;
+            PorterDuffColorFilter(int c,PorterDuff.Mode mode){color=c;}
+        }
+        static class Target {
+            int color, changes;
+            void setColor(int c){color=c;}
+            void setTextColor(int c){color=c;}
+            void setColorFilter(PorterDuffColorFilter f){color=f.color; changes++;}
+        }
+        final int[] resourcesProvider = {0xfefafafa,-1,-1};
+        boolean isNewDesignSendButton = true, background;
+        boolean shouldDrawBackground(){return background;}
+        int getFillColor(){return -1;}
+        Target priceText=new Target(),backgroundPaint=new Target(),drawable=new Target(),
+            inactiveDrawable=new Target(),drawableInverse=new Target();
+    ''' + button[button.index('private int drawableColor,'):button.index('public void setLoading(boolean shown,')] + '''
+        public static void main(String[] args) {
+            SendCheck b=new SendCheck();
+            b.updateColors();
+            assert b.backgroundPaint.color==0xfefafafa && b.drawable.color==0xff000000;
+            assert b.drawableInverse.color==0xff000000 && b.inactiveDrawable.color==0xb4000000;
+            assert b.priceText.color==0xff000000 && b.onFillColor==0xff000000;
+            b.updateColors();
+            assert b.drawable.changes==1;
+            b.resourcesProvider[0]=0xff1261aa;
+            b.updateColors();
+            assert b.drawable.color==-1 && b.drawableInverse.color==-1 && b.priceText.color==-1;
+            b.drawable=new Target();
+            b.sendColorsApplied=false;
+            b.updateColors();
+            assert b.drawable.color==-1;
+            b.isNewDesignSendButton=false;
+            b.updateColors();
+            assert b.drawable.color==0xff1261aa && b.drawableInverse.color==-1;
+            b.background=true;
+            b.updateColors();
+            assert b.drawable.color==0xff1261aa && b.drawableInverse.color==0xff000000;
+        }
+    }
+    '''
+    (work / 'SendCheck.java').write_text(send, encoding='utf-8')
+    subprocess.run(['javac', '-encoding', 'UTF-8', '-cp', str(work), str(work / 'SendCheck.java')], check=True)
+    subprocess.run(['java', '-ea', '-cp', str(work), 'SendCheck'], check=True)
+    print("Send button: light and dark accents, icon changes, price, loading and legacy fill passed")
+
+
     source=(tree/'TMessagesProj/src/main/java/org/telegram/utils/glass/source/GlassSourceRenderNode.java').read_text(encoding='utf-8')
     methods='\n'.join(method(source,s) for s in ['public void setBlur(float radius)', 'public void setBlur(float radius, RenderEffect effect)', 'private void nebulaSetBlur(float radius, RenderEffect input)'])
     methods=methods.replace('app.nebulagram.ui.NebulaGlass.','Settings.').replace('org.telegram.messenger.AndroidUtilities.dpf2','dp')

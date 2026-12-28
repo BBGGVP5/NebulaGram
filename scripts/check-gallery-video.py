@@ -1,4 +1,4 @@
-"""Exercise the actual ImageReceiver overlay code without Android or a decoder."""
+"""Exercise video overlay and frame buffer behavior without the Android runtime."""
 import subprocess
 import sys
 import tempfile
@@ -86,3 +86,56 @@ with tempfile.TemporaryDirectory() as folder:
     subprocess.run(["javac", "-encoding", "UTF-8", "VideoOverlay.java"], cwd=folder, check=True)
     subprocess.run(["java", "-ea", "VideoOverlay"], cwd=folder, check=True)
 print("Video behind gallery: invalidation, pause, layer scope, detach, rebind and cleanup passed")
+
+# Decode success must include writing the output. Otherwise the UI advances to stale pixels.
+native = (Path(sys.argv[1]) / 'TMessagesProj/jni/gifvideo.cpp').read_text(encoding='utf-8')
+decoder = native[native.index('AnimatedFileNative_nGetVideoFrame('):native.index('jint videoOnJNILoad(')]
+assert 'return writeFrameToBitmap(env, info, frame, data, bitmap);' in decoder
+write = native[native.index('static inline bool writeFrameToBitmap('):native.index('AnimatedFileNative_nGetFrameAtTime(')]
+assert 'AndroidBitmap_unlockPixels(env, bitmap) != ANDROID_BITMAP_RESULT_SUCCESS || !written' in write
+assert write.index('AndroidBitmap_unlockPixels') < write.index('dataArr[3] =')
+
+# Model a retained display list. A shader can outlive the pixels it first observed.
+buffer = (root / "ui/Components/AnimatedFileBuffer.java").read_text(encoding="utf-8")
+buffer = buffer[buffer.index("public class AnimatedFileBuffer"):]
+fixture = """
+import java.util.Arrays;
+class DrawingInBackgroundThreadDrawable { static final int THREAD_COUNT = 2; }
+class Bitmap {
+    enum Config { ARGB_8888 }
+    static Bitmap createBitmap(int w, int h, Config c) { return new Bitmap(); }
+    int generation;
+    int getGenerationId() { return generation; }
+    int getWidth() { return 16; }
+    int getHeight() { return 16; }
+    void recycle() {}
+}
+class Shader { enum TileMode { CLAMP } }
+class BitmapShader {
+    final int frame;
+    BitmapShader(Bitmap b, Shader.TileMode x, Shader.TileMode y) { frame = b.generation; }
+}
+class BufferCheck {
+    public static void main(String[] args) {
+        AnimatedFileBuffer[] ring = new AnimatedFileBuffer[3];
+        for (int i = 0; i < ring.length; i++) ring[i] = AnimatedFileBuffer.of(16, 16);
+        BitmapShader retained = ring[0].getShader(0);
+        for (int frame = 1; frame <= 180; ++frame) {
+            AnimatedFileBuffer b = ring[frame % ring.length];
+            b.bitmap.generation = frame;
+            for (int slot = 0; slot < 3; slot++) {
+                BitmapShader current = b.getShader(slot);
+                assert current.frame == frame && current != retained;
+                assert b.getShader(slot) == current;
+                if (slot != 0) assert b.getShader(0) != current;
+            }
+        }
+        assert retained.frame == 0;
+    }
+}
+"""
+with tempfile.TemporaryDirectory() as folder:
+    Path(folder, "AnimatedFileBuffer.java").write_text(fixture + buffer, encoding="utf-8")
+    subprocess.run(["javac", "-encoding", "UTF-8", "AnimatedFileBuffer.java"], cwd=folder, check=True)
+    subprocess.run(["java", "-ea", "BufferCheck"], cwd=folder, check=True)
+print("Video shaders: 180 frames, three reused buffers, per-thread and unchanged-frame reuse passed")

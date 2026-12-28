@@ -1,0 +1,317 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+@@ -20675,6 +20675,7 @@
+                 drawable = getContext().getResources().getDrawable(resId).mutate();
+                 inactiveDrawable = getContext().getResources().getDrawable(resId).mutate();
+                 drawableInverse = getContext().getResources().getDrawable(resId).mutate();
++                sendColorsApplied = false;
+                 invalidate();
+             }
+         }
+@@ -21003,7 +21004,7 @@
+                 }
+                 canvas.clipPath(path);
+                 if (loadingShown > 0) {
+-                    loadingPaint.setColor(0xFFFFFFFF);
++                    loadingPaint.setColor(onFillColor);
+                     loadingPaint.setAlpha((int) (0xFF * loadingShown));
+                     final float R = dp(8.66f);
+                     AndroidUtilities.rectTmp.set(right - w / 2.0f - R, cy - R, right - w / 2.0f + R, cy + R);
+@@ -21181,26 +21182,36 @@
+             return super.onTouchEvent(event);
+         }
+ 
+-        private int drawableColor, inactiveDrawableColor, drawableInverseColor;
++        private int drawableColor, inactiveDrawableColor, drawableInverseColor, onFillColor;
++        private boolean sendColorsApplied;
+ 
+         public void updateColors() {
+-            int color = isNewDesignSendButton ? Color.WHITE : Theme.getColor(Theme.key_chat_messagePanelSend, resourcesProvider);
++            final int accent = Theme.getColor(Theme.key_chat_messagePanelSend, resourcesProvider);
++            final boolean filled = isNewDesignSendButton || shouldDrawBackground();
++            final int fill = isNewDesignSendButton ? accent : filled ? getFillColor() : ColorUtils.setAlphaComponent(Color.WHITE, 75);
++            backgroundPaint.setColor(fill);
++
++            // The legacy resting plane sits on the composer. Only the expanded state has a fill.
++            final int ink = filled ? app.nebulagram.ui.NebulaContrast.legible(Color.WHITE, fill) : Color.WHITE;
++            final int color = isNewDesignSendButton ? ink : accent;
+             int c = Theme.getColor(Theme.key_glass_defaultIcon, resourcesProvider);
+             int inverseColor = Theme.getColor(Theme.key_chat_messagePanelVoicePressed, resourcesProvider);
+-            if (color != drawableColor || c != inactiveDrawableColor || inverseColor != drawableInverseColor) {
++            if (isNewDesignSendButton) {
++                c = app.nebulagram.ui.NebulaContrast.legible(c, fill);
++            }
++            if (filled) {
++                inverseColor = app.nebulagram.ui.NebulaContrast.legible(inverseColor, fill);
++            }
++            if (!sendColorsApplied || color != drawableColor || c != inactiveDrawableColor || inverseColor != drawableInverseColor || ink != onFillColor) {
++                sendColorsApplied = true;
++                onFillColor = ink;
++                priceText.setTextColor(ink);
+                 drawableColor = color;
+                 inactiveDrawableColor = c;
+                 drawableInverseColor = inverseColor;
+                 drawable.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
+                 inactiveDrawable.setColorFilter(new PorterDuffColorFilter(Color.argb(0xb4, Color.red(c), Color.green(c), Color.blue(c)), PorterDuff.Mode.SRC_IN));
+                 drawableInverse.setColorFilter(new PorterDuffColorFilter(inverseColor, PorterDuff.Mode.SRC_IN));
+-            }
+-            if (isNewDesignSendButton) {
+-                backgroundPaint.setColor(Theme.getColor(Theme.key_chat_messagePanelSend, resourcesProvider));
+-            } else if (shouldDrawBackground()) {
+-                backgroundPaint.setColor(getFillColor());
+-            } else {
+-                backgroundPaint.setColor(ColorUtils.setAlphaComponent(Color.WHITE, 75));
+             }
+         }
+ 
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/AnimatedFileBuffer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/AnimatedFileBuffer.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/AnimatedFileBuffer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/AnimatedFileBuffer.java
+@@ -8,6 +8,7 @@
+ 
+ public class AnimatedFileBuffer {
+     private final BitmapShader[] shader = new BitmapShader[1 + DrawingInBackgroundThreadDrawable.THREAD_COUNT];
++    private final int[] shaderGeneration = new int[shader.length];
+     public final Bitmap bitmap;
+     public final int width;
+     public final int height;
+@@ -21,8 +22,12 @@
+     }
+ 
+     public BitmapShader getShader(int index) {
+-        if (shader[index] == null) {
++        // The decoder refills a small ring of mutable bitmaps. A popup can still
++        // hold a display list for a previous frame recorded with this same slot.
++        int generation = bitmap.getGenerationId();
++        if (shader[index] == null || shaderGeneration[index] != generation) {
+             shader[index] = new BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
++            shaderGeneration[index] = generation;
+         }
+         return shader[index];
+     }
+diff --git a/TMessagesProj/jni/gifvideo.cpp b/TMessagesProj/jni/gifvideo.cpp
+--- a/TMessagesProj/jni/gifvideo.cpp
++++ b/TMessagesProj/jni/gifvideo.cpp
+@@ -732,48 +732,37 @@
+     }
+ }
+ 
+-static inline void writeFrameToBitmap(JNIEnv *env, VideoInfo *info, AVFrame *frame, jintArray data, jobject bitmap) {
++static inline bool writeFrameToBitmap(JNIEnv *env, VideoInfo *info, AVFrame *frame, jintArray data, jobject bitmap) {
+     if (env->IsSameObject(bitmap, NULL)) {
+         push_time(env, info, frame, data);
+-        return;
++        return true;
++    }
++    AndroidBitmapInfo bitmapInfo;
++    if (AndroidBitmap_getInfo(env, bitmap, &bitmapInfo) != ANDROID_BITMAP_RESULT_SUCCESS) {
++        return false;
+     }
+     jint *dataArr = env->GetIntArrayElements(data, 0);
+-    int32_t wantedWidth;
+-    int32_t wantedHeight;
+-
+-    AndroidBitmapInfo bitmapInfo;
+-    AndroidBitmap_getInfo(env, bitmap, &bitmapInfo);
++    if (!dataArr) {
++        return false;
++    }
++    int32_t wantedWidth = dataArr[0];
++    int32_t wantedHeight = dataArr[1];
++    env->ReleaseIntArrayElements(data, dataArr, JNI_ABORT);
+     int32_t bitmapWidth = bitmapInfo.width;
+     int32_t bitmapHeight = bitmapInfo.height;
+     int32_t bitmapStride = bitmapInfo.stride;
+ 
+-    if (dataArr != nullptr) {
+-        wantedWidth = dataArr[0];
+-        wantedHeight = dataArr[1];
+-        dataArr[3] = (jint) (1000 * frame->best_effort_timestamp * av_q2d(info->video_stream->time_base));
+-        if (env->GetArrayLength(data) > 6) {
+-            bool isOpaque = (
+-                frame->format == AV_PIX_FMT_YUV420P  ||
+-                frame->format == AV_PIX_FMT_YUVJ420P ||
+-                frame->format == AV_PIX_FMT_YUV444P
+-            );
+-            dataArr[6] = isOpaque ? 1 : 0;
+-        }
+-        env->ReleaseIntArrayElements(data, dataArr, 0);
+-    } else {
+-        wantedWidth = bitmapWidth;
+-        wantedHeight = bitmapHeight;
+-    }
+-
+     if (!(wantedWidth == frame->width && wantedHeight == frame->height || wantedWidth == frame->height && wantedHeight == frame->width)) {
+-        return;
++        return false;
+     }
+ 
+     void *pixels;
+     if (__builtin_expect(AndroidBitmap_lockPixels(env, bitmap, &pixels) != ANDROID_BITMAP_RESULT_SUCCESS, 0)) {
+-        return;
+-    }
+-
++        return false;
++    }
++
++    // A successful read alone does not mean the reused output bitmap was updated.
++    bool written = false;
+     SwsContext* sws_ctx = nullptr;
+     if (frame->format > AV_PIX_FMT_NONE && frame->format < AV_PIX_FMT_NB && frame->format != AV_PIX_FMT_YUVA420P) {
+         sws_ctx = info->sws_ctx_holder.get(
+@@ -799,17 +788,17 @@
+ 
+         int32_t dst_stride[1];
+         dst_stride[0] = bitmapStride;
+-        sws_scale(sws_ctx,
++        written = sws_scale(sws_ctx,
+             frame->data,
+             frame->linesize,
+             0,
+             frame->height,
+             dst_data,
+             dst_stride
+-        );
++        ) == bitmapHeight;
+     } else if (frame->width == bitmapWidth && frame->height == bitmapHeight) {
+         if (frame->format == AV_PIX_FMT_YUVA420P) {
+-            libyuv::I420AlphaToARGBMatrix(
++            written = libyuv::I420AlphaToARGBMatrix(
+                 frame->data[0], frame->linesize[0],
+                 frame->data[2], frame->linesize[2],
+                 frame->data[1], frame->linesize[1],
+@@ -820,9 +809,9 @@
+                 bitmapWidth,
+                 bitmapHeight,
+                 1
+-            );
++            ) == 0;
+         } else if (frame->format == AV_PIX_FMT_YUV444P) {
+-            libyuv::H444ToARGB(
++            written = libyuv::H444ToARGB(
+                 frame->data[0], frame->linesize[0],
+                 frame->data[2], frame->linesize[2],
+                 frame->data[1], frame->linesize[1],
+@@ -830,10 +819,10 @@
+                 bitmapStride,
+                 bitmapWidth,
+                 bitmapHeight
+-            );
++            ) == 0;
+         } else if (frame->format == AV_PIX_FMT_YUV420P || frame->format == AV_PIX_FMT_YUVJ420P) {
+             if (frame->colorspace == AVColorSpace::AVCOL_SPC_BT709) {
+-                libyuv::H420ToARGB(
++                written = libyuv::H420ToARGB(
+                     frame->data[0], frame->linesize[0],
+                     frame->data[2], frame->linesize[2],
+                     frame->data[1], frame->linesize[1],
+@@ -841,9 +830,9 @@
+                     bitmapStride,
+                     bitmapWidth,
+                     bitmapHeight
+-                );
++                ) == 0;
+             } else {
+-                libyuv::I420ToARGB(
++                written = libyuv::I420ToARGB(
+                     frame->data[0], frame->linesize[0],
+                     frame->data[2], frame->linesize[2],
+                     frame->data[1], frame->linesize[1],
+@@ -851,16 +840,16 @@
+                     bitmapStride,
+                     bitmapWidth,
+                     bitmapHeight
+-                );
++                ) == 0;
+             }
+         } else if (frame->format == AV_PIX_FMT_BGRA) {
+-            libyuv::ABGRToARGB(
++            written = libyuv::ABGRToARGB(
+                 frame->data[0], frame->linesize[0],
+                 (uint8_t *) pixels,
+                 bitmapStride,
+                 bitmapWidth,
+                 bitmapHeight
+-            );
++            ) == 0;
+         }
+     } else if (sws_ctx != nullptr && ((intptr_t) pixels) % 16 != 0) {
+         // fallback if pixels not aligned
+@@ -870,17 +859,17 @@
+         if (alignedBuf != nullptr) {
+             uint8_t *dst_data[1] = { alignedBuf };
+             int32_t dst_stride[1] = { alignedStride };
+-            sws_scale(sws_ctx,
++            written = sws_scale(sws_ctx,
+                       frame->data,
+                       frame->linesize,
+                       0,
+                       frame->height,
+                       dst_data,
+                       dst_stride
+-            );
+-            if (alignedStride == bitmapStride) {
++            ) == bitmapHeight;
++            if (written && alignedStride == bitmapStride) {
+                 memcpy(pixels, alignedBuf, bufSize);
+-            } else {
++            } else if (written) {
+                 uint8_t *src = alignedBuf;
+                 uint8_t *dst = (uint8_t *) pixels;
+                 int copyStride = bitmapWidth * 4;
+@@ -894,7 +883,21 @@
+         }
+     }
+ 
+-    AndroidBitmap_unlockPixels(env, bitmap);
++    if (AndroidBitmap_unlockPixels(env, bitmap) != ANDROID_BITMAP_RESULT_SUCCESS || !written) {
++        return false;
++    }
++    dataArr = env->GetIntArrayElements(data, 0);
++    if (!dataArr) {
++        return false;
++    }
++    dataArr[3] = (jint) (1000 * frame->best_effort_timestamp * av_q2d(info->video_stream->time_base));
++    if (env->GetArrayLength(data) > 6) {
++        dataArr[6] = frame->format == AV_PIX_FMT_YUV420P ||
++                     frame->format == AV_PIX_FMT_YUVJ420P ||
++                     frame->format == AV_PIX_FMT_YUV444P;
++    }
++    env->ReleaseIntArrayElements(data, dataArr, 0);
++    return true;
+ }
+ 
+ extern "C" JNIEXPORT int JNICALL Java_org_telegram_ui_Components_AnimatedFileNative_nGetFrameAtTime(JNIEnv *env, jclass clazz, jlong ptr, jlong ms, jobject bitmap, jintArray data) {
+@@ -924,16 +927,14 @@
+             // Eof: target lies at/after the last frame -> emit the last frame we
+             // held. Aborted/Error: give up with no frame.
+             if (st == VideoFrameReader::Status::Eof && haveHeld) {
+-                writeFrameToBitmap(env, info, held, data, bitmap);
+-                result = 1;
++                result = writeFrameToBitmap(env, info, held, data, bitmap);
+             }
+             break;
+         }
+ 
+         AVFrame *frame = info->reader->frame();
+         if (info->reader->frameTimeSeconds() >= targetSec) {
+-            writeFrameToBitmap(env, info, frame, data, bitmap);
+-            result = 1;
++            result = writeFrameToBitmap(env, info, frame, data, bitmap);
+             break;
+         }
+ 
+@@ -993,11 +994,7 @@
+     }
+ 
+     AVFrame *frame = info->reader->frame();
+-    if (bitmap != nullptr) {
+-        writeFrameToBitmap(env, info, frame, data, bitmap);
+-    }
+-    push_time(env, info, frame, data);
+-    return 1;
++    return writeFrameToBitmap(env, info, frame, data, bitmap);
+ }
+ 
+ extern "C" jint videoOnJNILoad(JavaVM *vm, JNIEnv *env) {
