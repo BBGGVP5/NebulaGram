@@ -16,11 +16,20 @@ public final class NebulaContrast {
         return .2126f * LINEAR[(rgb >>> 16) & 255] + .7152f * LINEAR[(rgb >>> 8) & 255] + .0722f * LINEAR[rgb & 255];
     }
 
-    public static int legible(int ink, int fill) {
-        if ((ink >>> 24) == 0) return ink;
-        float a = light(ink) + .05f;
+    /** The caller composites any translucent foreground over the actual surface first. */
+    public static boolean hasContrast(int first, int second, float minimum) {
+        float a = light(first) + .05f;
+        float b = light(second) + .05f;
+        return Math.max(a, b) >= minimum * Math.min(a, b);
+    }
+
+    public static int foreground(int fill) {
         float b = light(fill) + .05f;
-        if (Math.max(a, b) >= 3f * Math.min(a, b)) return ink;
-        return (ink & 0xff000000) | (b * b > .0525f ? 0 : 0xffffff);
+        return b * b > .0525f ? 0xff000000 : 0xffffffff;
+    }
+
+    public static int legible(int ink, int fill) {
+        if ((ink >>> 24) == 0 || hasContrast(ink, fill, 3f)) return ink;
+        return (ink & 0xff000000) | (foreground(fill) & 0xffffff);
     }
 }

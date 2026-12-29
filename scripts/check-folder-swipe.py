@@ -56,3 +56,81 @@ assert 'dragSpeed' not in lens, 'per-draw speed estimate changes shape at unrela
 scrim = (native/'ScrimOptions.java').read_text(encoding='utf-8')
 assert scrim.count('if (!app.nebulagram.ui.NebulaMenuStyle.enabled()) {') >= 2
 print('Vsync scheduling, drag handoff, stable lens and untinted menu-source wiring passed')
+
+# Execute the geometry before TabView.onDraw has ever run. The old selector read its
+# cached text width here, so an unrelated redraw changed a 387px pill to ~240px.
+geometry = folders[folders.index('        float indicatorX =', folders.index('private void drawSelector(')):]
+geometry = geometry[:geometry.index('        if (indicatorWidth !=')]
+assert 'positionToX.put(a, xOffset);' in folders
+assert 'selectorDrawable.setBounds(Math.round(indicatorX), y, Math.round(indicatorX + indicatorWidth)' in folders
+assert 'counterResultWidth = countWidth + dp(TAB_COUNTER_GAP)' in folders
+assert folders.count(' + titleWidth + dp(TAB_COUNTER_GAP)') == 2
+test = '''
+class SlotCheck {
+    static class TabView {
+        int left=30,width=387;
+        boolean animateTabWidth;
+        float changeProgress, animateFromWidth;
+        int getLeft(){return left;}
+        float getX(){return left;}
+        int getMeasuredWidth(){return width;}
+    }
+    static class RecyclerListView {
+        static int NO_POSITION=-1;
+        static class ViewHolder { TabView itemView=new TabView(); }
+        ViewHolder first=new ViewHolder();
+        ViewHolder findViewHolderForAdapterPosition(int index){return first;}
+        int findFirstVisibleItemPosition(){return 0;}
+    }
+    RecyclerListView listView=new RecyclerListView(), layoutManager=listView;
+    java.util.Map<Integer,Integer> positionToX=java.util.Map.of(0,30,1,417);
+    java.util.Map<Integer,Integer> positionToWidth=java.util.Map.of(0,186,1,94);
+    final int TAB_PADDING_WIDTH=24;
+    int currentPosition,previousPosition,additionalTabWidth=147,manualScrollingToPosition=-1;
+    boolean animatingIndicator,nebulaReleaseFromDrag;
+    float animatingIndicatorProgress,nebulaReleaseCenter,nebulaReleaseWidth,x,w;
+    int dp(float v){return Math.round(v*2.25f);}
+    float lerp(float a,float b,float t){return a+(b-a)*t;}
+    void select(){
+''' + geometry + '''
+        x=indicatorX; w=indicatorWidth;
+    }
+    void check(float left,float width) {
+        select();
+        assert Math.abs(x-left)<.01f && Math.abs(w-width)<.01f : x+" / "+w;
+    }
+    public static void main(String[] args){
+        SlotCheck bar=new SlotCheck();
+        TabView first=bar.listView.first.itemView;
+        bar.check(30,387);
+        first.animateTabWidth=true;
+        bar.check(30,387);
+        first.animateFromWidth=367; first.changeProgress=.5f;
+        bar.check(30,377);
+        first.animateTabWidth=false;
+        bar.manualScrollingToPosition=1;
+        bar.check(30,387);
+        bar.animatingIndicatorProgress=.5f;
+        bar.check(223.5f,341);
+        first.left=-60;
+        bar.animatingIndicatorProgress=1f;
+        bar.check(327,295);
+        bar.manualScrollingToPosition=-1;
+        bar.animatingIndicator=bar.nebulaReleaseFromDrag=true;
+        bar.currentPosition=1;
+        bar.nebulaReleaseCenter=250;bar.nebulaReleaseWidth=380;
+        bar.animatingIndicatorProgress=0;
+        bar.check(60,380);
+        bar.animatingIndicatorProgress=1;
+        bar.check(327,295);
+        bar.animatingIndicator=false;
+        first.left=327;first.width=295;
+        bar.check(327,295);
+    }
+}
+'''
+target = work / 'SlotCheck.java'
+target.write_text(test,encoding='utf-8')
+subprocess.run(['javac','-cp',str(work),'-d',str(work),str(target)],check=True)
+subprocess.run(['java','-ea','-cp',str(work),'SlotCheck'],check=True)
+print('Measured folder bounds passed for first paint, count resize, scroll, swipe and drag release')

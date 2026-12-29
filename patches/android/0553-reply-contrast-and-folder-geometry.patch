@@ -1,0 +1,321 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
+@@ -159,9 +159,9 @@
+                 String counterText = String.format("%d", c);
+                 int counterWidth = (int) Math.ceil(textCounterPaint.measureText(counterText));
+                 int countWidth = Math.max(dp(TAB_COUNTER_HEIGHT - 10), counterWidth) + dp(10);
+-                counterResultWidth = countWidth + dp(-2);
++                counterResultWidth = countWidth + dp(TAB_COUNTER_GAP);
+             } else {
+-                counterResultWidth = !isDefault && isEditing ? dp(TAB_COUNTER_HEIGHT - 5) : 0;
++                counterResultWidth = !isDefault && isEditing ? dp(TAB_COUNTER_HEIGHT) + dp(TAB_COUNTER_GAP) : 0;
+             }
+             width += counterResultWidth;
+ 
+@@ -184,7 +184,7 @@
+     }
+ 
+     private static final float TAB_PADDING_WIDTH = 24;
+-    private static final float TAB_INTERNAL_PADDING = 12.5f;
++    private static final float TAB_COUNTER_GAP = 5;
+     private static final float TAB_COUNTER_HEIGHT = 17.333f;
+ 
+     public class TabView extends View {
+@@ -192,8 +192,6 @@
+         public ValueAnimator changeAnimator;
+         private Tab currentTab;
+         private int textHeight;
+-        private int tabWidth;
+-        private float tabCounterVisible;
+         private int currentPosition;
+         private final RectF rect = new RectF();
+         private CharSequence currentText;
+@@ -239,8 +237,6 @@
+         private float lastCounterWidth;
+         private float animateFromCountWidth;
+         private float animateFromCounterWidth;
+-        private float lastTabWidth;
+-        private float animateFromTabWidth;
+         private float lastWidth;
+         private float rotation;
+         private float progressToLocked;
+@@ -250,6 +246,10 @@
+         }
+ 
+         public void setTab(Tab tab, int position) {
++            if (currentTab == null || currentTab.id != tab.id) {
++                lastWidth = 0;
++                animateTabWidth = false;
++            }
+             currentTab = tab;
+             currentPosition = position;
+             setContentDescription(tab.title);
+@@ -404,8 +404,7 @@
+                 countWidth = (int) (countWidth + (dp(TAB_COUNTER_HEIGHT) - countWidth) * editingStartAnimationProgress);
+             }
+ 
+-            tabCounterVisible = (countWidth != 0 && !animateCounterRemove) ? (counterText != null ? 1.0f : editingStartAnimationProgress) : 0;
+-            tabWidth = currentTab.titleWidth + ((countWidth != 0 && !animateCounterRemove) ? countWidth + dp(-2 * (counterText != null ? 1.0f : editingStartAnimationProgress)) : 0);
++            int tabWidth = currentTab.titleWidth + ((countWidth != 0 && !animateCounterRemove) ? countWidth + dp(TAB_COUNTER_GAP * (counterText != null ? 1.0f : editingStartAnimationProgress)) : 0);
+             float textX = (getMeasuredWidth() - tabWidth) / 2f;
+             if (animateTextX) {
+                 textX = textX * changeProgress + animateFromTextX * (1f - changeProgress);
+@@ -493,9 +492,9 @@
+                     titleWidth = animateFromTitleWidth * (1f - changeProgress) + currentTab.titleWidth * changeProgress;
+                 }
+                 if (animateTextChange && titleAnimateOutLayout == null) {
+-                    x = textX - titleXOffset + titleOffsetX + titleWidth + dp(5);
++                    x = textX - titleXOffset + titleOffsetX + titleWidth + dp(TAB_COUNTER_GAP);
+                 } else {
+-                    x = textX + titleWidth + dp(5);
++                    x = textX + titleWidth + dp(TAB_COUNTER_GAP);
+                 }
+                 int countTop = (getMeasuredHeight() - dp(TAB_COUNTER_HEIGHT)) / 2;
+ 
+@@ -587,7 +586,6 @@
+             lastTitleWidth = currentTab.titleWidth;
+             lastCountWidth = countWidth;
+             lastCounterWidth = counterWidth;
+-            lastTabWidth = tabWidth;
+             lastWidth = getMeasuredWidth();
+ 
+             if (currentTab.isLocked || progressToLocked != 0) {
+@@ -681,7 +679,7 @@
+             } else {
+                 countWidth = 0;
+             }
+-            int tabWidth = currentTab.titleWidth + (countWidth != 0 ? countWidth + dp(6 * (counterText != null ? 1.0f : editingStartAnimationProgress)) : 0);
++            int tabWidth = currentTab.titleWidth + (countWidth != 0 ? countWidth + dp(TAB_COUNTER_GAP * (counterText != null ? 1.0f : editingStartAnimationProgress)) : 0);
+             int textX = (getMeasuredWidth() - tabWidth) / 2;
+ 
+             if (textX != lastTextX) {
+@@ -741,9 +739,8 @@
+                 }
+             }
+ 
+-            if (tabWidth != lastTabWidth || getMeasuredWidth() != lastWidth) {
++            if (lastWidth > 0 && getMeasuredWidth() != lastWidth) {
+                 animateTabWidth = true;
+-                animateFromTabWidth = lastTabWidth;
+                 animateFromWidth = lastWidth;
+                 changed = true;
+             }
+@@ -875,7 +872,6 @@
+     private final SparseIntArray positionToStableId = new SparseIntArray(5);
+     private final SparseIntArray idToPosition = new SparseIntArray(5);
+     private final SparseIntArray positionToWidth = new SparseIntArray(5);
+-    private final SparseIntArray positionToCount = new SparseIntArray(5);
+     private final SparseIntArray positionToX = new SparseIntArray(5);
+ 
+     private boolean animationRunning;
+@@ -1054,6 +1050,7 @@
+                         valueAnimator.addUpdateListener(valueAnimator1 -> {
+                             tabView.changeProgress = (float) valueAnimator1.getAnimatedValue();
+                             tabView.invalidate();
++                            if (tabView.animateTabWidth) FilterTabsView.this.invalidate();
+                         });
+                         valueAnimator.addListener(new AnimatorListenerAdapter() {
+                             @Override
+@@ -1512,7 +1509,6 @@
+         positionToId.clear();
+         idToPosition.clear();
+         positionToWidth.clear();
+-        positionToCount.clear();
+         positionToX.clear();
+         allTabsWidth = 0;
+     }
+@@ -1648,13 +1644,11 @@
+     private void updateTabsWidths() {
+         positionToX.clear();
+         positionToWidth.clear();
+-        positionToCount.clear();
+         int xOffset = listViewPaddingH;
+         for (int a = 0, N = tabs.size(); a < N; a++) {
+             int tabWidth = tabs.get(a).getWidth(false);
+             positionToWidth.put(a, tabWidth);
+-            positionToCount.put(a, tabs.get(a).counter);
+-            positionToX.put(a, xOffset + additionalTabWidth / 2);
++            positionToX.put(a, xOffset);
+             xOffset += tabWidth + dp(TAB_PADDING_WIDTH) + additionalTabWidth;
+         }
+     }
+@@ -1817,83 +1811,54 @@
+         selectorDrawable.setAlpha((int) (255 * listView.getAlpha()));
+         float indicatorX = 0;
+         float indicatorWidth = 0;
+-        float counterVisible = 0;
++        // drawSelector runs before TabView.onDraw. Use the complete measured slot for
++        // both stationary and moving tabs, including any evenly distributed space.
+         if (animatingIndicator || manualScrollingToPosition != -1) {
+             int position = layoutManager.findFirstVisibleItemPosition();
+-            if (position != RecyclerListView.NO_POSITION) {
+-                RecyclerListView.ViewHolder holder = listView.findViewHolderForAdapterPosition(position);
+-                if (holder != null) {
+-                    int idx1;
+-                    int idx2;
+-                    if (animatingIndicator) {
+-                        idx1 = previousPosition;
+-                        idx2 = currentPosition;
+-                    } else {
+-                        idx1 = currentPosition;
+-                        idx2 = manualScrollingToPosition;
+-                    }
+-                    int prevX = positionToX.get(idx1);
+-                    int newX = positionToX.get(idx2);
+-                    int prevW = positionToWidth.get(idx1);
+-                    int newW = positionToWidth.get(idx2);
+-                    float prevH = positionToCount.get(idx1) != 0 ? 1 : 0;
+-                    float newH = positionToCount.get(idx2) != 0 ? 1 : 0;
+-                    if (additionalTabWidth != 0) {
+-                        indicatorX = lerp(prevX, newX, animatingIndicatorProgress) + dp(TAB_PADDING_WIDTH / 2f);
+-                    } else {
+-                        int x = positionToX.get(position);
+-                        indicatorX = lerp(prevX, newX, animatingIndicatorProgress) - (x - holder.itemView.getLeft()) + dp(TAB_PADDING_WIDTH / 2f);
+-                    }
+-                    indicatorWidth = lerp(prevW, newW, animatingIndicatorProgress);
+-                    if (nebulaReleaseFromDrag && animatingIndicator) {
+-                        float targetX = newX + dp(TAB_PADDING_WIDTH / 2f);
+-                        if (additionalTabWidth == 0) {
+-                            targetX -= positionToX.get(position) - holder.itemView.getLeft();
+-                        }
+-                        indicatorX = app.nebulagram.ui.NebulaFolderMotion.release(
+-                                nebulaReleaseCenter - nebulaReleaseWidth / 2f, targetX, animatingIndicatorProgress);
+-                        indicatorWidth = app.nebulagram.ui.NebulaFolderMotion.release(
+-                                nebulaReleaseWidth, newW, animatingIndicatorProgress);
+-                    }
+-                    counterVisible = lerp(prevH, newH, animatingIndicatorProgress);
+-                }
++            if (position == RecyclerListView.NO_POSITION) return;
++            RecyclerListView.ViewHolder holder = listView.findViewHolderForAdapterPosition(position);
++            if (holder == null) return;
++            int from = animatingIndicator ? previousPosition : currentPosition;
++            int to = animatingIndicator ? currentPosition : manualScrollingToPosition;
++            float offset = holder.itemView.getLeft() - positionToX.get(position);
++            float padding = dp(TAB_PADDING_WIDTH) + additionalTabWidth;
++            float targetX = positionToX.get(to) + offset;
++            float targetWidth = positionToWidth.get(to) + padding;
++            if (nebulaReleaseFromDrag && animatingIndicator) {
++                indicatorX = app.nebulagram.ui.NebulaFolderMotion.release(
++                        nebulaReleaseCenter - nebulaReleaseWidth / 2f, targetX, animatingIndicatorProgress);
++                indicatorWidth = app.nebulagram.ui.NebulaFolderMotion.release(
++                        nebulaReleaseWidth, targetWidth, animatingIndicatorProgress);
++            } else {
++                indicatorX = lerp(positionToX.get(from) + offset, targetX, animatingIndicatorProgress);
++                indicatorWidth = lerp(positionToWidth.get(from) + padding, targetWidth, animatingIndicatorProgress);
+             }
+         } else {
+             RecyclerListView.ViewHolder holder = listView.findViewHolderForAdapterPosition(currentPosition);
+-            if (holder != null) {
+-                final TabView tabView = (TabView) holder.itemView;
+-                final float indicatorWidthC = tabView.animateTabWidth ?
+-                        lerp(tabView.animateFromTabWidth, tabView.tabWidth, tabView.changeProgress):
+-                        tabView.tabWidth;
+-
+-                indicatorWidth = Math.max(dp(16), indicatorWidthC);
+-
+-                float viewWidth = tabView.animateTabWidth ?
+-                        lerp(tabView.animateFromTabWidth+ dp(20), tabView.getMeasuredWidth(), tabView.changeProgress):
+-                        tabView.getMeasuredWidth();
+-                indicatorX = (int) (tabView.getX() + (viewWidth - indicatorWidth) / 2);
+-
+-                counterVisible = tabView.tabCounterVisible;
+-            }
++            if (holder == null) return;
++            TabView tab = (TabView) holder.itemView;
++            indicatorX = tab.getX();
++            indicatorWidth = tab.animateTabWidth && tab.animateFromWidth > 0
++                    ? lerp(tab.animateFromWidth, tab.getMeasuredWidth(), tab.changeProgress)
++                    : tab.getMeasuredWidth();
+         }
+         if (indicatorWidth != 0 && !app.nebulagram.ui.NebulaExpressive.enabled()) {
+             canvas.save();
+             canvas.translate(listView.getTranslationX(), 0);
+             canvas.scale(listView.getScaleX(), 1f, listView.getPivotX() + listView.getX(), listView.getPivotY());
+ 
+-            final float add = additionalTabWidth / 2f;
+-
+             if (nebulaPanelStyle == app.nebulagram.ui.NebulaFolderTabs.MINIMAL) {
++                final float inset = dp(TAB_PADDING_WIDTH) / 2f;
+                 nebulaOutlinePaint.setStyle(Paint.Style.FILL);
+                 nebulaOutlinePaint.setColor(Theme.getColor(activeTextColorKey, resourcesProvider));
+-                canvas.drawRoundRect(indicatorX - add, height - dp(9),
+-                        indicatorX + indicatorWidth + add, height - dp(7), dp(1), dp(1), nebulaOutlinePaint);
++                canvas.drawRoundRect(indicatorX + inset, height - dp(9),
++                        indicatorX + indicatorWidth - inset, height - dp(7), dp(1), dp(1), nebulaOutlinePaint);
+                 canvas.restore();
+                 return;
+             }
+ 
+             final int y = listView.getTop() + listView.getMeasuredHeight() / 2 - dp(16);
+-            selectorDrawable.setBounds((int) (indicatorX - dp(TAB_INTERNAL_PADDING) - add), y, (int) (indicatorX + indicatorWidth + dp(TAB_INTERNAL_PADDING) + add), y + dp(32));
++            selectorDrawable.setBounds(Math.round(indicatorX), y, Math.round(indicatorX + indicatorWidth), y + dp(32));
+             selectorDrawable.setAlpha(31);
+             if (nebulaLiquidSelector()) {
+                 android.graphics.Rect r = selectorDrawable.getBounds();
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ReplyMessageLine.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ReplyMessageLine.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ReplyMessageLine.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ReplyMessageLine.java
+@@ -257,7 +257,35 @@
+         }
+     }
+ 
++    // Zero for ordinary replies. Only a repaired quote needs a new text backdrop.
++    private int neutralReplySurface;
++
++    public int replyTextColor(int ink) {
++        if (neutralReplySurface == 0 || app.nebulagram.ui.NebulaContrast.hasContrast(
++                ColorUtils.compositeColors(ink, neutralReplySurface), neutralReplySurface, 4.5f)) {
++            return ink;
++        }
++        return app.nebulagram.ui.NebulaContrast.foreground(neutralReplySurface);
++    }
++
++    private void ensureReplyContrast(int bubble) {
++        // Check the visible line, not just its RGB. Custom themes can make it transparent.
++        int line = ColorUtils.compositeColors(reversedOut ? color3 : color1, bubble);
++        if (app.nebulagram.ui.NebulaContrast.hasContrast(line, bubble, 1.8f)) return;
++        int ink = app.nebulagram.ui.NebulaContrast.foreground(bubble);
++        color1 = color2 = color3 = ink;
++        if (reversedOut) {
++            color1 = Theme.multAlpha(ink, hasColor3 ? .20f : .35f);
++            if (hasColor3) color2 = Theme.multAlpha(ink, .50f);
++        }
++        backgroundColor = Theme.multAlpha(ink, ink == Color.WHITE ? .14f : .08f);
++        neutralReplySurface = app.nebulagram.ui.NebulaAppearance.replyBackground()
++                ? ColorUtils.compositeColors(backgroundColor, bubble) : bubble;
++        nameColor = replyTextColor(nameColor);
++    }
++
+     public int check(MessageObject messageObject, TLRPC.User currentUser, TLRPC.Chat currentChat, Theme.ResourcesProvider resourcesProvider, final int type) {
++        neutralReplySurface = 0;
+         themedDefault = false;
+         final boolean dark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
+         if (messageObject != null && !(messageObject.isOutOwner() || type == TYPE_CODE) && messageObject.overrideLinkPeerColor != null) {
+@@ -476,6 +504,14 @@
+                 nameColor = Theme.getCompactColor(Theme.key_chat_outReplyNameText, resourcesProvider);
+             }
+         }
++        if (type == TYPE_REPLY && parentView instanceof ChatMessageCell && ((ChatMessageCell) parentView).replyLine == this
++                && !messageObject.shouldDrawWithoutBackground() && (!hasColor2 || messageObject.isOutOwner())) {
++            boolean out = messageObject.isOutOwner();
++            int bubble = messageObject.isCompactMode()
++                    ? (out ? Theme.getCompactOutBubbleColor(resourcesProvider) : Theme.getColor(Theme.key_chat_compact_background, resourcesProvider))
++                    : Theme.getColor(out ? Theme.key_chat_outBubble : Theme.key_chat_inBubble, resourcesProvider);
++            ensureReplyContrast(ColorUtils.compositeColors(bubble, dark ? Color.BLACK : Color.WHITE));
++        }
+         if ((type == TYPE_REPLY || type == TYPE_LINK || type == TYPE_CONTACT) && messageObject != null && messageObject.overrideLinkEmoji != -1) {
+             emojiDocumentId = messageObject.overrideLinkEmoji;
+         }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+@@ -20398,6 +20398,8 @@
+                     }
+                 }
+             }
++            Theme.chat_replyTextPaint.setColor(replyLine.replyTextColor(Theme.chat_replyTextPaint.getColor()));
++            Theme.chat_replyTextPaint.linkColor = replyLine.replyTextColor(Theme.chat_replyTextPaint.linkColor);
+             Theme.chat_quoteTextPaint.setColor(Theme.chat_replyTextPaint.getColor());
+             Theme.chat_quoteTextPaint.linkColor = Theme.chat_replyTextPaint.linkColor;
+             int offset = dp(10);

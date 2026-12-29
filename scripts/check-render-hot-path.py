@@ -274,6 +274,63 @@ class GlassPrefsCheck {
     subprocess.run(['javac', '-encoding', 'UTF-8', '-cp', str(work), str(work / 'SearchBadgeCheck.java')], check=True)
     subprocess.run(['java', '-cp', str(work), 'SearchBadgeCheck'], check=True)
 
+    reply = (cells.parent / 'Components/ReplyMessageLine.java').read_text(encoding='utf-8')
+    chat = (cells / 'ChatMessageCell.java').read_text(encoding='utf-8')
+    assert 'replyLine.replyTextColor(Theme.chat_replyTextPaint.getColor())' in chat
+    assert 'replyLine.replyTextColor(Theme.chat_replyTextPaint.linkColor)' in chat
+    assert '((ChatMessageCell) parentView).replyLine == this' in reply
+    assert 'neutralReplySurface = 0;' in method(reply, 'public int check(MessageObject')
+    repair = method(reply, 'private void ensureReplyContrast(')
+    repair = repair.replace('app.nebulagram.ui.NebulaAppearance.replyBackground()', 'backdrop')
+    test = '''import app.nebulagram.ui.NebulaContrast;
+class ReplyCheck {
+    static class Color {static final int WHITE=-1;}
+    static class ColorUtils {
+        static int compositeColors(int fg,int bg) {
+            int a=fg>>>24, out=0xff000000;
+            for(int s=0;s<24;s+=8) out|=((((fg>>s)&255)*a+((bg>>s)&255)*(255-a))/255)<<s;
+            return out;
+        }
+    }
+    static class Theme {
+        static int multAlpha(int c,float f){return (c&0xffffff)|((int)((c>>>24)*f)<<24);}
+    }
+    boolean reversedOut, hasColor3, backdrop;
+    int neutralReplySurface,color1,color2,color3,backgroundColor,nameColor;
+    ''' + repair + method(reply, 'public int replyTextColor(') + '''
+    public static void main(String[] args) {
+        ReplyCheck r=new ReplyCheck();
+        for(int bubble:new int[]{0xff000000,0xff121212,0xffffffff,0xffeeeae7})
+        for(int edge:new int[]{0,0x04ffffff,bubble})
+        for(boolean plate:new boolean[]{false,true}) {
+            r.color1=r.color2=r.color3=edge;
+            r.backdrop=plate;
+            r.nameColor=bubble;
+            r.ensureReplyContrast(bubble);
+            int surface=r.neutralReplySurface;
+            assert (surface!=bubble)==plate;
+            assert NebulaContrast.hasContrast(r.color1,surface,3f);
+            assert NebulaContrast.hasContrast(r.nameColor,surface,4.5f);
+            assert NebulaContrast.hasContrast(r.replyTextColor(edge),surface,4.5f);
+        }
+        r.neutralReplySurface=0;
+        r.color1=r.nameColor=0xff32aadd;
+        r.backgroundColor=0x1932aadd;
+        r.ensureReplyContrast(0xff000000);
+        assert r.color1==0xff32aadd && r.nameColor==r.color1 && r.backgroundColor==0x1932aadd;
+        assert r.replyTextColor(0x99ffffff)==0x99ffffff;
+        r.reversedOut=r.hasColor3=true;
+        r.color1=r.color2=r.color3=0;
+        r.ensureReplyContrast(0xff000000);
+        assert (r.color1>>>24)<(r.color2>>>24) && (r.color2>>>24)<(r.color3>>>24);
+    }
+}
+    '''
+    (work / 'ReplyCheck.java').write_text(test, encoding='utf-8')
+    subprocess.run(['javac', '-encoding', 'UTF-8', '-cp', str(work), str(work / 'ReplyCheck.java')], check=True)
+    subprocess.run(['java', '-ea', '-cp', str(work), 'ReplyCheck'], check=True)
+    print("Reply contrast: invisible and translucent edges, text, disabled plate and peer accents passed")
+
     # Reuse a single button through theme switches, icon swaps and the old unfilled composer.
     enter = (cells.parent / 'Components/ChatActivityEnterView.java').read_text(encoding='utf-8')
     button = enter[enter.index('public void setResourceId(int resId)', enter.index('class SendButton ')):]
