@@ -186,3 +186,87 @@ with tempfile.TemporaryDirectory(prefix='nebula-avatar-') as tmp:
     file.write_text(stubs + body + '}\n' + cases, encoding='utf-8')
     subprocess.run(['javac', '-encoding', 'UTF-8', '-d', tmp, file], check=True)
     subprocess.run(['java', '-cp', tmp, 'Check'], check=True)
+
+# A one-pixel pull must not switch to a different gap below the title.
+# Compile the production positions for ordinary scroll, pull and release.
+geometry = profile[profile.index('    private void refreshNameAndOnlineYBasedOnExpand('):
+                   profile.index('    public RecyclerListView getListView()', profile.index('    private void refreshNameAndOnlineYBasedOnExpand('))]
+style = (ui / 'NebulaProfileStyle.java').read_text(encoding='utf-8')
+spacing = style[style.index('    public static int titleSpacing('):]
+spacing = spacing[:spacing.index('\n    }') + 6]
+assert 'positionProfileLabels(diff, avatarScale, openAnimationInProgress ? avatarAnimationProgress : diff);' in profile
+assert 'refreshNameAndOnlineYBasedOnExpand(diff, newTop);' in profile
+test = """
+package app.nebulagram.ui;
+class AndroidUtilities {
+    static float density;
+    static int statusBarHeight;
+    static int dp(float d) { return (int)Math.ceil(density*d); }
+    static float dpf2(float d) { return density*d; }
+    static float lerp(float a,float b,float f) { return a + (b-a)*f; }
+}
+class NebulaAppearance {
+    static boolean enabled;
+    static boolean profileStyle() { return enabled; }
+}
+class NebulaProfileStyle {
+""" + spacing + """
+}
+class ActionBar extends AndroidUtilities {
+    boolean getOccupyStatusBar() { return true; }
+    static int getCurrentActionBarHeight() { return dp(56); }
+    float getTranslationY() { return .25f; }
+}
+class ProfileGeometry extends AndroidUtilities {
+    final ActionBar actionBar = new ActionBar();
+    final ProfileGeometry avatarGooey = this, listView = this;
+    float extraHeight, nameY, onlineY;
+    boolean isInLandscapeMode;
+    int getHeaderOnlyExtraHeight() { return dp(160); }
+    int getHeaderExtraHeight() { return getHeaderOnlyExtraHeight()+dp(88); }
+    int getMeasuredWidth() { return dp(isInLandscapeMode ? 800 : 400); }
+    float getHiddenAvatarSizeDp() { return 24f; }
+""" + geometry + """
+    void check() {
+        int top = ActionBar.getCurrentActionBarHeight()+statusBarHeight;
+        for (int step=0; step<=64; ++step) {
+            float diff = step/64f;
+            extraHeight = dp(88)+diff*getHeaderOnlyExtraHeight();
+            positionProfileLabels(diff, lerp(getHiddenAvatarSizeDp(),96,diff)/100f, diff);
+            float title = nameY, subtitle = onlineY;
+            refreshNameAndOnlineYBasedOnExpand(diff, top);
+            if (Math.abs(title-nameY)>.001f || Math.abs(subtitle-onlineY)>.001f)
+                throw new AssertionError("Inconsistent header at "+diff);
+        }
+        float gap = onlineY-nameY, rest = onlineY;
+        float expected = dp(24)-dp(1.3f)-dp(7)+(float)Math.floor(11*density)
+                +(NebulaAppearance.enabled && !isInLandscapeMode ? dp(8) : 0);
+        if (Math.abs(gap-expected)>.001f) throw new AssertionError("Wrong title spacing");
+        for (int pull : new int[]{1,2,10,30,10,2,1,0,1,0}) {
+            extraHeight = getHeaderExtraHeight()+pull;
+            refreshNameAndOnlineYBasedOnExpand(1f, top);
+            if (Math.abs(onlineY-nameY-gap)>.001f || onlineY < rest-.001f ||
+                (pull<=1 && Math.abs(onlineY-rest)>1.01f*pull+.001f))
+                throw new AssertionError("Subtitle jumps at "+pull+"px, density="+density);
+        }
+    }
+    public static void main(String[] args) {
+        ProfileGeometry header = new ProfileGeometry();
+        for (float d : new float[]{1,1.25f,1.5f,2,2.625f,2.75f,3,3.5f,4}) {
+            density=d;
+            statusBarHeight=dp(30);
+            for (int flags=0; flags<4; flags++) {
+                NebulaAppearance.enabled=(flags&1)!=0;
+                header.isInLandscapeMode=(flags&2)!=0;
+                header.check();
+            }
+        }
+        System.out.println("Profile title and member count: scroll, pull and return passed at 9 densities, both styles and orientations");
+    }
+}
+"""
+with tempfile.TemporaryDirectory(prefix='nebula-profile-text-') as tmp:
+    file = Path(tmp) / 'ProfileGeometry.java'
+    file.write_text(test, encoding='utf-8')
+    subprocess.run(['javac', '-encoding', 'UTF-8', '-d', tmp, file], check=True)
+    subprocess.run(['java', '-cp', tmp, 'app.nebulagram.ui.ProfileGeometry'], check=True)

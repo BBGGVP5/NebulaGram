@@ -1,0 +1,116 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -9573,28 +9573,17 @@
+ 
+             updateWriteButtonLayout(animated);
+ 
+-            float endNameY =
+-                (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0)
+-                + ActionBar.getCurrentActionBarHeight() / 2f * (1f + diff)
+-                - dp(21)
+-                + actionBar.getTranslationY();
+-
+             if (!openAnimationInProgress) {
+                 final float endY = avatarGooey != null ? avatarGooey.getHiddenAvatarCenterY(-dp(29)) : -dp(29);
+-                float startY =
+-                    (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0)
+-                        + ActionBar.getCurrentActionBarHeight()
+-                        - dp(21)
+-                        + actionBar.getTranslationY();
+-                avatarY = lerp(endY, startY, diff);
++                avatarY = lerp(endY, profileHeaderY(1f), diff);
+             } else {
+-                avatarY = endNameY;
++                avatarY = profileHeaderY(diff);
+             }
+ 
+             float h = openAnimationInProgress ? initialAnimationExtraHeight : extraHeight;
+             if (h > headerExtraHeight || isPulledDown) {
+-                expandProgress = Math.max(0f, Math.min(1f, (h - headerExtraHeight) / (listView.getMeasuredWidth() - newTop - getHeaderOnlyExtraHeight())));
+-                avatarScale = lerp(96 / 42f, 138 / 42f, Math.min(1f, expandProgress * 3f)) / 100f * 42f;
++                expandProgress = profilePullProgress(h, headerExtraHeight, newTop);
++                avatarScale = pulledAvatarScale(expandProgress);
+                 pullUpProgress = 0.0f;
+ 
+                 if (storyView != null) {
+@@ -9910,9 +9899,8 @@
+                     expandAnimator.removeListener(resetListener);
+                     expandAnimator.addListener(resetListener);
+                 }
+-                final float avatarBottom = (float) Math.floor(endNameY) + (avatarContainer.getHeight() * avatarContainer.getScaleY() + dpf2(8)) * (openAnimationInProgress ? avatarAnimationProgress : diff);
+-                nameY = avatarBottom + dp(1.3f) + dp(7) * diff + titleAnimationsYDiff * (1f - avatarAnimationProgress);
+-                onlineY = avatarBottom + dp(24) + ((float) Math.floor(11 * AndroidUtilities.density) + app.nebulagram.ui.NebulaProfileStyle.titleSpacing(isInLandscapeMode)) * diff;
++                positionProfileLabels(diff, avatarScale, openAnimationInProgress ? avatarAnimationProgress : diff);
++                nameY += titleAnimationsYDiff * (1f - avatarAnimationProgress);
+                 final float minimizedX = openAnimationInProgress ? (prevAvatarTranslation - dp(109) + dp(48)) : -dpf2(42 + 4);
+ 
+                 if (showStatusButton != null) {
+@@ -9991,13 +9979,7 @@
+     }
+ 
+     public void calculatePositionsOnFirstLoad() {
+-        float endNameY =
+-            (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0)
+-                + ActionBar.getCurrentActionBarHeight()
+-                - dp(21)
+-                + actionBar.getTranslationY();
+-
+-        avatarY = endNameY;
++        avatarY = profileHeaderY(1f);
+         avatarScale = 138 / 100f;
+         pullUpProgress = 0.0f;
+         fixAvatarImageInCenter();
+@@ -10064,22 +10046,38 @@
+     }
+ 
+     private void refreshNameAndOnlineYBasedOnExpand(float diff, float newTop) {
+-        float scale;
+-        float expand = Math.max(0f, Math.min(1f, (extraHeight - getHeaderExtraHeight()) / (listView.getMeasuredWidth() - newTop - getHeaderOnlyExtraHeight())));
+-        if (extraHeight < getHeaderExtraHeight() && expand < 0.33f) {
+-            scale = (24 + (54f + (42 - 24)) * diff) / 42.0f;
++        final int headerHeight = getHeaderExtraHeight();
++        final float scale;
++        if (extraHeight < headerHeight) {
++            final float intoSize = avatarGooey != null ? avatarGooey.getHiddenAvatarSizeDp() : 24f;
++            scale = lerp(intoSize, 96, diff) / 100f;
+         } else {
+-            scale = AndroidUtilities.lerp((42f + 54f) / 42f, (42f + 42f + 54f) / 42f, Math.min(1f, expand * 3f));
+-        }
+-
+-        float endNameY = (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0)
++            scale = pulledAvatarScale(profilePullProgress(extraHeight, headerHeight, newTop));
++        }
++        positionProfileLabels(diff, scale, diff);
++    }
++
++    private float profilePullProgress(float height, int headerHeight, float newTop) {
++        final float range = listView.getMeasuredWidth() - newTop - getHeaderOnlyExtraHeight();
++        return range > 0f ? Math.max(0f, Math.min(1f, (height - headerHeight) / range)) : 0f;
++    }
++
++    private static float pulledAvatarScale(float progress) {
++        return lerp(96f, 138f, Math.min(1f, progress * 3f)) / 100f;
++    }
++
++    private float profileHeaderY(float diff) {
++        return (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0)
+                 + ActionBar.getCurrentActionBarHeight() / 2f * (1f + diff)
+-                - 21 * AndroidUtilities.density
+-                + actionBar.getTranslationY();
+-
+-        float avatarBottom = (float) Math.floor(endNameY) + (AndroidUtilities.dp(42) * scale + dpf2(8)) * diff;
+-        nameY = avatarBottom + AndroidUtilities.dp(1.3f) + AndroidUtilities.dp(7) * diff;
+-        onlineY = avatarBottom + AndroidUtilities.dp(24) + (float) Math.floor(11 * AndroidUtilities.density) * diff;
++                - dp(21) + actionBar.getTranslationY();
++    }
++
++    // Keep the same unexpanded 100dp avatar and title gap on both sides of the pull threshold.
++    private void positionProfileLabels(float diff, float scale, float avatarProgress) {
++        final float avatarBottom = (float) Math.floor(profileHeaderY(diff)) + (dpf2(100) * scale + dpf2(8)) * avatarProgress;
++        final int spacing = app.nebulagram.ui.NebulaProfileStyle.titleSpacing(isInLandscapeMode);
++        nameY = avatarBottom + dp(1.3f) + dp(7) * diff;
++        onlineY = avatarBottom + dp(24) + ((float) Math.floor(11 * AndroidUtilities.density) + spacing) * diff;
+     }
+ 
+     public RecyclerListView getListView() {
