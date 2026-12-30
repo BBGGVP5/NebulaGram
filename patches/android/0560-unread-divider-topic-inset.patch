@@ -1,0 +1,145 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatUnreadCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatUnreadCell.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatUnreadCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatUnreadCell.java
+@@ -31,15 +31,30 @@
+     private ImageView imageView;
+     private FrameLayout backgroundLayout;
+     private Theme.ResourcesProvider resourcesProvider;
++    private final boolean floating;
++    private int sideMenuWidth;
+ 
+     public ChatUnreadCell(Context context, Theme.ResourcesProvider resourcesProvider) {
++        this(context, resourcesProvider, false);
++    }
++
++    public ChatUnreadCell(Context context, Theme.ResourcesProvider resourcesProvider, boolean floating) {
+         super(context);
+         this.resourcesProvider = resourcesProvider;
++        this.floating = floating && !Theme.isCompactMode(resourcesProvider);
+ 
+         backgroundLayout = new FrameLayout(context);
+-        backgroundLayout.setBackgroundResource(R.drawable.newmsg_divider);
++        if (this.floating) {
++            backgroundLayout.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(14), 0xffffffff));
++        } else {
++            backgroundLayout.setBackgroundResource(R.drawable.newmsg_divider);
++        }
+         ThemeBind.drawableColorFilter(backgroundLayout, backgroundLayout.getBackground(), Theme.key_chat_unreadMessagesStartBackground, resourcesProvider, PorterDuff.Mode.MULTIPLY);
+-        addView(backgroundLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 27, Gravity.LEFT | Gravity.TOP, 0, 7, 0, 0));
++        if (this.floating) {
++            addView(backgroundLayout, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 28, Gravity.CENTER, 6, 0, 6, 0));
++        } else {
++            addView(backgroundLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 27, Gravity.LEFT | Gravity.TOP, 0, 7, 0, 0));
++        }
+ 
+         imageView = new ImageView(context);
+         imageView.setImageResource(R.drawable.ic_ab_new);
+@@ -52,7 +67,13 @@
+         textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+         ThemeBind.textColor(textView, Theme.isCompactMode(resourcesProvider) ? Theme.key_chat_compact_actionText : Theme.key_chat_unreadMessagesStartText, resourcesProvider);
+         textView.setTypeface(AndroidUtilities.bold());
+-        addView(textView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 32, 0, 32, 0));
++        textView.setMaxLines(1);
++        textView.setEllipsize(android.text.TextUtils.TruncateAt.END);
++        if (this.floating) {
++            backgroundLayout.addView(textView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 30, 0, 30, 0));
++        } else {
++            addView(textView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 32, 0, 32, 0));
++        }
+ 
+         if (Theme.isCompactMode(resourcesProvider)) {
+             // compact mode: a flat strip like compact action cells, no divider shadow and arrow
+@@ -77,9 +98,52 @@
+         return backgroundLayout;
+     }
+ 
++    /** The topics rail is on the physical left, including in RTL layouts. */
++    public void setSideMenuWidth(int width) {
++        width = Math.max(0, width);
++        if (sideMenuWidth == width) return;
++        boolean growing = width < sideMenuWidth;
++        sideMenuWidth = width;
++        (floating ? backgroundLayout : textView).setTranslationX(width * .5f);
++        invalidate();
++        // Keep the list out of the animation loop unless a long label needs
++        // truncating or a previously shortened label has room to expand.
++        android.text.Layout layout = textView.getLayout();
++        if (occupiedWidth() > getWidth() - width || (growing && layout != null
++                && layout.getLineCount() > 0 && layout.getEllipsisCount(0) > 0)) {
++            requestLayout();
++        }
++    }
++
++    private int occupiedWidth() {
++        android.view.View content = floating ? backgroundLayout : textView;
++        LayoutParams params = (LayoutParams) content.getLayoutParams();
++        return content.getMeasuredWidth() + params.leftMargin + params.rightMargin;
++    }
++
+     @Override
+     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+-        super.onMeasure(MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(40), MeasureSpec.EXACTLY));
++        int width = MeasureSpec.getSize(widthMeasureSpec);
++        int w = MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY);
++        int h = MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(40), MeasureSpec.EXACTLY);
++        super.onMeasure(w, h);
++        if (sideMenuWidth > 0 && occupiedWidth() > width - sideMenuWidth) {
++            measureChildWithMargins(floating ? backgroundLayout : textView, w, sideMenuWidth, h, 0);
++        }
++    }
++
++    @Override
++    protected void dispatchDraw(android.graphics.Canvas canvas) {
++        if (sideMenuWidth == 0) {
++            super.dispatchDraw(canvas);
++            return;
++        }
++        // Keep the native strip and its trailing arrow in place, clipping
++        // only the area behind the topics rail.
++        int save = canvas.save();
++        canvas.clipRect(sideMenuWidth, 0, getWidth(), getHeight());
++        super.dispatchDraw(canvas);
++        canvas.restoreToCount(save);
+     }
+ 
+     private int getColor(int key) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -10852,7 +10852,7 @@
+                         cell.invalidate();
+                     }
+                 } else if (view instanceof ChatUnreadCell) {
+-                    ((ChatUnreadCell) view).getTextView().setTranslationX(getSideMenuWidth() / 2f);
++                    ((ChatUnreadCell) view).setSideMenuWidth(getSideMenuWidth());
+                 } else if (view instanceof BotAskCell) {
+                     view.invalidate();
+                 } else if (view instanceof BotHelpCell) {
+@@ -40186,7 +40186,8 @@
+                     }
+                 });
+             } else if (viewType == 2) {
+-                final ChatUnreadCell unreadCell = new ChatUnreadCell(mContext, themeDelegate);
++                final ChatUnreadCell unreadCell = new ChatUnreadCell(mContext, themeDelegate,
++                        app.nebulagram.ui.NebulaAppearance.chatHeader());
+                 if (!isCompactMode()) {
+                     ThemeBind.textColor(unreadCell.getTextView(), Theme.key_chat_unreadMessagesStartText, themeDelegate);
+                     ThemeBind.drawableColorFilter(unreadCell.getBackgroundLayout(), unreadCell.getBackgroundLayout().getBackground(), Theme.key_chat_unreadMessagesStartBackground, themeDelegate, PorterDuff.Mode.MULTIPLY);
+@@ -40833,7 +40834,7 @@
+                 } else if (view instanceof ChatUnreadCell) {
+                     ChatUnreadCell unreadCell = (ChatUnreadCell) view;
+                     unreadCell.setText(LocaleController.getString(R.string.UnreadMessages));
+-                    unreadCell.getTextView().setTranslationX(getSideMenuWidth() / 2f);
++                    unreadCell.setSideMenuWidth(getSideMenuWidth());
+                     if (createUnreadMessageAfterId != 0) {
+                         createUnreadMessageAfterId = 0;
+                     }
+@@ -40970,7 +40971,7 @@
+                 actionCell.sideMenuAlpha = getSideMenuAlpha();
+                 actionCell.sideMenuWidth = getSideMenuWidth();
+             } else if (holder.itemView instanceof ChatUnreadCell) {
+-                ((ChatUnreadCell) holder.itemView).getTextView().setTranslationX(getSideMenuWidth() / 2f);
++                ((ChatUnreadCell) holder.itemView).setSideMenuWidth(getSideMenuWidth());
+             }
+ 
+             int position = holder.getAdapterPosition();

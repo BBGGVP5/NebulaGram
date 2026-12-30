@@ -23,6 +23,15 @@ def method(s, signature):
         end += 1
     return s[start:end]
 
+chat = (java / 'ChatActivity.java').read_text(encoding='utf-8')
+unread = (java / 'Cells/ChatUnreadCell.java').read_text(encoding='utf-8')
+# The rail animation, binding and recycling all need the same viewport.
+for receiver in ('((ChatUnreadCell) view)', 'unreadCell', '((ChatUnreadCell) holder.itemView)'):
+    assert receiver + '.setSideMenuWidth(getSideMenuWidth());' in chat, receiver
+    assert receiver + '.getTextView().setTranslationX(' not in chat, receiver
+assert 'backgroundLayout.addView(textView,' in unread
+assert 'canvas.clipRect(sideMenuWidth, 0, getWidth(), getHeight())' in unread
+assert 'textView.setMaxLines(1)' in unread and 'textView.setSingleLine(true)' not in unread
 header = (java / 'Components/ChatAvatarContainer.java').read_text(encoding='utf-8')
 camera = (java / 'Components/ChatAttachAlertPhotoLayout.java').read_text(encoding='utf-8')
 adapter = camera[camera.index('private class PhotoAttachAdapter'):]
