@@ -127,7 +127,11 @@ public class NebulaPreview extends View {
 
         paint.setTextSize(AndroidUtilities.dp(17.5f));
         paint.setTypeface(AndroidUtilities.bold());
-        float capsuleWidth = NebulaChatStyle.headerWidth(getWidth(), (int) paint.measureText(accountName));
+        float nameWidth = paint.measureText(accountName);
+        paint.setTypeface(null);
+        paint.setTextSize(AndroidUtilities.dp(12.5f));
+        int contentWidth = (int) Math.ceil(Math.max(nameWidth, paint.measureText(accountStatus)));
+        float capsuleWidth = NebulaChatStyle.headerWidth(getWidth(), contentWidth);
         float capsuleLeft = NebulaChatStyle.headerLeft(getWidth(), (int) capsuleWidth);
         rect.set(capsuleLeft + AndroidUtilities.dp(6), top,
                 capsuleLeft + capsuleWidth - AndroidUtilities.dp(6), top + height);

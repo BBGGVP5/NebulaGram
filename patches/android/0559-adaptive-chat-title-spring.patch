@@ -1,0 +1,64 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
+@@ -363,6 +363,7 @@
+     public void setNebulaChatAvatarContainer(ChatAvatarContainer container) {
+         if (nebulaChatAvatarContainer == container) return;
+         restoreNebulaAvatarLayout();
++        nebulaCapsuleWidth.reset();
+         nebulaChatAvatarContainer = container;
+         updateNebulaAvatarLayout();
+     }
+@@ -2677,6 +2678,7 @@
+     @Override
+     protected void onDetachedFromWindow() {
+         super.onDetachedFromWindow();
++        nebulaCapsuleWidth.reset();
+         attached = false;
+         updateNebulaUnreadObserver();
+         updateAttachState();
+@@ -2913,7 +2915,7 @@
+         super.draw(canvas);
+     }
+ 
+-    private final org.telegram.ui.Components.AnimatedFloat nebulaCapsuleWidth = new org.telegram.ui.Components.AnimatedFloat(this, 260, org.telegram.ui.Components.CubicBezierInterpolator.EASE_OUT_QUINT);
++    private final app.nebulagram.ui.NebulaHeaderSpring nebulaCapsuleWidth = new app.nebulagram.ui.NebulaHeaderSpring(this);
+     private boolean nebulaFloatingChatHeader;
+ 
+     private boolean nebulaChatMenuHidden;
+@@ -2955,6 +2957,7 @@
+     public void setNebulaFloatingChatHeader(boolean enabled, boolean hideMenu, boolean savedMessages) {
+         if (nebulaFloatingChatHeader != enabled || nebulaChatMenuHidden != hideMenu
+                 || nebulaSavedMessagesHeader != savedMessages) {
++            nebulaCapsuleWidth.reset();
+             nebulaFloatingChatHeader = enabled;
+             nebulaChatMenuHidden = hideMenu;
+             nebulaSavedMessagesHeader = savedMessages;
+@@ -3101,7 +3104,7 @@
+                     // The title, subtitle and image have independent places: a
+                     // compact real glass capsule stays centred, while the avatar
+                     // remains a reachable round control at the trailing edge.
+-                    final int capsule = Math.round(nebulaCapsuleWidth.set(centeredNebulaAvatar.getNebulaCenteredHeaderWidth(), !app.nebulagram.ui.NebulaAppearance.liquidAnimations()));
++                    final int capsule = nebulaCapsuleWidth.set(centeredNebulaAvatar.getNebulaCenteredHeaderWidth(), centeredNebulaAvatar);
+                     // Р РµР¶РёРј РІС‹РґРµР»РµРЅРёСЏ Р·Р°РЅРёРјР°РµС‚ РІСЃСЋ РїР°РЅРµР»СЊ, Рё РЅР° РІСЂРµРјСЏ РїРµСЂРµС…РѕРґР°
+                     // РєР°РїСЃСѓР»Р° С‚СЏРЅРµС‚СЃСЏ Рє РЅРµР№ Рё РѕР±СЂР°С‚РЅРѕ. Р Р°РЅСЊС€Рµ РІРµС‚РєР° РІРєР»СЋС‡Р°Р»Р°СЃСЊ Р»РёС€СЊ
+                     // РїСЂРё РЅСѓР»РµРІРѕРј РєРѕСЌС„С„РёС†РёРµРЅС‚Рµ: РІСЃС‘ Р·Р°С‚СѓС…Р°РЅРёРµ РїР°РЅРµР»СЊ СЂРёСЃРѕРІР°Р»Р°СЃСЊ РІРѕ
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
+@@ -458,6 +458,15 @@
+                     || child == subtitleTextLargerCopyView.get() ? getSubtitleTextView() : titleTextView;
+             canvas.clipRect(textBounds.getX(), 0, textBounds.getX() + textBounds.getWidth(), getHeight());
+             if (app.nebulagram.ui.NebulaAppearance.chatHeader()) {
++                // The new status may already be laid out while the glass is
++                // expanding. Reveal it inside the same live bounds used for taps.
++                if (!nebulaAvatarHiddenForSavedMessages && getParent() instanceof ActionBar) {
++                    ActionBar bar = (ActionBar) getParent();
++                    if (!bar.isSearchFieldVisible() && bar.getActionModeFactor() == 0f && bar.getCenterGlassRect(titleGlass)) {
++                        canvas.clipRect(titleGlass.left - getX() + dp(6), 0,
++                                titleGlass.right - getX() - dp(6), getHeight());
++                    }
++                }
+                 float scale = bounce.getScale(.02f);
+                 canvas.scale(scale, scale, getWidth() / 2f, getHeight() - ActionBar.getCurrentActionBarHeight() / 2f);
+             }

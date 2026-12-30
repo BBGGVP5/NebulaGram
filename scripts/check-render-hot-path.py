@@ -274,6 +274,45 @@ class GlassPrefsCheck {
     subprocess.run(['javac', '-encoding', 'UTF-8', '-cp', str(work), str(work / 'SearchBadgeCheck.java')], check=True)
     subprocess.run(['java', '-cp', str(work), 'SearchBadgeCheck'], check=True)
 
+    components = cells.parent / 'Components'
+    picker = (components / 'CheckBoxBase.java').read_text(encoding='utf-8')
+    viewer = (components / 'CheckBox.java').read_text(encoding='utf-8')
+    attach = (components / 'ChatAttachAlert.java').read_text(encoding='utf-8')
+    assert 'textPaint.setColor(checkPaint.getColor())' in picker
+    assert 'NebulaContrast.legible(ink, color)' in viewer and 'textPaint.setColor(ink)' in viewer
+    assert 'NebulaContrast.legible(getThemedColor(Theme.key_dialogRoundCheckBoxCheck), fill)' in attach
+    media = '''class MediaBadgeCheck {
+    static class Theme { static int key_chat_attachCheckBoxCheck = 8; }
+    static class Paint {
+        int color; boolean gradient;
+        void setColor(int value) {color=value;}
+        int getColor(){return color;}
+        Object getShader(){return gradient ? this : null;}
+    }
+    static void check(int ink, int fill, String checkedText, int key, boolean gradient, int expected) {
+        boolean cutCheck=false, forbidden=false;
+        int checkColorKey=key;
+        Paint circlePaint=new Paint(),checkPaint=new Paint();
+        circlePaint.color=fill; circlePaint.gradient=gradient; checkPaint.color=ink;
+        ''' + method(picker, 'if (!forbidden && !cutCheck && circlePaint != null') + '''
+        if (checkPaint.color!=expected || circlePaint.color!=fill) throw new AssertionError("selection " + checkedText);
+    }
+    public static void main(String[] args) {
+        int light=0xfffafafa,dark=0xff121212;
+        for (String n : new String[]{null, "1", "22", "103"}) {
+            check(-1,light,n,8,false,0xff000000);
+            check(dark,dark,n,8,false,-1);
+            check(-1,0xff2186ce,n,8,false,-1);
+            check(-1,light,n,8,true,-1);
+        }
+        check(-1,light,null,1,false,-1);
+        System.out.println("Media order numbers, attachment ticks and custom fills passed");
+    }
+}'''
+    (work / 'MediaBadgeCheck.java').write_text(media, encoding='utf-8')
+    subprocess.run(['javac', '-encoding', 'UTF-8', '-cp', str(work), str(work / 'MediaBadgeCheck.java')], check=True)
+    subprocess.run(['java', '-cp', str(work), 'MediaBadgeCheck'], check=True)
+
     reply = (cells.parent / 'Components/ReplyMessageLine.java').read_text(encoding='utf-8')
     chat = (cells / 'ChatMessageCell.java').read_text(encoding='utf-8')
     assert 'replyLine.replyTextColor(Theme.chat_replyTextPaint.getColor())' in chat

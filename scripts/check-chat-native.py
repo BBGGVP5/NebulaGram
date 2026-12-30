@@ -81,7 +81,7 @@ static class ActionBar {static int getCurrentActionBarHeight(){return dp(56);}in
 static class AndroidUtilities {static int statusBarHeight=0;}
 static int headerLeft(int width,int capsule){return floating?(width-capsule)/2:dp(58);}
 static int headerTextLeft(int width,int capsule,int text){return floating?(width-text)/2:dp(58)+dp(54);}
-static int headerWidth(int barWidth,int content){if(!floating)return barWidth-dp(58)-dp(58);return Math.max(0,Math.min(Math.max(dp(112),content+dp(40)),barWidth-dp(128)));}
+static int headerWidth(int barWidth,int content){if(!floating)return barWidth-dp(58)-dp(58);return Math.max(0,Math.min(Math.max(dp(76),content+dp(44)),barWidth-dp(128)));}
 static class Material {static boolean on;static boolean enabled(){return on;} MATERIAL_CONSTANTS}
 static class Header extends View {
  int leftPadding=dp(8),rightAvatarPadding;

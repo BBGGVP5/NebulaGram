@@ -1,0 +1,96 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/CheckBoxBase.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/CheckBoxBase.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/CheckBoxBase.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/CheckBoxBase.java
+@@ -540,6 +540,13 @@
+             } else {
+                 checkPaint.setColor(getThemedColor(Theme.key_checkboxCheck));
+             }
++            // The order number and the tick share the selected circle. Respect
++            // custom gradients and cut-outs, whose fill is not a solid color.
++            final Paint circlePaint = backgroundType == -1 ? null : circlePaintProvider.provide(null);
++            if (!forbidden && !cutCheck && circlePaint != null && circlePaint.getShader() == null
++                    && (checkedText != null || checkColorKey == Theme.key_chat_attachCheckBoxCheck)) {
++                checkPaint.setColor(app.nebulagram.ui.NebulaContrast.legible(checkPaint.getColor(), circlePaint.getColor()));
++            }
+             if (alpha < 1 && Theme.isCurrentThemeDark()) {
+                 checkPaint.setColor(ColorUtils.blendARGB(paint.getColor(), checkPaint.getColor(), alpha));
+             }
+@@ -553,7 +560,6 @@
+                 if (needSaveLayer) {
+                     canvas.saveLayerAlpha(0, 0, dp(size), dp(size), 255, Canvas.ALL_SAVE_FLAG);
+                 }
+-                Paint circlePaint = circlePaintProvider.provide(null);
+                 if (backgroundType == 12 || backgroundType == 13) {
+                     int a = circlePaint.getAlpha();
+                     circlePaint.setAlpha((int) (255 * roundProgress));
+@@ -598,27 +604,13 @@
+                         textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+                         textPaint.setTypeface(AndroidUtilities.bold());
+                     }
+-                    final float textSize, y;
+-                    switch (checkedText.length()) {
+-                        case 0:
+-                        case 1:
+-                        case 2:
+-                            textSize = 14f;
+-                            y = 18f;
+-                            break;
+-                        case 3:
+-                            textSize = 10f;
+-                            y = 16.5f;
+-                            break;
+-                        default:
+-                            textSize = 8f;
+-                            y = 15.75f;
+-                    }
+-                    textPaint.setTextSize(dp(textSize));
+-                    textPaint.setColor(getThemedColor(checkColorKey));
++                    int digits = checkedText.length();
++                    textPaint.setTextSize(dp(digits <= 2 ? 14 : digits == 3 ? 10 : 8));
++                    textPaint.setColor(checkPaint.getColor());
++                    float baseline = cy - (textPaint.ascent() + textPaint.descent()) * .5f;
+                     canvas.save();
+                     canvas.scale(checkProgress, 1.0f, cx, cy);
+-                    canvas.drawText(checkedText, cx - textPaint.measureText(checkedText) / 2f, dp(y), textPaint);
++                    canvas.drawText(checkedText, cx - textPaint.measureText(checkedText) / 2f, baseline, textPaint);
+                     canvas.restore();
+                 } else {
+                     path.reset();
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/CheckBox.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/CheckBox.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/CheckBox.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/CheckBox.java
+@@ -267,8 +267,12 @@
+ 
+             checkBitmap.eraseColor(0);
+             if (checkedText != null) {
+-                int w = (int) Math.ceil(textPaint.measureText(checkedText));
+-                checkCanvas.drawText(checkedText, (getMeasuredWidth() - w) / 2, AndroidUtilities.dp(size == 40 ? 28 : 21), textPaint);
++                int ink = textPaint.getColor();
++                textPaint.setColor(app.nebulagram.ui.NebulaContrast.legible(ink, color));
++                float x = (getMeasuredWidth() - textPaint.measureText(checkedText)) * .5f;
++                float y = (getMeasuredHeight() - textPaint.ascent() - textPaint.descent()) * .5f;
++                checkCanvas.drawText(checkedText, x, y, textPaint);
++                textPaint.setColor(ink);
+             } else {
+                 int w = checkDrawable.getIntrinsicWidth();
+                 int h = checkDrawable.getIntrinsicHeight();
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
+@@ -4135,13 +4135,14 @@
+                 int size = Math.max(dp(16) + textSize, dp(24));
+                 int cx = getMeasuredWidth() / 2;
+ 
+-                int color = getThemedColor(Theme.key_dialogRoundCheckBoxCheck);
++                int fill = getThemedColor(Theme.key_chat_attachCheckBoxBackground);
++                int color = app.nebulagram.ui.NebulaContrast.legible(getThemedColor(Theme.key_dialogRoundCheckBoxCheck), fill);
+                 textPaint.setColor(ColorUtils.setAlphaComponent(color, (int) (Color.alpha(color) * (0.58 + 0.42 * sendButtonEnabledProgress))));
+                 paint.setColor(getThemedColor(Theme.key_dialogBackground));
+                 rect.set(cx - size / 2, 0, cx + size / 2, getMeasuredHeight());
+                 canvas.drawRoundRect(rect, dp(12), dp(12), paint);
+ 
+-                paint.setColor(getThemedColor(Theme.key_chat_attachCheckBoxBackground));
++                paint.setColor(fill);
+                 rect.set(cx - size / 2 + dp(2), dp(2), cx + size / 2 - dp(2), getMeasuredHeight() - dp(2));
+                 canvas.drawRoundRect(rect, dp(10), dp(10), paint);
+ 

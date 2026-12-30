@@ -25,7 +25,7 @@ class SavedMaterialCheck {
   int getNebulaCenteredHeaderWidth(){return 140;}void setTranslationX(float x){}void setPivotX(float x){}
   int getLeftPadding(){return 0;}Object getLayoutParams(){return new MarginLayoutParams();}
  }
- static class Animated {float getFloatValue(){return 1;}float getFactor(){return 140;}float set(int v,boolean instant){return v;}}
+ static class Animated {float getFloatValue(){return 1;}float getFactor(){return 140;}float set(int v,boolean instant){return v;}int set(int v,View title){return v;}}
  static class Appearance {static boolean liquidAnimations(){return true;}static boolean centeredHeader(){return true;}static boolean chatHeader(){return true;}}
  static class Style {static int headerLeft(int width,int capsule){return (width-capsule)/2;}}
  static class Selection {static int counterRight(View v,int fallback){return Math.min(fallback,236);}}

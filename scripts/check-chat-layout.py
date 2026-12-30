@@ -34,6 +34,7 @@ appearance = (root / 'platform/android/overlay/TMessagesProj/src/main/java/app/n
 effective = '\n'.join(appearance[appearance.index('public static boolean ' + name + '('):].split('    }',1)[0] + '}'
                       for name in ('iosComposer','prefersSplitComposer','chatHeader'))
 stubs = {
+'app/nebulagram/ui/NebulaHeaderMotion.java': 'package app.nebulagram.ui; public class NebulaHeaderMotion {public static boolean motion=true; public static boolean enabled(){return motion;}}',
 'app/nebulagram/ui/NebulaExpressive.java': 'package app.nebulagram.ui; public class NebulaExpressive {public static boolean material;public static boolean enabled(){return material;}}',
 'app/nebulagram/ui/NebulaTheme.java': 'package app.nebulagram.ui; public class NebulaTheme {public static boolean enabled=true;public static boolean materialYouEnabled(){return enabled;}}',
 
@@ -58,6 +59,7 @@ public int getIntrinsicWidth(){return 0;} public int getIntrinsicHeight(){return
 'android/view/View.java': '''package android.view; public class View {
 public static final int VISIBLE=0,INVISIBLE=4,GONE=8; int visibility=0; public ViewGroup parent; int l,t,r,b;
 float alpha=1,sx=1,sy=1,tx,ty; Object params=new android.widget.FrameLayout.LayoutParams();
+public long time; public int frames; public long getDrawingTime(){return time;} public void invalidate(){frames++;}
 public View(){} public View(android.content.Context c){} public Object getParent(){return parent;}
 public Object getLayoutParams(){return params;} public void setLayoutParams(Object p){params=p;}
 public void forceLayout(){} public void requestLayout(){} public void layout(int l,int t,int r,int b){this.l=l;this.t=t;this.r=r;this.b=b;}
@@ -78,7 +80,7 @@ public static class MarginLayoutParams {public int width,height,leftMargin,right
 'android/widget/ImageView.java': 'package android.widget; public class ImageView extends android.view.View {public ImageView(android.content.Context c){super(c);}}',
 'org/telegram/messenger/AndroidUtilities.java': 'package org.telegram.messenger; public class AndroidUtilities {public static android.graphics.RectF rectTmp=new android.graphics.RectF();public static float density=1; public static int dp(float v){return (int)Math.ceil(v*density);}}',
 'app/nebulagram/ui/NebulaHeaderCounter.java': 'package app.nebulagram.ui; public class NebulaHeaderCounter {public static int backWidth(){return org.telegram.messenger.AndroidUtilities.dp(58);}}',
-'app/nebulagram/ui/NebulaAppearance.java': 'package app.nebulagram.ui; public class NebulaAppearance {public static boolean enabled=true,homeGlass,chatsTitle; static NebulaAppearance preferences(){return new NebulaAppearance();} boolean getBoolean(String name,boolean fallback){return enabled;} ' + effective + '  public static boolean adaptiveHeader(){return true;} public static boolean centeredHeader(){return true;} public static boolean folderTitle(){return enabled;} public static boolean homeGlassHeader(){return homeGlass;} public static boolean homeChatsTitle(){return chatsTitle;}}',
+'app/nebulagram/ui/NebulaAppearance.java': 'package app.nebulagram.ui; public class NebulaAppearance {public static boolean enabled=true,homeGlass,chatsTitle; static NebulaAppearance preferences(){return new NebulaAppearance();} boolean getBoolean(String name,boolean fallback){return enabled;} ' + effective + '  public static boolean adaptiveHeader(){return true;} public static boolean liquidAnimations(){return true;} public static boolean centeredHeader(){return true;} public static boolean folderTitle(){return enabled;} public static boolean homeGlassHeader(){return homeGlass;} public static boolean homeChatsTitle(){return chatsTitle;}}',
 'app/nebulagram/ui/NebulaComposer.java': 'package app.nebulagram.ui; public class NebulaComposer {public static boolean field=true; public static boolean fieldSurface(){return field;}}',
 'app/nebulagram/ui/NebulaText.java': 'package app.nebulagram.ui; public class NebulaText {public static String text(String ru,String en){return ru;}}',
 'org/telegram/ui/ActionBar/ActionBar.java': 'package org.telegram.ui.ActionBar; public class ActionBar {public SimpleTextView title=new SimpleTextView();public SimpleTextView getTitleTextView(){return title;} public SimpleTextView getTitleTextView2(){return null;} public void setTitleAnimated(CharSequence text,boolean bottom,long duration,Object interpolator){title.setText(text);} public void setTitle(CharSequence text,android.graphics.drawable.Drawable icon){title.setText(text);}public void setNebulaTitle(CharSequence text,android.graphics.drawable.Drawable icon,boolean animated){setTitle(text,icon);}public void requestLayout(){} public boolean floating,hidden,savedClassic;public void setNebulaClassicSavedHeader(boolean v){savedClassic=v;}public void setNebulaFloatingChatHeader(boolean a,boolean b,boolean c){floating=a;hidden=b;}}',
@@ -160,6 +162,33 @@ static class EmojiTitle implements android.text.Spanned {
 static int dp(float v){return AndroidUtilities.dp(v);} static void check(boolean ok,String message){if(!ok)throw new AssertionError(message);}
 static <T extends View> T add(ViewGroup parent,T view,int l,int t,int r,int b){parent.addView(view);view.layout(l,t,r,b);return view;}
 public static void main(String[] args){
+for(int step:new int[]{8,11,16,33}){
+ View host=new View(),label=new View();host.layout(0,0,390,56);
+ int a=NebulaChatStyle.headerWidth(390,38), b=NebulaChatStyle.headerWidth(390,87);
+ int max=NebulaChatStyle.headerWidth(390,999);
+ check(a<b&&b<max&&a>=76,"short statuses must resize the title capsule");
+ NebulaHeaderSpring spring=new NebulaHeaderSpring(host);
+ check(spring.set(a,label)==a&&host.frames==0,"first draw");
+ check(spring.set(b,label)==a,"no jump to target");
+ int overshoot=0, width=0;
+ for(host.time=step;host.time<700;host.time+=step){
+  width=spring.set(b,label);
+  check(width==spring.set(b,label),"double draw");
+  overshoot=Math.max(overshoot,width-b);
+ }
+ check(overshoot>0&&overshoot<6&&width==b,"damped spring settles");
+ int frames=host.frames;spring.set(b,label);check(host.frames==frames,"resting glass keeps invalidating");
+ spring.set(max,label);host.time+=50;int middle=spring.set(max,label);
+ check(middle>b&&middle<max&&spring.set(a,label)==middle,"retarget jumps");
+ for(int n=0;n<100;n++){
+  host.time+=step;width=spring.set(n<20&&n%4==0?a:max,label);
+  check(width>=76&&width<=max,"spring overlaps navigation");
+ }
+ check(width==max,"rapid updates never settled");
+ host.layout(0,0,310,56);check(spring.set(a,label)==a,"stale size after rotation");
+ NebulaHeaderMotion.motion=false;check(spring.set(b,label)==b,"reduced motion");
+ NebulaHeaderMotion.motion=true;spring.reset();check(spring.set(a,label)==a,"reused header");
+}
 check(NebulaDialogsTitle.sameTitle(new EmojiTitle(1,0),new EmojiTitle(1,0)),"Same custom emoji should not restart animation");
 check(!NebulaDialogsTitle.sameTitle(new EmojiTitle(1,0),new EmojiTitle(2,0)),"Different emoji with same fallback must change title");
 check(!NebulaDialogsTitle.sameTitle(new EmojiTitle(1,0),new EmojiTitle(1,1)),"Emoji position must invalidate title");
@@ -415,7 +444,7 @@ for name, body in stubs.items():
     target.write_text(body, encoding='utf-8')
 sources = [str(work / name) for name in stubs]
 overlay = root / 'platform/android/overlay/TMessagesProj/src/main/java/app/nebulagram/ui'
-sources += [str(overlay / name) for name in ['NebulaComposerStyle.java','NebulaAttachmentButton.java','NebulaChatStyle.java','NebulaDialogsTitle.java']]
+sources += [str(overlay / name) for name in ['NebulaComposerStyle.java','NebulaAttachmentButton.java','NebulaChatStyle.java','NebulaHeaderSpring.java','NebulaDialogsTitle.java']]
 out = work / 'classes'
 out.mkdir(exist_ok=True)
 subprocess.run(['javac','-encoding','UTF-8','-d',str(out),*sources],check=True)

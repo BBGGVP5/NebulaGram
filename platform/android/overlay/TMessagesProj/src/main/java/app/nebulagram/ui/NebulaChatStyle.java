@@ -24,7 +24,9 @@ public final class NebulaChatStyle {
     public static int headerWidth(int barWidth, int textWidth) {
         if (!NebulaAppearance.chatHeader()) return Math.max(0, barWidth - NebulaHeaderCounter.backWidth() - AndroidUtilities.dp(58));
         if (!NebulaAppearance.adaptiveHeader()) return Math.max(0, barWidth - NebulaHeaderCounter.backWidth() - AndroidUtilities.dp(70));
-        return Math.max(0, Math.min(Math.max(AndroidUtilities.dp(144), textWidth + AndroidUtilities.dp(52)),
+        // The text viewport subtracts 40dp. Leave room for subpixel glyph
+        // rounding, without forcing short names and statuses into a wide pill.
+        return Math.max(0, Math.min(Math.max(AndroidUtilities.dp(76), textWidth + AndroidUtilities.dp(44)),
                 barWidth - NebulaHeaderCounter.backWidth() - AndroidUtilities.dp(70)));
     }
 
