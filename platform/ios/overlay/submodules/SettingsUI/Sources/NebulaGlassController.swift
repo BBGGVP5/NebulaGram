@@ -38,9 +38,14 @@ final class NebulaGlassController: UITableViewController {
     }
     @objc private func close() { dismiss(animated: true) }
     @objc private func refresh() { tableView.reloadData(); preview.setNeedsLayout() }
-    override func numberOfSections(in tableView: UITableView) -> Int { 5 }
+    private var motionNames: [String] {
+        ru ? ["Капля", "Плавно", "По очереди"] : ["Droplet", "Smooth", "Staggered"]
+    }
+    private var motionIndex: Int { min(2, max(0, UserDefaults.standard.integer(forKey: "nebula.glass.flow"))) }
+    override func numberOfSections(in tableView: UITableView) -> Int { 6 }
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         switch section {
+        case 5: return motionNames.count
         case 0: return 1
         case 1: return styles.count
         case 2: return fineTuning ? 4 : 1
@@ -54,6 +59,7 @@ final class NebulaGlassController: UITableViewController {
         case 2: return ru ? "Тонкая настройка" : "Fine tuning"
         case 3: return ru ? "Движение и качество" : "Motion and quality"
         case 4: return ru ? "Отклик" : "Feedback"
+        case 5: return ru ? "Раскрытие меню" : "Menu motion"
         default: return nil
         }
     }
@@ -85,6 +91,10 @@ final class NebulaGlassController: UITableViewController {
             }
         }
         switch indexPath.section {
+        case 5:
+            cell.textLabel?.text = motionNames[indexPath.row]
+            cell.accessoryType = motionIndex == indexPath.row ? .checkmark : .none
+            if motionIndex == indexPath.row { cell.accessibilityTraits.insert(.selected) }
         case 0:
             preview.removeFromSuperview(); cell.contentView.addSubview(preview)
             preview.translatesAutoresizingMaskIntoConstraints = false
@@ -278,6 +288,11 @@ final class NebulaGlassController: UITableViewController {
     }
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
+        if indexPath.section == 5 {
+            UserDefaults.standard.set(indexPath.row, forKey: "nebula.glass.flow")
+            tableView.reloadSections(IndexSet(integer: 5), with: .none)
+            return
+        }
         if indexPath.section == 1 { set(indexPath.row, key: "ios_glass_style"); refresh() }
         if indexPath.section == 2 && indexPath.row == 0 {
             fineTuning.toggle()

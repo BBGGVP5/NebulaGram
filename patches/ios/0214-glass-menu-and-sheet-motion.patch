@@ -1,0 +1,290 @@
+diff --git a/submodules/Components/ResizableSheetComponent/Sources/ResizableSheetComponent.swift b/submodules/Components/ResizableSheetComponent/Sources/ResizableSheetComponent.swift
+--- a/submodules/Components/ResizableSheetComponent/Sources/ResizableSheetComponent.swift
++++ b/submodules/Components/ResizableSheetComponent/Sources/ResizableSheetComponent.swift
+@@ -315,6 +315,38 @@
+         private let dimView: UIView
+         public let containerView: UIView
+         private let backgroundLayer: SimpleLayer
++        private var nebulaDetents = false
++        private var nebulaFrost: UIVisualEffectView?
++        private let nebulaGrip = UIButton(type: .system)
++        private let nebulaBar = UIView()
++
++        private func nebulaMiddle(_ layout: ItemLayout) -> CGFloat {
++            return max(0.0, min(layout.topInset, layout.topInset - layout.containerSize.height * 0.48))
++        }
++
++        @objc private func nebulaToggle() {
++            guard self.nebulaDetents, let layout = self.itemLayout else { return }
++            let y = self.scrollView.contentOffset.y
++            let mid = self.nebulaMiddle(layout)
++            let next: CGFloat = y < mid - 1 ? mid : (y < layout.topInset - 1 ? layout.topInset : 0)
++            self.scrollView.setContentOffset(CGPoint(x: 0, y: next), animated: !UIAccessibility.isReduceMotionEnabled)
++        }
++
++        public func scrollViewWillEndDragging(_ scrollView: UIScrollView, withVelocity velocity: CGPoint, targetContentOffset: UnsafeMutablePointer<CGPoint>) {
++            guard self.nebulaDetents, scrollView === self.scrollView, let layout = self.itemLayout,
++                  !self.isDismissingInteractively, self.lockedTopInset == nil else { return }
++            let full = layout.topInset
++            let mid = self.nebulaMiddle(layout)
++            let y = targetContentOffset.pointee.y
++            if scrollView.contentOffset.y >= full - 0.5 && y >= full { return }
++            if velocity.y > 0.95 {
++                targetContentOffset.pointee.y = full
++            } else if velocity.y < -0.95 {
++                targetContentOffset.pointee.y = scrollView.contentOffset.y > mid + 1 ? mid : 0
++            } else {
++                targetContentOffset.pointee.y = y <= mid * 0.5 ? 0 : (y <= (mid + full) * 0.5 ? mid : full)
++            }
++        }
+         private let navigationBarContainer: SparseContainerView
+         private let bottomContainer: SparseContainerView
+         private let scrollView: ScrollView
+@@ -450,6 +482,13 @@
+ 
+             self.containerView.addSubview(self.navigationBarContainer)
+             self.containerView.addSubview(self.bottomContainer)
++            self.nebulaGrip.addTarget(self, action: #selector(self.nebulaToggle), for: .touchUpInside)
++            self.nebulaGrip.accessibilityLabel = Locale.preferredLanguages.first?.hasPrefix("ru") == true ? "Высота панели" : "Sheet height"
++            self.nebulaBar.backgroundColor = .secondaryLabel
++            self.nebulaBar.layer.cornerRadius = 2.5
++            self.nebulaBar.isUserInteractionEnabled = false
++            self.nebulaGrip.addSubview(self.nebulaBar)
++            self.containerView.addSubview(self.nebulaGrip)
+ 
+             self.dimView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(self.dimTapGesture(_:))))
+ 
+@@ -842,8 +881,35 @@
+ //            }
+ //            #endif
+ 
+-            let minScale: CGFloat = itemLayout.isTablet ? 1.0 : (itemLayout.containerSize.width - 6.0 * 2.0) / itemLayout.containerSize.width
+-            let minScaledTranslation: CGFloat = itemLayout.isTablet ? 0.0 : (itemLayout.containerSize.height - itemLayout.containerSize.height * minScale) * 0.5 - 6.0
++            let floating = self.nebulaDetents
++            if floating {
++                topOffsetFraction = max(0, min(1, self.scrollView.bounds.minY / max(1, itemLayout.topInset)))
++            }
++            let y = topOffset + itemLayout.containerInset
++            self.nebulaGrip.isHidden = !floating
++            if floating {
++                self.nebulaGrip.frame = CGRect(x: (itemLayout.containerSize.width - 72) * 0.5, y: y, width: 72, height: 22)
++                self.nebulaBar.frame = CGRect(x: 17, y: 7, width: 38, height: 5)
++            }
++            let translucent = floating && !UIAccessibility.isReduceTransparencyEnabled && !ProcessInfo.processInfo.isLowPowerModeEnabled
++            if translucent && self.nebulaFrost == nil {
++                let frost = UIVisualEffectView(effect: UIBlurEffect(style: .systemMaterial))
++                frost.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
++                frost.clipsToBounds = true
++                frost.isUserInteractionEnabled = false
++                self.containerView.insertSubview(frost, at: 0)
++                self.nebulaFrost = frost
++            }
++            self.nebulaFrost?.isHidden = !translucent || topOffsetFraction >= 1
++            if let frost = self.nebulaFrost, !frost.isHidden {
++                transition.setFrame(view: frost, frame: CGRect(x: self.backgroundLayer.position.x - itemLayout.fillingSize / 2, y: y, width: itemLayout.fillingSize, height: itemLayout.containerSize.height))
++                frost.layer.cornerRadius = 38.0 * (1.0 - topOffsetFraction)
++            }
++            self.backgroundLayer.cornerRadius = floating ? 38.0 * (1.0 - topOffsetFraction) : 40.0
++            self.backgroundLayer.opacity = translucent ? Float(0.70 + 0.30 * topOffsetFraction) : 1
++            let gap: CGFloat = floating ? 10 : 6
++            let minScale: CGFloat = itemLayout.isTablet ? 1.0 : (itemLayout.containerSize.width - gap * 2.0) / max(1, itemLayout.containerSize.width)
++            let minScaledTranslation: CGFloat = itemLayout.isTablet ? 0.0 : (itemLayout.containerSize.height - itemLayout.containerSize.height * minScale) * 0.5 - gap
+             let minScaledCornerRadius: CGFloat = itemLayout.containerCornerRadius
+ 
+             let scale = minScale * (1.0 - topOffsetFraction) + 1.0 * topOffsetFraction
+@@ -1309,7 +1375,15 @@
+                 topInset = lockedTopInset
+             }
+             
+-            let scrollContentHeight = max(topInset + contentHeight + containerInset + sheetEnvironment.inputHeight, layoutSize.height - containerInset)
++            let wasFloating = self.nebulaDetents
++            self.nebulaDetents = component.allowsExpansion && !component.locksExpansion && !component.isFullscreen
++                && !component.isEmbedded && !isCentered && !sheetEnvironment.metrics.isTablet
++                && sheetEnvironment.inputHeight == 0 && contentHeight >= 360 && layoutSize.height >= 480
++            if self.nebulaDetents {
++                topInset = max(0.0, layoutSize.height - containerInset - 176.0)
++            }
++            let minHeight = self.nebulaDetents ? layoutSize.height + topInset : layoutSize.height - containerInset
++            let scrollContentHeight = max(topInset + contentHeight + containerInset + sheetEnvironment.inputHeight, minHeight)
+ 
+             self.scrollContentClippingView.layer.cornerRadius = 40.0
+             let _ = self.scrollContentClippingView.layer.applyCornerRadiiIfNeeded(clipCornerRadii(40.0))
+@@ -1341,8 +1415,9 @@
+             if contentSize != self.scrollView.contentSize {
+                 self.scrollView.contentSize = contentSize
+             }
+-            if resetScrolling {
+-                self.scrollView.bounds = CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: layoutSize)
++            if resetScrolling || wasFloating != self.nebulaDetents {
++                let initialY = self.nebulaDetents ? max(0.0, topInset - layoutSize.height * 0.48) : 0
++                self.scrollView.bounds = CGRect(origin: CGPoint(x: 0.0, y: initialY), size: layoutSize)
+             }
+             self.ignoreScrolling = false
+             self.updateScrolling(transition: transition)
+diff --git a/submodules/TelegramUI/Components/ContextControllerImpl/Sources/ContextControllerActionsStackNode.swift b/submodules/TelegramUI/Components/ContextControllerImpl/Sources/ContextControllerActionsStackNode.swift
+--- a/submodules/TelegramUI/Components/ContextControllerImpl/Sources/ContextControllerActionsStackNode.swift
++++ b/submodules/TelegramUI/Components/ContextControllerImpl/Sources/ContextControllerActionsStackNode.swift
+@@ -823,6 +823,31 @@
+         private let getController: () -> ContextControllerProtocol?
+         private let requestDismiss: (ContextMenuActionResult) -> Void
+         private var items: [ContextMenuItem]
++        fileprivate func nebulaRevealItems(stagger: Bool, closing: Bool) {
++            for (index, item) in self.itemNodes.enumerated() {
++                let layer = item.node.layer
++                let fade = CABasicAnimation(keyPath: "opacity")
++                fade.fromValue = closing ? (layer.presentation()?.opacity ?? layer.opacity) : 0
++                fade.toValue = closing ? 0 : layer.opacity
++                fade.duration = closing ? 0.075 : 0.15
++                let delay = closing ? 0.0 : (stagger ? min(0.24, Double(index) * 0.032) : 0.075)
++                fade.beginTime = layer.convertTime(CACurrentMediaTime(), from: nil) + delay
++                fade.fillMode = .both
++                fade.isRemovedOnCompletion = !closing
++                layer.add(fade, forKey: "nebula.row.fade")
++                if stagger && !closing {
++                    let rise = CABasicAnimation(keyPath: "transform.translation.y")
++                    rise.fromValue = 11
++                    rise.toValue = 0
++                    rise.timingFunction = CAMediaTimingFunction(name: .easeOut)
++                    rise.duration = 0.20
++                    rise.beginTime = fade.beginTime
++                    rise.fillMode = .backwards
++                    layer.add(rise, forKey: "nebula.row.rise")
++                }
++            }
++        }
++
+         private var itemNodes: [Item]
+         
+         private var tip: ContextController.Tip?
+@@ -2342,6 +2367,12 @@
+         }
+     }
+     
++    func nebulaRevealRows(stagger: Bool, closing: Bool) {
++        for container in self.itemContainers {
++            (container.node as? ContextControllerActionsListStackItem.Node)?.nebulaRevealItems(stagger: stagger, closing: closing)
++        }
++    }
++
+     static var supportsLiquidMorph: Bool {
+         return LensTransitionContainer.isMorphSupported
+     }
+diff --git a/submodules/TelegramUI/Components/ContextControllerImpl/Sources/ContextControllerExtractedPresentationNode.swift b/submodules/TelegramUI/Components/ContextControllerImpl/Sources/ContextControllerExtractedPresentationNode.swift
+--- a/submodules/TelegramUI/Components/ContextControllerImpl/Sources/ContextControllerExtractedPresentationNode.swift
++++ b/submodules/TelegramUI/Components/ContextControllerImpl/Sources/ContextControllerExtractedPresentationNode.swift
+@@ -426,6 +426,38 @@
+     
+     private var actionsContainerNode: ASDisplayNode
+     private var hasActiveLiquidMorph = false
++    private let nebulaFlowStyle = min(2, max(0, UserDefaults.standard.integer(forKey: "nebula.glass.flow")))
++    private var nebulaMotion: Bool {
++        return !UIAccessibility.isReduceMotionEnabled && (UserDefaults.standard.object(forKey: "nebula.glass.motion") as? Bool ?? true)
++    }
++    private var nebulaAnchor: CGPoint?
++
++    // Keep the action nodes at their final hit-test positions throughout the reveal.
++    private func nebulaOpenFromButton(_ point: CGPoint) {
++        let layer = self.actionsContainerNode.layer
++        let stagger = self.nebulaFlowStyle == 2
++        let drop = self.nebulaFlowStyle == 0
++        let duration = drop ? 0.365 : 0.26
++        let animation = CAKeyframeAnimation(keyPath: "transform")
++        var frames: [NSValue] = []
++        let dx = point.x - layer.bounds.midX
++        let dy = point.y - layer.bounds.midY
++        for index in 0 ... 32 {
++            let time = Double(index) / 32.0
++            let x = time * 22.0 * duration
++            let factor = drop ? 1.0 - exp(-0.8*x) * (cos(0.6*x) + 4.0/3.0 * sin(0.6*x)) : 1.0 - pow(1.0-time, 3.0)
++            let remaining = index == 32 ? 0 : CGFloat(1.0 - factor) * (stagger ? 0.08 : 1)
++            let sx = 1 - remaining * (1 - min(1, 44 / max(1, layer.bounds.width)))
++            let sy = 1 - remaining * (1 - min(1, 44 / max(1, layer.bounds.height)))
++            let translation = CATransform3DMakeTranslation(dx * remaining, dy * remaining, 0)
++            frames.append(NSValue(caTransform3D: CATransform3DScale(translation, sx, sy, 1)))
++        }
++        animation.values = frames
++        animation.duration = duration
++        layer.add(animation, forKey: "nebula.reveal")
++        layer.animateAlpha(from: 0.0, to: self.actionsContainerNode.alpha, duration: stagger ? 0.13 : 0.06)
++        self.nebulaAnchor = point
++    }
+     private var liquidMorphReferenceInfo: ContextControllerReferenceViewInfo?
+     private var liquidMorphReferenceRect: CGRect?
+     private var appliedActionsTopOverflow: CGFloat = 0.0
+@@ -1024,7 +1056,7 @@
+             if let transitionInfo = reference.transitionInfo() ?? self.liquidMorphReferenceInfo {
+                 let referenceView = transitionInfo.referenceView
+                 let sourceRect = referenceView.bounds.inset(by: transitionInfo.insets)
+-                if ContextControllerActionsStackNodeImpl.supportsLiquidMorph, referenceView.morphsIntoContextMenu, referenceView.window != nil, !sourceRect.isEmpty, !sourceRect.isInfinite, !sourceRect.isNull {
++                if self.nebulaMotion, self.nebulaFlowStyle == 0, ContextControllerActionsStackNodeImpl.supportsLiquidMorph, referenceView.morphsIntoContextMenu, referenceView.window != nil, !sourceRect.isEmpty, !sourceRect.isInfinite, !sourceRect.isNull {
+                     var sourcePath = transitionInfo.sourcePath ?? ContextReferenceContentNode.sourcePath(for: referenceView)
+                     if sourcePath == nil, let extractable = referenceView as? ContextExtractableContainer {
+                         sourcePath = UIBezierPath(roundedRect: sourceRect, cornerRadius: extractable.normalState.cornerRadius)
+@@ -1845,12 +1877,22 @@
+                 currentContentScreenFrame = contentRect
+             }
+             
++            if self.nebulaMotion {
++                self.actionsStackNode.nebulaRevealRows(stagger: self.nebulaFlowStyle == 2, closing: false)
++            }
+             if let liquidMorphSource {
+                 self.hasActiveLiquidMorph = true
+                 self.additionalActionsStackNode.alpha = 0.0
+                 self.actionsStackNode.animateIn(from: liquidMorphSource.container, sourceRect: liquidMorphSource.sourceRect, sourcePath: liquidMorphSource.sourcePath, alongsideAnimations: { [weak self] in
+                     self?.additionalActionsStackNode.alpha = 1.0
+                 })
++            } else if case let .reference(reference) = self.source, self.nebulaMotion,
++                      let info = reference.transitionInfo(), info.referenceView.window != nil {
++                let button = info.referenceView
++                let bounds = button.bounds.inset(by: info.insets)
++                let anchor = button.convert(CGPoint(x: bounds.midX, y: bounds.midY), to: self.actionsContainerNode.view)
++                self.nebulaOpenFromButton(anchor)
++                self.actionsStackNode.animateIn()
+             } else {
+                 // NebulaGram: Cherrygram-style entrance of the message menu. The card grows from 72%
+                 // out of the edge facing the message with a light overshoot instead of from a point.
+@@ -2305,6 +2347,9 @@
+                 )
+             }
+             
++            if self.nebulaMotion {
++                self.actionsStackNode.nebulaRevealRows(stagger: false, closing: true)
++            }
+             if self.hasActiveLiquidMorph {
+                 // The source resolved in this pass, as the opening resolved it: an action applied before the menu
+                 // closes can have resized it.
+@@ -2321,10 +2366,14 @@
+                     }
+                 })
+             } else {
++                let menuLayer = self.actionsContainerNode.layer
++                let current = menuLayer.presentation()?.transform ?? CATransform3DIdentity
++                menuLayer.removeAnimation(forKey: "nebula.reveal")
++                let collapse: CGFloat = self.nebulaAnchor == nil ? 0.01 : min(1, 44 / max(1, max(menuLayer.bounds.width, menuLayer.bounds.height)))
+                 self.actionsContainerNode.layer.animateAlpha(from: self.actionsContainerNode.alpha, to: 0.0, duration: duration, removeOnCompletion: false)
+                 self.actionsContainerNode.layer.animate(
+-                    from: 1.0 as NSNumber,
+-                    to: 0.01 as NSNumber,
++                    from: (self.nebulaAnchor == nil ? CGFloat(1.0) : current.m11) as NSNumber,
++                    to: collapse as NSNumber,
+                     keyPath: "transform.scale",
+                     timingFunction: timingFunction,
+                     duration: duration,
+@@ -2345,9 +2394,15 @@
+                 if case .reference = self.source {
+                     actionsPositionDeltaXDistance = currentContentScreenFrame.midX - self.actionsContainerNode.frame.midX
+                 }
+-                let actionsPositionDeltaYDistance = -animationInContentYDistance + actionsVerticalTransitionDirection * actionsSize.height / 2.0 - contentActionsSpacing
++                var actionsPositionDeltaYDistance = -animationInContentYDistance + actionsVerticalTransitionDirection * actionsSize.height / 2.0 - contentActionsSpacing
++                var start = CGPoint.zero
++                if let anchor = self.nebulaAnchor {
++                    start = CGPoint(x: current.m41, y: current.m42)
++                    actionsPositionDeltaXDistance = anchor.x - menuLayer.bounds.midX
++                    actionsPositionDeltaYDistance = anchor.y - menuLayer.bounds.midY
++                }
+                 self.actionsContainerNode.layer.animate(
+-                    from: NSValue(cgPoint: CGPoint()),
++                    from: NSValue(cgPoint: start),
+                     to: NSValue(cgPoint: CGPoint(x: actionsPositionDeltaXDistance, y: actionsPositionDeltaYDistance)),
+                     keyPath: "position",
+                     timingFunction: timingFunction,

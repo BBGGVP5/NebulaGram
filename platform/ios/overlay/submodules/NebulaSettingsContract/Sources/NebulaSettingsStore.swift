@@ -57,11 +57,18 @@ public final class NebulaSettingsStore {
             let document = try JSONDecoder().decode(SettingsDocument.self, from: data)
             try catalog.validate(document, localKeys: Self.editableKeys)
             values = document.settings
+            updateMotionPreference()
         } catch {
             // Keep corrupt/unsupported bytes intact. Only an explicit valid import
             // may replace them; opening the screen must never reset preferences.
             failedToLoad = true
         }
+    }
+
+    // ContextControllerImpl is below SettingsUI in the dependency graph.
+    private func updateMotionPreference() {
+        let enabled = values["liquid_animations"] != .boolean(false) && values["expressive_design"] != .boolean(true)
+        defaults.set(enabled, forKey: "nebula.glass.motion")
     }
 
     public var hasLoadError: Bool {
@@ -281,6 +288,7 @@ public final class NebulaSettingsStore {
             if didChange {
                 defaults.set(data, forKey: Self.storageKey)
                 values = next.settings
+                updateMotionPreference()
                 failedToLoad = false
             }
             lock.unlock()

@@ -114,8 +114,23 @@ final class NebulaChoiceController: UITableViewController, UISearchResultsUpdati
             navigation.navigationBar.standardAppearance = appearance
             navigation.navigationBar.scrollEdgeAppearance = appearance
         }
-        navigation.modalPresentationStyle = .custom
-        navigation.transitioningDelegate = controller.popupTransition
+        if #available(iOS 15.0, *), UIDevice.current.userInterfaceIdiom == .phone, choices.count >= 5, !searchable {
+            navigation.modalPresentationStyle = .pageSheet
+            if let sheet = navigation.sheetPresentationController {
+                if #available(iOS 16.0, *) {
+                    sheet.detents = [.custom(identifier: .init("nebula.peek")) { min(176, $0.maximumDetentValue * 0.4) }, .medium(), .large()]
+                } else {
+                    sheet.detents = [.medium(), .large()]
+                }
+                sheet.selectedDetentIdentifier = .medium
+                sheet.prefersGrabberVisible = true
+                sheet.prefersScrollingExpandsWhenScrolledToEdge = true
+                sheet.preferredCornerRadius = 38
+            }
+        } else {
+            navigation.modalPresentationStyle = .custom
+            navigation.transitioningDelegate = controller.popupTransition
+        }
         navigation.preferredContentSize = CGSize(width: 390, height: min(620, CGFloat(choices.count) * 64 + (searchable ? 190 : 100)))
         host.present(navigation, animated: true)
     }
