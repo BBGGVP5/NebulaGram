@@ -1,0 +1,646 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+@@ -6958,6 +6958,7 @@
+         app.nebulagram.ui.NebulaChatLocks.lockAll();
+         app.nebulagram.ui.NebulaSettingsSync.get().pause();
+         super.onPause();
++        app.nebulagram.ui.NebulaLooks.pause();
+         isResumed = false;
+         WidgetMedia.onAppPaused(true);
+         PipCoordinator.getInstance().onActivityPause(this);
+@@ -7280,6 +7281,7 @@
+         app.nebulagram.ui.NebulaSettingsSync.get().start(currentAccount);
+         app.nebulagram.ui.NebulaStorySchedule.onWake();
+         app.nebulagram.ui.NebulaTimings.onResume();
++        app.nebulagram.ui.NebulaLooks.resume();
+         isResumed = true;
+         PipCoordinator.getInstance().onActivityResume(this);
+         if (onResumeStaticCallback != null) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/DialogCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/DialogCell.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/DialogCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/DialogCell.java
+@@ -568,6 +568,14 @@
+     protected CheckBox2 checkBox;
+ 
+     public boolean useForceThreeLines;
++    private int nebulaDensity;
++    private boolean nebulaThreeLines() {
++        return nebulaDensity == 2 || nebulaDensity == 0 && SharedConfig.useThreeLinesLayout;
++    }
++    private boolean nebulaLogError;
++    private static final java.util.regex.Pattern nebulaErrors = java.util.regex.Pattern.compile(
++        "(?iu)(?:ошибк|недоступ|сбой|упал|авари|\\berror\\b|\\bfailed\\b|\\boffline\\b|\\bdown\\b|🔴|❌)");
++
+     public boolean useSeparator;
+     public boolean fullSeparator;
+     public boolean fullSeparator2;
+@@ -800,6 +808,7 @@
+     }
+ 
+     public void setDialog(TLRPC.Dialog dialog, int type, int folder) {
++        nebulaDensity = app.nebulagram.ui.NebulaLooks.density(currentAccount, type, folder);
+         if (currentDialogId != dialog.id) {
+             if (statusDrawableAnimator != null) {
+                 statusDrawableAnimator.removeAllListeners();
+@@ -846,6 +855,7 @@
+     }
+ 
+     public void setDialog(CustomDialog dialog) {
++        nebulaDensity = 0;
+         customDialog = dialog;
+         messageId = 0;
+         update(0);
+@@ -905,6 +915,7 @@
+     }
+ 
+     public void setDialog(long dialog_id, MessageObject messageObject, int date, boolean useMe, boolean animated) {
++        nebulaDensity = 0;
+         if (currentDialogId != dialog_id) {
+             lastStatusDrawableParams = -1;
+         }
+@@ -929,6 +940,7 @@
+     }
+ 
+     public void setDialog(long dialog_id, MessageObject messageObject, ArrayList<MessageObject> groupMessageObject, int date, boolean useMe, boolean animated) {
++        nebulaDensity = 0;
+         if (currentDialogId != dialog_id) {
+             lastStatusDrawableParams = -1;
+         }
+@@ -1055,7 +1067,7 @@
+             );
+         }
+         if (isTopic) {
+-            setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), dp((useForceThreeLines || SharedConfig.useThreeLinesLayout ? heightThreeLines : heightDefault) + (hasTags() && (!(useForceThreeLines || SharedConfig.useThreeLinesLayout) || isForumCell()) ? (isForumCell() ? addForumHeightForTags : addHeightForTags) : 0)) + (useSeparator ? 1 : 0));
++            setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), dp((useForceThreeLines || nebulaThreeLines() ? heightThreeLines : heightDefault) + (hasTags() && (!(useForceThreeLines || nebulaThreeLines()) || isForumCell()) ? (isForumCell() ? addForumHeightForTags : addHeightForTags) : 0)) + (useSeparator ? 1 : 0));
+             checkTwoLinesForName();
+         }
+ 
+@@ -1067,7 +1079,7 @@
+     private int computeHeight() {
+         int height;
+         if (isForumCell() && !isTransitionSupport && !collapsed) {
+-            height = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 86 : 91);
++            height = dp(useForceThreeLines || nebulaThreeLines() ? 86 : 91);
+             if (useSeparator) {
+                 height += 1;
+             }
+@@ -1081,14 +1093,14 @@
+     }
+ 
+     private int getCollapsedHeight() {
+-        int height = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? heightThreeLines : heightDefault);
++        int height = dp(useForceThreeLines || nebulaThreeLines() ? heightThreeLines : heightDefault);
+         if (useSeparator || true) {
+             height += 1;
+         }
+         if (twoLinesForName) {
+             height += dp(20);
+         }
+-        if (hasTags() && (!(useForceThreeLines || SharedConfig.useThreeLinesLayout) || isForumCell())) {
++        if (hasTags() && (!(useForceThreeLines || nebulaThreeLines()) || isForumCell())) {
+             height += dp(isForumCell() ? addForumHeightForTags : addHeightForTags);
+         }
+         return height;
+@@ -1115,14 +1127,14 @@
+             emojiStatusView.layout(0, 0, dp(22), dp(22));
+         }
+         if (checkBox != null) {
+-            int paddingStart = dp(messagePaddingStart - (useForceThreeLines || SharedConfig.useThreeLinesLayout ? 29 : 27));
++            int paddingStart = dp(messagePaddingStart - (useForceThreeLines || nebulaThreeLines() ? 29 : 27));
+             int x, y;
+             if (inPreviewMode) {
+                 x = dp(8);//LocaleController.isRTL ? (right - left) - paddingStart : paddingStart;
+                 y = (getMeasuredHeight() - checkBox.getMeasuredHeight()) >> 1;
+             } else {
+                 x = LocaleController.isRTL ? (right - left) - paddingStart : paddingStart;
+-                y = dp(chekBoxPaddingTop + (useForceThreeLines || SharedConfig.useThreeLinesLayout ? 6 : 0));
++                y = dp(chekBoxPaddingTop + (useForceThreeLines || nebulaThreeLines() ? 6 : 0));
+             }
+             checkBox.layout(x, y, x + checkBox.getMeasuredWidth(), y + checkBox.getMeasuredHeight());
+         }
+@@ -1279,7 +1291,7 @@
+     }
+ 
+     public boolean separateMessageNameLine() {
+-        return (useForceThreeLines || SharedConfig.useThreeLinesLayout) && !hasTags();
++        return (useForceThreeLines || nebulaThreeLines()) && !hasTags();
+     }
+ 
+     int thumbSize;
+@@ -1297,6 +1309,7 @@
+     private static final float BADGE_DRAWABLE_OFFSET = (BADGE_SIZE - BADGE_DRAWABLE_SIZE) / 2f;
+ 
+     public void buildLayout() {
++        nebulaLogError = false;
+         if (isTransitionSupport) {
+             return;
+         }
+@@ -1307,7 +1320,7 @@
+             }
+         }
+ 
+-        if (useForceThreeLines || SharedConfig.useThreeLinesLayout || true) {
++        if (useForceThreeLines || nebulaThreeLines() || true) {
+             Theme.dialogs_namePaint[0].setTextSize(dp(17));
+             Theme.dialogs_nameEncryptedPaint[0].setTextSize(dp(17));
+             Theme.dialogs_messagePaint[0].setTextSize(dp(16));
+@@ -1370,7 +1383,7 @@
+         setOpenBotButton(false);
+ 
+         int messageFormatType;
+-        if ((!useForceThreeLines && !SharedConfig.useThreeLinesLayout || currentDialogFolderId != 0) || isForumCell() || hasTags()) {
++        if ((!useForceThreeLines && !nebulaThreeLines() || currentDialogFolderId != 0) || isForumCell() || hasTags()) {
+             //1 - "%2$s: \u2068%1$s\u2069";
+             messageFormatType = 1;
+             hasNameInMessage = true;
+@@ -1403,7 +1416,7 @@
+         if (customDialog != null) {
+             if (customDialog.type == 2) {
+                 drawNameLock = true;
+-                if (useForceThreeLines || SharedConfig.useThreeLinesLayout) {
++                if (useForceThreeLines || nebulaThreeLines()) {
+                     nameLockTop = dp(12.5f);
+                     if (!LocaleController.isRTL) {
+                         nameLockLeft = dp(messagePaddingStart + 6);
+@@ -1424,7 +1437,7 @@
+                 }
+             } else {
+                 drawVerified = !forbidVerified && customDialog.verified;
+-                if (useForceThreeLines || SharedConfig.useThreeLinesLayout) {
++                if (useForceThreeLines || nebulaThreeLines()) {
+                     if (!LocaleController.isRTL) {
+                         nameLeft = dp(messagePaddingStart + 6);
+                     } else {
+@@ -1452,7 +1465,7 @@
+                     if (mess.length() > 150) {
+                         mess = mess.substring(0, 150);
+                     }
+-                    if (useForceThreeLines || SharedConfig.useThreeLinesLayout) {
++                    if (useForceThreeLines || nebulaThreeLines()) {
+                         stringBuilder = formatInternal(messageFormatType, mess, messageNameString);
+                     } else {
+                         stringBuilder = formatInternal(messageFormatType, mess.replace('\n', ' '), messageNameString);
+@@ -1496,7 +1509,7 @@
+             drawError = false;
+             nameString = customDialog.name;
+         } else {
+-            if (useForceThreeLines || SharedConfig.useThreeLinesLayout) {
++            if (useForceThreeLines || nebulaThreeLines()) {
+                 if (!LocaleController.isRTL) {
+                     nameLeft = dp(messagePaddingStart + 6);
+                 } else {
+@@ -1513,7 +1526,7 @@
+             if (encryptedChat != null) {
+                 if (currentDialogFolderId == 0) {
+                     drawNameLock = true;
+-                    if (useForceThreeLines || SharedConfig.useThreeLinesLayout) {
++                    if (useForceThreeLines || nebulaThreeLines()) {
+                         nameLockTop = dp(12.5f);
+                         if (!LocaleController.isRTL) {
+                             nameLockLeft = dp(messagePaddingStart + 6);
+@@ -1677,7 +1690,7 @@
+                     checkMessage = false;
+                     messageNameString = getString(R.string.Draft);
+                     if (draftMessage != null && TextUtils.isEmpty(draftMessage.message) && draftMessage.rich_message == null) {
+-                        if ((useForceThreeLines || SharedConfig.useThreeLinesLayout) && !hasTags()) {
++                        if ((useForceThreeLines || nebulaThreeLines()) && !hasTags()) {
+                             messageString = "";
+                         } else {
+                             SpannableStringBuilder stringBuilder = SpannableStringBuilder.valueOf(messageNameString);
+@@ -1709,7 +1722,7 @@
+                         }
+ 
+                         SpannableStringBuilder stringBuilder = formatInternal(messageFormatType, AndroidUtilities.replaceNewLines(messSpan), messageNameString);
+-                        if (!useForceThreeLines && !SharedConfig.useThreeLinesLayout || hasTags()) {
++                        if (!useForceThreeLines && !nebulaThreeLines() || hasTags()) {
+                             stringBuilder.setSpan(new ForegroundColorSpanThemable(Theme.key_chats_draft, resourcesProvider), 0, messageNameString.length() + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                         }
+                         messageString = Emoji.replaceEmoji(stringBuilder, Theme.dialogs_messagePaint[paintIndex].getFontMetricsInt(), false);
+@@ -1816,10 +1829,10 @@
+                             messageString = getString(parentFragment != null && parentFragment.isQuote ? R.string.SavedMessagesInfoQuote : R.string.SavedMessagesInfo);
+                             showChecks = false;
+                             drawTime = false;
+-                        } else if (!useForceThreeLines && !SharedConfig.useThreeLinesLayout && currentDialogCommunityId != 0) {
++                        } else if (!useForceThreeLines && !nebulaThreeLines() && currentDialogCommunityId != 0) {
+                             checkMessage = false;
+                             messageString = formatCommunityDialogNames();
+-                        } else if (!useForceThreeLines && !SharedConfig.useThreeLinesLayout && currentDialogFolderId != 0) {
++                        } else if (!useForceThreeLines && !nebulaThreeLines() && currentDialogFolderId != 0) {
+                             checkMessage = false;
+                             messageString = formatArchivedDialogNames();
+                         } else if (message.messageOwner instanceof TLRPC.TL_messageService && (!MessageObject.isTopicActionMessage(message) || message.messageOwner.action instanceof TLRPC.TL_messageActionTopicCreate)) {
+@@ -1867,7 +1880,7 @@
+                                     if (!TextUtils.isEmpty(topicName)) {
+                                         SpannableStringBuilder arrowSpan = new SpannableStringBuilder("-");
+                                         ColoredImageSpan coloredImageSpan = new ColoredImageSpan(ContextCompat.getDrawable(ApplicationLoader.applicationContext, R.drawable.msg_mini_forumarrow).mutate());
+-                                        coloredImageSpan.setColorKey(useForceThreeLines || SharedConfig.useThreeLinesLayout ? -1 : Theme.key_chats_nameMessage);
++                                        coloredImageSpan.setColorKey(useForceThreeLines || nebulaThreeLines() ? -1 : Theme.key_chats_nameMessage);
+                                         arrowSpan.setSpan(coloredImageSpan, 0, 1, 0);
+                                         SpannableStringBuilder nameSpannableString = new SpannableStringBuilder();
+                                         nameSpannableString.append(messageNameString).append(arrowSpan).append(topicName);
+@@ -1878,7 +1891,7 @@
+                                 SpannableStringBuilder stringBuilder = getMessageStringFormatted(messageFormatType, restrictionReason, messageNameString, false);
+ 
+                                 int thumbInsertIndex = 0;
+-                                if (!useFromUserAsAvatar && (!useForceThreeLines && !SharedConfig.useThreeLinesLayout || currentDialogFolderId != 0 && stringBuilder.length() > 0)) {
++                                if (!useFromUserAsAvatar && (!useForceThreeLines && !nebulaThreeLines() || currentDialogFolderId != 0 && stringBuilder.length() > 0)) {
+                                     try {
+                                         stringBuilder.setSpan(new ForegroundColorSpanThemable(Theme.key_chats_nameMessage, resourcesProvider), 0, thumbInsertIndex = messageNameString.length() + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                                         offsetName = thumbInsertIndex;
+@@ -2151,6 +2164,14 @@
+             } else if (message != null) {
+                 timeString = LocaleController.stringForMessageListDate(message.messageOwner.date);
+             }
++            if (nebulaDensity == 1 && message != null && message.messageOwner != null && !timeString.isEmpty()) {
++                CharSequence raw = message.messageOwner.message;
++                nebulaLogError = raw != null && nebulaErrors.matcher(raw).find();
++                int date = draftMessage != null ? draftMessage.date : lastMessageDate != 0 ? lastMessageDate : message.messageOwner.date;
++                if (date > 0 && android.text.format.DateUtils.isToday(date * 1000L)) {
++                    timeString = android.text.format.DateFormat.format("HH:mm:ss", date * 1000L).toString();
++                }
++            }
+ 
+             if (message == null || isSavedDialog) {
+                 drawCheck1 = false;
+@@ -2491,7 +2512,7 @@
+         int avatarLeft;
+         int avatarTop;
+         int thumbLeft;
+-        if (useForceThreeLines || SharedConfig.useThreeLinesLayout) {
++        if (useForceThreeLines || nebulaThreeLines()) {
+             avatarTop = dp(11);
+             messageNameTop = dp(32);
+             timeTop = dp(13);
+@@ -2512,7 +2533,7 @@
+             }
+             storyParams.originalAvatarRect.set(avatarLeft, avatarTop, avatarLeft + dp(56), avatarTop + dp(56));
+             for (int i = 0; i < thumbImage.length; ++i) {
+-                thumbImage[i].setImageCoords(thumbLeft + (thumbSize + 2) * i, avatarTop + dp(31) + (twoLinesForName ? dp(20) : 0) - (!(useForceThreeLines || SharedConfig.useThreeLinesLayout) && tags != null && !tags.isEmpty() ? dp(9) : 0), dp(18), dp(18));
++                thumbImage[i].setImageCoords(thumbLeft + (thumbSize + 2) * i, avatarTop + dp(31) + (twoLinesForName ? dp(20) : 0) - (!(useForceThreeLines || nebulaThreeLines()) && tags != null && !tags.isEmpty() ? dp(9) : 0), dp(18), dp(18));
+             }
+         } else {
+             avatarTop = dp(9);
+@@ -2535,7 +2556,7 @@
+             }
+             storyParams.originalAvatarRect.set(avatarLeft, avatarTop, avatarLeft + dp(52), avatarTop + dp(52));
+             for (int i = 0; i < thumbImage.length; ++i) {
+-                thumbImage[i].setImageCoords(thumbLeft + (thumbSize + 2) * i, avatarTop + dp(30) + (twoLinesForName ? dp(20) : 0) - (!(useForceThreeLines || SharedConfig.useThreeLinesLayout) && tags != null && !tags.isEmpty() ? dp(9) : 0), dp(thumbSize), dp(thumbSize));
++                thumbImage[i].setImageCoords(thumbLeft + (thumbSize + 2) * i, avatarTop + dp(30) + (twoLinesForName ? dp(20) : 0) - (!(useForceThreeLines || nebulaThreeLines()) && tags != null && !tags.isEmpty() ? dp(9) : 0), dp(thumbSize), dp(thumbSize));
+             }
+         }
+         if (LocaleController.isRTL) {
+@@ -2548,7 +2569,7 @@
+         if (twoLinesForName) {
+             messageNameTop += dp(20);
+         }
+-        if ((!(useForceThreeLines || SharedConfig.useThreeLinesLayout) || isForumCell()) && tags != null && !tags.isEmpty()) {
++        if ((!(useForceThreeLines || nebulaThreeLines()) || isForumCell()) && tags != null && !tags.isEmpty()) {
+             timeTop -= dp(6);
+             checkDrawTop -= dp(6);
+         }
+@@ -2673,7 +2694,7 @@
+             int buttonWidth = (int) (dp(2 * 13) + openButtonText.getCurrentWidth()), p = dp(13);
+             messageWidth -= buttonWidth;
+             int y;
+-            if (useForceThreeLines || SharedConfig.useThreeLinesLayout) {
++            if (useForceThreeLines || nebulaThreeLines()) {
+                 y = dp(40);
+             } else {
+                 y = isTopic ? dp(33) : dp(36);
+@@ -2734,7 +2755,7 @@
+             if (mess.length() > 150) {
+                 mess = mess.subSequence(0, 150);
+             }
+-            if (!useForceThreeLines && !SharedConfig.useThreeLinesLayout || hasTags() || messageNameString != null) {
++            if (!useForceThreeLines && !nebulaThreeLines() || hasTags() || messageNameString != null) {
+                 mess = AndroidUtilities.replaceNewLines(mess);
+             } else {
+                 mess = AndroidUtilities.replaceTwoNewLinesToOne(mess);
+@@ -2748,16 +2769,16 @@
+             }
+         }
+         messageWidth = Math.max(dp(12), messageWidth);
+-        buttonTop = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 58 : 62);
+-        if ((!(useForceThreeLines || SharedConfig.useThreeLinesLayout) || isForumCell()) && hasTags()) {
++        buttonTop = dp(useForceThreeLines || nebulaThreeLines() ? 58 : 62);
++        if ((!(useForceThreeLines || nebulaThreeLines()) || isForumCell()) && hasTags()) {
+             buttonTop -= dp(isForumCell() ? 10 : 12);
+         }
+         if (isForumCell()) {
+-            messageTop = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 34 : 39);
++            messageTop = dp(useForceThreeLines || nebulaThreeLines() ? 34 : 39);
+             for (int i = 0; i < thumbImage.length; ++i) {
+                 thumbImage[i].setImageY(buttonTop);
+             }
+-        } else if ((useForceThreeLines || SharedConfig.useThreeLinesLayout) && !hasTags() && messageNameString != null && (currentDialogFolderId == 0 || currentDialogFolderDialogsCount == 1)) {
++        } else if ((useForceThreeLines || nebulaThreeLines()) && !hasTags() && messageNameString != null && (currentDialogFolderId == 0 || currentDialogFolderDialogsCount == 1)) {
+             try {
+                 if (message != null && message.hasHighlightedWords()) {
+                     CharSequence s = AndroidUtilities.highlightText(messageNameString, message.highlightedWords, resourcesProvider);
+@@ -2776,7 +2797,7 @@
+             }
+         } else {
+             messageNameLayout = null;
+-            if (useForceThreeLines || SharedConfig.useThreeLinesLayout) {
++            if (useForceThreeLines || nebulaThreeLines()) {
+                 messageTop = dp(32);
+                 int yoff = nameIsEllipsized && isTopic ? dp(20) : 0;
+                 for (int i = 0; i < thumbImage.length; ++i) {
+@@ -2812,7 +2833,7 @@
+ 
+         try {
+             if (!TextUtils.isEmpty(typingString)) {
+-                if ((useForceThreeLines || SharedConfig.useThreeLinesLayout) && !hasTags()) {
++                if ((useForceThreeLines || nebulaThreeLines()) && !hasTags()) {
+                     typingLayout = StaticLayoutEx.createStaticLayout(typingString, Theme.dialogs_messagePrintingPaint[paintIndex], messageWidth, Layout.Alignment.ALIGN_NORMAL, 1.0f, dp(1), false, TextUtils.TruncateAt.END, messageWidth, typingString != null ? 1 : 2);
+                 } else {
+                     typingString = TextUtils.ellipsize(typingString, currentMessagePaint, messageWidth - dp(12), TextUtils.TruncateAt.END);
+@@ -2834,11 +2855,11 @@
+                     }
+                 }
+             }
+-            if ((useForceThreeLines || SharedConfig.useThreeLinesLayout) && !hasTags() && currentDialogFolderId != 0 && currentDialogFolderDialogsCount > 1) {
++            if ((useForceThreeLines || nebulaThreeLines()) && !hasTags() && currentDialogFolderId != 0 && currentDialogFolderDialogsCount > 1) {
+                 messageStringFinal = messageNameString;
+                 messageNameString = null;
+                 currentMessagePaint = Theme.dialogs_messagePaint[paintIndex];
+-            } else if (!useForceThreeLines && !SharedConfig.useThreeLinesLayout || hasTags() || messageNameString != null || ChatObject.isMonoForum(chat) && ChatObject.canManageMonoForum(currentAccount, chat)) {
++            } else if (!useForceThreeLines && !nebulaThreeLines() || hasTags() || messageNameString != null || ChatObject.isMonoForum(chat) && ChatObject.canManageMonoForum(currentAccount, chat)) {
+                 if (!isForumCell() && messageString instanceof Spanned && ((Spanned) messageString).getSpans(0, messageString.length(), FixedWidthSpan.class).length <= 0) {
+                     messageStringFinal = TextUtils.ellipsize(messageString, currentMessagePaint, messageWidth - dp(12 + (thumbsCount * (thumbSize + 2) - 2) + 5), TextUtils.TruncateAt.END);
+                 } else {
+@@ -2849,7 +2870,7 @@
+             }
+ 
+             Layout.Alignment align = isForum && LocaleController.isRTL ? Layout.Alignment.ALIGN_OPPOSITE : Layout.Alignment.ALIGN_NORMAL;
+-            if ((useForceThreeLines || SharedConfig.useThreeLinesLayout) && !hasTags()) {
++            if ((useForceThreeLines || nebulaThreeLines()) && !hasTags()) {
+                 if (thumbsCount > 0 && messageNameString != null) {
+                     messageWidth += dp(5);
+                 }
+@@ -4206,8 +4227,8 @@
+                 Theme.dialogs_lockDrawable.draw(canvas);
+             }
+ 
+-            int nameTop = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 10 : 14);
+-            if ((!(useForceThreeLines || SharedConfig.useThreeLinesLayout) || isForumCell()) && hasTags()) {
++            int nameTop = dp(useForceThreeLines || nebulaThreeLines() ? 10 : 14);
++            if ((!(useForceThreeLines || nebulaThreeLines()) || isForumCell()) && hasTags()) {
+                 nameTop -= dp(isForumCell() ? 8 : 9);
+             }
+             if (nameLayout != null) {
+@@ -4284,7 +4305,7 @@
+ 
+                 final int tpColor = timeLayout.getPaint().getColor();
+                 // the shared paint has the global theme's date colour; a cell with its own colours takes them
+-                final int timeColor = timeTextPaint == Theme.dialogs_timePaint && resourcesProvider != null ? Theme.getColor(Theme.key_chats_date, resourcesProvider) : timeTextPaint.getColor();
++                final int timeColor = nebulaLogError ? Theme.getColor(Theme.key_text_RedRegular, resourcesProvider) : timeTextPaint == Theme.dialogs_timePaint && resourcesProvider != null ? Theme.getColor(Theme.key_chats_date, resourcesProvider) : timeTextPaint.getColor();
+                 final boolean updateTextColor = tpColor != timeColor;
+                 if (updateTextColor) {
+                     timeLayout.getPaint().setColor(timeColor);
+@@ -4342,7 +4363,7 @@
+                 } else {
+                     top = messageTop + typingAnimationOffset * updateHelper.typingProgres;
+                 }
+-                if ((!(useForceThreeLines || SharedConfig.useThreeLinesLayout) || isForumCell()) && hasTags()) {
++                if ((!(useForceThreeLines || nebulaThreeLines()) || isForumCell()) && hasTags()) {
+                     top -= dp(isForumCell() ? 10 : 11);
+                 }
+                 if (updateHelper.typingProgres != 1f) {
+@@ -4380,7 +4401,7 @@
+                 } else {
+                     top = messageTop - typingAnimationOffset * (1f - updateHelper.typingProgres);
+                 }
+-                if ((!(useForceThreeLines || SharedConfig.useThreeLinesLayout) || isForumCell()) && hasTags()) {
++                if ((!(useForceThreeLines || nebulaThreeLines()) || isForumCell()) && hasTags()) {
+                     top -= dp(isForumCell() ? 10 : 11);
+                 }
+                 canvas.translate(typingLeft, top);
+@@ -4404,7 +4425,7 @@
+                         } else {
+                             top = messageTop - typingAnimationOffset * (1f - updateHelper.typingProgres);
+                         }
+-                        if ((!(useForceThreeLines || SharedConfig.useThreeLinesLayout) || isForumCell()) && hasTags()) {
++                        if ((!(useForceThreeLines || nebulaThreeLines()) || isForumCell()) && hasTags()) {
+                             top -= dp(isForumCell() ? 10 : 11);
+                         }
+                         if (type == 1 || type == 4) {
+@@ -4444,7 +4465,7 @@
+                         canvasButton.rewind();
+                         if (topMessageTopicEndIndex != topMessageTopicStartIndex && topMessageTopicEndIndex > 0) {
+                             float top = messageTop;
+-                            if ((!(useForceThreeLines || SharedConfig.useThreeLinesLayout) || isForumCell()) && hasTags()) {
++                            if ((!(useForceThreeLines || nebulaThreeLines()) || isForumCell()) && hasTags()) {
+                                 top -= dp(isForumCell() ? 10 : 11);
+                             }
+                             AndroidUtilities.rectTmp.set(messageLeft + dp(2) + messageLayout.getPrimaryHorizontal(0), top, messageLeft + messageLayout.getPrimaryHorizontal(Math.min(messageLayout.getText().length(), topMessageTopicEndIndex)) - dp(3), buttonTop - dp(4));
+@@ -4521,8 +4542,8 @@
+             }
+ 
+             if (drawBotVerified) {
+-                int y = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 12.5f : 15.5f);
+-                if ((!(useForceThreeLines || SharedConfig.useThreeLinesLayout) || isForumCell()) && hasTags()) {
++                int y = dp(useForceThreeLines || nebulaThreeLines() ? 12.5f : 15.5f);
++                if ((!(useForceThreeLines || nebulaThreeLines()) || isForumCell()) && hasTags()) {
+                     y -= dp(9);
+                 }
+                 if (botVerification != null) {
+@@ -4554,9 +4575,9 @@
+                     }
+                 }
+                 int muteAnchor = drawPremium || drawScam == DRAW_SCAM_SPAM ? nameMutedIconLeft : nameMuteLeft;
+-                float muteX = muteAnchor - dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 0 : 1);
+-                float muteY = dp(SharedConfig.useThreeLinesLayout ? 13.5f : 17.5f);
+-                if ((!(useForceThreeLines || SharedConfig.useThreeLinesLayout) || isForumCell()) && hasTags()) {
++                float muteX = muteAnchor - dp(useForceThreeLines || nebulaThreeLines() ? 0 : 1);
++                float muteY = dp(nebulaThreeLines() ? 13.5f : 17.5f);
++                if ((!(useForceThreeLines || nebulaThreeLines()) || isForumCell()) && hasTags()) {
+                     muteY -= dp(isForumCell() ? 8 : 9);
+                 }
+                 setDrawableBounds(Theme.dialogs_muteDrawable, muteX, muteY);
+@@ -4594,8 +4615,8 @@
+ 
+             }
+             if (drawVerified) {
+-                float y = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 13.5f : 16.5f);
+-                if ((!(useForceThreeLines || SharedConfig.useThreeLinesLayout) || isForumCell()) && hasTags()) {
++                float y = dp(useForceThreeLines || nebulaThreeLines() ? 13.5f : 16.5f);
++                if ((!(useForceThreeLines || nebulaThreeLines()) || isForumCell()) && hasTags()) {
+                     y -= dp(9);
+                 }
+                 setDrawableBounds(Theme.dialogs_verifiedDrawable, nameMuteLeft - dp(1), y);
+@@ -4603,8 +4624,8 @@
+                 Theme.dialogs_verifiedDrawable.draw(canvas);
+                 Theme.dialogs_verifiedCheckDrawable.draw(canvas);
+             } else if (drawPremium) {
+-                int y = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 12.5f : 15.5f);
+-                if ((!(useForceThreeLines || SharedConfig.useThreeLinesLayout) || isForumCell()) && hasTags()) {
++                int y = dp(useForceThreeLines || nebulaThreeLines() ? 12.5f : 15.5f);
++                if ((!(useForceThreeLines || nebulaThreeLines()) || isForumCell()) && hasTags()) {
+                     y -= dp(9);
+                 }
+                 if (emojiStatus != null) {
+@@ -4624,12 +4645,12 @@
+                     emojiStatus.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
+                 } else {
+                     Drawable premiumDrawable = PremiumGradient.getInstance().premiumStarDrawableMini;
+-                    setDrawableBounds(premiumDrawable, nameMuteLeft - dp(1), dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 12.5f : 15.5f));
++                    setDrawableBounds(premiumDrawable, nameMuteLeft - dp(1), dp(useForceThreeLines || nebulaThreeLines() ? 12.5f : 15.5f));
+                     premiumDrawable.draw(canvas);
+                 }
+             } else if (drawScam != 0) {
+-                int y = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 12 : 15);
+-                if ((!(useForceThreeLines || SharedConfig.useThreeLinesLayout) || isForumCell()) && hasTags()) {
++                int y = dp(useForceThreeLines || nebulaThreeLines() ? 12 : 15);
++                if ((!(useForceThreeLines || nebulaThreeLines()) || isForumCell()) && hasTags()) {
+                     y -= dp(9);
+                 }
+                 final ScamDrawable scamDrawable = getScamDrawable(drawScam);
+@@ -5221,12 +5242,12 @@
+                 boolean isOnline = isOnline();
+                 wasDrawnOnline = isOnline;
+                 if (isOnline || onlineProgress != 0) {
+-                    int top = (int) (storyParams.originalAvatarRect.bottom - dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 6 : 8));
++                    int top = (int) (storyParams.originalAvatarRect.bottom - dp(useForceThreeLines || nebulaThreeLines() ? 6 : 8));
+                     int left;
+                     if (LocaleController.isRTL) {
+-                        left = (int) (storyParams.originalAvatarRect.left + dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 10 : 6));
++                        left = (int) (storyParams.originalAvatarRect.left + dp(useForceThreeLines || nebulaThreeLines() ? 10 : 6));
+                     } else {
+-                        left = (int) (storyParams.originalAvatarRect.right - dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 10 : 6));
++                        left = (int) (storyParams.originalAvatarRect.right - dp(useForceThreeLines || nebulaThreeLines() ? 10 : 6));
+                     }
+ 
+                     Theme.dialogs_onlineCirclePaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
+@@ -5255,12 +5276,12 @@
+                 hasCall = chat.call_active && chat.call_not_empty;
+                 if ((hasCall || chatCallProgress != 0) && rightFragmentOpenedProgress < 1f) {
+                     float checkProgress = checkBox != null && checkBox.isChecked() ? 1.0f - checkBox.getProgress() : 1.0f;
+-                    int top = (int) (storyParams.originalAvatarRect.bottom - dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 6 : 8));
++                    int top = (int) (storyParams.originalAvatarRect.bottom - dp(useForceThreeLines || nebulaThreeLines() ? 6 : 8));
+                     int left;
+                     if (LocaleController.isRTL) {
+-                        left = (int) (storyParams.originalAvatarRect.left + dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 10 : 6));
++                        left = (int) (storyParams.originalAvatarRect.left + dp(useForceThreeLines || nebulaThreeLines() ? 10 : 6));
+                     } else {
+-                        left = (int) (storyParams.originalAvatarRect.right - dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 10 : 6));
++                        left = (int) (storyParams.originalAvatarRect.right - dp(useForceThreeLines || nebulaThreeLines() ? 10 : 6));
+                     }
+ 
+                     if (rightFragmentOpenedProgress != 0) {
+@@ -6022,7 +6043,7 @@
+         } else if (message != null && message.messageOwner != null && message.messageOwner.fwd_from != null && message.messageOwner.fwd_from.from_name != null) {
+             return AndroidUtilities.escape(message.messageOwner.fwd_from.from_name);
+         } else if (fromUser != null) {
+-            if (useForceThreeLines || SharedConfig.useThreeLinesLayout) {
++            if (useForceThreeLines || nebulaThreeLines()) {
+                 if (UserObject.isDeleted(fromUser)) {
+                     return getString(R.string.HiddenName);
+                 } else {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -4463,15 +4463,18 @@
+             headerItem = menu.addItem(chat_menu_options, otherIcon);
+             updateTopicsPanelItem();
+             app.nebulagram.ui.NebulaChatStyle.savedMessagesMenuIcon(headerItem, UserObject.isUserSelf(currentUser));
++            final app.nebulagram.ui.NebulaChatMenuEditor nebulaEditor = new app.nebulagram.ui.NebulaChatMenuEditor(
++                    this, headerItem, currentChat == null ? 0 : ChatObject.isChannelAndNotMegaGroup(currentChat) ? 2 : 1);
+             headerItem.setSubMenuDelegate(new ActionBarMenuItem.ActionBarSubMenuItemDelegate() {
+                 @Override
+                 public void onShowSubMenu() {
++                    nebulaEditor.show();
+                     updateScrimSourceBitmap();
+                 }
+ 
+                 @Override
+                 public void onHideSubMenu() {
+-
++                    nebulaEditor.restore();
+                 }
+             });
+             otherIcon.addView(headerItem.getIconView());
+@@ -34156,6 +34159,11 @@
+                     }
+                 }
+                 app.nebulagram.ui.NebulaMessageMenuSettings.filter(items, icons, options);
++                if (options.contains(OPTION_REPLY) && app.nebulagram.ui.NebulaAwaitReply.eligible(selectedObject)) {
++                    items.add(app.nebulagram.ui.NebulaAwaitReply.label(selectedObject));
++                    icons.add(R.drawable.msg_markunread);
++                    options.add(7994);
++                }
+             // Only extend actions Telegram already offered after user filtering.
+             if (options.contains(OPTION_REPLY) && options.contains(OPTION_FORWARD)
+                     && nebulaPrivateReplyPeer(selectedObject) != 0) {
+@@ -35987,6 +35995,9 @@
+         }
+         boolean preserveDim = false;
+         switch (option) {
++            case 7994:
++                app.nebulagram.ui.NebulaAwaitReply.choose(this, selectedObject);
++                break;
+             case NEBULA_REPLY_PRIVATE:
+                 nebulaReplyToAuthor(selectedObject);
+                 break;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenuItem.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenuItem.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenuItem.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenuItem.java
+@@ -203,6 +203,8 @@
+     private int[] location;
+     private View selectedMenuView;
+     private Runnable showMenuRunnable;
++    public Runnable nebulaEditMenu;
++    private boolean nebulaEditing;
+     private int subMenuOpenSide;
+     private int yOffset;
+     private int xOffset;
+@@ -304,6 +306,8 @@
+ 
+     @Override
+     public boolean onTouchEvent(MotionEvent event) {
++        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) nebulaEditing = false;
++        if (nebulaEditing) return true;
+         // a sub menu in the overlay of the screen opens on a long press and takes the rest of that gesture:
+         // the item under the finger is chosen on release
+         final SimpleActionBarMenuOverlay overlay = getShownSubMenuOverlay();
+@@ -313,7 +317,7 @@
+         if (popupWindow != null && popupWindow.isShowing() && popupLayout != null) popupLayout.nebulaReveal.onTouch(event);
+         if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+             subMenuOpenedByGesture = false;
+-            if ((longClickEnabled || overlayMenu) && hasSubMenu() && !popupShown && !overlayShown) {
++            if ((longClickEnabled || overlayMenu || nebulaEditMenu != null) && hasSubMenu() && !popupShown && !overlayShown) {
+                 cancelShowMenuByLongPress();
+                 showMenuRunnable = () -> {
+                     showMenuRunnable = null;
+@@ -323,10 +327,18 @@
+                     if (overlayMenu) {
+                         performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                     }
++                    if (nebulaEditMenu != null) {
++                        nebulaEditing = true;
++                        setPressed(false);
++                        cancelLongPress();
++                        layoutLazyItems();
++                        nebulaEditMenu.run();
++                        return;
++                    }
+                     toggleSubMenu();
+                     subMenuOpenedByGesture = true;
+                 };
+-                AndroidUtilities.runOnUIThread(showMenuRunnable, overlayMenu ? ViewConfiguration.getLongPressTimeout() : 200);
++                AndroidUtilities.runOnUIThread(showMenuRunnable, overlayMenu || nebulaEditMenu != null ? ViewConfiguration.getLongPressTimeout() : 200);
+             }
+         } else if (event.getActionMasked() == MotionEvent.ACTION_MOVE) {
+             if (showMenuRunnable != null && !isInside(event, ViewConfiguration.get(getContext()).getScaledTouchSlop())) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+@@ -20277,6 +20277,7 @@
+                 getNotificationCenter().postNotificationName(NotificationCenter.replaceMessagesObjects, dialogId, gramMessages);
+             }
+         }
++        if (!scheduled) app.nebulagram.ui.NebulaAwaitReply.incoming(currentAccount, dialogId, messages);
+         getNotificationCenter().postNotificationName(NotificationCenter.didReceiveNewMessages, dialogId, messages, scheduled, mode);
+ 
+         if (lastMessage == null || scheduled) {

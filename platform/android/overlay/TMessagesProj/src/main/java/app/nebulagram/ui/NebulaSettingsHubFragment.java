@@ -80,6 +80,8 @@ public final class NebulaSettingsHubFragment extends BaseFragment {
                         () -> presentFragment(new NebulaSyncFragment())));
                 break;
             case APPEARANCE:
+                card.add(row(context, R.drawable.msg_customize, "Профили оформления","Appearance profiles",
+                        "Расписание, вид папок и обмен","Schedule, folders and sharing", () -> presentFragment(new NebulaLooksFragment())));
                 card.add(section(context, R.drawable.msg_customize, "Оформление", "Appearance",
                         NebulaSectionFragment.SECTION_APPEARANCE));
                 card.add(row(context, R.drawable.msg_palette, "Форма", "Shape", "Скругления и фото профиля", "Corners and profile photos",

@@ -11,7 +11,9 @@ public final class NebulaTaskReminder extends BroadcastReceiver {
     @Override public void onReceive(Context c,Intent intent){
         ApplicationLoader.postInitApplication();
         try {
+            if(intent.hasExtra("wait")){NebulaAwaitReply.fire(intent.getStringExtra("wait"));return;}
             if(Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())){
+                NebulaAwaitReply.restore();
                 for (int a : UserConfig.getAccountIds())if(UserConfig.getInstance(a).isClientActivated()){
                     long user=NebulaTasks.user(a);JSONArray all=NebulaTasks.read(user);for(int i=0;i<all.length();i++)NebulaTasks.schedule(user,all.getJSONObject(i));
                 }

@@ -2282,3 +2282,7 @@ ActionBar: снег и прокрутка счётчика; ProfileActivity, Pro
 ### 0561-floating-sheet-and-menu-surface.patch
 
 ActionBarPopupWindow рисует единую маску кнопки и панели. В стандартных списках BottomSheet и формах ScrollView без клавиатуры перетаскивание передаётся NebulaFloatingSheet. Вложенная прокрутка доступна в верхнем положении. Для собственных контроллеров камеры, редакторов и галереи сохраняются их обработчики жестов.
+
+### 0562-profiles-menu-and-followups.patch
+
+LaunchActivity проверяет расписание при возвращении. DialogCell применяет вид текущей папки. В ChatActivity удержание меню открывает редактор. Для отправленных сообщений доступно «Жду ответа». Прямые ответы попадают в MessagesController и отменяют локальное напоминание. Формат NG1 проверяется scripts/check-nebula-look.py.

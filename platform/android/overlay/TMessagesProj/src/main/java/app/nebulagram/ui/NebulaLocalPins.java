@@ -22,6 +22,8 @@ public final class NebulaLocalPins {
         return filterScopes.computeIfAbsent(filter.id, id -> "filter:" + id);
     }
     public static int compare(int account, MessagesController.DialogFilter filter, TLRPC.Dialog first, TLRPC.Dialog second) {
+        int waiting = NebulaAwaitReply.compare(account, first.id, second.id);
+        if (waiting != 0) return waiting;
         NebulaLocalPinStore.Snapshot state = snapshot(account); if (!state.enabled || state.orders.isEmpty()) return 0;
         int a = state.rank(scope(first.folder_id, filter), first.id), b = state.rank(scope(second.folder_id, filter), second.id);
         if (a < 0 && b < 0) return 0; if (a < 0) return 1; if (b < 0) return -1; return Integer.compare(a, b);
