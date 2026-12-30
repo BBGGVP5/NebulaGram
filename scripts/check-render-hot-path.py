@@ -331,6 +331,106 @@ class ReplyCheck {
     subprocess.run(['java', '-ea', '-cp', str(work), 'ReplyCheck'], check=True)
     print("Reply contrast: invisible and translucent edges, text, disabled plate and peer accents passed")
 
+    # Use the same computed ink for the bubble, long-press count and list of people who reacted.
+    reactions = (cells.parent / 'Components/Reactions/ReactionsLayoutInBubble.java').read_text(encoding='utf-8')
+    tabs = (cells.parent / 'Components/ReactionTabHolderView.java').read_text(encoding='utf-8')
+    assert 'button.fromTextColor = lastButton.blendedTextColor;' in reactions
+    assert 'textPaint.setColor(lastDrawnTextColor);' in reactions
+    assert 'scrimPreviewCounterDrawable.setTextColor(lastDrawnTextColor);' in reactions
+    assert 'applyReactionColors(' in method(tabs, 'public void setOutlineProgress(')
+    assert 'applyReactionColors(' in method(tabs, 'public void updateColors()')
+    check = '''import app.nebulagram.ui.NebulaContrast;
+class ReactionCheck {
+    static class Color {
+        static final int WHITE=-1, BLACK=0xff000000;
+        static int alpha(int c){return c>>>24;}
+    }
+    static class ColorUtils {
+        static int setAlphaComponent(int c,int a){return (c&0xffffff)|(a<<24);}
+        static int blendARGB(int a,int b,float f){
+            int out=0;
+            for(int s=0;s<=24;s+=8) out|=(int)(((a>>>s)&255)*(1-f)+((b>>>s)&255)*f)<<s;
+            return out;
+        }
+        static int compositeColors(int fg,int bg){
+            int a=fg>>>24,out=0xff000000;
+            for(int s=0;s<24;s+=8) out|=((((fg>>s)&255)*a+((bg>>s)&255)*(255-a))/255)<<s;
+            return out;
+        }
+    }
+    static class AndroidUtilities {static float computePerceivedBrightness(int c){return 0;}}
+    static class Theme {
+        static final int key_chat_inBubble=0,key_chat_outBubble=1,key_chat_compact_background=2,
+            key_chat_serviceBackground=3,key_actionBarDefaultSubmenuBackground=4,
+            key_chat_inReactionButtonText=5,key_chat_inReactionButtonTextSelected=6;
+        static int[] colors={0xff000000,-1,-1,0xff121212,0xff000000,-1,-1};
+        static int getColor(int k){return colors[k];}
+        static int getColor(int k,Theme p){return colors[k];}
+        static int getCompactOutBubbleColor(Theme p){return 0xff000000;}
+        static int multAlpha(int c,float f){return ColorUtils.setAlphaComponent(c,(int)((c>>>24)*f));}
+        static boolean isCurrentThemeDark(){return true;}
+        boolean isDark(){return true;}
+    }
+    static class ChatMessageCell {boolean compact; boolean isCompactMode(){return compact;}}
+    static class PorterDuff {enum Mode {MULTIPLY}}
+    static class PorterDuffColorFilter {int color; PorterDuffColorFilter(int c,PorterDuff.Mode m){color=c;}}
+    Theme resourcesProvider;
+    ChatMessageCell parentView=new ChatMessageCell();
+    boolean outgoing;
+    boolean isOutOwner(){return outgoing;}
+    float service,outlineProgress;
+    float getDrawServiceShaderBackground(){return service;}
+    int fromTextColor,textColor,serviceTextColor,blendedTextColor,lastDrawnTextColor;
+    int fromBackgroundColor,backgroundColor,serviceBackgroundColor,lastDrawnBackgroundColor;
+    int fromTagDotColor,lastDrawnTagDotColor;
+    ReactionCheck bgPaint=this,counterView=this,drawable=this;
+    int tabInk,tabFill;
+    void setColor(int c){tabFill=c;}
+    int getCurrentTextColor(){return tabInk;}
+    void setTextColor(int c){tabInk=c;}
+    PorterDuffColorFilter filter;
+    PorterDuffColorFilter getColorFilter(){return filter;}
+    void setColorFilter(PorterDuffColorFilter f){filter=f;}
+    ''' + method(reactions,'private int reactionSurface(') + method(reactions,'private static int blendReactionColor(') + method(reactions,'protected void updateColors(float progress)') + method(tabs,'private void applyReactionColors(') + '''
+    public static void main(String[] args) {
+        ReactionCheck r=new ReactionCheck();
+        r.textColor=-1; r.backgroundColor=0xfffafafa;
+        r.updateColors(1);
+        assert r.lastDrawnTextColor==Color.BLACK && r.lastDrawnBackgroundColor==0xfffafafa;
+        r.fromBackgroundColor=r.backgroundColor;
+        r.fromTextColor=r.blendedTextColor;
+        for(int i=0;i<=100;i++){
+            r.updateColors(i/100f);
+            assert r.lastDrawnTextColor==Color.BLACK : "count-only flash";
+        }
+        r.backgroundColor=0x27ffffff;
+        for(int i=0;i<=100;i++){
+            r.outlineProgress=i/100f;
+            r.updateColors(r.outlineProgress);
+            int visible=ColorUtils.compositeColors(r.lastDrawnBackgroundColor,Color.BLACK);
+            assert NebulaContrast.hasContrast(visible,r.lastDrawnTextColor,3f);
+            r.applyReactionColors(-1);
+            assert NebulaContrast.hasContrast(ColorUtils.compositeColors(r.tabFill,Color.BLACK),r.tabInk,3f);
+            assert r.filter.color==r.tabInk;
+        }
+        assert r.lastDrawnTextColor==-1 && r.tabInk==Color.BLACK;
+        r.outgoing=true; r.updateColors(1); assert r.lastDrawnTextColor==Color.BLACK;
+        r.parentView.compact=true; r.updateColors(1); assert r.lastDrawnTextColor==-1;
+        r.outgoing=false; r.updateColors(1); assert r.lastDrawnTextColor==Color.BLACK;
+        r.parentView.compact=false;
+        r.textColor=0xff8ad9ff; r.updateColors(1); assert r.lastDrawnTextColor==r.textColor;
+        r.textColor=0xff000000; r.backgroundColor=0xff111111; r.updateColors(1); assert r.lastDrawnTextColor==-1;
+        r.service=1; r.serviceBackgroundColor=-1; r.serviceTextColor=-1;
+        r.updateColors(1); assert r.lastDrawnTextColor==Color.BLACK;
+        r.serviceBackgroundColor=0; r.updateColors(1); assert r.lastDrawnTextColor==-1;
+    }
+}
+    '''
+    (work / 'ReactionCheck.java').write_text(check, encoding='utf-8')
+    subprocess.run(['javac', '-encoding', 'UTF-8', '-cp', str(work), str(work / 'ReactionCheck.java')], check=True)
+    subprocess.run(['java', '-ea', '-cp', str(work), 'ReactionCheck'], check=True)
+    print("Reaction contrast: selected, translucent, compact, service, count changes and reaction tabs passed")
+
     # Reuse a single button through theme switches, icon swaps and the old unfilled composer.
     enter = (cells.parent / 'Components/ChatActivityEnterView.java').read_text(encoding='utf-8')
     button = enter[enter.index('public void setResourceId(int resId)', enter.index('class SendButton ')):]

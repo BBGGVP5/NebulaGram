@@ -1,0 +1,129 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/Reactions/ReactionsLayoutInBubble.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/Reactions/ReactionsLayoutInBubble.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/Reactions/ReactionsLayoutInBubble.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/Reactions/ReactionsLayoutInBubble.java
+@@ -615,7 +615,7 @@
+                     button.animateFromY = lastButton.y;
+                     button.animateFromWidth = lastButton.width;
+ 
+-                    button.fromTextColor = lastButton.lastDrawnTextColor;
++                    button.fromTextColor = lastButton.blendedTextColor;
+                     button.fromBackgroundColor = lastButton.lastDrawnBackgroundColor;
+                     button.fromTagDotColor = lastButton.lastDrawnTagDotColor;
+                     button.animationType = ANIMATION_TYPE_MOVE;
+@@ -827,6 +827,8 @@
+         int serviceBackgroundColor;
+         int serviceTextColor;
+ 
++        // Interpolate theme colors only. Reusing the corrected ink makes an unchanged count flash grey.
++        private int blendedTextColor;
+         public int lastDrawnTextColor;
+         public int lastDrawnBackgroundColor;
+         public int lastDrawnTagDotColor;
+@@ -1228,9 +1230,42 @@
+             }
+         }
+ 
++        private int reactionSurface(int fill, float service) {
++            if (Color.alpha(fill) == 255) return fill;
++            final boolean out = isOutOwner();
++            int base;
++            if (parentView instanceof ChatMessageCell && ((ChatMessageCell) parentView).isCompactMode()) {
++                base = out ? Theme.getCompactOutBubbleColor(resourcesProvider) : Theme.getColor(Theme.key_chat_compact_background, resourcesProvider);
++            } else {
++                base = Theme.getColor(out ? Theme.key_chat_outBubble : Theme.key_chat_inBubble, resourcesProvider);
++            }
++            if (Color.alpha(base) < 255) {
++                final boolean dark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
++                base = ColorUtils.compositeColors(base, dark ? Color.BLACK : Color.WHITE);
++            }
++            if (service > 0f) {
++                final int serviceColor = Theme.getColor(Theme.key_chat_serviceBackground, resourcesProvider);
++                base = ColorUtils.compositeColors(Theme.multAlpha(serviceColor, service), base);
++            }
++            return ColorUtils.compositeColors(fill, base);
++        }
++
++        private static int blendReactionColor(int from, int to, float progress) {
++            // Avoid losing a channel value to float rounding during count-only animations.
++            if (from == to || progress == 1f) return to;
++            if (progress == 0f) return from;
++            return ColorUtils.blendARGB(from, to, progress);
++        }
++
+         protected void updateColors(float progress) {
+-            lastDrawnTextColor = ColorUtils.blendARGB(fromTextColor, ColorUtils.blendARGB(textColor, serviceTextColor, getDrawServiceShaderBackground()), progress);
+-            lastDrawnBackgroundColor = ColorUtils.blendARGB(fromBackgroundColor, ColorUtils.blendARGB(backgroundColor, serviceBackgroundColor, getDrawServiceShaderBackground()), progress);
++            final float service = getDrawServiceShaderBackground();
++            blendedTextColor = blendReactionColor(fromTextColor, blendReactionColor(textColor, serviceTextColor, service), progress);
++            lastDrawnBackgroundColor = blendReactionColor(fromBackgroundColor, blendReactionColor(backgroundColor, serviceBackgroundColor, service), progress);
++            // Resolve the chip before the shared counter/preview paints and the whole-button fade.
++            // Transparent chips over the wallpaper use Telegram's service label.
++            lastDrawnTextColor = service > 0f && Color.alpha(lastDrawnBackgroundColor) == 0
++                    ? blendedTextColor
++                    : app.nebulagram.ui.NebulaContrast.legible(blendedTextColor, reactionSurface(lastDrawnBackgroundColor, service));
+             lastDrawnTagDotColor = ColorUtils.blendARGB(fromTagDotColor, AndroidUtilities.computePerceivedBrightness(lastDrawnBackgroundColor) > .8f ? 0 : 0x5affffff, progress);
+         }
+ 
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ReactionTabHolderView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ReactionTabHolderView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ReactionTabHolderView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ReactionTabHolderView.java
+@@ -38,14 +38,7 @@
+     public void updateColors() {
+         try {
+             if (bgPaint != null && counterView != null && drawable != null) {
+-                final int backgroundSelectedColor = Theme.getColor(Theme.key_chat_inReactionButtonBackground);
+-                final int backgroundColor = ColorUtils.setAlphaComponent(backgroundSelectedColor, 0x10);
+-                final int textFinalColor = ColorUtils.blendARGB(Theme.getColor(Theme.key_chat_inReactionButtonText), Theme.getColor(Theme.key_chat_inReactionButtonTextSelected), outlineProgress);
+-                bgPaint.setColor(ColorUtils.blendARGB(backgroundColor, backgroundSelectedColor, outlineProgress));
+-                if (counterView.getCurrentTextColor() != textFinalColor) {
+-                    counterView.setTextColor(textFinalColor);
+-                    drawable.setColorFilter(new PorterDuffColorFilter(textFinalColor, PorterDuff.Mode.MULTIPLY));
+-                }
++                applyReactionColors(Theme.getColor(Theme.key_chat_inReactionButtonBackground));
+                 invalidate();
+             }
+         } catch (Exception e) {
+@@ -56,6 +49,9 @@
+     @Override
+     public void addColorKeys(java.util.HashSet<Integer> colors) {
+         colors.add(Theme.key_chat_inReactionButtonText);
++        colors.add(Theme.key_chat_inReactionButtonTextSelected);
++        colors.add(Theme.key_chat_inReactionButtonBackground);
++        colors.add(Theme.key_actionBarDefaultSubmenuBackground);
+     }
+     private Paint outlinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+     private Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+@@ -101,18 +97,23 @@
+         setOutlineProgress(outlineProgress);
+     }
+ 
++    private void applyReactionColors(int selected) {
++        final int fill = ColorUtils.blendARGB(ColorUtils.setAlphaComponent(selected, 0x10), selected, outlineProgress);
++        final int surface = ColorUtils.compositeColors(fill, Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground));
++        final int ink = ColorUtils.blendARGB(Theme.getColor(Theme.key_chat_inReactionButtonText),
++                Theme.getColor(Theme.key_chat_inReactionButtonTextSelected), outlineProgress);
++        final int color = app.nebulagram.ui.NebulaContrast.legible(ink, surface);
++        bgPaint.setColor(fill);
++        if (counterView.getCurrentTextColor() != color || drawable.getColorFilter() == null) {
++            counterView.setTextColor(color);
++            drawable.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.MULTIPLY));
++        }
++    }
++
+     public void setOutlineProgress(float outlineProgress) {
+         this.outlineProgress = outlineProgress;
+-        int backgroundSelectedColor = Theme.getColor(Theme.key_chat_inReactionButtonBackground);
+-        int backgroundColor = ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_chat_inReactionButtonBackground), 0x10);
+-
+-        int textSelectedColor = Theme.getColor(Theme.key_chat_inReactionButtonTextSelected);
+-        int textColor = Theme.getColor(Theme.key_chat_inReactionButtonText);
+-        int textFinalColor = ColorUtils.blendARGB(textColor, textSelectedColor, outlineProgress);
+-
+-        bgPaint.setColor(ColorUtils.blendARGB(backgroundColor, backgroundSelectedColor, outlineProgress));
+-        counterView.setTextColor(textFinalColor);
+-        drawable.setColorFilter(new PorterDuffColorFilter(textFinalColor, PorterDuff.Mode.MULTIPLY));
++        final int backgroundSelectedColor = Theme.getColor(Theme.key_chat_inReactionButtonBackground);
++        applyReactionColors(backgroundSelectedColor);
+ 
+         if (outlineProgress == 1f) {
+             ThemeBind.selectorBackground(overlaySelectorView, Theme.createSimpleSelectorRoundRectDrawable((int) radius, Color.TRANSPARENT, ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_chat_inReactionButtonTextSelected), (int) (0.3f * 255))), null, ThemeBind.alpha(Theme.key_chat_inReactionButtonTextSelected, (int) (0.3f * 255)));
