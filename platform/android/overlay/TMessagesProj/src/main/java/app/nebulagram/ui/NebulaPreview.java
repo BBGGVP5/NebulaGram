@@ -43,7 +43,7 @@ public class NebulaPreview extends View {
     private void loadAccount() {
         try {
             int account = org.telegram.messenger.UserConfig.selectedAccount;
-            org.telegram.tgnet.TLRPC.User self = org.telegram.messenger.MessagesController
+            org.telegram.tlgen.TLGen_User self = org.telegram.messenger.MessagesController
                     .getInstance(account)
                     .getUser(org.telegram.messenger.UserConfig.getInstance(account).clientUserId);
             if (self == null) {

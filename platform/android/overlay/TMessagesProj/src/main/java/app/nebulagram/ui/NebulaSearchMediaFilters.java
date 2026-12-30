@@ -1,5 +1,7 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
 import android.util.SparseArray;
@@ -32,7 +34,7 @@ public final class NebulaSearchMediaFilters {
 
     private NebulaSearchMediaFilters() {}
 
-    public static TLRPC.MessagesFilter filter(int account, int guid) {
+    public static TLGen_MessagesFilter filter(int account, int guid) {
         return create(type(account, guid));
     }
 
@@ -58,15 +60,15 @@ public final class NebulaSearchMediaFilters {
         }
     }
 
-    static TLRPC.MessagesFilter create(int type) {
+    static TLGen_MessagesFilter create(int type) {
         switch (type) {
-            case MEDIA: return new TLRPC.TL_inputMessagesFilterPhotoVideo();
-            case FILES: return new TLRPC.TL_inputMessagesFilterDocument();
-            case LINKS: return new TLRPC.TL_inputMessagesFilterUrl();
-            case MUSIC: return new TLRPC.TL_inputMessagesFilterMusic();
-            case VOICE: return new TLRPC.TL_inputMessagesFilterRoundVoice();
-            case GIFS: return new TLRPC.TL_inputMessagesFilterGif();
-            default: return new TLRPC.TL_inputMessagesFilterEmpty();
+            case MEDIA: return new TLGen_MessagesFilter_inputMessagesFilterPhotoVideo();
+            case FILES: return new TLGen_MessagesFilter_inputMessagesFilterDocument();
+            case LINKS: return new TLGen_MessagesFilter_inputMessagesFilterUrl();
+            case MUSIC: return new TLGen_MessagesFilter_inputMessagesFilterMusic();
+            case VOICE: return new TLGen_MessagesFilter_inputMessagesFilterRoundVoice();
+            case GIFS: return new TLGen_MessagesFilter_inputMessagesFilterGif();
+            default: return new TLGen_MessagesFilter_inputMessagesFilterEmpty();
         }
     }
 

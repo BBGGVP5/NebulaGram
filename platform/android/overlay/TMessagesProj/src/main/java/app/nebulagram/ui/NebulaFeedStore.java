@@ -1,5 +1,7 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import android.content.SharedPreferences;
 
 import org.telegram.messenger.ApplicationLoader;
@@ -31,12 +33,12 @@ public final class NebulaFeedStore {
     }
 
     /** Каналы, на которые подписан аккаунт, в порядке списка чатов. */
-    public static ArrayList<TLRPC.Chat> subscribedChannels(int account) {
-        ArrayList<TLRPC.Chat> result = new ArrayList<>();
+    public static ArrayList<TLGen_Chat> subscribedChannels(int account) {
+        ArrayList<TLGen_Chat> result = new ArrayList<>();
         MessagesController controller = MessagesController.getInstance(account);
-        for (TLRPC.Dialog dialog : new ArrayList<>(controller.getAllDialogs())) {
+        for (TLGen_Dialog dialog : new ArrayList<>(controller.getAllDialogs())) {
             if (dialog.id >= 0) continue;
-            TLRPC.Chat chat = controller.getChat(-dialog.id);
+            TLGen_Chat chat = controller.getChat(-dialog.id);
             if (chat != null && ChatObject.isChannelAndNotMegaGroup(chat) && !ChatObject.isNotInChat(chat)) result.add(chat);
         }
         return result;

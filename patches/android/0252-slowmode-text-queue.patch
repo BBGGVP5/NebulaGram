@@ -1,8 +1,7 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-index f15ae0e..2cd9bb6 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-@@ -12081,9 +12081,13 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -12643,9 +12643,13 @@ public class ChatActivityEnterView extends FrameLayout implements
          final String voiceSendText = nebulaVoiceSendText;
          final boolean allowConfirmFinal = allowConfirm && !animatorEphemeralMessageVisibility.getValue();
  
@@ -17,7 +16,7 @@ index f15ae0e..2cd9bb6 100644
                  if (delegate != null) {
                      delegate.scrollToSendingMessage();
                  }
-@@ -12105,7 +12109,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -12667,7 +12671,7 @@ public class ChatActivityEnterView extends FrameLayout implements
              }
              if (allowConfirmFinal && showConfirmAlert(() -> {
                  if (nebulaVoiceSendCurrent(voiceSendAttempt, voiceSendSource)) {
@@ -26,7 +25,7 @@ index f15ae0e..2cd9bb6 100644
                  }
              })) {
                  return;
-@@ -12113,7 +12117,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -12675,7 +12679,7 @@ public class ChatActivityEnterView extends FrameLayout implements
              if (!nebulaApplyVoiceText(voiceSendAttempt, voiceSendSource, voiceSendText)) return;
              dismissSendPreviewSent = true;
              if (videoToSendMessageObject != null) {
@@ -34,17 +33,29 @@ index f15ae0e..2cd9bb6 100644
 +                delegate.needStartRecordVideo(4, notify, nebulaScheduleDate, 0, voiceOnce ? 0x7FFFFFFF : 0, effectId, payStars);
                  sendButton.setEffect(effectId = 0);
                  hideRecordedAudioPanel(true);
-                 checkSendButton(true);
-@@ -12158,7 +12162,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+                 vmResetStop(true); // sent from the preview: no record state change follows to end the morph
+@@ -12728,19 +12732,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                          }
                      }
                  }
--                SendMessagesHelper.SendMessageParams params = SendMessagesHelper.SendMessageParams.of(audioToSend, null, audioToSendPath, dialog_id, replyingMessageObject, getThreadMessage(), null, null, null, null, notify, scheduleDate, 0, voiceOnce ? 0x7FFFFFFF : 0, null, null, false);
+-                SendMessagesHelper.SendMessageParams params = SendMessagesHelper.SendMessageParams.of(audioToSend, null, audioToSendPath, dialog_id, replyingMessageObject, getThreadMessage(), transcription != null ? transcription.text : null, null, null, null, notify, scheduleDate, 0, voiceOnce ? 0x7FFFFFFF : 0, null, null, false);
+-                if (transcription != null) {
+-                    params.transcribed = true;
+-                    if (transcription.timestamps != null) {
+-                        params.transcription_timestamps = new ArrayList<>();
+-                        for (int i = 0; i + 1 < transcription.timestamps.length; i += 2) {
+-                            final TLGen_TranscriptionTimestamp ts = new TLGen_TranscriptionTimestamp();
+-                            ts.offset = transcription.timestamps[i];
+-                            ts.time_ms = transcription.timestamps[i + 1];
+-                            params.transcription_timestamps.add(ts);
+-                        }
+-                    }
+-                }
 +                SendMessagesHelper.SendMessageParams params = SendMessagesHelper.SendMessageParams.of(audioToSend, null, audioToSendPath, dialog_id, replyingMessageObject, getThreadMessage(), null, null, null, null, notify, nebulaScheduleDate, 0, voiceOnce ? 0x7FFFFFFF : 0, null, null, false);
                  params.sendMessageChatArguments = parentFragment != null ? parentFragment.getMessageChatSendParams() : null;
                  params.effect_id = effectId;
                  params.payStars = payStars;
-@@ -12173,7 +12177,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -12755,7 +12747,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                  applyStoryToSendMessageParams(params);
                  SendMessagesHelper.getInstance(currentAccount).sendMessage(params);
                  if (delegate != null) {
@@ -53,7 +64,7 @@ index f15ae0e..2cd9bb6 100644
                  }
                  hideRecordedAudioPanel(true);
                  checkSendButton(true);
-@@ -12185,7 +12189,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -12767,7 +12759,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                  millisecondsRecorded = 0;
                  return;
              } else if (richDraftActive && richDraftMessage != null) {
@@ -62,11 +73,19 @@ index f15ae0e..2cd9bb6 100644
                  return;
              }
              CharSequence message = messageEditText == null ? "" : messageEditText.getTextToUse();
-@@ -12204,13 +12208,14 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -12786,21 +12778,14 @@ public class ChatActivityEnterView extends FrameLayout implements
              if (checkPremiumAnimatedEmoji(currentAccount, dialog_id, parentFragment, null, message)) {
                  return;
              }
 -            if (processSendingText(message, notify, scheduleDate, scheduleRepeatPeriod, payStars)) {
+-                if (isAgentModelBarShown() && messageEditText != null && keyboardVisible) {
+-                    // [AGENT-MODEL] the agent's answer is read next, not typed after: the keyboard goes once the message has
+-                    // flown into its bubble (the transition measures the field before the chat moves), or without a transition;
+-                    // only an open one: hiding a closed keyboard still cuts the list's scroll to the new message short
+-                    AndroidUtilities.cancelRunOnUIThread(agentHideKeyboardRunnable);
+-                    AndroidUtilities.runOnUIThread(agentHideKeyboardRunnable, 1000);
+-                    agentHideKeyboardAfterSend = true;
+-                }
 -                if (delegate.hasForwardingMessages() || (scheduleDate != 0 && !isInScheduleMode()) || isInScheduleMode()) {
 +            if (processSendingText(message, notify, nebulaScheduleDate, scheduleRepeatPeriod, payStars)) {
 +                if (nebulaQueued) app.nebulagram.ui.NebulaSlowModeQueue.sent(currentAccount, dialog_id, nebulaScheduleDate);
@@ -80,7 +99,7 @@ index f15ae0e..2cd9bb6 100644
                      }
                  } else {
                      messageTransitionIsRunning = false;
-@@ -12221,14 +12226,14 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -12811,14 +12796,14 @@ public class ChatActivityEnterView extends FrameLayout implements
                              messageEditText.setText("");
                          }
                          if (delegate != null) {
@@ -97,12 +116,12 @@ index f15ae0e..2cd9bb6 100644
                  }
              }
              updateSendButtonPaid();
-@@ -12761,8 +12766,22 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -13351,8 +13336,22 @@ public class ChatActivityEnterView extends FrameLayout implements
          return encryptedChat == null || AndroidUtilities.getPeerLayerVersion(encryptedChat.layer) >= 101;
      }
  
 +    private boolean nebulaCanQueueText() {
-+        TLRPC.Chat chat = parentFragment == null ? null : parentFragment.getCurrentChat();
++        TLGen_Chat chat = parentFragment == null ? null : parentFragment.getCurrentChat();
 +        return app.nebulagram.ui.NebulaFeatureSettings.enabled("slowmode_queue")
 +                && chat != null && chat.megagroup && chat.slowmode_enabled && !ChatObject.hasAdminRights(chat)
 +                && info != null && info.slowmode_seconds > 0 && info.slowmode_seconds <= 86400

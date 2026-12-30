@@ -70,14 +70,16 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.jav
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-@@ -1796,7 +1796,9 @@
-             backdropColorProgress = colorProgress;
-             backdropProgress = progressToGradient;
+@@ -1480,9 +1480,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                 canvas.saveLayerAlpha(0, 0, getMeasuredWidth(), y1, (int) (0xFF * (1f - headerBlurFactor)));
+             }
              if (y1 != 0) {
 -                paint.setColor(currentColor);
+-                updateBackgroundPaint();
+-                final float progressToGradient = (playProfileAnimation == 0 ? 1f : avatarAnimationProgress) * hasColorAnimated.set(hasColorById);
 +                final int nebulaPage = app.nebulagram.ui.NebulaProfileStyle.pageColor(listView);
 +                paint.setColor(nebulaPage != 0 && currentColor == getThemedColor(Theme.key_windowBackgroundGray)
 +                        ? nebulaPage : currentColor);
                  if (progressToGradient < 1) {
-                     // the header's colour (faded in by the transition already) only where the profile's colours aren't
-                     final float transition = playProfileAnimation == 0 ? 1f : avatarAnimationProgress;
+                     canvas.drawRect(0, 0, getMeasuredWidth(), y1, paint);
+                 }

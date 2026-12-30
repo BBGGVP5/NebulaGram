@@ -79,10 +79,9 @@ index a5f499f..994fd0c 100644
                  }
              }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index 9532bfc..2f4d290 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -3033,6 +3033,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -3053,6 +3053,7 @@ public class ChatActivity extends BaseFragment implements
              .addGlobal(NotificationCenter.emojiLoaded)
              .addGlobal(NotificationCenter.invalidateMotionBackground)
              .addGlobal(NotificationCenter.didSetNewWallpapper)
@@ -90,24 +89,26 @@ index 9532bfc..2f4d290 100644
              .addGlobal(NotificationCenter.didApplyNewTheme)
              .addGlobal(NotificationCenter.goingToPreviewTheme);
  
-@@ -3190,6 +3191,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -3209,7 +3210,8 @@ public class ChatActivity extends BaseFragment implements
+         }
  
  
-         agentBotChat = dialog_id > 0 && AppGlobalConfig.getInstance(currentAccount).agentBotIds.contains(dialog_id);
+-        messageStyleCompact = isCompactMode(); // [STYLE-PICKER]
++        agentBotChat = dialog_id > 0 && AppGlobalConfig.getInstance(currentAccount).agentBotIds.contains(dialog_id);
 +        app.nebulagram.ui.NebulaTheme.applyMaterialYou(ApplicationLoader.applicationContext);
          themeDelegate = parentThemeDelegate != null ? parentThemeDelegate : new ThemeDelegate();
          if (themeDelegate.isThemeChangeAvailable(false)) {
              observersGroup.addGlobal(NotificationCenter.needSetDayNightTheme);
-@@ -4339,7 +4341,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -4396,7 +4398,7 @@ public class ChatActivity extends BaseFragment implements
  
          if (chatMode == 0 && (threadMessageId == 0 || isTopic) && !UserObject.isReplyUser(currentUser) && !isReport()) {
-             TLRPC.UserFull userFull = null;
+             TLGen_UserFull userFull = null;
 -            if (currentUser != null) {
 +            if (currentUser != null && !app.nebulagram.ui.NebulaTheme.materialYouEnabled()) {
                  audioCallIconItem = menu.lazilyAddItem(call, R.drawable.call, themeDelegate);
                  audioCallIconItem.setContentDescription(LocaleController.getString(R.string.Call));
                  userFull = getMessagesController().getUserFull(currentUser.id);
-@@ -4671,6 +4673,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -4728,6 +4730,7 @@ public class ChatActivity extends BaseFragment implements
          if (chatMode == 0 && !isComments) {
              actionBar.setNebulaChatAvatarContainer(avatarContainer);
          }
@@ -115,7 +116,7 @@ index 9532bfc..2f4d290 100644
          actionBar.nebulaHeaderAccount = currentAccount;
          actionBar.invalidate();
          app.nebulagram.ui.NebulaChatStyle.header(actionBar,
-@@ -19528,6 +19531,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -19945,6 +19948,7 @@ public class ChatActivity extends BaseFragment implements
                  }*/ else {
                      showSearchAsIcon = false;
                  }
@@ -123,7 +124,7 @@ index 9532bfc..2f4d290 100644
                  if (showSearchAsIcon || showAudioCallAsIcon || UserObject.isBotForumWithEditableTopics(currentUser)) {
                      if (avatarContainer != null && avatarContainer.getLayoutParams() != null) {
                          // a saved chat has no menu button, but may have the sidebar's button next to the search
-@@ -21841,6 +21845,10 @@ public class ChatActivity extends BaseFragment implements
+@@ -22244,6 +22248,10 @@ public class ChatActivity extends BaseFragment implements
  
      @Override
      public void didReceivedNotification(int id, int account, final Object... args) {
@@ -134,7 +135,7 @@ index 9532bfc..2f4d290 100644
          if (id == NotificationCenter.messagesDidLoad) {
              didReceivedNotification_messagesDidLoad(id, account, args);
          } else {
-@@ -31371,11 +31379,33 @@ public class ChatActivity extends BaseFragment implements
+@@ -31847,11 +31855,33 @@ public class ChatActivity extends BaseFragment implements
          }
      }
  

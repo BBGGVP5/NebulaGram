@@ -47,7 +47,7 @@ index 8a2c408..3f1dc74 100644
          }
          for (int i = 0; i < dialogs.size(); i++) {
 -            long did = dialogs.get(i).id;
-             TLRPC.Dialog dialog = dialogs.get(i);
+             TLGen_Dialog dialog = dialogs.get(i);
 -            if (getMessagesController().isForum(did) || getMessagesController().isMonoForumWithManageRights(did)) {
 +            if (dialog == null || DialogObject.isFolderDialogId(dialog.id)) continue;
 +            boolean unread = dialog.unread_count > 0 || dialog.unread_mark;

@@ -1,12 +1,13 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import android.content.Context;
 import android.view.View;
 import android.widget.*;
 import org.telegram.messenger.*;
 import org.telegram.tgnet.Vector;
 import org.telegram.tgnet.TLRPC;
-import org.telegram.tgnet.tl.TL_bots;
 import org.telegram.ui.ActionBar.*;
 import static app.nebulagram.ui.NebulaText.text;
 
@@ -26,18 +27,18 @@ public final class NebulaBotsFragment extends BaseFragment {
                         "Profile, description, translations and management of this account's bots."));
         body.addView(hero);
         LinearLayout list=new LinearLayout(c);list.setOrientation(LinearLayout.VERTICAL);body.addView(list);
-        TLRPC.User self=UserConfig.getInstance(currentAccount).getCurrentUser();final long owner=self==null?0:self.id;
+        TLGen_User self=UserConfig.getInstance(currentAccount).getCurrentUser();final long owner=self==null?0:self.id;
         if (self!=null&&self.bot) {
             hero.setStatus(text("Это бот-аккаунт","Bot account"), true);
             list.addView(card(c, java.util.Collections.singletonList(self)));
         } else {
             hero.setStatus(text("Загрузка…","Loading…"));
-            request=getConnectionsManager().sendRequest(new TL_bots.getAdminedBots(),(response,error)->AndroidUtilities.runOnUIThread(()->{
+            request=getConnectionsManager().sendRequest(new TLMethod_bots_getAdminedBots(),(response,error)->AndroidUtilities.runOnUIThread(()->{
                 if(destroyed||owner!=UserConfig.getInstance(currentAccount).getClientUserId())return;
                 request=0;
                 if(!(response instanceof Vector)){hero.setStatus(text("Не удалось загрузить ботов","Could not load bots"));return;}
-                java.util.ArrayList<TLRPC.User> bots=new java.util.ArrayList<>();
-                for(Object value:((Vector<?>)response).objects)if(value instanceof TLRPC.User&&((TLRPC.User)value).bot)bots.add((TLRPC.User)value);
+                java.util.ArrayList<TLGen_User> bots=new java.util.ArrayList<>();
+                for(Object value:((Vector<?>)response).objects)if(value instanceof TLGen_User&&((TLGen_User)value).bot)bots.add((TLGen_User)value);
                 getMessagesController().putUsers(bots,false);
                 if(bots.isEmpty()){
                     hero.setStatus(text("Ботов нет","No bots"));
@@ -53,9 +54,9 @@ public final class NebulaBotsFragment extends BaseFragment {
         return fragmentView=NebulaSettingsLayout.wrap(c,actionBar,scroll);
     }
 
-    private NebulaCard card(Context c, java.util.List<TLRPC.User> bots) {
+    private NebulaCard card(Context c, java.util.List<TLGen_User> bots) {
         NebulaCard card=new NebulaCard(c);
-        for(TLRPC.User bot:bots){
+        for(TLGen_User bot:bots){
             String username=UserObject.getPublicUsername(bot);
             NebulaAccountRow row=new NebulaAccountRow(c,currentAccount,bot,UserObject.getUserName(bot),
                     username==null||username.isEmpty()?"":"@"+username,false,false);

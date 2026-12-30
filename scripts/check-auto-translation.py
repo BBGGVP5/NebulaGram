@@ -30,11 +30,12 @@ class NebulaAiAvailability { static boolean enabled(){return true;} }
 class DialogObject { static boolean isEncryptedDialog(long d){return false;} }
 class NebulaText { static String text(String ru,String en){return en;} }
 class TLRPC { static class Message { ArrayList<String> entities=new ArrayList<>(); String message="hello",translatedToLanguage; TL_textWithEntities translatedText; boolean noforwards; int ttl; }
- static class TL_textWithEntities { String text; ArrayList<String> entities=new ArrayList<>(); } static class Chat { boolean noforwards; } }
+ static class TL_textWithEntities { String text; ArrayList<String> entities=new ArrayList<>(); }  }
+class TLGen_Chat { boolean noforwards; }
 class MessageObject { TLRPC.Message messageOwner=new TLRPC.Message(); int id; boolean own,isRestrictedMessage; MessageObject(int id){this.id=id;}
  long getDialogId(){return 9;} int getId(){return id;} boolean isOutOwner(){return own;} boolean isSecretMedia(){return false;} boolean isSponsored(){return false;} }
 class TranslateController { static int cancellations; static boolean isTranslatable(MessageObject m){return true;} void cancelTranslations(long d){cancellations++;} }
-class MessagesController { static MessagesController getInstance(int a){return new MessagesController();} TLRPC.Chat getChat(long d){return null;} TranslateController getTranslateController(){return new TranslateController();} }
+class MessagesController { static MessagesController getInstance(int a){return new MessagesController();} TLGen_Chat getChat(long d){return null;} TranslateController getTranslateController(){return new TranslateController();} }
 class NotificationCenter { static final int messageTranslating=1,messageTranslated=2,dialogTranslate=3; static int starts,finishes;
  static NotificationCenter getInstance(int a){return new NotificationCenter();} void postNotificationName(int id,Object... args){if(id==1)starts++;if(id==2)finishes++;} }
 class AndroidUtilities { static final BlockingQueue<Runnable> ui=new LinkedBlockingQueue<>(); static void runOnUIThread(Runnable r){ui.add(r);} }

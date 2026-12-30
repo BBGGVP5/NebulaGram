@@ -1,5 +1,7 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import android.content.Context;
 import android.os.Bundle;
 import android.view.View;
@@ -14,10 +16,10 @@ public final class NebulaLockedChatsFragment extends BaseFragment {
     private LinearLayout content;
     public static String name(int account,long dialog) {
         if(DialogObject.isUserDialog(dialog)) {
-            TLRPC.User user=MessagesController.getInstance(account).getUser(dialog);
+            TLGen_User user=MessagesController.getInstance(account).getUser(dialog);
             if(user!=null)return UserObject.getUserName(user);
         }else if(DialogObject.isChatDialog(dialog)) {
-            TLRPC.Chat chat=MessagesController.getInstance(account).getChat(-dialog);if(chat!=null)return chat.title;
+            TLGen_Chat chat=MessagesController.getInstance(account).getChat(-dialog);if(chat!=null)return chat.title;
         }
         return text("Чат ","Chat ")+dialog;
     }

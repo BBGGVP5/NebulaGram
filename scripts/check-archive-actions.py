@@ -7,7 +7,7 @@ from pathlib import Path
 
 tree = Path(sys.argv[1]) / 'TMessagesProj/src/main/java/org/telegram'
 source = (tree / 'ui/DialogsActivity.java').read_text(encoding='utf-8')
-code = source[source.index('    private boolean nebulaCanRemoveArchived'):source.index('    private void showArchiveHelp()')]
+code = source[source.index('    private boolean nebulaCanRemoveArchived'):source.index('    private boolean hasStoryHintAudience()')]
 code = code.replace('app.nebulagram.ui.', '').replace('android.widget.', '').replace('android.os.', '')
 assert 'NebulaFeatureSettings.visibleDialogs' not in source
 assert 'true, this::nebulaLoadArchive' in source
@@ -32,10 +32,8 @@ public class ArchiveTest {
     }
     static class R {static class string {static int Delete;}}
     static String getString(int n){return "Delete";}
-    static class TLRPC {
-        static class Chat {}
-        static class Dialog {long id; int folder_id=1; Dialog(long id){this.id=id;}}
-    }
+    static class TLGen_Chat {}
+    static class TLGen_Dialog {long id; int folder_id=1; TLGen_Dialog(long id){this.id=id;}}
     static class DialogObject {
         static boolean isUserDialog(long id){return id > 0;}
         static boolean isEncryptedDialog(long id){return false;}
@@ -54,18 +52,18 @@ public class ArchiveTest {
         void show(){}
     }
     static class MessagesController {
-        Map<Long,TLRPC.Dialog> dialogs_dict=new LinkedHashMap<>();
+        Map<Long,TLGen_Dialog> dialogs_dict=new LinkedHashMap<>();
         boolean ready=true, transaction, loading;
         int pages;
         boolean isPromoDialog(long id, boolean b){return id==14;}
         Object getUser(long id){return id==16 ? null : new Object();}
         Object getEncryptedChat(int n){return null;}
-        TLRPC.Chat getChat(long id){return new TLRPC.Chat();}
+        TLGen_Chat getChat(long id){return new TLGen_Chat();}
         boolean isDialogsEndReached(int folder){return ready;}
         boolean isServerDialogsEndReached(int folder){return ready;}
         boolean isLoadingDialogs(int folder){return loading;}
         void loadDialogs(int folder,int offset,int size,boolean cached){check(folder==1);pages++;}
-        Collection<TLRPC.Dialog> getDialogs(int id){check(id==1);return dialogs_dict.values();}
+        Collection<TLGen_Dialog> getDialogs(int id){check(id==1);return dialogs_dict.values();}
         void setDialogsInTransaction(boolean t){transaction=t;}
         void checkIfFolderEmpty(int folder){check(folder==1);}
     }
@@ -103,14 +101,14 @@ public class ArchiveTest {
     boolean isPaused(){return false;}
     void showDialog(AlertDialog d){progress=d; d.visible=true;}
     UndoView getUndoView(){return new UndoView();}
-    void performDeleteOrClearDialogAction(int type,long id,TLRPC.Chat chat,boolean bot,boolean revoke){
+    void performDeleteOrClearDialogAction(int type,long id,TLGen_Chat chat,boolean bot,boolean revoke){
         check(mc.transaction && type==delete && !bot && !revoke && (chat!=null)==(id<0));
         removed.add(id);
     }
     static void check(boolean value){if(!value)throw new AssertionError();}
     public static void main(String[] args) {
         ArchiveTest host=new ArchiveTest();
-        for(long id:new long[]{1,-2,3,13,14,15,16,17,42}) mc.dialogs_dict.put(id,new TLRPC.Dialog(id));
+        for(long id:new long[]{1,-2,3,13,14,15,16,17,42}) mc.dialogs_dict.put(id,new TLGen_Dialog(id));
         mc.dialogs_dict.get(15L).folder_id=0;
         archive=false; host.nebulaLoadArchive();check(progress==null);
         archive=true; onlySelect=true; host.nebulaLoadArchive();check(progress==null);
@@ -123,7 +121,7 @@ public class ArchiveTest {
         owner=43;commit.run();check(removed.isEmpty());
         owner=42;host.nebulaLoadArchive();confirm.run();
         mc.dialogs_dict.get(1L).folder_id=0;
-        mc.dialogs_dict.put(5L,new TLRPC.Dialog(5));
+        mc.dialogs_dict.put(5L,new TLGen_Dialog(5));
         NebulaChatLocks.locked=3;
         commit.run();check(!mc.transaction && removed.equals(Arrays.asList(-2L)));
     }

@@ -200,16 +200,16 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/SimpleActionB
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.java
-@@ -338,7 +338,7 @@
+@@ -339,7 +339,7 @@ public class ItemOptions {
  
      private ItemOptions(ActionBarPopupWindow.ActionBarPopupWindowLayout parentLayout, Theme.ResourcesProvider resourcesProvider) {
          this.context = parentLayout.getContext();
 -        this.linearLayout = new LinearLayout(context);
 +        this.linearLayout = new app.nebulagram.ui.NebulaMenuRows(context);
          this.linearLayout.setOrientation(LinearLayout.VERTICAL);
-         this.resourcesProvider = Theme.getWindowsProvider(resourcesProvider);
+         this.resourcesProvider = resourcesProvider;
      }
-@@ -998,7 +998,7 @@
+@@ -999,7 +999,7 @@ public class ItemOptions {
      }
      public ItemOptions addSpaceGap(boolean vertical) {
          if (!(layout instanceof LinearLayout)) {
@@ -218,7 +218,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.
              ((LinearLayout) layout).setOrientation(vertical ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
              layout.addView(lastLayout, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, maxHeight > 0 ? maxHeight / AndroidUtilities.density : LayoutHelper.WRAP_CONTENT, Gravity.TOP));
          }
-@@ -1875,7 +1875,7 @@
+@@ -1876,7 +1876,7 @@ public class ItemOptions {
              menuGlassBg = bg;
  
              if (app.nebulagram.ui.NebulaMenuStyle.enabled()) {
@@ -227,7 +227,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.
              }
              bg.setSourceOffset(X + this.translateX, Y + this.translateY);
              if (layout != lastLayout && layout instanceof LinearLayout && ((LinearLayout) layout).getChildCount() > 1) {
-@@ -1885,7 +1885,7 @@
+@@ -1886,7 +1886,7 @@ public class ItemOptions {
                  for (int i = 0; i < layout.getChildCount(); i++) {
                      final View island = layout.getChildAt(i);
                      if (!(island instanceof ActionBarPopupWindow.ActionBarPopupWindowLayout)) continue;
@@ -236,7 +236,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ItemOptions.
                          .create(island, true)
                          .setColorProvider(glassColors)
                          .setPadding(dp(8))
-@@ -1902,6 +1902,9 @@
+@@ -1903,6 +1903,9 @@ public class ItemOptions {
          }
  
          lastLayout.nebulaReveal.setAnchor(scrimView, revealAnchorX, revealAnchorY);

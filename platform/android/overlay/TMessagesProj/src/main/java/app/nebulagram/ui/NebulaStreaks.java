@@ -1,5 +1,7 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Color;
@@ -262,7 +264,7 @@ public final class NebulaStreaks {
         if (dialogId == UserConfig.getInstance(account).getClientUserId()) {
             return;
         }
-        TLRPC.User user = MessagesController.getInstance(account).getUser(dialogId);
+        TLGen_User user = MessagesController.getInstance(account).getUser(dialogId);
         if (user != null && user.bot) {
             return;
         }

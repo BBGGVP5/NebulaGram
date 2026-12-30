@@ -39,10 +39,11 @@ class SettingsIconCheck {
  boolean nebulaSettingsTab=true; int nebulaSettingsAccount, children;
  final View imageView=new View(), textView=new View(); BackupImageView backupImageView;
  static class View { int visibility=VISIBLE; void setVisibility(int v){visibility=v;} }
- static class BackupImageView extends View { TLRPC.User user; BackupImageView(Object c){} void setRoundRadius(int r){} void clearImage(){user=null;} void setForUserOrChat(TLRPC.User u,AvatarDrawable a){user=u;} }
- static class AvatarDrawable { AvatarDrawable(TLRPC.User u){} }
- static class TLRPC { static class Photo {long photo_id=1;} static class User { Photo photo=new Photo(); } }
- static class UserConfig { static UserConfig[] accounts={new UserConfig(),new UserConfig()}; TLRPC.User user=new TLRPC.User(); static UserConfig getInstance(int a){return accounts[a];} TLRPC.User getCurrentUser(){return user;} }
+ static class BackupImageView extends View { TLGen_User user; BackupImageView(Object c){} void setRoundRadius(int r){} void clearImage(){user=null;} void setForUserOrChat(TLGen_User u,AvatarDrawable a){user=u;} }
+ static class AvatarDrawable { AvatarDrawable(TLGen_User u){} }
+ static class TLRPC { static class Photo {long photo_id=1;}  }
+static class TLGen_User { TLRPC.Photo photo=new TLRPC.Photo(); }
+ static class UserConfig { static UserConfig[] accounts={new UserConfig(),new UserConfig()}; TLGen_User user=new TLGen_User(); static UserConfig getInstance(int a){return accounts[a];} TLGen_User getCurrentUser(){return user;} }
  static class Gravity { static int CENTER_HORIZONTAL=1,TOP=2; }
  static class LayoutHelper { static Object createFrame(int a,int b,int c,int d,int e,int f,int g){return null;} }
  static class Bar {static boolean profile; static View lastIcon; static boolean settingsUsesAvatar(boolean photo){return photo&&!profile;} static void applyTabLabel(View icon,View label){lastIcon=icon;} }

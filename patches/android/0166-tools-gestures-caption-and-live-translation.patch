@@ -250,21 +250,22 @@ index 5d38c6d..fe591b6 100644
          public boolean allowNestedScroll;
          public Runnable onDismiss;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index c04a94a..88308db 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -10157,6 +10157,10 @@ public class ChatActivity extends BaseFragment implements
+@@ -10146,7 +10146,11 @@ public class ChatActivity extends BaseFragment implements
          translateButton = new TranslateButton(getContext(), this, themeDelegate) {
              @Override
              protected void onButtonClick() {
+-                if (getMessagesController().getTranslateController().hasDialogAccess(getDialogId())) {
 +                if (app.nebulagram.ui.NebulaAutoTranslate.enabled(currentAccount, getDialogId())) {
 +                    app.nebulagram.ui.NebulaAutoTranslate.showStatus(ChatActivity.this, getDialogId());
 +                    return;
 +                }
-                 if (getUserConfig().isPremium() || currentChat != null && currentChat.autotranslation) {
++                if (getUserConfig().isPremium() || currentChat != null && currentChat.autotranslation) {
                      getMessagesController().getTranslateController().toggleTranslatingDialog(getDialogId());
                  } else {
-@@ -25960,6 +25964,7 @@ public class ChatActivity extends BaseFragment implements
+                     MessagesController.getNotificationsSettings(currentAccount).edit().putInt("dialog_show_translate_count" + getDialogId(), 14).commit();
+@@ -26415,6 +26419,7 @@ public class ChatActivity extends BaseFragment implements
                  return;
              }
              updateMessageTranslation(messageObject, summary);
@@ -272,7 +273,7 @@ index c04a94a..88308db 100644
              if (args.length > 2 && (boolean) args[2]) {
                  checkTranslation(true);
              }
-@@ -25968,6 +25973,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -26423,6 +26428,7 @@ public class ChatActivity extends BaseFragment implements
              if (getDialogId() != messageObject.getDialogId()) {
                  return;
              }
@@ -341,10 +342,9 @@ index 46f6f86..1b8ca40 100644
          if (shownAiButton == show) return;
          if (show) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-index d38fa6a..137abff 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-@@ -8493,7 +8493,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -8872,7 +8872,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                  nebulaToolsVisible = true;
                  app.nebulagram.ui.NebulaMessageToolsFragment.show(parentFragment, new app.nebulagram.ui.NebulaMessageToolsFragment(currentAccount, dialog_id, source, value -> {
                      if (source.equals(messageEditText.getText().toString())) setFieldText(value);
@@ -353,7 +353,7 @@ index d38fa6a..137abff 100644
                      nebulaToolsVisible = false;
                      updateNebulaDraftTranslation();
                  });
-@@ -8788,7 +8788,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -9168,7 +9168,7 @@ public class ChatActivityEnterView extends FrameLayout implements
          final long dialogId = parentFragment != null ? parentFragment.getDialogId() : dialog_id;
          if (richDraftActive) {
              if (richDraftMessage == null) return;
@@ -362,7 +362,7 @@ index d38fa6a..137abff 100644
                  .setText(richDraftMessage)
                  .setOnUseRich(this::saveRichDraft)
                  .setOnSendRich(dialogId, (rich, scheduleDate, scheduleRepeatPeriod, notify) -> {
-@@ -8820,7 +8820,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -9200,7 +9200,7 @@ public class ChatActivityEnterView extends FrameLayout implements
          if (messageEditText == null) return;
          final long dialogId = parentFragment != null ? parentFragment.getDialogId() : dialog_id;
          final boolean wasAuto = AiAlways.get(currentAccount, aiDialogId()) != null; // [AI-REWRITE-MENU]
@@ -371,7 +371,7 @@ index d38fa6a..137abff 100644
          sheet.setOnHideListener(d -> {
              final boolean nowAuto = AiAlways.get(currentAccount, aiDialogId()) != null;
              // [AI-REWRITE-HINT] ON: the sheet closes with Auto-Rewrite on (just turned on, or Apply put a styled text in the
-@@ -8861,9 +8861,22 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -9241,10 +9241,22 @@ public class ChatActivityEnterView extends FrameLayout implements
              .show();
      }
  
@@ -388,14 +388,15 @@ index d38fa6a..137abff 100644
 +
      private boolean shownAiButton;
      private void showAiButton(boolean show_) {
--        final boolean show = (show_ || richDraftActive) && parentFragment != null && !parentFragment.isSecretChat() && (dictation == null || !dictation.isActive()); // [DICTATION] the styles island replaces it
+-        final boolean show = (show_ || richDraftActive) && parentFragment != null && !parentFragment.isSecretChat() && (dictation == null || !dictation.isActive()) // [DICTATION] the styles island replaces it
+-            && !isAgentModelBarShown(); // [AGENT-MODEL] the text goes over the whole field
 +        final boolean show = (show_ || richDraftActive) && parentFragment != null && !parentFragment.isSecretChat()
 +            && (dictation == null || !dictation.isActive())
 +            && (richDraftActive || !app.nebulagram.ui.NebulaTranslationSettings.shortcut());
  
          if (shownAiButton == show) return;
          if (show) {
-@@ -13438,6 +13451,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -14035,6 +14047,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                          app.nebulagram.ui.NebulaAppearance.iosComposer(),
                          giftButton != null && giftButton.getVisibility() == VISIBLE && attachVisible != 0 ? dp(DEFAULT_HEIGHT) : 0);
                  if (toolsParams.rightMargin != toolsInset) {
@@ -403,7 +404,7 @@ index d38fa6a..137abff 100644
                      toolsParams.rightMargin = toolsInset; nebulaToolsButton.setLayoutParams(toolsParams);
                  }
                  nebulaToolsButton.setColorFilter(getThemedColor(Theme.key_glass_defaultIcon));
-@@ -19620,6 +19634,10 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -21364,6 +21377,10 @@ public class ChatActivityEnterView extends FrameLayout implements
      protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
          super.onLayout(changed, left, top, right, bottom);
          nebulaComposerStyle.layout(emojiButton, attachButton, senderSelectView, aiButton, richButton);
@@ -414,7 +415,7 @@ index d38fa6a..137abff 100644
          updateNebulaDraftTranslation();
          if (botCommandLastPosition != -1 && botCommandsMenuContainer != null) {
              LinearLayoutManager layoutManager = (LinearLayoutManager) botCommandsMenuContainer.listView.getLayoutManager();
-@@ -19632,6 +19650,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -21376,6 +21393,7 @@ public class ChatActivityEnterView extends FrameLayout implements
  
      private void beginDelayedTransition() {
          animationParamsX.put(emojiButton, emojiButton.getX());
@@ -422,7 +423,7 @@ index d38fa6a..137abff 100644
          if (messageEditText != null) {
              animationParamsX.put(messageEditText, messageEditText.getX());
          }
-@@ -19753,6 +19772,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -21499,6 +21517,7 @@ public class ChatActivityEnterView extends FrameLayout implements
          emojiButtonPaddingAlpha = progress;
          updateEmojiButtonParams();
          emojiButton.setTranslationX(-leftPadding);
@@ -430,7 +431,7 @@ index d38fa6a..137abff 100644
          messageTextPaddingTranslationX = -leftPadding - (messageEditText == null ? 0 : dp(40) + (senderSelectView != null && senderSelectView.getVisibility() == View.VISIBLE ? dp(18) : 0)) * (1f - progress);
          if (recordDeleteImageView != null) {
              recordDeleteImageView.setTranslationX(-leftPadding);
-@@ -19937,6 +19957,11 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -21683,6 +21702,11 @@ public class ChatActivityEnterView extends FrameLayout implements
          emojiButton.setScaleX(emojiButtonPaddingScale * emojiButtonScale * dictScale);
          emojiButton.setScaleY(emojiButtonPaddingScale * emojiButtonScale * dictScale);
          emojiButton.setAlpha(emojiButtonPaddingAlpha * emojiButtonAlpha * (1f - emojiHidden));
@@ -522,21 +523,23 @@ index 1fcfadb..e3d6f02 100644
          if (shownAiButton == show) return;
          if (show) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/TranslateButton.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/TranslateButton.java
-index d72adc4..2c51aa6 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/TranslateButton.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/TranslateButton.java
-@@ -115,6 +115,10 @@ public class TranslateButton extends FrameLayout implements Theme.Colorable {
+@@ -115,7 +115,12 @@ public class TranslateButton extends FrameLayout implements Theme.Colorable {
          menuView.setScaleType(ImageView.ScaleType.CENTER);
          menuView.setImageResource(R.drawable.msg_mini_customize);
          menuView.setOnClickListener(e -> {
+-            if (MessagesController.getInstance(currentAccount).getTranslateController().hasDialogAccess(dialogId)) {
 +            if (app.nebulagram.ui.NebulaAutoTranslate.enabled(currentAccount, dialogId)) {
 +                fragment.presentFragment(new app.nebulagram.ui.NebulaTranslationFragment(currentAccount, dialogId));
 +                return;
 +            }
-             final TLRPC.Chat chat = MessagesController.getInstance(currentAccount).getChat(-dialogId);
-             if (UserConfig.getInstance(currentAccount).isPremium() || chat != null && chat.autotranslation) {
++            final TLGen_Chat chat = MessagesController.getInstance(currentAccount).getChat(-dialogId);
++            if (UserConfig.getInstance(currentAccount).isPremium() || chat != null && chat.autotranslation) {
                  onMenuClick();
-@@ -167,6 +171,10 @@ public class TranslateButton extends FrameLayout implements Theme.Colorable {
+             } else {
+                 onCloseClick();
+@@ -166,6 +171,10 @@ public class TranslateButton extends FrameLayout implements Theme.Colorable {
      }
  
      protected void onMenuClick() {
@@ -547,7 +550,7 @@ index d72adc4..2c51aa6 100644
          TranslateController translateController = MessagesController.getInstance(currentAccount).getTranslateController();
  
          final ActionBarPopupWindow.ActionBarPopupWindowLayout popupLayout = new ActionBarPopupWindow.ActionBarPopupWindowLayout(getContext(), R.drawable.popup_fixed_alert4, resourcesProvider, ActionBarPopupWindow.ActionBarPopupWindowLayout.FLAG_USE_SWIPEBACK);
-@@ -415,6 +423,11 @@ public class TranslateButton extends FrameLayout implements Theme.Colorable {
+@@ -414,6 +423,11 @@ public class TranslateButton extends FrameLayout implements Theme.Colorable {
      }
  
      public void updateText() {
@@ -557,8 +560,8 @@ index d72adc4..2c51aa6 100644
 +            return;
 +        }
          final TranslateController translateController = MessagesController.getInstance(currentAccount).getTranslateController();
-         final TLRPC.Chat chat = MessagesController.getInstance(currentAccount).getChat(-dialogId);
          if (translateController.isTranslatingDialog(dialogId)) {
+             String detectedLanguage = translateController.getDialogDetectedLanguage(dialogId);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 index fed6e16..3ea07b3 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java

@@ -17,7 +17,7 @@ index a9d8c51..bd242d3 100644
 +            if (app.nebulagram.ui.NebulaPhoneBlur.reveal(view)) return true; // NebulaGram: first tap shows the number
              if (editRow(view, position)) return true;
  
-             final TLRPC.User user = getMessagesController().getUser(userId);
+             final TLGen_User user = getMessagesController().getUser(userId);
 @@ -11122,7 +11124,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                      setAvatarSectionRow = rowCount++;
                  }
@@ -50,7 +50,7 @@ index a9d8c51..bd242d3 100644
                          detailCell.setTextAndValue(text, LocaleController.getString(isFragmentPhoneNumber ? R.string.AnonymousNumber : R.string.PhoneMobile), false);
 +                        if (phoneNumber != null) app.nebulagram.ui.NebulaPhoneBlur.apply(detailCell.textView); // NebulaGram
                      } else if (position == nebulaIdRow) {
-                         TLRPC.Chat idChat = currentChat != null ? currentChat : getMessagesController().getChat(chatId);
+                         TLGen_Chat idChat = currentChat != null ? currentChat : getMessagesController().getChat(chatId);
                          String label = userId != 0
 @@ -13954,6 +13958,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                              value = LocaleController.getString(R.string.NumberUnknown);
@@ -59,4 +59,4 @@ index a9d8c51..bd242d3 100644
 +                        app.nebulagram.ui.NebulaPhoneBlur.apply(detailCell.textView); // NebulaGram
                          detailCell.setContentDescriptionValueFirst(false);
                      } else if (position == setUsernameRow) {
-                         TLRPC.User user = UserConfig.getInstance(currentAccount).getCurrentUser();
+                         TLGen_User user = UserConfig.getInstance(currentAccount).getCurrentUser();

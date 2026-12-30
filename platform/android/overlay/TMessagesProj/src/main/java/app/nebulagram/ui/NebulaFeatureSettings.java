@@ -1,5 +1,7 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import android.content.SharedPreferences;
 import org.telegram.messenger.*;
 import org.telegram.tgnet.TLRPC;
@@ -41,19 +43,19 @@ public final class NebulaFeatureSettings {
     public static boolean silenceUnknown(int account, MessageObject message) {
         if (message == null || !enabled("mute_non_contacts") || message.isStoryPush || message.isReactionPush) return false;
         long id = message.getDialogId();
-        TLRPC.User user = MessagesController.getInstance(account).getUser(id);
+        TLGen_User user = MessagesController.getInstance(account).getUser(id);
         boolean contact = user != null && (user.contact || user.mutual_contact)
                 || ContactsController.getInstance(account).contactsDict.get(id) != null;
         return NebulaFeaturePolicy.silenceUnknown(true, id, contact,
                 id == UserConfig.getInstance(account).getClientUserId() || UserObject.isService(id));
     }
     private static final Set<String> pendingStories = new HashSet<>();
-    public static void archiveStories(int account, StoriesController controller, ArrayList<TL_stories.PeerStories> stories) {
+    public static void archiveStories(int account, StoriesController controller, ArrayList<TLGen_PeerStories> stories) {
         if (!enabled("auto_archive_stories")) return;
         long owner = UserConfig.getInstance(account).getClientUserId();
         if (owner == 0) return;
         int delay = 0;
-        for (TL_stories.PeerStories story : new ArrayList<>(stories)) {
+        for (TLGen_PeerStories story : new ArrayList<>(stories)) {
             long peer = DialogObject.getPeerDialogId(story.peer);
             if (peer == UserConfig.getInstance(account).getClientUserId() || peer == 0
                     || !enabled(peer > 0 ? "archive_user_stories" : "archive_channel_stories")) continue;
@@ -63,8 +65,8 @@ public final class NebulaFeatureSettings {
                 try {
                     if (owner != UserConfig.getInstance(account).getClientUserId()) return;
                     if (!enabled("auto_archive_stories") || !enabled(peer > 0 ? "archive_user_stories" : "archive_channel_stories")) return;
-                    TLRPC.User user = peer > 0 ? MessagesController.getInstance(account).getUser(peer) : null;
-                    TLRPC.Chat chat = peer < 0 ? MessagesController.getInstance(account).getChat(-peer) : null;
+                    TLGen_User user = peer > 0 ? MessagesController.getInstance(account).getUser(peer) : null;
+                    TLGen_Chat chat = peer < 0 ? MessagesController.getInstance(account).getChat(-peer) : null;
                     if (user != null && !user.stories_hidden || chat != null && !chat.stories_hidden)
                         controller.toggleHidden(peer, true, true, true);
                 } finally { pendingStories.remove(token); }

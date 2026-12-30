@@ -40,9 +40,10 @@ class RecordingTapCheck {
   static void cancelRunOnUIThread(Runnable r){tasks.removeIf(t->t==r);}
   static void drain(){List<Runnable> copy=new ArrayList<>(tasks);tasks.clear();copy.forEach(Runnable::run);}
  }
- static class TLRPC {static class Chat{}static class UserFull{boolean voice_messages_forbidden;}}
+ static class TLGen_Chat{}
+ static class TLGen_UserFull{boolean voice_messages_forbidden;}
  static class ChatObject {static boolean canSendVoice(Object c){return true;}static boolean canSendRoundVideo(Object c){return true;}}
- static class Fragment {TLRPC.Chat getCurrentChat(){return null;}TLRPC.UserFull getCurrentUserInfo(){return null;}long getDialogId(){return 1;}}
+ static class Fragment {TLGen_Chat getCurrentChat(){return null;}TLGen_UserFull getCurrentUserInfo(){return null;}long getDialogId(){return 1;}}
  static class MediaController {
   static final MediaController instance=new MediaController();int sends,cancels,pauses;
   static MediaController getInstance(){return instance;}
@@ -71,6 +72,8 @@ class RecordingTapCheck {
  static class Slide extends View {void setEnabled(boolean b){}void setSlideX(float x){}void setCancelToProgress(float x){}}
  static class Sender {void setEffect(long effect){}}
  static class Host extends View {
+  void vmHoldZoomReset(){} boolean vmHoldZoom(float x,float y){return false;}
+  void voiceLiveAttachTranscription(){} void vmHideControlsForSend(){} boolean isAgentChat(){return false;}
   static final int RECORD_STATE_SENDING=1,RECORD_STATE_CANCEL_BY_GESTURE=2;
   boolean isLiveComment,nebulaCameraChoicePending,nebulaIgnoreCameraChoiceRelease,nebulaRecordActionTap;
   boolean hasRecordVideo=true,calledRecordRunnable,recordAudioVideoRunnableStarted,recordingAudioVideo;
@@ -79,7 +82,7 @@ class RecordingTapCheck {
   long dialog_id=1,effectId;float startedDraggingX=-1,distCanMove=140,slideToCancelProgress=1,startTranslation;
   long millisecondsRecorded;View recordedAudioPanel=new View(),sizeNotifierLayout=new View(),controlsView=new View();
   View audioVideoButtonContainer=this;Fragment parentFragment=new Fragment();Object parentActivity=new Object(),resourcesProvider;
-  TLRPC.UserFull userInfo;Slide slideText=new Slide();Sender sendButton=new Sender();Circle recordCircle=new Circle();
+  TLGen_UserFull userInfo;Slide slideText=new Slide();Sender sendButton=new Sender();Circle recordCircle=new Circle();
   Runnable moveToSendStateRunnable,onFinishInitCameraRunnable=()->{};
   final Runnable recordAudioVideoRunnable=()->{starts++;calledRecordRunnable=true;recordAudioVideoRunnableStarted=false;recordingAudioVideo=true;};
   final Delegate delegate=new Delegate();

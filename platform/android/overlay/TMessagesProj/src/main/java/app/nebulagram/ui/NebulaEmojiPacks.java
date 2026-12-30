@@ -1,5 +1,7 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.tgnet.ConnectionsManager;
@@ -40,7 +42,7 @@ public final class NebulaEmojiPacks {
                 }
             }
         } else if (owner.reply_markup instanceof TLRPC.TL_replyKeyboardMarkup) {
-            for (TL_keyboard.KeyboardButtonRow row : ((TLRPC.TL_replyKeyboardMarkup) owner.reply_markup).rows) {
+            for (TLGen_KeyboardButtonRow row : ((TLRPC.TL_replyKeyboardMarkup) owner.reply_markup).rows) {
                 for (TL_keyboard.KeyboardButton button : row.buttons) {
                     if (button != null && button.style != null) addOnce(ids, button.style.icon);
                 }
@@ -50,19 +52,19 @@ public final class NebulaEmojiPacks {
     }
 
     public static boolean hasExtra(int account, MessageObject message) {
-        ArrayList<TLRPC.InputStickerSet> sets = new ArrayList<>();
+        ArrayList<TLGen_InputStickerSet> sets = new ArrayList<>();
         addExtra(account, message, sets);
         return !sets.isEmpty();
     }
 
     /** Appends the packs of resolved reaction and button emoji to {@code sets}, skipping ones already listed. */
-    public static void addExtra(int account, MessageObject message, List<TLRPC.InputStickerSet> sets) {
+    public static void addExtra(int account, MessageObject message, List<TLGen_InputStickerSet> sets) {
         for (long id : extraDocumentIds(message)) {
             TLRPC.Document document = AnimatedEmojiDrawable.findDocument(account, id);
-            TLRPC.InputStickerSet set = document == null ? null : MessageObject.getInputStickerSet(document);
+            TLGen_InputStickerSet set = document == null ? null : MessageObject.getInputStickerSet(document);
             if (set == null) continue;
             boolean found = false;
-            for (TLRPC.InputStickerSet existing : sets) {
+            for (TLGen_InputStickerSet existing : sets) {
                 if (existing.id == set.id) { found = true; break; }
             }
             if (!found) sets.add(set);
@@ -70,7 +72,7 @@ public final class NebulaEmojiPacks {
     }
 
     /** Long press on the packs row: refresh one pack, or all of them, from the server. */
-    public static void showRefresh(BaseFragment fragment, List<TLRPC.InputStickerSet> sets, Theme.ResourcesProvider resources) {
+    public static void showRefresh(BaseFragment fragment, List<TLGen_InputStickerSet> sets, Theme.ResourcesProvider resources) {
         if (fragment == null || fragment.getParentActivity() == null || sets.isEmpty()) return;
         int account = fragment.getCurrentAccount();
         CharSequence[] items = new CharSequence[sets.size() + 1];
@@ -79,9 +81,9 @@ public final class NebulaEmojiPacks {
         new AlertDialog.Builder(fragment.getParentActivity(), resources)
                 .setTitle(NebulaText.text("Наборы эмодзи", "Emoji packs"))
                 .setItems(items, (dialog, which) -> {
-                    List<TLRPC.InputStickerSet> chosen = which == 0 ? sets : sets.subList(which - 1, which);
+                    List<TLGen_InputStickerSet> chosen = which == 0 ? sets : sets.subList(which - 1, which);
                     int[] left = {chosen.size()}, failed = {0};
-                    for (TLRPC.InputStickerSet set : chosen) {
+                    for (TLGen_InputStickerSet set : chosen) {
                         refresh(account, set, ok -> {
                             if (!ok) failed[0]++;
                             if (--left[0] == 0) done(fragment, chosen.size(), failed[0]);
@@ -92,8 +94,8 @@ public final class NebulaEmojiPacks {
     }
 
     /** Re-fetches a pack with hash 0, so the server returns it whole even if a cached copy exists. */
-    static void refresh(int account, TLRPC.InputStickerSet set, org.telegram.messenger.Utilities.Callback<Boolean> onDone) {
-        TLRPC.TL_messages_getStickerSet request = new TLRPC.TL_messages_getStickerSet();
+    static void refresh(int account, TLGen_InputStickerSet set, org.telegram.messenger.Utilities.Callback<Boolean> onDone) {
+        TLMethod_messages_getStickerSet request = new TLMethod_messages_getStickerSet();
         request.stickerset = set;
         request.hash = 0;
         ConnectionsManager.getInstance(account).sendRequest(request, (response, error) -> org.telegram.messenger.AndroidUtilities.runOnUIThread(() -> {
@@ -111,7 +113,7 @@ public final class NebulaEmojiPacks {
         BulletinFactory.of(fragment).createSimpleBulletin(org.telegram.messenger.R.raw.done, text).show();
     }
 
-    private static String name(int account, TLRPC.InputStickerSet set) {
+    private static String name(int account, TLGen_InputStickerSet set) {
         TLRPC.TL_messages_stickerSet loaded = MediaDataController.getInstance(account).getStickerSet(set, true);
         if (loaded != null && loaded.set != null && loaded.set.title != null) return loaded.set.title;
         return set.short_name != null ? set.short_name : Long.toString(set.id);

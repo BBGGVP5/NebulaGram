@@ -39,7 +39,7 @@ public final class NebulaFeatureControls {
         for (int account : org.telegram.messenger.UserConfig.getAccountIds()) {
             if (!org.telegram.messenger.UserConfig.getInstance(account).isClientActivated()) continue;
             final int selectedAccount = account;
-            org.telegram.tgnet.TLRPC.User user = org.telegram.messenger.UserConfig.getInstance(account).getCurrentUser();
+            org.telegram.tlgen.TLGen_User user = org.telegram.messenger.UserConfig.getInstance(account).getCurrentUser();
             String name = user == null ? Integer.toString(account + 1) : org.telegram.messenger.UserObject.getUserName(user);
             card.add(new NebulaRow(parent.getContext()).title(text("Уведомления · ", "Notifications · ") + name)
                 .trailing(NebulaRow.TRAIL_SWITCH).checked(NebulaChatPreferences.notifications(account)).withClick(v -> {

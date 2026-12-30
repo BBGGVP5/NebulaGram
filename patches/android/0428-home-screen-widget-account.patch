@@ -110,7 +110,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ChatsWidgetServi
  import android.graphics.BitmapShader;
 @@ -50,41 +48,51 @@
      private RectF bitmapRect;
-     private LongSparseArray<TLRPC.Dialog> dialogs = new LongSparseArray<>();
+     private LongSparseArray<TLGen_Dialog> dialogs = new LongSparseArray<>();
      private LongSparseArray<MessageObject> messageObjects = new LongSparseArray<>();
 -    private boolean deleted;
 +    private final android.net.Uri adapterUri;
@@ -209,8 +209,8 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ChatsWidgetServi
 +        accountInstance = null;
 +        if (binding == null || !binding.valid(mContext)) return;
 +        accountInstance = binding.account();
-         ArrayList<TLRPC.User> users = new ArrayList<>();
-         ArrayList<TLRPC.Chat> chats = new ArrayList<>();
+         ArrayList<TLGen_User> users = new ArrayList<>();
+         ArrayList<TLGen_Chat> chats = new ArrayList<>();
          LongSparseArray<TLRPC.Message> messages = new LongSparseArray<>();
          accountInstance.getMessagesStorage().getWidgetDialogs(appWidgetId, 0, dids, dialogs, messages, users, chats);
 +        if (!binding.valid(mContext)) return;
@@ -218,7 +218,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ChatsWidgetServi
          accountInstance.getMessagesController().putChats(chats, true);
          messageObjects.clear();
 @@ -398,5 +409,6 @@
-             MessageObject messageObject = new MessageObject(accountInstance.getCurrentAccount(), messages.valueAt(a), (LongSparseArray<TLRPC.User>) null, null, false, true);
+             MessageObject messageObject = new MessageObject(accountInstance.getCurrentAccount(), messages.valueAt(a), (LongSparseArray<TLGen_User>) null, null, false, true);
              messageObjects.put(messages.keyAt(a), messageObject);
          }
 +        deleted = !binding.valid(mContext);
@@ -340,7 +340,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ContactsWidgetSe
 @@ -46,42 +44,52 @@
      private Paint roundPaint;
      private RectF bitmapRect;
-     private LongSparseArray<TLRPC.Dialog> dialogs = new LongSparseArray<>();
+     private LongSparseArray<TLGen_Dialog> dialogs = new LongSparseArray<>();
 -    private boolean deleted;
 +    private final android.net.Uri adapterUri;
 +    private NebulaWidgetBinding binding;
@@ -438,8 +438,8 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ContactsWidgetSe
 +        accountInstance = null;
 +        if (binding == null || !binding.valid(mContext)) return;
 +        accountInstance = binding.account();
-         ArrayList<TLRPC.User> users = new ArrayList<>();
-         ArrayList<TLRPC.Chat> chats = new ArrayList<>();
+         ArrayList<TLGen_User> users = new ArrayList<>();
+         ArrayList<TLGen_Chat> chats = new ArrayList<>();
          LongSparseArray<TLRPC.Message> messages = new LongSparseArray<>();
          accountInstance.getMessagesStorage().getWidgetDialogs(appWidgetId, 1, dids, dialogs, messages, users, chats);
 +        if (!binding.valid(mContext)) return;

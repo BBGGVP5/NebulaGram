@@ -1,33 +1,32 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
-index dde246a..e67c952 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
-@@ -357,6 +357,7 @@ public class MessageObject {
+@@ -361,6 +361,7 @@ public class MessageObject {
      public int totalAnimatedEmojiCount;
      private boolean layoutCreated;
      private int generatedWithMinSize;
 +    private boolean generatedWithWidePosts;
      private float generatedWithDensity;
      private boolean generatedWithCompactMode;
-     private float generatedWithFontSize;
-@@ -7083,7 +7084,7 @@ public class MessageObject {
+     private int generatedWithAvatarColumn;
+@@ -7099,7 +7100,7 @@ public class MessageObject {
              // A rich message fills its max width, so any change of it must regenerate the layout
              // (e.g. a Fold's inner tablet chat pane is only ~18dp wider than its cover screen).
              final int tolerance = type == TYPE_ARTICLE ? 0 : dp(52);
--            if (Math.abs(generatedWithMinSize - newMinSize) > tolerance || generatedWithDensity != AndroidUtilities.density || generatedWithFontSize != newFontSize || generatedWithCompactMode != isCompactMode()) {
+-            if (Math.abs(generatedWithMinSize - newMinSize) > tolerance || generatedWithDensity != AndroidUtilities.density || generatedWithFontSize != newFontSize || generatedWithCompactMode != isCompactMode() || generatedWithAvatarColumn != getCompactAvatarColumnWidth()) {
 +            if (generatedWithWidePosts != app.nebulagram.ui.NebulaWidePosts.enabledFor(this) || Math.abs(generatedWithMinSize - newMinSize) > tolerance || generatedWithDensity != AndroidUtilities.density || generatedWithFontSize != newFontSize || generatedWithCompactMode != isCompactMode()) {
                  layoutCreated = false;
              }
          }
-@@ -8764,6 +8765,7 @@ public class MessageObject {
-     public static final int COMPACT_IN_HORIZONTAL_PADDING = 16;
+@@ -8941,6 +8942,7 @@ public class MessageObject {
+     }
  
      public int getMaxMessageTextWidth() {
 +        generatedWithWidePosts = app.nebulagram.ui.NebulaWidePosts.enabledFor(this);
          int maxWidth = 0;
          if (AndroidUtilities.isTablet() && eventId != 0) {
              generatedWithMinSize = dp(530);
-@@ -8805,7 +8807,8 @@ public class MessageObject {
+@@ -8983,7 +8985,8 @@ public class MessageObject {
              }
          } else if (maxWidth == 0) {
              final boolean needDrawAvatarInternal = needDrawAvatarInternal();
@@ -38,10 +37,9 @@ index dde246a..e67c952 100644
                  // A rich message fills this width: the side menu shifts its bubble as far as the cell
                  // does (ChatMessageCell#getBackgroundDrawableLeft), one dp more as for the avatar.
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
-index ab59db1..6e408e4 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
-@@ -6294,9 +6294,13 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+@@ -6920,9 +6920,13 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
      }
  
      public MultiLayoutTypingAnimator botDraftTypingAnimator;
@@ -56,22 +54,22 @@ index ab59db1..6e408e4 100644
              currentMessageObject = null;
          }
          messageObject.isOutOwnerCached = null;
-@@ -6963,10 +6967,12 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+@@ -7591,10 +7595,12 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                  boolean measuredReactions = false;
  
                  final boolean isArticle = messageObject.type == MessageObject.TYPE_ARTICLE;
 +                final int textMargin = app.nebulagram.ui.NebulaWidePosts.textMargin(
 +                        widePosts && !messageObject.isSponsored(), isArticle, checkNeedDrawShareButton(messageObject));
                  if (AndroidUtilities.isTablet()) {
--                    maxWidth = (isArticle ? MessageObject.getTabletChatWidth() : AndroidUtilities.getMinTabletSide()) - dp((isArticle ? 40 : 80) + (isSideMenuEnabled ? ChatActivity.SIDE_MENU_WIDTH : drawAvatar ? 42 : 0));
+-                    maxWidth = (isArticle ? MessageObject.getTabletChatWidth() : AndroidUtilities.getMinTabletSide()) - dp((isArticle ? 40 : 80) + (isSideMenuEnabled ? ChatActivity.SIDE_MENU_WIDTH : drawAvatar ? 42 : getCompactAvatarColumnDp()));
 +                    maxWidth = (isArticle ? MessageObject.getTabletChatWidth() : AndroidUtilities.getMinTabletSide()) - dp(textMargin + (isSideMenuEnabled ? ChatActivity.SIDE_MENU_WIDTH : drawAvatar ? 42 : 0));
                  } else {
--                    maxWidth = Math.min(getParentWidth(), AndroidUtilities.displaySize.y) - dp((isArticle ? 40 : 80) + (isSideMenuEnabled ? ChatActivity.SIDE_MENU_WIDTH : drawAvatar ? 42 : 0));
+-                    maxWidth = Math.min(getParentWidth(), AndroidUtilities.displaySize.y) - dp((isArticle ? 40 : 80) + (isSideMenuEnabled ? ChatActivity.SIDE_MENU_WIDTH : drawAvatar ? 42 : getCompactAvatarColumnDp()));
 +                    maxWidth = Math.min(getParentWidth(), AndroidUtilities.displaySize.y) - dp(textMargin + (isSideMenuEnabled ? ChatActivity.SIDE_MENU_WIDTH : drawAvatar ? 42 : 0));
                  }
                  if (isCompactIn()) {
-                     // matches MessageObject#getMaxMessageTextWidth: full chat width minus 16dp on each side
-@@ -9191,7 +9197,13 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+                     // matches MessageObject#getMaxMessageTextWidth: full chat width minus 12dp on each side
+@@ -9839,7 +9845,13 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                          documentAttach = messageObject.getDocument();
                          documentAttachType = DOCUMENT_ATTACH_TYPE_ROUND;
                      } else {

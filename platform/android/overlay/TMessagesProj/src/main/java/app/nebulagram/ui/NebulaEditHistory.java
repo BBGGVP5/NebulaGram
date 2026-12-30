@@ -1,5 +1,7 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import android.content.SharedPreferences;
 import org.telegram.SQLite.SQLiteCursor;
 import org.telegram.SQLite.SQLiteDatabase;
@@ -56,8 +58,8 @@ public final class NebulaEditHistory {
     }
     private static boolean protectedPeer(int account, long peer) {
         MessagesController controller = MessagesController.getInstance(account);
-        if (peer < 0) { TLRPC.Chat chat = controller.getChat(-peer); return chat == null || chat.noforwards; }
-        TLRPC.UserFull full = controller.getUserFull(peer);
+        if (peer < 0) { TLGen_Chat chat = controller.getChat(-peer); return chat == null || chat.noforwards; }
+        TLGen_UserFull full = controller.getUserFull(peer);
         return full != null && (full.noforwards_my_enabled || full.noforwards_peer_enabled);
     }
     /** Called on Telegram's storage queue, before the native row is replaced. */

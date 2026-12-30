@@ -63,10 +63,10 @@ for mask in range(16):
     parts.append('\n}\n')
     json.loads(''.join(parts))
 for part in ['MediaStore.Downloads.EXTERNAL_CONTENT_URI', 'MediaStore.MediaColumns.RELATIVE_PATH', 'Environment.DIRECTORY_DOWNLOADS + "/NebulaGram/"',
-             'startsWith("FLOOD_WAIT_")', 'if (size <= 0 || size > options.sizeLimit) return "";', 'new TLRPC.TL_messages_getDialogs()', 'new TLRPC.TL_messages_getHistory()',
+             'startsWith("FLOOD_WAIT_")', 'if (size <= 0 || size > options.sizeLimit) return "";', 'new TLMethod_messages_getDialogs()', 'new TLMethod_messages_getHistory()',
              'loader.cancelLoadFile(document)', 'running != null && !running.state.finished', 'java.util.Collections.reverse(messages);',
-             'NebulaExportOptions.html(body)', 'NebulaExportOptions.json(body)', 'new TLRPC.TL_photos_getUserPhotos()', 'getStickerSets(org.telegram.messenger.MediaDataController.TYPE_IMAGE)',
-             'https://t.me/addstickers/', 'Writer page = text("other.html", "text/html");', 'new org.telegram.tgnet.tl.TL_stories.TL_stories_getPinnedStories()', 'unique("stories", name)']:
+             'NebulaExportOptions.html(body)', 'NebulaExportOptions.json(body)', 'new TLMethod_photos_getUserPhotos()', 'getStickerSets(org.telegram.messenger.MediaDataController.TYPE_IMAGE)',
+             'https://t.me/addstickers/', 'Writer page = text("other.html", "text/html");', 'new org.telegram.tlgen.TLMethod_stories_getPinnedStories()', 'unique("stories", name)']:
     assert part in task, part
 screen = (ui / 'NebulaExportFragment.java').read_text(encoding='utf-8')
 for part in ['t("Что экспортировать", "What to export")', 't("Лимит размера", "Size limit")', 't("Сохранение", "Saving")', 't("Продолжить в фоне", "Continue in Background")',

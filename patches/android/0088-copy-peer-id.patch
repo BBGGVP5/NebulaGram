@@ -11,7 +11,7 @@ index 4babd10..1e92872 100644
      private final static int bot_privacy = 44;
      private final static int delete_group = 45;
 @@ -2842,6 +2843,22 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
-                     TLRPC.User user = getMessagesController().getUser(userId);
+                     TLGen_User user = getMessagesController().getUser(userId);
                      if (AndroidUtilities.addToClipboard(getMessagesController().linkPrefix + "/" + UserObject.getPublicUsername(user))) {
                          BulletinFactory.of(ProfileActivity.this).createCopyLinkBulletin().show();
 +                } else if (id == nebula_copy_id) {
@@ -21,7 +21,7 @@ index 4babd10..1e92872 100644
 +                    if (userId != 0) {
 +                        value = app.nebulagram.ui.NebulaIds.user(userId);
 +                    } else {
-+                        TLRPC.Chat chat = getMessagesController().getChat(chatId);
++                        TLGen_Chat chat = getMessagesController().getChat(chatId);
 +                        value = org.telegram.messenger.ChatObject.isChannel(chat)
 +                                ? app.nebulagram.ui.NebulaIds.channel(chatId)
 +                                : app.nebulagram.ui.NebulaIds.group(chatId);

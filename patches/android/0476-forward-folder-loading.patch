@@ -11,7 +11,7 @@ index e6bc9c8fef78457fa3ca3318d7c74944aa0ca6ab..8bfd509d0cca4cf4ddd1675468d2d20d
                  for (int a = 0; a < new_dialogs_dict.size(); a++) {
                      long key = new_dialogs_dict.keyAt(a);
 @@ -11838,9 +11837,6 @@ public class MessagesController extends BaseController implements NotificationCe
-                     if (!isCacheLoad && value.draft instanceof TLRPC.TL_draftMessage) {
+                     if (!isCacheLoad && value.draft instanceof TLGen_DraftMessage_draftMessage) {
                          getMediaDataController().saveDraft(value.id, 0, value.draft, null, false);
                      }
 -                    if (value.folder_id != folderId) {
@@ -38,8 +38,8 @@ index e6bc9c8fef78457fa3ca3318d7c74944aa0ca6ab..8bfd509d0cca4cf4ddd1675468d2d20d
                          }
 @@ -20794,6 +20785,21 @@ public class MessagesController extends BaseController implements NotificationCe
          for (int a = 0, N = allDialogs.size(); a < N; a++) {
-             TLRPC.Dialog d = allDialogs.get(a);
-             if (d instanceof TLRPC.TL_dialog) {
+             TLGen_Dialog d = allDialogs.get(a);
+             if (d instanceof TLGen_Dialog_dialog) {
 +                // A cached folder member may predate the regular timeline cursor.
 +                // Keep its forward eligibility; don't widen the home feed itself.
 +                if (canAddToForward(d) && d.folder_id == 0) {
@@ -75,8 +75,8 @@ index e6bc9c8fef78457fa3ca3318d7c74944aa0ca6ab..8bfd509d0cca4cf4ddd1675468d2d20d
 -                    // другого — нет. Ставим их после основных, как там.
 -                    nebulaArchivedForward.add(d);
 -                }
-             } else if (d instanceof TLRPC.TL_dialogCommunity) {
-                 TLRPC.Chat chat = getChat(-d.id);
+             } else if (d instanceof TLGen_Dialog_dialogCommunity) {
+                 TLGen_Chat chat = getChat(-d.id);
                  if (chat == null || !chat.collapsed_in_dialogs) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
 index 2662b62f226f13f148e98488e80380525245329e..11145054cd0349da8908075d0f59cf29786b5ae4 100644
@@ -104,7 +104,7 @@ index 2662b62f226f13f148e98488e80380525245329e..11145054cd0349da8908075d0f59cf29
 +    }
 +
 +    private void loadFilterCachedDialogsInternal(HashSet<Long> excludeDialogIds, LinkedHashSet<Long> targetDids) {
-         TLRPC.messages_Dialogs dialogs = new TLRPC.TL_messages_dialogs();
+         TLGen_messages_Dialogs dialogs = new TLGen_messages_Dialogs_dialogs();
              ArrayList<TLRPC.EncryptedChat> encryptedChats = new ArrayList<>();
              SQLiteCursor cursor = null;
              try {

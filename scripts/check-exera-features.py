@@ -14,11 +14,11 @@ media = read(java / 'messenger/MediaDataController.java')
 start = media.index('public void searchMessagesInChat(String query, long dialogId, long mergeDialogId, int guid, int direction, long replyMessageId, boolean internal')
 body = media[start:media.index('\n    public ', start + 10)]
 assert body.count('NebulaSearchMediaFilters.filter(currentAccount, guid)') == 2, 'both search requests must take the chosen filter'
-assert 'TL_inputMessagesFilterEmpty' not in body, 'a search request still ignores the filter'
+assert 'TLGen_MessagesFilter_inputMessagesFilterEmpty' not in body, 'a search request still ignores the filter'
 
 filters = read(ui / 'NebulaSearchMediaFilters.java')
 for name in ['PhotoVideo', 'Document', 'Url', 'Music', 'RoundVoice', 'Gif']:
-    assert 'TL_inputMessagesFilter' + name + '()' in filters, name + ' filter missing'
+    assert 'TLGen_MessagesFilter_inputMessagesFilter' + name + '()' in filters, name + ' filter missing'
 assert re.search(r'ORDER = \{MEDIA, FILES, LINKS, MUSIC, VOICE, GIFS\}', filters)
 
 chat = read(java / 'ui/ChatActivity.java')

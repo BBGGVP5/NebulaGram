@@ -10,7 +10,7 @@ index fc0db3e..7c613b4 100644
 +        if (info == null || info.slowmode_seconds <= 0 || ChatObject.isIgnoredChatRestrictionsForBoosters(info)) {
 +            return false;
 +        }
-+        TLRPC.Chat chat = accountInstance.getMessagesController().getChat(info.id);
++        TLGen_Chat chat = accountInstance.getMessagesController().getChat(info.id);
 +        return chat == null || (chat.slowmode_enabled && !ChatObject.hasAdminRights(chat));
 +    }
 +
@@ -42,7 +42,7 @@ index fc0db3e..7c613b4 100644
  
      public void checkRoundVideo() {
 @@ -12789,7 +12801,7 @@ public class ChatActivityEnterView extends FrameLayout implements
-         TLRPC.Chat chat = parentFragment == null ? null : parentFragment.getCurrentChat();
+         TLGen_Chat chat = parentFragment == null ? null : parentFragment.getCurrentChat();
          return app.nebulagram.ui.NebulaFeatureSettings.enabled("slowmode_queue")
                  && chat != null && chat.megagroup && chat.slowmode_enabled && !ChatObject.hasAdminRights(chat)
 -                && info != null && info.slowmode_seconds > 0 && info.slowmode_seconds <= 86400
@@ -55,7 +55,7 @@ index fc0db3e..7c613b4 100644
              long did = (Long) args[3];
              Integer newMsgId = (Integer) args[1];
 -            if (did == dialog_id && info != null && info.slowmode_seconds != 0 && !MessageObject.isEphemeralMessageId(newMsgId)) {
--                TLRPC.Chat chat = accountInstance.getMessagesController().getChat(info.id);
+-                TLGen_Chat chat = accountInstance.getMessagesController().getChat(info.id);
 -                if (chat != null && !ChatObject.hasAdminRights(chat) && !ChatObject.isIgnoredChatRestrictionsForBoosters(chat)) {
 -                    info.slowmode_next_send_date = ConnectionsManager.getInstance(currentAccount).getCurrentTime() + info.slowmode_seconds;
 -                    info.flags |= 262144;

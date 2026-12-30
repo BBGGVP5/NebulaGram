@@ -1,8 +1,7 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-index e9b6eef..34e347f 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-@@ -1113,12 +1113,34 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -1124,12 +1124,34 @@ public class ChatActivityEnterView extends FrameLayout implements
  
      private boolean recordAudioVideoRunnableStarted;
      private boolean calledRecordRunnable;
@@ -37,16 +36,16 @@ index e9b6eef..34e347f 100644
              delegate.onPreAudioVideoRecord();
              calledRecordRunnable = true;
              recordAudioVideoRunnableStarted = false;
-@@ -4388,6 +4410,8 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -4688,6 +4710,8 @@ public class ChatActivityEnterView extends FrameLayout implements
+                     vmHoldZoomReset();
                  }
-                 createRecordCircle();
                  if (motionEvent.getAction() == MotionEvent.ACTION_DOWN) {
 +                    if (nebulaCameraChoicePending) return true;
 +                    nebulaIgnoreCameraChoiceRelease = false;
                      if (recordCircle.isSendButtonVisible()) {
                          if (dictHoldMode && !isInVideoMode()) { // [DICT-VOICE] the locked circle sends the text, not the voice
                              // (on the lift, not the press: a long press is the send button's options, as for any text)
-@@ -4482,6 +4506,10 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -4784,6 +4808,10 @@ public class ChatActivityEnterView extends FrameLayout implements
                      }
                      return true;
                  } else if (motionEvent.getAction() == MotionEvent.ACTION_UP || motionEvent.getAction() == MotionEvent.ACTION_CANCEL) {

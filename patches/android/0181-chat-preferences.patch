@@ -25,7 +25,7 @@ index dc7b5bb..245e03e 100644
 +                        if (app.nebulagram.ui.NebulaChatPreferences.unmuted() && mutedDialogs.indexOfKey(did) >= 0) continue;
                          if (DialogObject.isUserDialog(did)) {
                              for (int i = 0; i < 2; i++) {
-                                 LongSparseArray<TLRPC.User> dict = i == 0 ? usersDict : encUsersDict;
+                                 LongSparseArray<TLGen_User> dict = i == 0 ? usersDict : encUsersDict;
 @@ -3903,6 +3906,7 @@ public class MessagesStorage extends BaseController {
                      }
                      for (int b = 0, N2 = filter.neverShow.size(); b < N2; b++) {
@@ -33,7 +33,7 @@ index dc7b5bb..245e03e 100644
 +                        if (app.nebulagram.ui.NebulaChatPreferences.unmuted() && mutedDialogs.indexOfKey(did) >= 0) continue;
                          if (DialogObject.isUserDialog(did)) {
                              for (int i = 0; i < 2; i++) {
-                                 LongSparseArray<TLRPC.User> dict = i == 0 ? usersDict : encUsersDict;
+                                 LongSparseArray<TLGen_User> dict = i == 0 ? usersDict : encUsersDict;
 @@ -7234,6 +7238,7 @@ public class MessagesStorage extends BaseController {
                      flags |= MessagesController.DIALOG_FILTER_FLAG_ONLY_ARCHIVED;
                  }
@@ -85,7 +85,7 @@ index dc7b5bb..245e03e 100644
 +                        if (app.nebulagram.ui.NebulaChatPreferences.unmuted() && mutedDialogs.indexOfKey(did) >= 0) continue;
                          if (DialogObject.isUserDialog(did)) {
                              for (int i = 0; i < 2; i++) {
-                                 LongSparseArray<TLRPC.User> dict = i == 0 ? usersDict : encUsersDict;
+                                 LongSparseArray<TLGen_User> dict = i == 0 ? usersDict : encUsersDict;
 @@ -7378,6 +7384,7 @@ public class MessagesStorage extends BaseController {
                      }
                      for (int b = 0, N2 = filter.neverShow.size(); b < N2; b++) {
@@ -138,7 +138,7 @@ index dc7b5bb..245e03e 100644
 +                        if (!app.nebulagram.ui.NebulaChatPreferences.unmuted() && (flags & MessagesController.DIALOG_FILTER_FLAG_EXCLUDE_MUTED) != 0 && dialogsToUpdateMentions != null) {
                              for (int b = 0, N2 = dialogsToUpdateMentions.size(); b < N2; b++) {
                                  long did = dialogsToUpdateMentions.keyAt(b);
-                                 TLRPC.Chat chat = chatsDict.get(-did);
+                                 TLGen_Chat chat = chatsDict.get(-did);
 @@ -7544,6 +7551,7 @@ public class MessagesStorage extends BaseController {
                          }
                          for (int b = 0, N2 = filter.alwaysShow.size(); b < N2; b++) {
@@ -153,20 +153,21 @@ index dc7b5bb..245e03e 100644
                          long did = filter.neverShow.get(b);
 +                        if (app.nebulagram.ui.NebulaChatPreferences.unmuted() && mutedDialogs.indexOfKey(did) >= 0) continue;
                          if (DialogObject.isUserDialog(did)) {
-                             TLRPC.User user = usersDict.get(did);
+                             TLGen_User user = usersDict.get(did);
                              if (user != null) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
-index 2539acf..35759a4 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
-@@ -3414,6 +3414,7 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -3414,7 +3414,8 @@ public class NotificationsController extends BaseController implements Notificat
      }
  
      private void playInChatSound() {
+-        if (!inChatSoundEnabled || MediaController.getInstance().isCapturingAudio()) {
 +        if (!app.nebulagram.ui.NebulaChatPreferences.notifications(currentAccount)) return;
-         if (!inChatSoundEnabled || MediaController.getInstance().isRecordingAudio()) {
++        if (!inChatSoundEnabled || MediaController.getInstance().isRecordingAudio()) {
              return;
          }
+         try {
 @@ -4192,6 +4193,7 @@ public class NotificationsController extends BaseController implements Notificat
      }
  
@@ -176,10 +177,9 @@ index 2539acf..35759a4 100644
              dismissNotification();
              return;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
-index dc4f87a..17b265e 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
-@@ -15866,6 +15866,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+@@ -16677,6 +16677,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
          final boolean isInWelcomeMessages = delegate != null && delegate.getChatMode() == ChatActivity.MODE_WELCOME_MESSAGES;
          if ((messageObject.messageOwner.flags & TLRPC.MESSAGE_FLAG_HAS_VIEWS) != 0 && !isInWelcomeMessages) {
              currentViewsString = String.format("%s", LocaleController.formatShortNumber(Math.max(1, messageObject.messageOwner.views), null));
@@ -188,27 +188,29 @@ index dc4f87a..17b265e 100644
              viewsTextWidth = (int) Math.ceil(Theme.chat_timePaint.measureText(currentViewsString));
              float drawableWidth = Theme.chat_msgInViewsDrawable.getIntrinsicWidth() * (Theme.chat_timePaint.getTextSize() - dp(2)) / Theme.chat_msgInViewsDrawable.getIntrinsicHeight();
              timeWidth += viewsTextWidth + drawableWidth + dp(10);
-@@ -21810,6 +21812,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+@@ -22811,6 +22813,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
      }
  
      public void drawTime(Canvas canvas, float alpha, boolean fromParent) {
 +        if (currentMessageObject != null && currentMessageObject.isAnyKindOfSticker() && app.nebulagram.ui.NebulaChatPreferences.stickerTime() == 2) return;
-         if (!drawFromPinchToZoom && delegate != null && delegate.getPinchToZoomHelper() != null && delegate.getPinchToZoomHelper().isInOverlayModeFor(this) && shouldDrawTimeOnMedia()) {
-             return;
+         if (!morphDraws(MORPH_TIME) || stylePreview != null && isCompactIn() && !isCompactTimeInName() || isCompactRunFollowUp()) {
+             alpha = 0;
          }
-@@ -21932,6 +21935,12 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+@@ -22937,7 +22940,13 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
              Theme.chat_timePaint.setAlpha((int) (Theme.chat_timePaint.getAlpha() * alpha));
          }
          canvas.save();
+-        if (drawPinnedBottom && !shouldDrawTimeOnMedia() && !isCompactTimeInName() && !isCompactTimeAfterText()) {
 +        if (currentMessageObject.isAnyKindOfSticker() && app.nebulagram.ui.NebulaChatPreferences.stickerTime() == 1 && timeLayout != null) {
 +            float desiredX = currentMessageObject.isOutOwner() ? photoImage.getImageX() - timeWidth - dp(12) : photoImage.getImageX2() + dp(12);
 +            if (desiredX >= dp(8) && desiredX + timeWidth <= getMeasuredWidth() - dp(8))
 +                canvas.translate(desiredX - timeX, photoImage.getCenterY() - timeLayout.getHeight()/2f - getTimeY(0));
 +        }
 +
-         if (drawPinnedBottom && !shouldDrawTimeOnMedia() && !isCompactTimeInName()) {
++        if (drawPinnedBottom && !shouldDrawTimeOnMedia() && !isCompactTimeInName()) {
              canvas.translate(0, dp(2));
          }
+         boolean bigRadius = false;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 index e0ff985..3bd10b0 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java

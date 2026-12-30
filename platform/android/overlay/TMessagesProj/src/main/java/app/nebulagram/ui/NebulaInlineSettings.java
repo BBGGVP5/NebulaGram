@@ -70,7 +70,7 @@ public final class NebulaInlineSettings {
         String chosen = defaultCurrency();
         if (!chosen.isEmpty()) return chosen;
         try {
-            org.telegram.tgnet.TLRPC.User user = UserConfig.getInstance(account).getCurrentUser();
+            org.telegram.tlgen.TLGen_User user = UserConfig.getInstance(account).getCurrentUser();
             String code = user == null ? null : NebulaInlineCurrency.byPhone(user.phone);
             if (code != null) return code;
         } catch (RuntimeException ignored) { }

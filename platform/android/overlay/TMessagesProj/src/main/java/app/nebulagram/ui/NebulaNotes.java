@@ -1,5 +1,7 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import static app.nebulagram.ui.NebulaText.text;
 
 import android.content.SharedPreferences;
@@ -88,13 +90,13 @@ public final class NebulaNotes {
     public static void sync(int account, Runnable changed) {
         long user = owner(account);
         if (user == 0 || !syncEnabled(account) || !busy.add(user)) return;
-        TLRPC.TL_messages_search req = new TLRPC.TL_messages_search();
-        req.peer = new TLRPC.TL_inputPeerSelf(); req.q = NebulaNoteDocument.MARKER.trim();
-        req.filter = new TLRPC.TL_inputMessagesFilterEmpty(); req.limit = 100;
+        TLMethod_messages_search req = new TLMethod_messages_search();
+        req.peer = new TLGen_InputPeer_inputPeerSelf(); req.q = NebulaNoteDocument.MARKER.trim();
+        req.filter = new TLGen_MessagesFilter_inputMessagesFilterEmpty(); req.limit = 100;
         ConnectionsManager.getInstance(account).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
             try {
-                if (owner(account) != user || !syncEnabled(account) || error != null || !(response instanceof TLRPC.messages_Messages)) return;
-                TLRPC.messages_Messages result = (TLRPC.messages_Messages) response;
+                if (owner(account) != user || !syncEnabled(account) || error != null || !(response instanceof TLGen_messages_Messages)) return;
+                TLGen_messages_Messages result = (TLGen_messages_Messages) response;
                 SortedMap<Long, NebulaNoteDocument.Entry> remote = new TreeMap<>();
                 Map<Integer, Remote> messages = new TreeMap<>();
                 for (TLRPC.Message m : result.messages) {
@@ -117,19 +119,19 @@ public final class NebulaNotes {
                     Remote existing = messages.get(i);
                     if (existing != null && body.equals(existing.text)) continue;
                     if (existing == null && i >= pages.size()) continue;
-                    TLObject request;
+                    org.telegram.tgnet.TLMethod<?> request;
                     if (existing != null) {
-                        TLRPC.TL_messages_editMessage edit = new TLRPC.TL_messages_editMessage();
-                        edit.peer = new TLRPC.TL_inputPeerSelf(); edit.id = existing.id; edit.message = body; edit.flags = 2048; edit.no_webpage = true;
+                        TLMethod_messages_editMessage edit = new TLMethod_messages_editMessage();
+                        edit.peer = new TLGen_InputPeer_inputPeerSelf(); edit.id = existing.id; edit.message = body; edit.flags = 2048; edit.no_webpage = true;
                         request = edit;
                     } else {
                         TLRPC.TL_messages_sendMessage send = new TLRPC.TL_messages_sendMessage();
-                        send.peer = new TLRPC.TL_inputPeerSelf(); send.message = body; send.no_webpage = true; send.silent = true;
+                        send.peer = new TLGen_InputPeer_inputPeerSelf(); send.message = body; send.no_webpage = true; send.silent = true;
                         long random = Utilities.random.nextLong(); send.random_id = random == 0 ? 1 : random;
                         request = send;
                     }
                     ConnectionsManager.getInstance(account).sendRequest(request, (r, e) -> {
-                        if (r instanceof TLRPC.Updates) MessagesController.getInstance(account).processUpdates((TLRPC.Updates) r, false);
+                        if (r instanceof TLGen_Updates) MessagesController.getInstance(account).processUpdates((TLGen_Updates) r, false);
                     });
                 }
             } catch (Exception e) {
@@ -144,7 +146,7 @@ public final class NebulaNotes {
 
     private static boolean contact(int account, long dialog) {
         if (dialog <= 0) return false;
-        TLRPC.User user = MessagesController.getInstance(account).getUser(dialog);
+        TLGen_User user = MessagesController.getInstance(account).getUser(dialog);
         return user != null && user.contact && !user.bot;
     }
     /** Contacts with Telegram's own note show only that row, unless an older local note still exists. */

@@ -1,13 +1,12 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ImageReceiver.java b/TMessagesProj/src/main/java/org/telegram/messenger/ImageReceiver.java
-index 0a60742..96c8e02 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/ImageReceiver.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/ImageReceiver.java
-@@ -1876,6 +1876,21 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
+@@ -1834,6 +1834,25 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
      }
  
      public boolean draw(Canvas canvas) {
 +        if (staticThumbDrawable instanceof AvatarDrawable && imageW > 0 && imageH > 0) {
-+            boolean forum = currentParentObject instanceof TLRPC.Chat && ((TLRPC.Chat) currentParentObject).forum;
++            boolean forum = currentParentObject instanceof TLGen_Chat && ((TLGen_Chat) currentParentObject).forum;
 +            {
 +                // Четыре угла, а не один радиус: форма фото профиля ими и
 +                // задаётся. Массив переиспользуется — это вызывается на каждый
@@ -21,10 +20,14 @@ index 0a60742..96c8e02 100644
 +                if (changed) setRoundRadius(nebulaAvatarCorners.clone());
 +            }
 +        }
-         return draw(canvas, null);
-     }
- 
-@@ -2535,7 +2550,10 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
++        return draw(canvas, null);
++    }
++
++    public boolean draw(Canvas canvas, BackgroundThreadDrawHolder backgroundThreadDrawHolder) {
+         boolean result = false;
+         if (gradientBitmap != null && currentImageKey != null) {
+             canvas.save();
+@@ -2465,7 +2484,10 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
          return forcePreview;
      }
  
@@ -304,10 +307,9 @@ index cef18c2..6839714 100644
  
      @Override
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index 995cd05..9532bfc 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -1067,6 +1067,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -1073,6 +1073,7 @@ public class ChatActivity extends BaseFragment implements
      private float scrimPaintAlpha = 0f;
      private boolean scrimProgressDirection;
      private View scrimView;
@@ -315,7 +317,7 @@ index 995cd05..9532bfc 100644
      private float nebulaScrimTop, nebulaScrimSourceTop, nebulaScrimScale = 1f;
      private float scrimViewAlpha = 1f;
      private float scrimViewProgress = 0f;
-@@ -1967,6 +1968,12 @@ public class ChatActivity extends BaseFragment implements
+@@ -1976,6 +1977,12 @@ public class ChatActivity extends BaseFragment implements
  
          @Override
          public boolean hasDoubleTap(View view, int position) {
@@ -328,16 +330,25 @@ index 995cd05..9532bfc 100644
              if (isQuickRepliesOrWelcomeMessagesMode()) return false;
              // A double tap over a widget is the widget's (dblclick, docs/sdk-v1.md §5.5): the reaction is outside it.
              if (view instanceof ChatMessageCell && ((ChatMessageCell) view).isWidgetPress()) return false;
-@@ -1990,7 +1997,7 @@ public class ChatActivity extends BaseFragment implements
-             } else {
+@@ -1991,8 +1998,15 @@ public class ChatActivity extends BaseFragment implements
+             if (!available) {
                  return false;
              }
+-            final MessageObject messageObject = ChatCells.getPrimaryMessageObject(view);
 -            return messageObject != null && !messageObject.isDateObject && !messageObject.isSending() && messageObject.canSetReaction() && !messageObject.isEditing() && !actionBar.isActionModeShowed() && !isSecretChat() && !isInScheduleMode() && !messageObject.isSponsored();
++            MessageObject messageObject;
++            if (view instanceof ChatMessageCell) {
++                messageObject = ((ChatMessageCell) view).getPrimaryMessageObject();
++            } else if (view instanceof ChatActionCell) {
++                messageObject = ((ChatActionCell) view).getMessageObject();
++            } else {
++                return false;
++            }
 +            return messageObject != null && !messageObject.isDateObject && !messageObject.isSending() && (messageObject.canSetReaction() || (messageObject.isOutOwner() && app.nebulagram.ui.NebulaAppearance.ownDoubleTap() != 0)) && !messageObject.isEditing() && !actionBar.isActionModeShowed() && !isSecretChat() && !isInScheduleMode() && !messageObject.isSponsored();
          }
  
          @Override
-@@ -2009,6 +2016,13 @@ public class ChatActivity extends BaseFragment implements
+@@ -2011,6 +2025,13 @@ public class ChatActivity extends BaseFragment implements
              } else {
                  return;
              }
@@ -351,7 +362,7 @@ index 995cd05..9532bfc 100644
              if (messageObject.isSecret() || !messageObject.canSetReaction() || messageObject.isExpiredStory() || messageObject.type == MessageObject.TYPE_JOINED_CHANNEL) {
                  return;
              }
-@@ -4199,6 +4213,10 @@ public class ChatActivity extends BaseFragment implements
+@@ -4249,6 +4270,10 @@ public class ChatActivity extends BaseFragment implements
          avatarContainer = new ChatAvatarContainer(context, this, currentEncryptedChat != null, themeDelegate) {
              @Override
              protected boolean onAvatarClick() {
@@ -362,7 +373,7 @@ index 995cd05..9532bfc 100644
                  if (currentUser != null && currentUser.linked_community_id != 0) {
                      showDialog(new CommunitySheet(ChatActivity.this, currentUser.linked_community_id));
                      return true;
-@@ -11440,6 +11458,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -11556,6 +11581,7 @@ public class ChatActivity extends BaseFragment implements
      }
  
      private void dimBehindView(float value, boolean blur, boolean hidePagedownButtons) {
@@ -370,7 +381,7 @@ index 995cd05..9532bfc 100644
          boolean enable = value > 0;
          if (enable && scrimView instanceof ChatMessageCell && scrimViewReaction == null && scrimViewTask == null) {
              blur |= app.nebulagram.ui.NebulaAppearance.messageMenuBlur();
-@@ -11472,6 +11491,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -11588,6 +11614,7 @@ public class ChatActivity extends BaseFragment implements
  
              if (blur) {
                  ScrimOptions.makeGlobalBlurBitmaps((bitmapBg, bitmapOptions) -> {
@@ -378,7 +389,7 @@ index 995cd05..9532bfc 100644
                      scrimBlurBitmap = bitmapBg;
                      scrimBlurBitmapPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
                      scrimBlurBitmapPaint.setShader(scrimBlurBitmapShader = new BitmapShader(scrimBlurBitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
-@@ -11482,13 +11502,13 @@ public class ChatActivity extends BaseFragment implements
+@@ -11598,13 +11625,13 @@ public class ChatActivity extends BaseFragment implements
                  });
              }
          } else {
@@ -394,7 +405,7 @@ index 995cd05..9532bfc 100644
              if (fragmentView != null) {
                  fragmentView.invalidate();
              }
-@@ -11516,6 +11536,10 @@ public class ChatActivity extends BaseFragment implements
+@@ -11632,6 +11659,10 @@ public class ChatActivity extends BaseFragment implements
                          cell.invalidate();
                      }
                      setScrimView(null);
@@ -405,7 +416,7 @@ index 995cd05..9532bfc 100644
                      nebulaScrimScale = 1f;
                      nebulaScrimTop = nebulaScrimSourceTop = 0;
                      scrimViewTask = null;
-@@ -34114,8 +34138,8 @@ public class ChatActivity extends BaseFragment implements
+@@ -34559,8 +34590,8 @@ public class ChatActivity extends BaseFragment implements
                  scrimPopupContainerLayout.measure(View.MeasureSpec.makeMeasureSpec(dp(1000), View.MeasureSpec.AT_MOST),
                          View.MeasureSpec.makeMeasureSpec(menuLimit, View.MeasureSpec.AT_MOST));
                  height = scrimPopupContainerLayout.getMeasuredHeight();
@@ -416,7 +427,7 @@ index 995cd05..9532bfc 100644
                  MessageObject.GroupedMessages group = ((ChatMessageCell) v).getCurrentMessagesGroup();
                  if (group != null) {
                      for (int i = 0; i < chatListView.getChildCount(); i++) {
-@@ -34133,6 +34157,50 @@ public class ChatActivity extends BaseFragment implements
+@@ -34578,6 +34609,50 @@ public class ChatActivity extends BaseFragment implements
                  popupY = (int) placement.menuTop;
                  maxY = totalHeight - height - dp(8);
              }
@@ -467,7 +478,7 @@ index 995cd05..9532bfc 100644
              final int finalPopupX = scrimPopupX = popupX;
              final int finalPopupY = scrimPopupY = popupY;
              scrimPopupContainerLayout.setMaxHeight(maxY + height - popupY);
-@@ -35039,6 +35107,10 @@ public class ChatActivity extends BaseFragment implements
+@@ -35487,6 +35562,10 @@ public class ChatActivity extends BaseFragment implements
          }
          boolean preserveDim = false;
          switch (option) {
@@ -478,9 +489,9 @@ index 995cd05..9532bfc 100644
              case OPTION_RETRY: {
                  final MessageObject object = selectedObject;
                  final MessageObject.GroupedMessages group = selectedObjectGroup;
-@@ -47313,6 +47385,12 @@ public class ChatActivity extends BaseFragment implements
+@@ -47842,6 +47921,12 @@ public class ChatActivity extends BaseFragment implements
          }
-         allowPin = allowPin && message.getId() > 0 && (message.messageOwner.action == null || message.messageOwner.action instanceof TLRPC.TL_messageActionEmpty) && !message.isExpiredStory() && message.type != MessageObject.TYPE_STORY_MENTION;
+         allowPin = allowPin && message.getId() > 0 && (message.messageOwner.action == null || message.messageOwner.action instanceof TLGen_MessageAction_messageActionEmpty) && !message.isExpiredStory() && message.type != MessageObject.TYPE_STORY_MENTION;
          boolean noforwards = isPeerNoForwards() || message.messageOwner.noforwards || getDialogId() == UserObject.VERIFY;
 +        if (!noforwards && !TextUtils.isEmpty(message.messageOwner.message)) {
 +            items.add(app.nebulagram.ui.NebulaText.text("Спросить ИИ", "Ask AI"));
@@ -536,7 +547,7 @@ index 6806292..00cff98 100644
 +
 +    public static GlassTabView createMainTab(Context context, Theme.ResourcesProvider resourcesProvider, TabAnimation tabAnimation, int stringRes, boolean accountAvatar) {
 +        if (accountAvatar && tabAnimation == TabAnimation.SETTINGS) {
-             TLRPC.User self = UserConfig.getInstance(UserConfig.selectedAccount).getCurrentUser();
+             TLGen_User self = UserConfig.getInstance(UserConfig.selectedAccount).getCurrentUser();
              if (self != null && self.photo != null && self.photo.photo_id != 0) {
                  return createAvatar(context, resourcesProvider, UserConfig.selectedAccount, stringRes);
 @@ -479,6 +489,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
@@ -610,8 +621,8 @@ index ab27e27..fb3fa0f 100644
 +                return;
 +            }
              isGlobalSearch = searchViewPager.dialogsSearchAdapter.isGlobalSearch(position);
-             if (obj instanceof TLRPC.User) {
-                 dialogId = ((TLRPC.User) obj).id;
+             if (obj instanceof TLGen_User) {
+                 dialogId = ((TLGen_User) obj).id;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
 index 771dc14..a6fba08 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java

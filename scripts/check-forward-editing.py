@@ -24,9 +24,11 @@ public class Check {
   static class Message {Object rich_message; boolean noforwards,invert_media;int ttl_period,destroyTime;
    String message="original",attachPath="cached";MessageMedia media;ArrayList<Object> entities=new ArrayList<>();}
   static class Migration {long channel_id=77;}
-  static class Chat {boolean noforwards; Migration migrated_to;} static class UserFull {boolean noforwards_my_enabled,noforwards_peer_enabled;}
+
   static class MessageEntity {}
  }
+static class TLGen_Chat {boolean noforwards; TLRPC.Migration migrated_to;}
+ static class TLGen_UserFull {boolean noforwards_my_enabled,noforwards_peer_enabled;}
  static class MessageObject {
   static final int TYPE_TEXT=0; int currentAccount,type,id=1; long group,dialog=123; int kind; boolean secret,blur,spoiler;
   TLRPC.Message messageOwner=new TLRPC.Message();
@@ -40,10 +42,10 @@ public class Check {
  static class EditedMessage extends MessageObject {MessageObject source=new MessageObject();}
  static class DialogObject {static boolean isEncryptedDialog(long x){return false;}}
  static class MessagesController {
-  static TLRPC.Chat chat = new TLRPC.Chat(), migrated = new TLRPC.Chat(); static TLRPC.UserFull user = new TLRPC.UserFull();
+  static TLGen_Chat chat = new TLGen_Chat(), migrated = new TLGen_Chat(); static TLGen_UserFull user = new TLGen_UserFull();
   static MessagesController getInstance(int x){return new MessagesController();}
   boolean isPeerNoForwards(long x){return x<0?chat!=null&&chat.noforwards:user.noforwards_peer_enabled||user.noforwards_my_enabled;}
-  TLRPC.Chat getChat(long x){return x==77?migrated:chat;}TLRPC.UserFull getUserFull(long x){return user;}
+  TLGen_Chat getChat(long x){return x==77?migrated:chat;}TLGen_UserFull getUserFull(long x){return user;}
  }
  static class NebulaProtectedCopies {
  RAW_DETECTION
@@ -89,9 +91,9 @@ public class Check {
   p.currentAccount=1;require(NebulaProtectedCopies.isProtected(0,p),"other account");p.currentAccount=0;
   p.source.currentAccount=1;require(NebulaProtectedCopies.isProtected(0,p),"other original account");p.source.currentAccount=0;
   MessagesController.chat=null;require(NebulaProtectedCopies.isProtected(0,p),"missing group");
-  MessagesController.chat=new TLRPC.Chat();MessagesController.chat.migrated_to=new TLRPC.Migration();
+  MessagesController.chat=new TLGen_Chat();MessagesController.chat.migrated_to=new TLRPC.Migration();
   MessagesController.migrated=null;require(NebulaProtectedCopies.isProtected(0,p),"missing migration");
-  MessagesController.migrated=new TLRPC.Chat();
+  MessagesController.migrated=new TLGen_Chat();
   require(!NebulaProtectedCopies.isProtected(0,p),"ordinary migration");
   MessagesController.migrated.noforwards=true;require(NebulaProtectedCopies.isProtected(0,p),"protected migration");
   MessagesController.chat.migrated_to=null;

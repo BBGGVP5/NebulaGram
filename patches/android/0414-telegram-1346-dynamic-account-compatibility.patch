@@ -1,7 +1,7 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/simbinding/SimBindController.java b/TMessagesProj/src/main/java/org/telegram/messenger/simbinding/SimBindController.java
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/simbinding/SimBindController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/simbinding/SimBindController.java
-@@ -14,6 +14,7 @@
+@@ -16,6 +16,7 @@ import android.util.Base64;
  
  import androidx.core.content.ContextCompat;
  
@@ -9,9 +9,9 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/simbinding/SimBi
  import org.telegram.messenger.AndroidUtilities;
  import org.telegram.messenger.ApplicationLoader;
  import org.telegram.messenger.BaseController;
-@@ -35,19 +36,10 @@
- 
-     private static final long SIM_DEBOUNCE_MS = 5_000;
+@@ -92,19 +93,10 @@ public class SimBindController extends BaseController {
+     private static final int TRANSITIONAL_RETRIES = 6;
+     private static final int OUTBOX_MAX = 8;
  
 -    private static final SimBindController[] Instance = new SimBindController[UserConfig.MAX_ACCOUNT_COUNT];
 +    private static final AccountInstanceRegistry<SimBindController> instances = new AccountInstanceRegistry<>();
@@ -30,8 +30,8 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/simbinding/SimBi
 +        return instances.get(num, SimBindController::new);
      }
  
-     private final SimBindDiagnostics diagnostics;
-@@ -159,7 +151,7 @@
+     public static boolean isFrozen(int account) {
+@@ -1180,7 +1172,7 @@ public class SimBindController extends BaseController {
      public static void onAppForeground() {
          final long since = backgroundSince;
          final int backgroundSeconds = since == 0 ? -1 : (int) Math.max(0, (SystemClock.elapsedRealtime() - since) / 1000);
@@ -40,7 +40,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/simbinding/SimBi
              if (UserConfig.getInstance(a).isClientActivated()) {
                  getInstance(a).onForeground(backgroundSeconds);
              }
-@@ -168,7 +160,7 @@
+@@ -1189,7 +1181,7 @@ public class SimBindController extends BaseController {
  
      public static void onAppBackground() {
          backgroundSince = SystemClock.elapsedRealtime();
@@ -48,21 +48,35 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/simbinding/SimBi
 +        for (int a : UserConfig.getAccountIds()) {
              if (UserConfig.getInstance(a).isClientActivated()) {
                  final SimBindController c = getInstance(a);
-                 Utilities.stageQueue.postRunnable(() -> c.diag(SimBindDiagnostics.TRIGGER_BACKGROUND));
-@@ -309,11 +301,8 @@
+                 Utilities.stageQueue.postRunnable(() -> c.diag(SimBindDiagnostics.TRIGGER_BACKGROUND, null, null));
+@@ -1428,23 +1420,10 @@ public class SimBindController extends BaseController {
+         return result;
+     }
  
-     private static void dispatchSimEvent() {
-         Utilities.stageQueue.postRunnable(() -> {
--            for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
--                final SimBindController c = Instance[a];
--                if (c != null) {
--                    c.onSimEvent();
--                }
+-    private static String describe(TLGen_account_SimBindState s) {
+-        if (s == null) {
+-            return "null";
+-        }
+-        return "bound=" + s.bound + " primary=" + s.primary + " weak=" + s.weak + " required=" + s.required + " restricted=" + s.restricted
+-            + " limited=" + s.limited + " until=" + s.until_date + " prompt=" + s.prompt
+-            + " next_check=" + s.next_check + " last_seq=" + s.last_seq;
+-    }
+-
+-    private static String describe(TLGen_InputSimStatus s) {
+-        final StringBuilder sb = new StringBuilder().append(s.status)
+-            .append(" seq=").append(s.seq).append(" matched=").append(s.matched_subscription_id).append(" ambiguous=").append(s.ambiguous)
+-            .append(" count=").append(s.active_subscription_count);
+-        if (s.slots != null) {
+-            for (TLGen_InputSimSlot slot : s.slots) {
+-                sb.append(" [slot ").append(slot.slot_index).append(" sub=").append(slot.subscription_id).append(" readable=").append(slot.number_readable)
+-                    .append(" matches=").append(slot.number_matches).append(" mcc=").append(slot.home_mcc_mnc).append(']');
++    private static void dispatchSimEvent() {
++        Utilities.stageQueue.postRunnable(() -> {
 +            for (SimBindController controller : instances.valuesSnapshot()) {
 +                controller.onSimEvent();
              }
-         });
-     }
+         }
+         if (s.env != null) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java

@@ -81,7 +81,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMe
                  }
 @@ -33192,5 +33194,6 @@
          }
-         allowPin = allowPin && message.getId() > 0 && (message.messageOwner.action == null || message.messageOwner.action instanceof TLRPC.TL_messageActionEmpty) && !message.isExpiredStory() && message.type != MessageObject.TYPE_STORY_MENTION;
+         allowPin = allowPin && message.getId() > 0 && (message.messageOwner.action == null || message.messageOwner.action instanceof TLGen_MessageAction_messageActionEmpty) && !message.isExpiredStory() && message.type != MessageObject.TYPE_STORY_MENTION;
 -        boolean noforwards = isPeerNoForwards() || message.messageOwner.noforwards || getDialogId() == UserObject.VERIFY;
 +        boolean noforwards = nebulaExportBlocked(message) || getDialogId() == UserObject.VERIFY
 +                || (groupedMessages != null && app.nebulagram.ui.NebulaProtectedCopies.containsProtected(currentAccount, groupedMessages.messages));
@@ -100,7 +100,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMe
 +        if (!fragment.isQuote && !fmessages.isEmpty()
 +                && (isPeerNoForwards() || app.nebulagram.ui.NebulaProtectedCopies.containsProtected(currentAccount, fmessages))) return false;
          for (int j = 0; j < dids.size(); j++) {
-             TLRPC.Chat chat = getMessagesController().getChat(-dids.get(j).dialogId);
+             TLGen_Chat chat = getMessagesController().getChat(-dids.get(j).dialogId);
 @@ -37131,4 +37138,5 @@
          if (!fragment.isQuote && (dids.size() > 1 || dids.get(0).dialogId == getUserConfig().getClientUserId() || message != null || scheduleDate != 0 || !notify)) {
              return !AlertsCreator.ensurePaidMessagesMultiConfirmationTopicKeys(currentAccount, dids, fmessages.size() + (TextUtils.isEmpty(message) ? 0 : 1), prices -> {
@@ -147,7 +147,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMe
                  return;
 @@ -48267,5 +48279,6 @@
          }
-         allowPin = allowPin && message.getId() > 0 && (message.messageOwner.action == null || message.messageOwner.action instanceof TLRPC.TL_messageActionEmpty) && !message.isExpiredStory() && message.type != MessageObject.TYPE_STORY_MENTION;
+         allowPin = allowPin && message.getId() > 0 && (message.messageOwner.action == null || message.messageOwner.action instanceof TLGen_MessageAction_messageActionEmpty) && !message.isExpiredStory() && message.type != MessageObject.TYPE_STORY_MENTION;
 -        boolean noforwards = isPeerNoForwards() || message.messageOwner.noforwards || getDialogId() == UserObject.VERIFY;
 +        boolean noforwards = nebulaExportBlocked(message) || getDialogId() == UserObject.VERIFY
 +                || (groupedMessages != null && app.nebulagram.ui.NebulaProtectedCopies.containsProtected(currentAccount, groupedMessages.messages));

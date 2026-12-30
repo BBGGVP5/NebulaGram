@@ -12,10 +12,9 @@ index 6626889..918e0da 100644
          long myId = getUserConfig().getClientUserId();
          boolean isChannel = false;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index b9e7f6f..667979d 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -8385,6 +8385,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -8371,6 +8371,7 @@ public class ChatActivity extends BaseFragment implements
  
          boolean[] byButtonPress = new boolean[1];
          replyLayout.setOnClickListener(v -> {
@@ -23,9 +22,9 @@ index b9e7f6f..667979d 100644
              if (replyingMessageObject != null && replyingMessageObject.isEphemeral()) {
                  return;
              }
-@@ -8454,6 +8455,11 @@ public class ChatActivity extends BaseFragment implements
-         chatActivityEnterTopView.addView(replyCloseImageView, LayoutHelper.createFrame(52, 46, Gravity.RIGHT | Gravity.TOP, 0, 0.5f, 0, 0));
-         chatActivityEnterView.nebulaComposerStyle.setPreview(replyLayout, replyCloseImageView);
+@@ -8443,6 +8444,11 @@ public class ChatActivity extends BaseFragment implements
+             chatActivityEnterView.addVibrantIcon(replyCloseImageView);
+         }
          replyCloseImageView.setOnClickListener(v -> {
 +            if (chatActivityEnterView != null && chatActivityEnterView.isNebulaForwardEditing()) {
 +                chatActivityEnterView.setEditingMessageObject(null, null, false);
@@ -35,7 +34,7 @@ index b9e7f6f..667979d 100644
              messageSuggestionParams = null;
              if (fieldPanelShown == 2) {
                  replyingQuote = null;
-@@ -11816,17 +11822,36 @@ public class ChatActivity extends BaseFragment implements
+@@ -11931,17 +11937,36 @@ public class ChatActivity extends BaseFragment implements
              @Override
              protected boolean canEditForward() {
                  return !DialogObject.isEncryptedDialog(dialog_id) && editingMessageObject == null
@@ -75,7 +74,7 @@ index b9e7f6f..667979d 100644
                      showFieldPanelForForward(true, copies);
                      messagePreviewParams.hideForwardSendersName = true;
                      messagePreviewParams.hideCaption = false;
-@@ -36666,6 +36691,10 @@ public class ChatActivity extends BaseFragment implements
+@@ -37118,6 +37143,10 @@ public class ChatActivity extends BaseFragment implements
              if (invoked) channelMembershipMenu.dismiss();
              return false;
          }

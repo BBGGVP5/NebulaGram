@@ -1,5 +1,7 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.net.Uri;
@@ -62,8 +64,8 @@ public final class NebulaExport implements Runnable {
     private final NebulaExportOptions options;
     private final String folder;
     private final TimeZone zone = TimeZone.getDefault();
-    private final Map<Long, TLRPC.User> users = new HashMap<>();
-    private final Map<Long, TLRPC.Chat> chats = new HashMap<>();
+    private final Map<Long, TLGen_User> users = new HashMap<>();
+    private final Map<Long, TLGen_Chat> chats = new HashMap<>();
     private final Set<String> used = new HashSet<>();
     private volatile boolean stop;
     private Writer json;
@@ -127,7 +129,7 @@ public final class NebulaExport implements Runnable {
 
     // ---- network ----
 
-    private TLObject call(TLObject request) throws Exception {
+    private TLObject call(org.telegram.tgnet.TLMethod<?> request) throws Exception {
         for (int attempt = 0; attempt < 4; attempt++) {
             if (stop) throw new InterruptedException();
             final TLObject[] result = new TLObject[1];
@@ -149,9 +151,9 @@ public final class NebulaExport implements Runnable {
         throw new IllegalStateException("timeout");
     }
 
-    private void remember(List<TLRPC.User> u, List<TLRPC.Chat> c) {
-        for (TLRPC.User user : u) users.put(user.id, user);
-        for (TLRPC.Chat chat : c) chats.put(chat.id, chat);
+    private void remember(List<TLGen_User> u, List<TLGen_Chat> c) {
+        for (TLGen_User user : u) users.put(user.id, user);
+        for (TLGen_Chat chat : c) chats.put(chat.id, chat);
         MessagesController controller = MessagesController.getInstance(account);
         AndroidUtilities.runOnUIThread(() -> { controller.putUsers(new ArrayList<>(u), false); controller.putChats(new ArrayList<>(c), false); });
     }
@@ -183,7 +185,7 @@ public final class NebulaExport implements Runnable {
     }
 
     private List<String[]> contacts = new ArrayList<>();
-    private TLRPC.User self;
+    private TLGen_User self;
 
     private void exportAccount() throws Exception {
         self = UserConfig.getInstance(account).getCurrentUser();
@@ -194,13 +196,13 @@ public final class NebulaExport implements Runnable {
         }
         if (options.has(NebulaExportOptions.CONTACTS)) {
             state.step = t("Контакты", "Contacts");
-            TLRPC.TL_contacts_getContacts request = new TLRPC.TL_contacts_getContacts();
+            TLMethod_contacts_getContacts request = new TLMethod_contacts_getContacts();
             TLObject response = call(request);
-            if (response instanceof TLRPC.contacts_Contacts) {
-                TLRPC.contacts_Contacts result = (TLRPC.contacts_Contacts) response;
+            if (response instanceof TLGen_contacts_Contacts) {
+                TLGen_contacts_Contacts result = (TLGen_contacts_Contacts) response;
                 remember(result.users, new ArrayList<>());
-                for (TLRPC.TL_contact contact : result.contacts) {
-                    TLRPC.User user = users.get(contact.user_id);
+                for (TLGen_Contact contact : result.contacts) {
+                    TLGen_User user = users.get(contact.user_id);
                     if (user != null) contacts.add(new String[]{String.valueOf(user.id), user.first_name == null ? "" : user.first_name, user.last_name == null ? "" : user.last_name, user.phone == null ? "" : "+" + user.phone});
                 }
             }
@@ -216,9 +218,9 @@ public final class NebulaExport implements Runnable {
         List<String[]> sessions = new ArrayList<>();
         if (options.has(NebulaExportOptions.SESSIONS)) {
             state.step = t("Сеансы", "Sessions");
-            TLObject response = call(new TL_account.getAuthorizations());
-            if (response instanceof TL_account.authorizations) {
-                for (TLRPC.TL_authorization a : ((TL_account.authorizations) response).authorizations)
+            TLObject response = call(new TLMethod_account_getAuthorizations());
+            if (response instanceof TLGen_account_Authorizations) {
+                for (TLGen_Authorization a : ((TLGen_account_Authorizations) response).authorizations)
                     sessions.add(new String[]{a.app_name + " " + a.app_version, a.device_model + ", " + a.platform + " " + a.system_version, a.ip + " " + a.country, NebulaExportOptions.isoDate(a.date_active, zone)});
             }
             if (json != null) {
@@ -274,12 +276,12 @@ public final class NebulaExport implements Runnable {
         List<String> photos = new ArrayList<>();
         if (options.has(NebulaExportOptions.PROFILE_PHOTOS) && self != null) {
             state.step = t("Фото профиля", "Profile photos");
-            TLRPC.TL_photos_getUserPhotos request = new TLRPC.TL_photos_getUserPhotos();
-            request.user_id = new TLRPC.TL_inputUserSelf();
+            TLMethod_photos_getUserPhotos request = new TLMethod_photos_getUserPhotos();
+            request.user_id = new TLGen_InputUser_inputUserSelf();
             request.limit = 100;
             TLObject response = call(request);
-            if (response instanceof TLRPC.photos_Photos) {
-                List<TLRPC.Photo> list = ((TLRPC.photos_Photos) response).photos;
+            if (response instanceof TLGen_photos_Photos) {
+                List<TLRPC.Photo> list = ((TLGen_photos_Photos) response).photos;
                 for (int i = 0; i < list.size(); i++) {
                     if (stop) throw new InterruptedException();
                     TLRPC.Photo photo = list.get(i);
@@ -299,13 +301,13 @@ public final class NebulaExport implements Runnable {
             state.step = t("Истории", "Stories");
             int offset = 0;
             for (int page = 0; page < 50; page++) {
-                org.telegram.tgnet.tl.TL_stories.TL_stories_getPinnedStories request = new org.telegram.tgnet.tl.TL_stories.TL_stories_getPinnedStories();
-                request.peer = new TLRPC.TL_inputPeerSelf();
+                org.telegram.tlgen.TLMethod_stories_getPinnedStories request = new org.telegram.tlgen.TLMethod_stories_getPinnedStories();
+                request.peer = new TLGen_InputPeer_inputPeerSelf();
                 request.offset_id = offset;
                 request.limit = 100;
                 TLObject response = call(request);
-                if (!(response instanceof org.telegram.tgnet.tl.TL_stories.TL_stories_stories)) break;
-                List<org.telegram.tgnet.tl.TL_stories.StoryItem> items = ((org.telegram.tgnet.tl.TL_stories.TL_stories_stories) response).stories;
+                if (!(response instanceof org.telegram.tlgen.TLGen_stories_Stories)) break;
+                List<org.telegram.tgnet.tl.TL_stories.StoryItem> items = ((org.telegram.tlgen.TLGen_stories_Stories) response).stories;
                 for (org.telegram.tgnet.tl.TL_stories.StoryItem story : items) {
                     if (stop) throw new InterruptedException();
                     String path = story(story);
@@ -415,12 +417,12 @@ public final class NebulaExport implements Runnable {
     /** Which chats the options ask for. */
     private boolean wanted(long dialogId) {
         if (dialogId > 0) {
-            TLRPC.User user = users.get(dialogId);
+            TLGen_User user = users.get(dialogId);
             if (self != null && dialogId == self.id) return options.has(NebulaExportOptions.SAVED);
             if (user != null && user.bot) return options.has(NebulaExportOptions.BOTS);
             return options.has(NebulaExportOptions.PERSONAL);
         }
-        TLRPC.Chat chat = chats.get(-dialogId);
+        TLGen_Chat chat = chats.get(-dialogId);
         if (chat == null) return false;
         if (ChatObject.isChannelAndNotMegaGroup(chat)) return options.has(NebulaExportOptions.CHANNELS);
         return options.has(ChatObject.isPublic(chat) ? NebulaExportOptions.PUBLIC_GROUPS : NebulaExportOptions.PRIVATE_GROUPS);
@@ -428,21 +430,21 @@ public final class NebulaExport implements Runnable {
 
     private String name(long dialogId) {
         if (dialogId > 0) {
-            TLRPC.User user = users.get(dialogId);
+            TLGen_User user = users.get(dialogId);
             if (self != null && dialogId == self.id) return t("Избранное", "Saved Messages");
             return user == null ? String.valueOf(dialogId) : UserObject.getUserName(user);
         }
-        TLRPC.Chat chat = chats.get(-dialogId);
+        TLGen_Chat chat = chats.get(-dialogId);
         return chat == null ? String.valueOf(dialogId) : chat.title;
     }
 
     private String type(long dialogId) {
         if (dialogId > 0) {
-            TLRPC.User user = users.get(dialogId);
+            TLGen_User user = users.get(dialogId);
             if (self != null && dialogId == self.id) return "saved_messages";
             return user != null && user.bot ? "bot_chat" : "personal_chat";
         }
-        TLRPC.Chat chat = chats.get(-dialogId);
+        TLGen_Chat chat = chats.get(-dialogId);
         if (chat != null && ChatObject.isChannelAndNotMegaGroup(chat)) return ChatObject.isPublic(chat) ? "public_channel" : "private_channel";
         return chat != null && ChatObject.isPublic(chat) ? "public_supergroup" : "private_group";
     }
@@ -453,21 +455,21 @@ public final class NebulaExport implements Runnable {
         List<Long> dialogs = new ArrayList<>();
         Set<Long> seen = new HashSet<>();
         int offsetDate = 0, offsetId = 0;
-        TLRPC.InputPeer offsetPeer = new TLRPC.TL_inputPeerEmpty();
+        TLGen_InputPeer offsetPeer = new TLGen_InputPeer_inputPeerEmpty();
         for (int page = 0; page < 200; page++) {
-            TLRPC.TL_messages_getDialogs request = new TLRPC.TL_messages_getDialogs();
+            TLMethod_messages_getDialogs request = new TLMethod_messages_getDialogs();
             request.offset_date = offsetDate; request.offset_id = offsetId; request.offset_peer = offsetPeer; request.limit = 100;
             TLObject response = call(request);
-            if (!(response instanceof TLRPC.messages_Dialogs)) break;
-            TLRPC.messages_Dialogs result = (TLRPC.messages_Dialogs) response;
+            if (!(response instanceof TLGen_messages_Dialogs)) break;
+            TLGen_messages_Dialogs result = (TLGen_messages_Dialogs) response;
             remember(result.users, result.chats);
-            for (TLRPC.Dialog dialog : result.dialogs) {
+            for (TLGen_Dialog dialog : result.dialogs) {
                 long id = MessageObject.getPeerId(dialog.peer);
                 if (seen.add(id) && wanted(id)) dialogs.add(id);
             }
-            if (result.dialogs.size() < 100 || !(result instanceof TLRPC.TL_messages_dialogsSlice)) break;
+            if (result.dialogs.size() < 100 || !(result instanceof TLGen_messages_Dialogs_dialogsSlice)) break;
             TLRPC.Message last = null;
-            TLRPC.Dialog tail = result.dialogs.get(result.dialogs.size() - 1);
+            TLGen_Dialog tail = result.dialogs.get(result.dialogs.size() - 1);
             for (TLRPC.Message m : result.messages) if (m.id == tail.top_message && MessageObject.getPeerId(m.peer_id) == MessageObject.getPeerId(tail.peer)) last = m;
             if (last == null) break;
             offsetDate = last.date; offsetId = last.id;
@@ -501,18 +503,18 @@ public final class NebulaExport implements Runnable {
         }
     }
 
-    private TLRPC.InputPeer peer(long id) {
-        TLRPC.InputPeer input = MessagesController.getInstance(account).getInputPeer(id);
-        if (input instanceof TLRPC.TL_inputPeerEmpty || input == null) {
+    private TLGen_InputPeer peer(long id) {
+        TLGen_InputPeer input = MessagesController.getInstance(account).getInputPeer(id);
+        if (input instanceof TLGen_InputPeer_inputPeerEmpty || input == null) {
             if (id > 0 && users.get(id) != null) {
-                TLRPC.TL_inputPeerUser user = new TLRPC.TL_inputPeerUser();
+                TLGen_InputPeer_inputPeerUser user = new TLGen_InputPeer_inputPeerUser();
                 user.user_id = id; user.access_hash = users.get(id).access_hash;
                 return user;
             }
-            TLRPC.Chat chat = chats.get(-id);
+            TLGen_Chat chat = chats.get(-id);
             if (chat != null) {
-                if (ChatObject.isChannel(chat)) { TLRPC.TL_inputPeerChannel channel = new TLRPC.TL_inputPeerChannel(); channel.channel_id = chat.id; channel.access_hash = chat.access_hash; return channel; }
-                TLRPC.TL_inputPeerChat group = new TLRPC.TL_inputPeerChat(); group.chat_id = chat.id; return group;
+                if (ChatObject.isChannel(chat)) { TLGen_InputPeer_inputPeerChannel channel = new TLGen_InputPeer_inputPeerChannel(); channel.channel_id = chat.id; channel.access_hash = chat.access_hash; return channel; }
+                TLGen_InputPeer_inputPeerChat group = new TLGen_InputPeer_inputPeerChat(); group.chat_id = chat.id; return group;
             }
         }
         return input;
@@ -520,17 +522,17 @@ public final class NebulaExport implements Runnable {
 
     /** One chat, oldest messages first in the files. Returns how many messages were written. */
     private int exportChat(long id, String dir, int since, int chatIndex, int chatCount) throws Exception {
-        TLRPC.InputPeer input = peer(id);
+        TLGen_InputPeer input = peer(id);
         List<TLRPC.Message> messages = new ArrayList<>();
         int offset = 0;
         boolean done = false;
         while (!done) {
             if (stop) throw new InterruptedException();
-            TLRPC.TL_messages_getHistory request = new TLRPC.TL_messages_getHistory();
+            TLMethod_messages_getHistory request = new TLMethod_messages_getHistory();
             request.peer = input; request.offset_id = offset; request.limit = 100;
             TLObject response = call(request);
-            if (!(response instanceof TLRPC.messages_Messages)) break;
-            TLRPC.messages_Messages result = (TLRPC.messages_Messages) response;
+            if (!(response instanceof TLGen_messages_Messages)) break;
+            TLGen_messages_Messages result = (TLGen_messages_Messages) response;
             remember(result.users, result.chats);
             if (result.count > 0) state.messageCount = result.count;
             for (TLRPC.Message m : result.messages) {
@@ -561,7 +563,7 @@ public final class NebulaExport implements Runnable {
             long from = m.from_id != null ? MessageObject.getPeerId(m.from_id) : id;
             String author = from > 0 ? (users.get(from) == null ? String.valueOf(from) : UserObject.getUserName(users.get(from))) : name(from);
             String body = m.message == null ? "" : m.message;
-            if (m.action != null && !(m.action instanceof TLRPC.TL_messageActionEmpty)) body = t("Служебное сообщение", "Service message");
+            if (m.action != null && !(m.action instanceof TLGen_MessageAction_messageActionEmpty)) body = t("Служебное сообщение", "Service message");
             if (json != null) {
                 json.write((i == 0 ? "\n" : ",\n") + "     {\"id\": " + m.id + ", \"type\": " + NebulaExportOptions.json(m.action != null ? "service" : "message")
                         + ", \"date\": " + NebulaExportOptions.json(NebulaExportOptions.isoDate(m.date, zone)) + ", \"date_unixtime\": " + NebulaExportOptions.json(String.valueOf(m.date))

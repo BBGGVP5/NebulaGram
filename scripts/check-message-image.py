@@ -170,7 +170,7 @@ if len(sys.argv) > 1:
     assert 'chatMode != MODE_SCHEDULED && currentEncryptedChat == null' in chat
     assert 'if (!canRender(chat, source)) return null;' in block('private File render(boolean sticker)')
     assert 'if (hideAvatars || peer == null)' in block('private View senderHeader(')
-    assert 'if (!hideNames && peer instanceof TLRPC.User)' in block('private View senderHeader(')
+    assert 'if (!hideNames && peer instanceof TLGen_User)' in block('private View senderHeader(')
     assert 'owner.fwd_from = null;' in rebuild and 'if (hideAuthor || hideNames)' in rebuild
     assert 'options.add(app.nebulagram.ui.NebulaMessageImage.OPTION);' in chat
     assert 'case app.nebulagram.ui.NebulaMessageImage.OPTION:\n                app.nebulagram.ui.NebulaMessageImage.show(this, selectedObject, selectedObjectGroup);' in chat

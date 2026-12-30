@@ -72,9 +72,9 @@ class HistoryTest {
     static class Page {List<Integer> messages = new ArrayList<>();}
     static class Times {long value; long get(long id, long fallback){return value==0 ? fallback : value;}}
     static class ChatObject {static boolean isNotInChat(boolean absent){return absent;}}
-    static class TLRPC {static class Dialog {int top_message=123, unread_count=8, unread_mentions_count=2;}}
-    static TLRPC.Dialog dialog;
-    static TLRPC.Dialog getDialog(long id){return dialog;}
+    static class TLGen_Dialog {int top_message=123, unread_count=8, unread_mentions_count=2;}
+    static TLGen_Dialog dialog;
+    static TLGen_Dialog getDialog(long id){return dialog;}
     static class Looper {static int myLooper(){return 0;} static int getMainLooper(){return 0;}}
     static void check(boolean ok){if(!ok)throw new AssertionError();}
     GUARD
@@ -118,7 +118,7 @@ class HistoryTest {
         check(!nebulaFirstPage(0,0,true,2,1,true) && !nebulaFirstPage(0,0,false,3,1,true));
         check(!nebulaFirstPage(0,0,false,2,1,false));
         route(false,0,true,false); check(top==-1);
-        dialog=new TLRPC.Dialog();
+        dialog=new TLGen_Dialog();
         route(false,0,true,false); check(top==123);
         route(true,0,true,false); check(top==-1);
         route(false,1,true,false); check(top==-1);

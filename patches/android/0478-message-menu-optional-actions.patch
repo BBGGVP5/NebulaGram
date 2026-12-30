@@ -11,7 +11,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMe
              return false;
 @@ -35893,6 +35894,7 @@
                  || ChatObject.isMonoForum(currentChat) || message.isOut() || message.isForwarded()
-                 || !(message.messageOwner.from_id instanceof TLRPC.TL_peerUser)
+                 || !(message.messageOwner.from_id instanceof TLGen_Peer_peerUser)
                  || !app.nebulagram.ui.NebulaMessageMenuSettings.visible(OPTION_REPLY)
 +                || !app.nebulagram.ui.NebulaMessageMenuSettings.visible(NEBULA_REPLY_PRIVATE)
                  || !app.nebulagram.ui.NebulaMessageMenuSettings.visible(OPTION_FORWARD)) {

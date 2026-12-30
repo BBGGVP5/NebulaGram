@@ -1,8 +1,7 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-index 3bd10b0..8f9b4ee 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-@@ -730,8 +730,8 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -741,8 +741,8 @@ public class ChatActivityEnterView extends FrameLayout implements
      private LinearLayout attachLayout;
      private ViewPropertyAnimator attachButtonAnimator;
      private ImageView attachButton;
@@ -12,7 +11,7 @@ index 3bd10b0..8f9b4ee 100644
      private app.nebulagram.ui.NebulaDraftTranslation nebulaDraftTranslation;
      private AiButtonDrawable aiButtonIcon;
      private ImageView aiButton;
-@@ -8481,28 +8481,8 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -8860,28 +8860,8 @@ public class ChatActivityEnterView extends FrameLayout implements
          ThemeBind.editHandlesColor(messageEditText, Theme.key_chat_TextSelectionCursor, resourcesProvider);
          messageEditTextContainer.addView(messageEditText, 1, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM, 52, 0, isChat ? 50 : 2, 1.5f));
          if (parentFragment != null && isChat) {
@@ -42,7 +41,7 @@ index 3bd10b0..8f9b4ee 100644
          }
  
  
-@@ -8866,27 +8846,54 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -9246,27 +9226,54 @@ public class ChatActivityEnterView extends FrameLayout implements
      }
  
      private AIEditorAlert createNebulaAwareAiEditor() {
@@ -101,7 +100,7 @@ index 3bd10b0..8f9b4ee 100644
          aiButton.setVisibility(View.VISIBLE);
          aiButton.animate()
              .alpha(show ? 1.0f : 0.0f)
-@@ -8895,13 +8902,13 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -9275,13 +9282,13 @@ public class ChatActivityEnterView extends FrameLayout implements
              .setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT)
              .setDuration(420)
              .withEndAction(() -> {
@@ -117,7 +116,7 @@ index 3bd10b0..8f9b4ee 100644
  
              if (aiHint != null) {
                  aiHint.hide();
-@@ -13406,9 +13413,8 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -13996,9 +14003,8 @@ public class ChatActivityEnterView extends FrameLayout implements
      private void updateFieldRight(int attachVisible) {
          lastAttachVisible = attachVisible;
          nebulaComposerStyle.restoreInsets();
@@ -129,9 +128,9 @@ index 3bd10b0..8f9b4ee 100644
          if (messageEditText == null || (editingMessageObject != null && !editingMessageObject.needResendWhenEdit())) {
              return;
          }
-@@ -13442,26 +13448,7 @@ public class ChatActivityEnterView extends FrameLayout implements
-         if (doneButton != null && doneButton.getVisibility() == VISIBLE) {
-             layoutParams.rightMargin = Math.max(layoutParams.rightMargin, Math.max(0, doneButton.width() - dp(DEFAULT_HEIGHT)));
+@@ -14038,26 +14044,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+                 layoutParams.rightMargin = Math.max(layoutParams.rightMargin, Math.max(0, doneButton.width() - dp(DEFAULT_HEIGHT)));
+             }
          }
 -        if (nebulaToolsButton != null) {
 -            boolean visible = app.nebulagram.ui.NebulaTranslationSettings.shortcut() && !recordingAudioVideo
@@ -157,7 +156,7 @@ index 3bd10b0..8f9b4ee 100644
          if (oldRightMargin != layoutParams.rightMargin) {
              messageEditText.setLayoutParams(layoutParams);
          }
-@@ -19638,10 +19625,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -21381,10 +21368,7 @@ public class ChatActivityEnterView extends FrameLayout implements
      protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
          super.onLayout(changed, left, top, right, bottom);
          nebulaComposerStyle.layout(emojiButton, attachButton, senderSelectView, aiButton, richButton);
@@ -169,7 +168,7 @@ index 3bd10b0..8f9b4ee 100644
          updateNebulaDraftTranslation();
          if (botCommandLastPosition != -1 && botCommandsMenuContainer != null) {
              LinearLayoutManager layoutManager = (LinearLayoutManager) botCommandsMenuContainer.listView.getLayoutManager();
-@@ -19654,7 +19638,6 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -21397,7 +21381,6 @@ public class ChatActivityEnterView extends FrameLayout implements
  
      private void beginDelayedTransition() {
          animationParamsX.put(emojiButton, emojiButton.getX());
@@ -177,7 +176,7 @@ index 3bd10b0..8f9b4ee 100644
          if (messageEditText != null) {
              animationParamsX.put(messageEditText, messageEditText.getX());
          }
-@@ -19776,7 +19759,6 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -21521,7 +21504,6 @@ public class ChatActivityEnterView extends FrameLayout implements
          emojiButtonPaddingAlpha = progress;
          updateEmojiButtonParams();
          emojiButton.setTranslationX(-leftPadding);
@@ -185,7 +184,7 @@ index 3bd10b0..8f9b4ee 100644
          messageTextPaddingTranslationX = -leftPadding - (messageEditText == null ? 0 : dp(40) + (senderSelectView != null && senderSelectView.getVisibility() == View.VISIBLE ? dp(18) : 0)) * (1f - progress);
          if (recordDeleteImageView != null) {
              recordDeleteImageView.setTranslationX(-leftPadding);
-@@ -19961,11 +19943,6 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -21706,11 +21688,6 @@ public class ChatActivityEnterView extends FrameLayout implements
          emojiButton.setScaleX(emojiButtonPaddingScale * emojiButtonScale * dictScale);
          emojiButton.setScaleY(emojiButtonPaddingScale * emojiButtonScale * dictScale);
          emojiButton.setAlpha(emojiButtonPaddingAlpha * emojiButtonAlpha * (1f - emojiHidden));

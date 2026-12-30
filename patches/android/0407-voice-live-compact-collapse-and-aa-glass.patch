@@ -62,10 +62,9 @@ index 74c29e09..74cb7115 100644
                      // user 11-14: 6 dp closer to the recording / audio island; the left edge = the composer's from the start
                      // (as when paused), so a pause only widens it to the right
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/VoiceLive/VoiceFieldOverlay.java b/TMessagesProj/src/main/java/org/telegram/ui/VoiceLive/VoiceFieldOverlay.java
-index db83c335..322a7675 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/VoiceLive/VoiceFieldOverlay.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/VoiceLive/VoiceFieldOverlay.java
-@@ -97,7 +97,7 @@ public class VoiceFieldOverlay extends View {
+@@ -104,7 +104,7 @@ public class VoiceFieldOverlay extends View {
      }
  
      private static final long FADE_MS = 360, TINT_MS = 1500, STAGGER_MS = 40, CROSS_MS = 220;
@@ -74,7 +73,7 @@ index db83c335..322a7675 100644
  
      private final Delegate delegate;
      private final Theme.ResourcesProvider rp;
-@@ -335,6 +335,8 @@ public class VoiceFieldOverlay extends View {
+@@ -338,6 +338,8 @@ public class VoiceFieldOverlay extends View {
              // a send preview of the previous voice may have left them hidden (sent from it: never shown back)
              previewTextHidden = false;
              previewSendHidden = false;
@@ -83,7 +82,7 @@ index db83c335..322a7675 100644
          }
          setVisibility(VISIBLE);
          invalidate();
-@@ -356,6 +358,8 @@ public class VoiceFieldOverlay extends View {
+@@ -360,6 +362,8 @@ public class VoiceFieldOverlay extends View {
          if (!shown) return;
          shown = false;
          pressed = -1;
@@ -92,7 +91,7 @@ index db83c335..322a7675 100644
          invalidate();
      }
  
-@@ -802,11 +806,11 @@ public class VoiceFieldOverlay extends View {
+@@ -806,11 +810,11 @@ public class VoiceFieldOverlay extends View {
          }
          final float lineH = hintLayout.getHeight();
          maxTextH = lineH * MAX_LINES;
@@ -106,7 +105,7 @@ index db83c335..322a7675 100644
          if (!haveFrame || hTo < 0) {
              curH = hFrom = hTo = targetH;
              pendH = -1;
-@@ -858,6 +862,26 @@ public class VoiceFieldOverlay extends View {
+@@ -862,6 +866,26 @@ public class VoiceFieldOverlay extends View {
          coverT = approach(coverT, shown && delegate.isCovered() ? 1f : 0f, dt, .04f);
          // user 11-25: no hiding under the message menu (it hid / popped back abruptly): the field stays, darkened like the chat
          final float alpha = shown ? ev : ev * ev;
@@ -133,7 +132,7 @@ index db83c335..322a7675 100644
          canvas.save();
          final float sc = (.94f + .06f * ev) * (1f - .015f * pressField);
          if (shown) {
-@@ -1138,13 +1162,14 @@ public class VoiceFieldOverlay extends View {
+@@ -1162,13 +1186,14 @@ public class VoiceFieldOverlay extends View {
          pressSendText = approach(pressSendText, pressed == 8 ? 1f : 0f, dt, .05f);
          if (langT > .01f) {
              drawLangPill(canvas, alpha * langT, dt, hasText);
@@ -148,8 +147,8 @@ index db83c335..322a7675 100644
 +        drawNebulaCollapseButton(canvas, alpha);
  
          final boolean animating = visT < 1f || !shown || listenT > .01f || pausedT > 0f && pausedT < 1f || fadesRunning() || oldLayout != null
-             || Math.abs(sendT - (paused && hasText ? 1f : 0f)) > .01f || editingNow || busyT > .01f || rbActive || rbTail || tmActive || rbGlowT > .01f || sendBusyV > .01f || rbDust.isAlive()
-@@ -1155,7 +1180,7 @@ public class VoiceFieldOverlay extends View {
+             || Math.abs(sendT - (paused && hasText && canSave ? 1f : 0f)) > .01f || Math.abs(checkT - (saveOn ? 1f : 0f)) > .01f || editingNow || busyT > .01f || rbActive || rbTail || tmActive || rbGlowT > .01f || sendBusyV > .01f || rbDust.isAlive()
+@@ -1179,7 +1204,7 @@ public class VoiceFieldOverlay extends View {
              || frameMovedB
              || Math.abs(drawnDim - delegate.getScrimDim()) > .002f || drawnDim > 0f && delegate.isCovered() // [VOICE-FIELD-SCRIM]
              || Math.abs(curH - targetH) > .5f || Math.abs(scroll - targetScroll) > .5f || Math.abs(curL - frame.left) > .5f
@@ -158,7 +157,7 @@ index db83c335..322a7675 100644
          if (animating) {
              postInvalidateOnAnimation();
          } else {
-@@ -1177,7 +1202,7 @@ public class VoiceFieldOverlay extends View {
+@@ -1201,7 +1226,7 @@ public class VoiceFieldOverlay extends View {
  
      private void drawPill(Canvas canvas, float alpha) {
          final float v = pausedT;
@@ -167,7 +166,7 @@ index db83c335..322a7675 100644
          final String label = busy ? org.telegram.messenger.LocaleController.getString(org.telegram.messenger.R.string.SpeechToTextEnhancing) : org.telegram.messenger.LocaleController.getString(org.telegram.messenger.R.string.SpeechToTextEnhance);
          final float w = enhanceWidth();
          // user 11-14: Enhance comes to the right of the language pill (which stays put), above it if the row doesn't fit
-@@ -1333,7 +1358,7 @@ public class VoiceFieldOverlay extends View {
+@@ -1362,7 +1387,7 @@ public class VoiceFieldOverlay extends View {
      private boolean langHidden;
      private final RectF langRect = new RectF(), gearRect = new RectF(), sendTextRect = new RectF();
      private Drawable globeIcon, gearIcon, sendTextIcon;
@@ -176,7 +175,7 @@ index db83c335..322a7675 100644
      private LinearGradient detectGlint, detectHue;
      private final Matrix detectHueM = new Matrix();
      private final TextPaint detectHuePaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-@@ -1396,7 +1421,7 @@ public class VoiceFieldOverlay extends View {
+@@ -1425,7 +1450,7 @@ public class VoiceFieldOverlay extends View {
          final String label = languageShown != null ? languageShown : DETECTING;
          final float lw = labelPaint.measureText(label);
          langLabelW = langLabelW <= 0 ? lw : approach(langLabelW, lw, dt, .11f);
@@ -185,7 +184,7 @@ index db83c335..322a7675 100644
          final float bottom = field.top - dp(8);
          final float e = langT * langT * (3 - 2 * langT);
          final int fg = labelPaint.getColor();
-@@ -1505,6 +1530,91 @@ public class VoiceFieldOverlay extends View {
+@@ -1551,6 +1576,91 @@ public class VoiceFieldOverlay extends View {
          }
      }
  
@@ -277,7 +276,7 @@ index db83c335..322a7675 100644
      private void drawLangContent(Canvas canvas, RectF r, float a) {
          if (globeIcon == null) {
              globeIcon = getContext().getResources().getDrawable(R.drawable.msg_language).mutate();
-@@ -2558,6 +2668,9 @@ public class VoiceFieldOverlay extends View {
+@@ -2604,6 +2714,9 @@ public class VoiceFieldOverlay extends View {
      private int hit(float x, float y) {
          if (!shown || visT < .6f || coverT > .3f) return -1;
          final float slop = dp(6);
@@ -287,7 +286,7 @@ index db83c335..322a7675 100644
          if (langT > .7f) {
              if (!gearRect.isEmpty() && x >= gearRect.left - slop && x < gearRect.right + dp(4) && y >= gearRect.top - slop && y <= gearRect.bottom + slop) return 7;
              if (!paused && !langRect.isEmpty() && !langHidden && x >= langRect.left - dp(4) && x < langRect.right + dp(4) && y >= langRect.top - slop && y <= langRect.bottom + slop) return 6;
-@@ -2627,6 +2740,10 @@ public class VoiceFieldOverlay extends View {
+@@ -2673,6 +2786,10 @@ public class VoiceFieldOverlay extends View {
                      else if (p == 6) delegate.onLanguageClick();
                      else if (p == 7) delegate.onSpeechSettingsClick();
                      else if (p == 8) delegate.onSendText();

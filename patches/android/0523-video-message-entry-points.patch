@@ -261,7 +261,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAl
 +            return false;
 +        }
 +        if (parentAlert.baseFragment instanceof ChatActivity) {
-+            TLRPC.Chat chat = ((ChatActivity) parentAlert.baseFragment).getCurrentChat();
++            TLGen_Chat chat = ((ChatActivity) parentAlert.baseFragment).getCurrentChat();
 +            if (chat != null && !ChatObject.canSendRoundVideo(chat)) {
 +                return false;
 +            }

@@ -87,10 +87,8 @@ sources = {'android/content/Context.java': 'package android.content;public class
                                   ' public static class Document {public long id=10,size=100;public String '
                                   'mime_type="application/x-tgsticker",alt;}\n'
                                   ' public static class TL_messages_stickerSet {public ArrayList<Document> '
-                                  'documents=new ArrayList<>();public ArrayList<TL_stickerPack> packs=new '
+                                  'documents=new ArrayList<>();public ArrayList<org.telegram.tlgen.TLGen_StickerPack> packs=new '
                                   'ArrayList<>();}\n'
-                                  ' public static class TL_stickerPack {public String emoticon;public ArrayList<Long> '
-                                  'documents=new ArrayList<>();}\n'
                                   ' public static class TL_inputStickerSetShortName {public String short_name;}}',
  'org/telegram/messenger/MediaDataController.java': 'package org.telegram.messenger;import '
                                                     'org.telegram.tgnet.TLRPC;public class MediaDataController {\n'
@@ -261,7 +259,7 @@ sources = {'android/content/Context.java': 'package android.content;public class
                     'org.telegram.tgnet.TLRPC.Document();chain.id=90;chain.alt="🔗";set.documents.add(chain);\n'
                     'var wheel=new '
                     'org.telegram.tgnet.TLRPC.Document();wheel.id=91;wheel.alt="⚙";set.documents.add(wheel);\n'
-                    'var mapping=new org.telegram.tgnet.TLRPC.TL_stickerPack();mapping.emoticon="⚙️";var '
+                    'var mapping=new org.telegram.tlgen.TLGen_StickerPack();mapping.emoticon="⚙️";var '
                     'still=new '
                     'org.telegram.tgnet.TLRPC.Document();still.id=92;still.alt="⚙️";still.mime_type="image/webp";set.documents.add(0,still);mapping.documents.add(92L);mapping.documents.add(91L);set.packs.add(mapping);\n'
                     'MediaDataController.pageSet=set;link.didReceivedNotification(NotificationCenter.diceStickersDidLoad,0);var '
@@ -366,10 +364,11 @@ sources['CheckEmoji.java'] = sources['CheckEmoji.java'].replace(
 sources['org/telegram/messenger/UserConfig.java'] = 'package org.telegram.messenger;public class UserConfig {public static int selectedAccount;}'
 sources['org/telegram/ui/Components/RLottieDrawable.java'] = sources['org/telegram/ui/Components/RLottieDrawable.java'].replace('public boolean hasBitmap()', 'public int getFramesCount(){return 90;}public boolean hasBitmap()')
 sources['org/telegram/messenger/AndroidUtilities.java'] = sources['org/telegram/messenger/AndroidUtilities.java'].replace('public static float dpf2', 'public static void runOnUIThread(Runnable r){android.view.View.posts.add(r);}public static float dpf2')
+sources['org/telegram/tlgen/TLGen_StickerPack.java'] = 'package org.telegram.tlgen;import java.util.*;public class TLGen_StickerPack {public String emoticon;public ArrayList<Long> documents=new ArrayList<>();}'
+sources['org/telegram/tlgen/TLMethod_messages_searchCustomEmoji.java'] = 'package org.telegram.tlgen;public class TLMethod_messages_searchCustomEmoji {public String emoticon;public long hash;}'
+sources['org/telegram/tlgen/TLGen_EmojiList_emojiList.java'] = 'package org.telegram.tlgen;public class TLGen_EmojiList_emojiList {public java.util.ArrayList<Long> document_id=new java.util.ArrayList<>();}'
 sources['org/telegram/tgnet/TLRPC.java'] = sources['org/telegram/tgnet/TLRPC.java'].replace('public static class Document', '''public static class TL_messages_searchStickers {public boolean emojis;public String q,emoticon;public int limit;}
  public static class TL_messages_foundStickers {public java.util.ArrayList<Document> stickers=new java.util.ArrayList<>();}
- public static class TL_messages_searchCustomEmoji {public String emoticon;public long hash;}
- public static class TL_emojiList {public java.util.ArrayList<Long> document_id=new java.util.ArrayList<>();}
  public static class Document''')
 sources['org/telegram/tgnet/ConnectionsManager.java'] = '''package org.telegram.tgnet;
 public class ConnectionsManager {
@@ -377,7 +376,7 @@ public class ConnectionsManager {
  public static int requests,cancelled;public static Callback callback;
  public static ConnectionsManager getInstance(int account){return new ConnectionsManager();}
  public int sendRequest(TLRPC.TL_messages_searchStickers request,Callback cb){throw new AssertionError("Shield emoji-only search must use searchCustomEmoji, not an empty keyword query");}
- public int sendRequest(TLRPC.TL_messages_searchCustomEmoji request,Callback cb){
+ public int sendRequest(org.telegram.tlgen.TLMethod_messages_searchCustomEmoji request,Callback cb){
   if(!"🛡️".equals(request.emoticon)||request.hash!=0)throw new AssertionError("Wrong shield custom emoji query");
   requests++;callback=cb;return requests;
  }
@@ -398,7 +397,7 @@ sources['android/util/Log.java'] = 'package android.util;public class Log {publi
 code = '''{ MediaDataController.pageSet=null;MediaDataController.doc=null;
  var searched=new NebulaAnimatedEmoji(new android.content.Context(),17,"🛡️",88);searched.attach();
  var cb=org.telegram.tgnet.ConnectionsManager.callback;
- var results=new org.telegram.tgnet.TLRPC.TL_emojiList();
+ var results=new org.telegram.tlgen.TLGen_EmojiList_emojiList();
  var staticShield=new org.telegram.tgnet.TLRPC.Document();staticShield.id=101;staticShield.alt="🛡️";staticShield.mime_type="image/webp";results.document_id.add(staticShield.id);org.telegram.ui.Components.AnimatedEmojiDrawable.documents.put(staticShield.id,staticShield);
  var wrong=new org.telegram.tgnet.TLRPC.Document();wrong.id=102;wrong.alt="🚀";results.document_id.add(wrong.id);org.telegram.ui.Components.AnimatedEmojiDrawable.documents.put(wrong.id,wrong);
  var animatedShield=new org.telegram.tgnet.TLRPC.Document();animatedShield.id=103;animatedShield.alt="🛡️";results.document_id.add(animatedShield.id);org.telegram.ui.Components.AnimatedEmojiDrawable.documents.put(animatedShield.id,animatedShield);

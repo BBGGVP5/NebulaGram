@@ -1,5 +1,7 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
@@ -220,7 +222,7 @@ public final class NebulaPictureTheme {
         return ApplicationLoader.applicationContext.getSharedPreferences("nebulagram", 0);
     }
 
-    private static TLRPC.User user() {
+    private static TLGen_User user() {
         try {
             return UserConfig.getInstance(UserConfig.selectedAccount).getCurrentUser();
         } catch (Throwable e) {
@@ -229,13 +231,13 @@ public final class NebulaPictureTheme {
     }
 
     private static long currentPhotoId() {
-        TLRPC.User user = user();
+        TLGen_User user = user();
         return user == null || user.photo == null ? 0 : user.photo.photo_id;
     }
 
     /** The small avatar file; asks Telegram to fetch it when it is not cached yet. */
     private static File avatarFile() {
-        TLRPC.User user = user();
+        TLGen_User user = user();
         avatarPhotoId = currentPhotoId();
         avatarMissing = false;
         if (user == null || user.photo == null || user.photo.photo_small == null) return null;

@@ -1,8 +1,7 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index c445ffb..178da42 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -1005,6 +1005,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -1010,6 +1010,7 @@ public class ChatActivity extends BaseFragment implements
      private int first_unread_id;
      private boolean loadingForward;
      private MessageObject unreadMessageObject;
@@ -10,7 +9,7 @@ index c445ffb..178da42 100644
      private MessageObject scrollToMessage;
      public int highlightMessageId = Integer.MAX_VALUE;
      public boolean showNoQuoteAlert;
-@@ -3433,6 +3434,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -3454,6 +3455,7 @@ public class ChatActivity extends BaseFragment implements
          TranscribeButton.stopLocal(dialog_id); // [DICTATION] on-device transcriptions of this chat's voice messages
          getMessagesController().setSkipPeerDialogOnLoad(classGuid, false);
          clearNebulaAlbumPreview();
@@ -18,7 +17,7 @@ index c445ffb..178da42 100644
          super.onFragmentDestroy();
          if (messageMetricsView != null) {
              messageMetricsView.finish();
-@@ -7402,6 +7404,9 @@ public class ChatActivity extends BaseFragment implements
+@@ -7385,6 +7387,9 @@ public class ChatActivity extends BaseFragment implements
          floatingDateView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
          floatingDateView.setInvalidateColors(true);
          contentView.addView(floatingDateView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 4, 0, 0));
@@ -28,11 +27,11 @@ index c445ffb..178da42 100644
          floatingDateView.setOnActionClickListener(view -> {
              if (floatingDateView.getAlpha() == 0 || actionBar.isActionModeShowed() || isReport()) {
                  return;
-@@ -12967,6 +12972,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -13084,6 +13089,7 @@ public class ChatActivity extends BaseFragment implements
  
          if (floatingDateView != null) {
              floatingDateView.setTranslationY(chatListView.getTranslationY() - searchExpandOffset + chatListViewPaddingTop + floatingDateViewOffset - dp(4));
 +            app.nebulagram.ui.NebulaMissed.position(nebulaMissed, chatListView.getTranslationY() - searchExpandOffset + chatListViewPaddingTop - dp(4), floatingDateView.getAlpha());
+             updateFloatingDateServicePosition();
          }
          updateFloatingTopicView();
- 

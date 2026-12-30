@@ -1,7 +1,7 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
-@@ -4365,9 +4365,14 @@
+@@ -4940,9 +4940,14 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
          return replyPressed;
      }
  
@@ -17,12 +17,10 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.j
          if (app.nebulagram.ui.NebulaChatLocks.locked(currentMessageObject)) return true;
          if (app.nebulagram.ui.NebulaMessageFilter.hidden(currentMessageObject)) {
              if (event.getAction() == MotionEvent.ACTION_UP) {
-@@ -4536,6 +4541,24 @@
-         }
-         if (!result) {
+@@ -5126,6 +5131,24 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
              result = checkAdminTouchEvent(event);
-+        }
-+
+         }
+ 
 +        // Offer the tap only after native links, spoilers, reactions and caption actions.
 +        if (event.getActionMasked() == MotionEvent.ACTION_DOWN && !result && !currentMessageObject.preview
 +                && currentMessageObject.richLayout == null && !currentMessageObject.deleted) {
@@ -39,14 +37,16 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.j
 +                result = nebulaMoneyHit.touch(this, event);
 +            }
 +            if (event.getActionMasked() != MotionEvent.ACTION_MOVE || !result) nebulaMoneyHit = null;
-         }
- 
++        }
++
          if (event.getAction() == MotionEvent.ACTION_CANCEL) {
-@@ -5876,6 +5899,7 @@
+             spoilerPressed = null;
+             buttonPressed = 0;
+@@ -6501,6 +6524,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
  
      @Override
      protected void onDetachedFromWindow() {
 +        nebulaMoneyHit = null;
          super.onDetachedFromWindow();
+         org.telegram.ui.Components.ChatAutoplayCaptions.unbind(this);
  
-         if (observersGroup != null) {

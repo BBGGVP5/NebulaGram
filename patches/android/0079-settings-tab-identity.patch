@@ -7,7 +7,7 @@ index 46f08ce..9e13fa1 100644
  
      public static GlassTabView createMainTab(Context context, Theme.ResourcesProvider resourcesProvider, TabAnimation tabAnimation, int stringRes, boolean accountAvatar) {
 -        if (accountAvatar && tabAnimation == TabAnimation.SETTINGS) {
--            TLRPC.User self = UserConfig.getInstance(UserConfig.selectedAccount).getCurrentUser();
+-            TLGen_User self = UserConfig.getInstance(UserConfig.selectedAccount).getCurrentUser();
 -            if (self != null && self.photo != null && self.photo.photo_id != 0) {
 -                return createAvatar(context, resourcesProvider, UserConfig.selectedAccount, stringRes);
 -            }
@@ -38,7 +38,7 @@ index 46f08ce..9e13fa1 100644
 +    public void nebulaUpdateSettingsIcon(int account) {
 +        if (!nebulaSettingsTab) return;
 +        nebulaSettingsAccount = account;
-+        TLRPC.User user = UserConfig.getInstance(account).getCurrentUser();
++        TLGen_User user = UserConfig.getInstance(account).getCurrentUser();
 +        boolean showAvatar = app.nebulagram.ui.NebulaBottomBar.settingsUsesAvatar(
 +                user != null && user.photo != null && user.photo.photo_id != 0);
 +        if (showAvatar) {
@@ -59,7 +59,7 @@ index 46f08ce..9e13fa1 100644
 +    }
 +
      public void updateUserAvatar(int currentAccount) {
-         TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(UserConfig.getInstance(currentAccount).getClientUserId());
+         TLGen_User user = MessagesController.getInstance(currentAccount).getUser(UserConfig.getInstance(currentAccount).getClientUserId());
          AvatarDrawable avatarDrawable = new AvatarDrawable(user);
 @@ -743,8 +765,9 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
  

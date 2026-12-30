@@ -32,10 +32,14 @@ for method in ('TL_messages_sendMessage', 'TL_messages_sendMedia'):
     start = tl.find('public static class ' + method + ' ')
     check(start >= 0 and 'schedule_repeat_period' in tl[start:tl.find('public static class', start + 10)],
           method + ' must still carry schedule_repeat_period')
-multi = tl.find('public static class TL_messages_sendMultiMedia ')
-multi_body = tl[multi:tl.find('public static class', multi + 10)]
-check(multi >= 0 and 'schedule_repeat_period' not in multi_body,
-      'sendMultiMedia gained schedule_repeat_period: send it instead of the album notice')
+# These methods moved to TL generation. Test the actual schema selected by the build.
+import json
+import re
+layer = re.search(r'\bint LAYER\s*=\s*(\d+)', (java / 'tgnet/TLRPC.java').read_text(encoding='utf-8')).group(1)
+schema = json.loads((tree / 'TMessagesProj_AppTests/tlscheme' / (layer + '.json')).read_text(encoding='utf-8'))
+method = next(m for m in schema['methods'] if m['method'] == 'messages.sendMultiMedia')
+parameters = {p['name'] for p in method['params']}
+check('schedule_repeat_period' not in parameters, 'sendMultiMedia gained schedule_repeat_period')
 
 # The picker remembers exactly what it hands to its delegate.
 check(re.search(r'NebulaScheduleRepeat\.remember\(dialogId, \(int\) \(calendar\.getTimeInMillis\(\) / 1000\), '

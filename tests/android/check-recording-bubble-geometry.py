@@ -8,7 +8,7 @@ tree, upstream = map(Path, sys.argv[1:3])
 name = "TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java"
 candidate = (tree / name).read_text(encoding="utf-8")
 native = subprocess.check_output(
-    ["git", "-C", str(upstream), "show", "4a0740dc2a41e53bbb563eee9dafdcf3999bb8d7:" + name]
+    ["git", "-C", str(upstream), "show", "6121048fa20114a8a44534ffad0758a5587be63d:" + name]
 ).decode("utf-8").replace("\r\n", "\n")
 
 

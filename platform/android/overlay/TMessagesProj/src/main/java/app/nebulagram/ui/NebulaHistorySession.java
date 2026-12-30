@@ -1,5 +1,7 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.function.Consumer;
@@ -35,20 +37,20 @@ public final class NebulaHistorySession {
     }
     private void next() {
         if (!current()) { if (!cancelled) failure.accept("ACCOUNT_CHANGED"); return; }
-        TLRPC.InputPeer peer = MessagesController.getInstance(account).getInputPeer(dialog);
-        TLObject query;
+        TLGen_InputPeer peer = MessagesController.getInstance(account).getInputPeer(dialog);
+        org.telegram.tgnet.TLMethod<?> query;
         if (topic != 0) {
-            TLRPC.TL_messages_getReplies q = new TLRPC.TL_messages_getReplies();
+            TLMethod_messages_getReplies q = new TLMethod_messages_getReplies();
             q.peer = peer; q.msg_id = topic; q.offset_id = pager.offset(); q.limit = pager.remaining(); query = q;
         } else {
-            TLRPC.TL_messages_getHistory q = new TLRPC.TL_messages_getHistory();
+            TLMethod_messages_getHistory q = new TLMethod_messages_getHistory();
             q.peer = peer; q.offset_id = pager.offset(); q.limit = pager.remaining(); query = q;
         }
         request = ConnectionsManager.getInstance(account).sendRequest(query, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
             request = 0;
             if (!current()) { if (!cancelled) failure.accept("ACCOUNT_CHANGED"); return; }
-            if (!(response instanceof TLRPC.messages_Messages)) { failure.accept(error == null ? "HISTORY_FAILED" : error.text); return; }
-            TLRPC.messages_Messages result = (TLRPC.messages_Messages) response;
+            if (!(response instanceof TLGen_messages_Messages)) { failure.accept(error == null ? "HISTORY_FAILED" : error.text); return; }
+            TLGen_messages_Messages result = (TLGen_messages_Messages) response;
             MessagesController.getInstance(account).putUsers(result.users, false);
             MessagesController.getInstance(account).putChats(result.chats, false);
             ArrayList<TLRPC.Message> accepted = new ArrayList<>(); HashSet<Integer> seen = new HashSet<>();

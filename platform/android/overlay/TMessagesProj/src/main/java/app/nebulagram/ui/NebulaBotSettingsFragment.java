@@ -1,12 +1,13 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import android.content.Context;
 import android.text.InputFilter;
 import android.view.View;
 import android.widget.*;
 import org.telegram.messenger.*;
 import org.telegram.tgnet.*;
-import org.telegram.tgnet.tl.TL_bots;
 import org.telegram.ui.ActionBar.*;
 import org.telegram.ui.Stars.BotStarsActivity;
 import java.util.function.Consumer;
@@ -24,7 +25,7 @@ public final class NebulaBotSettingsFragment extends BaseFragment {
     private String languageCode = "", loadedLanguage;
     private static final String[] LANGUAGES = {"", "ru", "en", "uk", "be", "kk", "uz", "de", "es", "fr", "it", "pt", "tr", "ar", "fa", "id", "ja", "ko", "zh"};
     public NebulaBotSettingsFragment(int account, long botId) { currentAccount = account; this.botId = botId; owner = UserConfig.getInstance(account).getClientUserId(); }
-    private boolean botAccount() { TLRPC.User user = UserConfig.getInstance(currentAccount).getCurrentUser(); return user != null && user.bot && user.id == botId; }
+    private boolean botAccount() { TLGen_User user = UserConfig.getInstance(currentAccount).getCurrentUser(); return user != null && user.bot && user.id == botId; }
     private boolean current(int token) { return !destroyed && generation == token && owner == UserConfig.getInstance(currentAccount).getClientUserId(); }
     private void status(String value) { if (hero != null) hero.setStatus(value); }
     private static String languageTitle(String code) {
@@ -47,7 +48,7 @@ public final class NebulaBotSettingsFragment extends BaseFragment {
     @Override public View createView(Context c) {
         NebulaFormUi.bar(this, actionBar, c, text("Настройки бота", "Bot settings"));
         body = NebulaFormUi.column(c); ScrollView scroll = new ScrollView(c); scroll.addView(body);
-        TLRPC.User bot = getMessagesController().getUser(botId);
+        TLGen_User bot = getMessagesController().getUser(botId);
         String username = bot == null ? null : UserObject.getPublicUsername(bot);
         body.addView(new NebulaAccountRow(c, currentAccount, bot, bot == null ? text("Бот", "Bot") : UserObject.getUserName(bot),
                 username == null || username.isEmpty() ? "" : "@" + username, false, false));
@@ -95,12 +96,12 @@ public final class NebulaBotSettingsFragment extends BaseFragment {
                 languageCode = LANGUAGES[which]; languageRow.value(languageTitle(languageCode)); loadProfile();
             }).create());
     }
-    private void call(TLObject query, Consumer<TLObject> done) {
+    private void call(org.telegram.tgnet.TLMethod<?> query, Consumer<TLObject> done) {
         if (busy || destroyed || owner == 0 || owner != UserConfig.getInstance(currentAccount).getClientUserId()) return;
         busy = true; final int token = ++generation; status(text("Загрузка…", "Loading…"));
         request = getConnectionsManager().sendRequest(query, (result, error) -> AndroidUtilities.runOnUIThread(() -> {
             if (!current(token)) return; busy = false; request = 0;
-            if (error != null || result == null || result instanceof TLRPC.TL_boolFalse) { status(text("Telegram отклонил запрос: ", "Telegram rejected the request: ") + (error == null ? "FAILED" : error.text)); return; }
+            if (error != null || result == null || TLGen_Bool.boolFalse.is(result)) { status(text("Telegram отклонил запрос: ", "Telegram rejected the request: ") + (error == null ? "FAILED" : error.text)); return; }
             status(text("Готово", "Done")); done.accept(result);
         }));
     }
@@ -118,35 +119,35 @@ public final class NebulaBotSettingsFragment extends BaseFragment {
     }
     private void saveProfile() {
         String code = lang(); if (!validLanguage(code) || loadedLanguage == null) { status(text("Профиль ещё загружается", "The profile is still loading")); return; }
-        TL_bots.setBotInfo q = new TL_bots.setBotInfo(); q.lang_code = code; q.name = name.getText().toString(); q.about = about.getText().toString(); q.description = description.getText().toString(); q.flags = 8 | 1 | 2;
-        if (!botAccount()) { q.bot = getMessagesController().getInputUser(botId); q.flags |= 4; }
+        TLMethod_bots_setBotInfo q = new TLMethod_bots_setBotInfo(); q.lang_code = code; q.name = name.getText().toString(); q.about = about.getText().toString(); q.description = description.getText().toString();
+        if (!botAccount()) { q.bot = getMessagesController().getInputUser(botId); }
         showDialog(new NebulaDialog.Builder(getContext()).setTitle(text("Сохранить профиль?", "Save profile?"))
             .setMessage(text("Язык: ", "Language: ") + (code.isEmpty() ? text("основной", "default") : code))
             .setPositiveButton(text("Сохранить", "Save"), (d, w) -> call(q, result -> loadedLanguage = code)).setNegativeButton(text("Отмена", "Cancel"), null).create());
     }
     private void menu() {
-        TL_bots.getBotMenuButton q = new TL_bots.getBotMenuButton(); q.user_id = new TLRPC.TL_inputUserEmpty();
+        TLMethod_bots_getBotMenuButton q = new TLMethod_bots_getBotMenuButton(); q.user_id = new TLGen_InputUser_inputUserEmpty();
         call(q, result -> {
             LinearLayout form = new LinearLayout(getContext()); form.setOrientation(LinearLayout.VERTICAL);
             EditText title = new EditText(getContext()), url = new EditText(getContext()); title.setHint(text("Название кнопки", "Button label")); url.setHint("https://…");
             title.setFilters(new InputFilter[]{new InputFilter.LengthFilter(64)}); url.setFilters(new InputFilter[]{new InputFilter.LengthFilter(2048)});
-            if (result instanceof TL_bots.TL_botMenuButton) { title.setText(((TL_bots.TL_botMenuButton) result).text); url.setText(((TL_bots.TL_botMenuButton) result).url); }
+            if (result instanceof TLGen_BotMenuButton_botMenuButton) { title.setText(((TLGen_BotMenuButton_botMenuButton) result).text); url.setText(((TLGen_BotMenuButton_botMenuButton) result).url); }
             form.addView(title); form.addView(url);
             showDialog(new NebulaDialog.Builder(getContext()).setTitle(text("Кнопка меню", "Menu button")).setView(form)
                 .setPositiveButton(text("Открывать Mini App", "Open Mini App"), (d, w) -> {
                     android.net.Uri uri = android.net.Uri.parse(url.getText().toString().trim());
                     if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null || uri.getUserInfo() != null || title.getText().toString().trim().isEmpty()) { status(text("Укажите название и HTTPS-адрес", "Enter a label and HTTPS URL")); return; }
-                    TL_bots.TL_botMenuButton button = new TL_bots.TL_botMenuButton(); button.text = title.getText().toString().trim(); button.url = uri.toString(); setMenu(button);
-                }).setNeutralButton(text("Команды", "Commands"), (d,w) -> setMenu(new TL_bots.TL_botMenuButtonCommands()))
-                .setNegativeButton(text("По умолчанию", "Default"), (d,w) -> setMenu(new TL_bots.TL_botMenuButtonDefault())).create());
+                    TLGen_BotMenuButton_botMenuButton button = new TLGen_BotMenuButton_botMenuButton(); button.text = title.getText().toString().trim(); button.url = uri.toString(); setMenu(button);
+                }).setNeutralButton(text("Команды", "Commands"), (d,w) -> setMenu(new TLGen_BotMenuButton_botMenuButtonCommands()))
+                .setNegativeButton(text("По умолчанию", "Default"), (d,w) -> setMenu(new TLGen_BotMenuButton_botMenuButtonDefault())).create());
         });
     }
-    private void setMenu(TL_bots.BotMenuButton button) { TL_bots.setBotMenuButton q = new TL_bots.setBotMenuButton(); q.user_id = new TLRPC.TL_inputUserEmpty(); q.button = button; call(q, result -> { }); }
+    private void setMenu(TLGen_BotMenuButton button) { TLMethod_bots_setBotMenuButton q = new TLMethod_bots_setBotMenuButton(); q.user_id = new TLGen_InputUser_inputUserEmpty(); q.button = button; call(q, result -> { }); }
     private void rights(boolean channel) {
-        TLRPC.TL_users_getFullUser query = new TLRPC.TL_users_getFullUser(); query.id = new TLRPC.TL_inputUserSelf();
+        TLMethod_users_getFullUser query = new TLMethod_users_getFullUser(); query.id = new TLGen_InputUser_inputUserSelf();
         call(query, response -> {
-            if (!(response instanceof TLRPC.TL_users_userFull)) return;
-            TLRPC.UserFull full = ((TLRPC.TL_users_userFull) response).full_user;
+            if (!(response instanceof TLGen_users_UserFull)) return;
+            TLGen_UserFull full = ((TLGen_users_UserFull) response).full_user;
             TLRPC.TL_chatAdminRights existing = channel ? full.bot_broadcast_admin_rights : full.bot_group_admin_rights;
             TLRPC.TL_chatAdminRights copy = new TLRPC.TL_chatAdminRights();
             if (existing != null) {
@@ -166,7 +167,16 @@ public final class NebulaBotSettingsFragment extends BaseFragment {
             }
             ScrollView scroll = new ScrollView(getContext()); scroll.addView(form);
             showDialog(new NebulaDialog.Builder(getContext()).setTitle(text("Запрашиваемые права", "Requested rights")).setView(scroll)
-                .setPositiveButton(text("Сохранить", "Save"), (d,w) -> { NebulaBotApi.SetRights q = new NebulaBotApi.SetRights(); q.channel=channel; q.rights=value; call(q,result -> { }); })
+                .setPositiveButton(text("Сохранить", "Save"), (d,w) -> {
+                    if (channel) {
+                        TLMethod_bots_setBotBroadcastDefaultAdminRights q = new TLMethod_bots_setBotBroadcastDefaultAdminRights();
+                        q.admin_rights = value;
+                        call(q, result -> { });
+                    } else {
+                        TLMethod_bots_setBotGroupDefaultAdminRights q = new TLMethod_bots_setBotGroupDefaultAdminRights();
+                        q.admin_rights = value;
+                        call(q, result -> { });
+                    } })
                 .setNegativeButton(text("Отмена", "Cancel"), null).create());
         });
     }

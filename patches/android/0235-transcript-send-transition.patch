@@ -1,8 +1,7 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-index 3587993..91cda5b 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-@@ -1650,7 +1650,9 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -1687,7 +1687,9 @@ public class ChatActivityEnterView extends FrameLayout implements
          if (source != null) {
              nebulaVoiceSendSource = null;
              nebulaVoiceSendText = null;
@@ -13,7 +12,7 @@ index 3587993..91cda5b 100644
              setFieldText(text);
              voiceOnce = false;
          }
-@@ -5764,6 +5766,10 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -6115,6 +6117,10 @@ public class ChatActivityEnterView extends FrameLayout implements
      }
  
      private void resetRecordedState() {
@@ -22,9 +21,9 @@ index 3587993..91cda5b 100644
 +
 +    private void resetRecordedState(boolean sentAsText) {
          nebulaCancelVoiceTranscription();
-         if (audioTimelineView != null) {
-             audioTimelineView.setPlaying(false);
-@@ -5787,7 +5793,13 @@ public class ChatActivityEnterView extends FrameLayout implements
+         if (vmMorphActive && vmToPreview) { vmSnapStrip(); vmSnapMs = SystemClock.uptimeMillis(); }
+         vmResetStop(true); // the preview is gone (trash / sent): its islands leave with it
+@@ -6140,7 +6146,13 @@ public class ChatActivityEnterView extends FrameLayout implements
          MediaDataController.getInstance(currentAccount).pushDraftVoiceMessage(dialog_id, parentFragment != null && parentFragment.isTopic ? parentFragment.getTopicId() : 0, null);
          MediaController.getInstance().stopRecording(0, false, 0, false, 0);
          millisecondsRecorded = 0;
@@ -39,7 +38,7 @@ index 3587993..91cda5b 100644
          checkSendButton(true);
      }
  
-@@ -13687,6 +13699,14 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -14283,6 +14295,14 @@ public class ChatActivityEnterView extends FrameLayout implements
          }
      }
  

@@ -38,7 +38,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/DialogCell.java b
 @@ -800,6 +808,7 @@
      }
  
-     public void setDialog(TLRPC.Dialog dialog, int type, int folder) {
+     public void setDialog(TLGen_Dialog dialog, int type, int folder) {
 +        nebulaDensity = app.nebulagram.ui.NebulaLooks.density(currentAccount, type, folder);
          if (currentDialogId != dialog.id) {
              if (statusDrawableAnimator != null) {
@@ -229,7 +229,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/DialogCell.java b
 +                        } else if (!useForceThreeLines && !nebulaThreeLines() && currentDialogFolderId != 0) {
                              checkMessage = false;
                              messageString = formatArchivedDialogNames();
-                         } else if (message.messageOwner instanceof TLRPC.TL_messageService && (!MessageObject.isTopicActionMessage(message) || message.messageOwner.action instanceof TLRPC.TL_messageActionTopicCreate)) {
+                         } else if (message.messageOwner instanceof TLRPC.TL_messageService && (!MessageObject.isTopicActionMessage(message) || message.messageOwner.action instanceof TLGen_MessageAction_messageActionTopicCreate)) {
 @@ -1867,7 +1880,7 @@
                                      if (!TextUtils.isEmpty(topicName)) {
                                          SpannableStringBuilder arrowSpan = new SpannableStringBuilder("-");

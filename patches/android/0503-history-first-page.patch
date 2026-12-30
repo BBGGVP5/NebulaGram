@@ -110,7 +110,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesControll
 +                    // supplies all three values we would use from getPeerDialogs.
 +                    if (firstPage && chat != null && !ChatObject.isNotInChat(chat) && mergeDialogId == 0
 +                            && Looper.myLooper() == Looper.getMainLooper()) {
-+                        TLRPC.Dialog known = getDialog(dialogId);
++                        TLGen_Dialog known = getDialog(dialogId);
 +                        if (known != null && known.top_message > 0 && known.top_message >= max_id) {
 +                            loadMessagesInternal(dialogId, mergeDialogId, loadInfo, count, max_id, offset_date, false, minDate,
 +                                    classGuid, load_type, known.top_message, mode, threadMessageId, loadIndex, first_unread,
@@ -120,16 +120,16 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesControll
 +                        }
 +                    }
 +                    if (firstPage) app.nebulagram.ui.NebulaHistoryProbe.peer(classGuid);
-                     TLRPC.TL_messages_getPeerDialogs req = new TLRPC.TL_messages_getPeerDialogs();
-                     TLRPC.InputPeer inputPeer = getInputPeer(dialogId);
-                     TLRPC.TL_inputDialogPeer inputDialogPeer = new TLRPC.TL_inputDialogPeer();
+                     TLMethod_messages_getPeerDialogs req = new TLMethod_messages_getPeerDialogs();
+                     TLGen_InputPeer inputPeer = getInputPeer(dialogId);
+                     TLGen_InputDialogPeer_inputDialogPeer inputDialogPeer = new TLGen_InputDialogPeer_inputDialogPeer();
                      inputDialogPeer.peer = inputPeer;
                      req.peers.add(inputDialogPeer);
  
 -                    getConnectionsManager().sendRequest(req, (response, error) -> {
 +                    int peerRequest = getConnectionsManager().sendRequest(req, (response, error) -> {
                          if (response != null) {
-                             TLRPC.TL_messages_peerDialogs res = (TLRPC.TL_messages_peerDialogs) response;
+                             TLGen_messages_PeerDialogs res = (TLGen_messages_PeerDialogs) response;
                              if (!res.dialogs.isEmpty()) {
 @@ -9902,13 +9924,18 @@
                                  }
@@ -150,7 +150,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesControll
 +                    if (firstPage) getConnectionsManager().bindRequestToGuid(peerRequest, classGuid);
                      return;
                  }
-                 TLRPC.TL_messages_getHistory req = new TLRPC.TL_messages_getHistory();
+                 TLMethod_messages_getHistory req = new TLMethod_messages_getHistory();
 @@ -9933,7 +9960,9 @@
                  req.offset_id = max_id;
                  req.offset_date = offset_date;
@@ -159,7 +159,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesControll
                  int reqId = getConnectionsManager().sendRequest(req, (response, error) -> {
 +                    if (firstPage) app.nebulagram.ui.NebulaHistoryProbe.response(classGuid, response != null);
                      if (response != null) {
-                         TLRPC.messages_Messages res = (TLRPC.messages_Messages) response;
+                         TLGen_messages_Messages res = (TLGen_messages_Messages) response;
                          removeDeletedMessagesFromArray(dialogId, res.messages);
 @@ -9953,7 +9982,7 @@
                          }
@@ -211,7 +211,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.
 @@ -10810,8 +10810,8 @@
                              final int ephemeralMessageId = anchorBindings.get(message.id, -1);
                              if (ephemeralMessageId != -1) {
-                                 TL_ephemeral.EphemeralMessage ephemeralMessage = getEphemeralMessageInternal(dialogId, ephemeralMessageId);
+                                 TLGen_EphemeralMessage ephemeralMessage = getEphemeralMessageInternal(dialogId, ephemeralMessageId);
 -                                ephemeralMessage.via_bot_id = message.via_bot_id;
                                  if (ephemeralMessage != null) {
 +                                    ephemeralMessage.via_bot_id = message.via_bot_id;

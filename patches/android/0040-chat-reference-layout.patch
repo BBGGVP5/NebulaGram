@@ -45,15 +45,15 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.jav
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -8420,6 +8420,7 @@
+@@ -8379,6 +8379,7 @@ public class ChatActivity extends BaseFragment implements
          replyCloseImageView.setScaleType(ImageView.ScaleType.CENTER);
          ThemeBind.selectorBackground(replyCloseImageView, Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector), 1, AndroidUtilities.dp(19)), null, ThemeBind.of(Theme.key_listSelector), getResourceProvider());
          chatActivityEnterTopView.addView(replyCloseImageView, LayoutHelper.createFrame(52, 46, Gravity.RIGHT | Gravity.TOP, 0, 0.5f, 0, 0));
 +        chatActivityEnterView.nebulaComposerStyle.setPreview(replyLayout, replyCloseImageView);
-         replyCloseImageView.setOnClickListener(v -> {
-             messageSuggestionParams = null;
-             if (fieldPanelShown == 2) {
-@@ -8572,6 +8573,7 @@
+         if (chatActivityEnterView != null) {
+             chatActivityEnterView.addVibrantIcon(replyCloseImageView);
+         }
+@@ -8534,6 +8535,7 @@ public class ChatActivity extends BaseFragment implements
          bottomChannelButtonsLayout.setVisibility(View.INVISIBLE);
          bottomChannelButtonsLayout.setClipChildren(false);
          bottomChannelButtonsLayout.setAccentColor(getThemedColor(Theme.key_featuredStickers_addButton));
@@ -61,20 +61,20 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMe
          bottomChannelButtonsLayout.setButtonOnClickListener(ChatActivityChannelButtonsLayout.BUTTON_SEARCH, v -> {
              openSearchWithText(isSupportedTags() ? "" : null);
          });
-@@ -8710,6 +8712,12 @@
-         bottomChannelButtonsLayout.getContainer().addView(bottomOverlayChatText, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, 0));
-         bottomOverlayChatText.setOnClickListener(view -> {
+@@ -8674,6 +8676,12 @@ public class ChatActivity extends BaseFragment implements
              if (getParentActivity() == null || pullingDownOffset != 0) {
-+                return;
-+            }
+                 return;
+             }
 +            if (hasNebulaDiscussion()) {
 +                Bundle discussionArgs = new Bundle();
 +                discussionArgs.putLong("chat_id", chatInfo.linked_chat_id);
 +                presentFragment(new ChatActivity(discussionArgs));
-                 return;
-             }
++                return;
++            }
              if (chatMode == MODE_SAVED) {
-@@ -29591,6 +29599,12 @@
+                 Bundle args = new Bundle();
+                 long dialogId = getSavedDialogId();
+@@ -30018,6 +30026,12 @@ public class ChatActivity extends BaseFragment implements
  
          bottomOverlayChatText.setTextColorKey(accentTextButton ? Theme.key_featuredStickers_buttonText : Theme.key_glass_defaultText);
  
@@ -87,19 +87,19 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMe
          bottomChannelButtonsLayout.setCenterAccentBackground(accentTextButton, animated);
          bottomChannelButtonsLayout.updateWrappingVisible(animated);
          // [CHANNEL-BAR] a button that comes or goes after the chat is open slides in while the others make room
-@@ -29601,6 +29615,12 @@
-         bottomChannelButtonsLayout.showButton(ChatActivityChannelButtonsLayout.BUTTON_GIGA_GROUP_INFO, showGigaGroupButton && bottomChannelButtonsLayout.getVisibility() == View.VISIBLE, barAnimated);
- 
+@@ -30030,6 +30044,12 @@ public class ChatActivity extends BaseFragment implements
          checkRaiseSensors();
-+    }
-+
+     }
+ 
 +    private boolean hasNebulaDiscussion() {
 +        return app.nebulagram.ui.NebulaAppearance.iosComposer() && chatMode == 0
 +                && !isThreadChat() && !isComments && ChatObject.isChannelAndNotMegaGroup(currentChat)
 +                && !ChatObject.isNotInChat(currentChat) && chatInfo != null && chatInfo.linked_chat_id != 0;
-     }
- 
++    }
++
      private boolean shouldDisplaySwipeToLeftToReplyInForum() {
+         return (
+             isForumInViewAsMessagesMode() && replyingMessageObject == null && editingMessageObject == null && !canSendMessageToGeneralTopic()
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java

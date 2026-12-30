@@ -1,5 +1,7 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.view.Gravity;
@@ -118,7 +120,7 @@ public final class NebulaQuickReactions extends BaseFragment {
         NebulaCard grid = new NebulaCard(c);
         LinearLayout row = null;
         int n = 0;
-        for (TLRPC.TL_availableReaction reaction : MediaDataController.getInstance(currentAccount).getEnabledReactionsList()) {
+        for (TLGen_AvailableReaction reaction : MediaDataController.getInstance(currentAccount).getEnabledReactionsList()) {
             String value = reaction.reaction;
             if (value == null || value.isEmpty()) continue;
             if (n++ % 5 == 0) {

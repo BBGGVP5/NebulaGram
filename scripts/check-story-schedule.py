@@ -27,12 +27,14 @@ def read(path):
     return path.read_text(encoding='utf-8')
 
 
-stories_tl = read(java / 'tgnet/tl/TL_stories.java')
-start = stories_tl.find('public static class TL_stories_sendStory ')
-send_story = stories_tl[start:stories_tl.find('public static class', start + 10)]
-check(start >= 0, 'TL_stories_sendStory not found')
-check('schedule_date' not in send_story,
-      'stories.sendStory now has schedule_date: use the server instead of local publishing')
+# These methods moved to TL generation. Test the actual schema selected by the build.
+import json
+import re
+layer = re.search(r'\bint LAYER\s*=\s*(\d+)', (java / 'tgnet/TLRPC.java').read_text(encoding='utf-8')).group(1)
+schema = json.loads((tree / 'TMessagesProj_AppTests/tlscheme' / (layer + '.json')).read_text(encoding='utf-8'))
+method = next(m for m in schema['methods'] if m['method'] == 'stories.sendStory')
+parameters = {p['name'] for p in method['params']}
+check('schedule_date' not in parameters, 'stories.sendStory gained server scheduling')
 
 sheet = read(java / 'ui/Stories/recorder/StoryPrivacyBottomSheet.java')
 recorder = read(java / 'ui/Stories/recorder/StoryRecorder.java')

@@ -4,7 +4,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/
 @@ -13852,19 +13852,22 @@
                      AboutLinkCell aboutLinkCell = (AboutLinkCell) holder.itemView;
                      if (position == userInfoRow) {
-                         TLRPC.User user = userInfo.user != null ? userInfo.user : getMessagesController().getUser(userInfo.id);
+                         TLGen_User user = userInfo.user != null ? userInfo.user : getMessagesController().getUser(userInfo.id);
 -                        boolean addlinks = isBot || (user != null && user.premium && userInfo.about != null);
 +                        // NebulaGram: ссылки в «О себе» кликабельны у всех, а не только у Premium.
 +                        boolean addlinks = isBot || userInfo.about != null;

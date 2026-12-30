@@ -58,9 +58,9 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.
          }
      }
  
--    public static void addLoadPeerInfo(TLRPC.Peer peer, ArrayList<Long> usersToLoad, ArrayList<Long> chatsToLoad) {
-+    public static void addLoadPeerInfo(TLRPC.Peer peer, Collection<Long> usersToLoad, Collection<Long> chatsToLoad) {
-         if (peer instanceof TLRPC.TL_peerUser) {
+-    public static void addLoadPeerInfo(TLGen_Peer peer, ArrayList<Long> usersToLoad, ArrayList<Long> chatsToLoad) {
++    public static void addLoadPeerInfo(TLGen_Peer peer, Collection<Long> usersToLoad, Collection<Long> chatsToLoad) {
+         if (peer instanceof TLGen_Peer_peerUser) {
              if (!usersToLoad.contains(peer.user_id)) {
                  usersToLoad.add(peer.user_id);
 @@ -17940,13 +17942,13 @@

@@ -1,5 +1,7 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import android.content.Context;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -36,7 +38,7 @@ public final class NebulaFeedChannelsFragment extends BaseFragment {
         NebulaFormUi.bar(this, actionBar, context, title);
         LinearLayout body = NebulaFormUi.column(context);
         ScrollView scroll = NebulaFormUi.scroll(context, body);
-        ArrayList<TLRPC.Chat> channels = NebulaFeedStore.subscribedChannels(currentAccount);
+        ArrayList<TLGen_Chat> channels = NebulaFeedStore.subscribedChannels(currentAccount);
         if (channels.isEmpty()) {
             body.addView(NebulaFormUi.note(context, text("Вы пока не подписаны ни на один канал.", "You are not subscribed to any channels yet.")));
             return fragmentView = NebulaSettingsLayout.wrap(context, actionBar, scroll);
@@ -45,7 +47,7 @@ public final class NebulaFeedChannelsFragment extends BaseFragment {
                 ? text("Посты отмеченных каналов собираются в ленту, новые сверху.", "Posts from the channels you check are collected in the feed, newest first.")
                 : text("Каналы этой вкладки. Отмеченный канал добавится и в ленту.", "Channels for this tab. A checked channel is added to the feed as well.")));
         NebulaCard card = new NebulaCard(context);
-        for (TLRPC.Chat chat : channels) {
+        for (TLGen_Chat chat : channels) {
             long id = chat.id;
             boolean checked = category == null ? model.channels.contains(id) : category.channels.contains(id);
             String username = ChatObject.getPublicUsername(chat);

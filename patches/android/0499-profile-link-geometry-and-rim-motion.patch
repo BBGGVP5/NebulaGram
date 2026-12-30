@@ -1,9 +1,9 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.java
-@@ -18,7 +18,9 @@
+@@ -17,7 +17,9 @@ import android.annotation.SuppressLint;
+ import android.content.Context;
  import android.graphics.Canvas;
- import android.graphics.LinearGradient;
  import android.graphics.Paint;
 -import android.graphics.Point;
 +import android.graphics.Path;
@@ -11,8 +11,8 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.jav
 +import android.graphics.Region;
  import android.graphics.PorterDuff;
  import android.graphics.PorterDuffColorFilter;
- import android.graphics.PorterDuffXfermode;
-@@ -45,7 +47,6 @@
+ import android.graphics.drawable.Drawable;
+@@ -42,7 +44,6 @@ import android.view.accessibility.AccessibilityNodeInfo;
  import android.widget.FrameLayout;
  import android.widget.TextView;
  
@@ -20,7 +20,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.jav
  import androidx.recyclerview.widget.RecyclerView;
  
  import org.telegram.messenger.AndroidUtilities;
-@@ -74,8 +75,6 @@
+@@ -71,8 +72,6 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
  
      private StaticLayout textLayout;
      private String oldText;
@@ -29,7 +29,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.jav
      private SpannableStringBuilder stringBuilder;
      private CharSequence accessibilityText;
      private TextView valueTextView;
-@@ -85,11 +84,11 @@
+@@ -82,11 +81,11 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
      private Drawable showMoreBackgroundDrawable;
  
      private LinkSpanDrawable pressedLink;
@@ -45,7 +45,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.jav
      private Browser.Progress currentProgress;
      private LoadingDrawable currentLoading;
  
-@@ -102,11 +101,10 @@
+@@ -99,11 +98,10 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
      private StaticLayout firstThreeLinesLayout;
      private StaticLayout[] nextLinesLayouts = null;
      private int lastInlineLine = -1;
@@ -58,7 +58,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.jav
  
      public AboutLinkCell(Context context, BaseFragment fragment) {
          this(context, fragment, null);
-@@ -218,43 +216,41 @@
+@@ -215,43 +213,41 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
  
      @Override
      public boolean onTouchEvent(MotionEvent event) {
@@ -121,22 +121,20 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.jav
 +                final LinkHit hit = pressedHit != null ? hitLink(x, y) : null;
 +                final boolean activate = pressedLink != null && hit != null && hit.span == pressedHit.span;
 +                trackingLinkGesture = false;
-                 resetPressedLink();
--            }
--        }
--        return result || super.onTouchEvent(event);
++                resetPressedLink();
 +                if (activate) onLinkClick(hit.span, hit.layout, hit.x - dp(18), hit.y);
 +            } else if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_POINTER_DOWN) {
 +                trackingLinkGesture = false;
-+                resetPressedLink();
-+            }
+                 resetPressedLink();
+             }
 +            return true;
-+        }
+         }
+-        return result || super.onTouchEvent(event);
 +        return super.onTouchEvent(event);
      }
  
      private void setShowMoreMarginBottom(int marginBottom) {
-@@ -349,11 +345,11 @@
+@@ -319,11 +315,11 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
      private void drawText(Canvas canvas) {
          canvas.save();
          canvas.clipRect(dp(18 - 8), dp(8), getWidth() - dp(18), getHeight());
@@ -148,9 +146,9 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.jav
 -        canvas.translate(0, textY = dp(8));
 +        canvas.translate(0, dp(8));
  
-         // the paint is shared, its color is the theme's: the text takes this cell's colors for its draw only
-         final int themeTextColor = Theme.profile_aboutTextPaint.getColor();
-@@ -366,30 +362,19 @@
+         try {
+             Theme.profile_aboutTextPaint.linkColor = processColor(Theme.getColor(Theme.key_chat_messageLinkIn, resourcesProvider));
+@@ -333,30 +329,19 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
                  }
              } else {
                  firstThreeLinesLayout.draw(canvas);
@@ -190,7 +188,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.jav
                      }
                  }
              }
-@@ -415,6 +400,7 @@
+@@ -380,6 +365,7 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
      private void resetPressedLink() {
          links.clear();
          pressedLink = null;
@@ -198,7 +196,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.jav
          AndroidUtilities.cancelRunOnUIThread(longPressedRunnable);
          invalidate();
      }
-@@ -432,6 +418,7 @@
+@@ -397,6 +383,7 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
          } catch (Throwable e) {
              oldText = text;
          }
@@ -206,7 +204,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.jav
          stringBuilder = new SpannableStringBuilder(oldText);
          accessibilityText = null;
          MessageObject.addLinks(false, stringBuilder, false, false, !parseLinks);
-@@ -457,7 +444,7 @@
+@@ -422,7 +409,7 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
      Runnable longPressedRunnable = new Runnable() {
          @Override
          public void run() {
@@ -215,7 +213,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.jav
                  String url;
                  if (pressedLink.getSpan() instanceof URLSpanNoUnderline) {
                      url = ((URLSpanNoUnderline) pressedLink.getSpan()).getURL();
-@@ -471,8 +458,7 @@
+@@ -436,8 +423,7 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
                      performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
                  } catch (Exception ignore) {}
  
@@ -225,7 +223,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.jav
  
                  if (getContext() != null) {
                      ClickableSpan pressedLinkFinal = (ClickableSpan) pressedLink.getSpan();
-@@ -480,7 +466,7 @@
+@@ -445,7 +431,7 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
                      builder.setTitle(url);
                      builder.setItems(new CharSequence[]{LocaleController.getString(R.string.Open), LocaleController.getString(R.string.Copy)}, (dialog, which) -> {
                          if (which == 0) {
@@ -234,7 +232,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.jav
                          } else if (which == 1) {
                              AndroidUtilities.addToClipboard(url);
                              if (AndroidUtilities.shouldShowClipboardToast()) {
-@@ -503,62 +489,97 @@
+@@ -468,62 +454,97 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
          }
      };
  
@@ -295,17 +293,6 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.jav
 -        if (firstThreeLinesLayout != null && expandT < 1 && shouldExpand) {
 -            if ((link = checkTouchTextLayout(firstThreeLinesLayout, textX, textY, x, y)) != null) {
 -                return link;
--            }
--            if (nextLinesLayouts != null) {
--                for (int i = 0; i < nextLinesLayouts.length; ++i) {
--                    if ((link = checkTouchTextLayout(nextLinesLayouts[i], nextLinesLayoutsPositions[i].x, nextLinesLayoutsPositions[i].y, x, y)) != null) {
--                        return link;
--                    }
--                }
--            }
--        }
--        if ((link = checkTouchTextLayout(textLayout, textX, textY, x, y)) != null) {
--            return link;
 +        if (firstThreeLinesLayout == null || !shouldExpand) {
 +            return checkTouchTextLayout(textLayout, dp(18), dp(8), x, y);
 +        }
@@ -317,8 +304,42 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.jav
 +                PointF p = nextLinesLayoutsPositions[i];
 +                final LinkHit hit = checkTouchTextLayout(nextLinesLayouts[i], dp(18) + p.x, dp(8) + p.y, x, y);
 +                if (hit != null) return hit;
-+            }
-+        }
+             }
+-            if (nextLinesLayouts != null) {
+-                for (int i = 0; i < nextLinesLayouts.length; ++i) {
+-                    if ((link = checkTouchTextLayout(nextLinesLayouts[i], nextLinesLayoutsPositions[i].x, nextLinesLayoutsPositions[i].y, x, y)) != null) {
+-                        return link;
+-                    }
+-                }
+-            }
+-        }
+-        if ((link = checkTouchTextLayout(textLayout, textX, textY, x, y)) != null) {
+-            return link;
+         }
+-        return null;
+-    }
+-
+-    private LinkSpanDrawable checkTouchTextLayout(StaticLayout textLayout, int textX, int textY, int ex, int ey) {
+-        try {
+-            int x = (int) (ex - textX);
+-            int y = (int) (ey - textY);
+-            final int line = textLayout.getLineForVertical(y);
+-            final int off = textLayout.getOffsetForHorizontal(line, x);
+-
+-            final float left = textLayout.getLineLeft(line);
+-            if (left <= x && left + textLayout.getLineWidth(line) >= x && y >= 0 && y <= textLayout.getHeight()) {
+-                Spannable buffer = (Spannable) textLayout.getText();
+-                ClickableSpan[] link = buffer.getSpans(off, off, ClickableSpan.class);
+-                if (link.length != 0 && !AndroidUtilities.isAccessibilityScreenReaderEnabled()) {
+-                    LinkSpanDrawable linkDrawable = new LinkSpanDrawable(link[0], resourcesProvider, ex, ey);
+-                    linkDrawable.setColor(processColor(Theme.getColor(Theme.key_chat_linkSelectBackground, resourcesProvider)));
+-                    int start = buffer.getSpanStart(link[0]);
+-                    int end = buffer.getSpanEnd(link[0]);
+-                    LinkPath path = linkDrawable.obtainNewPath();
+-                    path.setCurrentLayout(textLayout, start, pressedLinkYOffset = textY);
+-                    textLayout.getSelectionPath(start, end, path);
+-                    return linkDrawable;
+-                }
 +        return checkTouchTextLayout(firstThreeLinesLayout, dp(18), dp(8), x, y);
 +    }
 +
@@ -344,45 +365,19 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.jav
 +            hitRegion.setPath(hitPath, hitClip);
 +            if (hitRegion.contains((int) Math.floor(x), (int) y)) {
 +                return new LinkHit(layout, span, start, end, originX, originY);
-+            }
+             }
+-        } catch (Exception e) {
+-            FileLog.e(e);
          }
          return null;
      }
  
--    private LinkSpanDrawable checkTouchTextLayout(StaticLayout textLayout, int textX, int textY, int ex, int ey) {
--        try {
--            int x = (int) (ex - textX);
--            int y = (int) (ey - textY);
--            final int line = textLayout.getLineForVertical(y);
--            final int off = textLayout.getOffsetForHorizontal(line, x);
--
--            final float left = textLayout.getLineLeft(line);
--            if (left <= x && left + textLayout.getLineWidth(line) >= x && y >= 0 && y <= textLayout.getHeight()) {
--                Spannable buffer = (Spannable) textLayout.getText();
--                ClickableSpan[] link = buffer.getSpans(off, off, ClickableSpan.class);
--                if (link.length != 0 && !AndroidUtilities.isAccessibilityScreenReaderEnabled()) {
--                    LinkSpanDrawable linkDrawable = new LinkSpanDrawable(link[0], resourcesProvider, ex, ey);
--                    linkDrawable.setColor(processColor(Theme.getColor(Theme.key_chat_linkSelectBackground, resourcesProvider)));
--                    int start = buffer.getSpanStart(link[0]);
--                    int end = buffer.getSpanEnd(link[0]);
--                    LinkPath path = linkDrawable.obtainNewPath();
--                    path.setCurrentLayout(textLayout, start, pressedLinkYOffset = textY);
--                    textLayout.getSelectionPath(start, end, path);
--                    return linkDrawable;
--                }
--            }
--        } catch (Exception e) {
--            FileLog.e(e);
--        }
--        return null;
--    }
--
 -    private void onLinkClick(ClickableSpan pressedLink, Layout layout, float yOffset) {
 +    private void onLinkClick(ClickableSpan pressedLink, Layout layout, float xOffset, float yOffset) {
          if (currentProgress != null) {
              currentProgress.cancel();
              currentProgress = null;
-@@ -571,7 +592,8 @@
+@@ -536,7 +557,8 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
                  if (currentLoading != null) {
                      links.removeLoading(currentLoading, true);
                  }
@@ -392,7 +387,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.jav
                  final int color = processColor(Theme.getColor(Theme.key_chat_linkSelectBackground, resourcesProvider));
                  thisLoading.setColors(
                      Theme.multAlpha(color, .8f),
-@@ -780,7 +802,7 @@
+@@ -745,7 +767,7 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
                  needSpace = stringBuilder.charAt(end - 1) != ' ' && stringBuilder.charAt(end - 1) != '\n';
                  firstThreeLinesLayout = makeTextLayout(stringBuilder.subSequence(0, end), maxWidth);
                  nextLinesLayouts = new StaticLayout[textLayout.getLineCount() - 3];
@@ -401,7 +396,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.jav
                  int lastLine = firstThreeLinesLayout.getLineCount() - 1;
                  float x = firstThreeLinesLayout.getLineRight(lastLine) + (needSpace ? SPACE : 0);
                  lastInlineLine = -1;
-@@ -792,7 +814,7 @@
+@@ -757,7 +779,7 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
                          e = textLayout.getLineEnd(line);
                      final StaticLayout layout = makeTextLayout(stringBuilder.subSequence(Math.min(s, e), Math.max(s, e)), maxWidth);
                      nextLinesLayouts[line - 3] = layout;
@@ -410,7 +405,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.jav
                      if (lastInlineLine == -1 && x > maxWidth - showMoreTextBackgroundView.getMeasuredWidth() + showMoreTextBackgroundView.getPaddingLeft()) {
                          lastInlineLine = line - 3;
                      }
-@@ -886,7 +908,7 @@
+@@ -851,7 +873,7 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
              sb.setSpan(new ClickableSpan() {
                  @Override
                  public void onClick(View widget) {

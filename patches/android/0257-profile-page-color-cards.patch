@@ -8,7 +8,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Business/ProfileHoursCe
 +    /** NebulaGram: на карточках профиля строки разделяет отступ, а не линия. */
 +    public boolean nebulaNoDivider;
      private boolean expanded;
-     public void set(TL_account.TL_businessWorkHours value, boolean expanded, boolean showInMyTimezone, boolean divider) {
+     public void set(TLGen_BusinessWorkHours value, boolean expanded, boolean showInMyTimezone, boolean divider) {
          this.expanded = expanded;
 @@ -343,7 +345,7 @@
      protected void onDraw(Canvas canvas) {
@@ -28,7 +28,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Business/ProfileLocatio
      private boolean needDivider;
 +    /** NebulaGram: на карточках профиля строки разделяет отступ, а не линия. */
 +    public boolean nebulaNoDivider;
-     public void set(TLRPC.TL_businessLocation value, boolean divider) {
+     public void set(TLGen_BusinessLocation value, boolean divider) {
          if (value != null) {
              textView1.setText(value.address);
 @@ -131,7 +133,7 @@
@@ -64,15 +64,18 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/TextDetailCell.ja
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-@@ -4689,6 +4689,7 @@
-         // the cards: white, or the background through a colour matrix
-         listView.setSectionsBackgroundDrawer((canvas, rect, topRadius, bottomRadius, alpha) ->
-             drawBackdropCard(canvas, listView, rect, topRadius, bottomRadius, alpha));
+@@ -4346,6 +4346,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+         // the rows above the list's top go under the header's blur, with their cards
+         listView.setSectionsOverscanTop(AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight());
+         // no background of its own: the screen's is drawn under it, see drawScreenBackground
++        // the cards: white, or the background through a colour matrix
++        listView.setSectionsBackgroundDrawer((canvas, rect, topRadius, bottomRadius, alpha) ->
++            drawBackdropCard(canvas, listView, rect, topRadius, bottomRadius, alpha));
 +        app.nebulagram.ui.NebulaProfileStyle.page(listView, peerColor, resourcesProvider); // NebulaGram
          listView.setVerticalScrollBarEnabled(false);
          final IBlur3Capture listViewCapture = new ViewGroupPartRenderer(listView, (ViewGroup) fragmentView, (canvas, child, drawingTime) -> {
              if (child == sharedMediaLayout) {
-@@ -5711,6 +5712,7 @@
+@@ -5384,6 +5388,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
          avatarContainer2 = new FrameLayout(context) {
  
              final app.nebulagram.ui.NebulaProfileArt.Hero nebulaHero = new app.nebulagram.ui.NebulaProfileArt.Hero();
@@ -80,7 +83,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/
              private boolean nebulaForegroundDrawn;
              CanvasButton canvasButton;
  
-@@ -13010,6 +13012,7 @@
+@@ -12738,6 +12743,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
          if (topView != null) {
              topView.setBackgroundColorId(peerColor, true);
          }
@@ -88,28 +91,27 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/
          if (onlineTextView != null) {
              int statusColor;
              if (onlineTextView.getTag() instanceof Integer) {
-@@ -14514,13 +14517,14 @@
+@@ -14257,13 +14263,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                                  : idChat != null && ChatObject.isChannel(idChat) && !idChat.megagroup
                                  ? app.nebulagram.ui.NebulaText.text("ID канала", "Channel ID")
                                  : app.nebulagram.ui.NebulaText.text("ID группы", "Group ID");
 -                        if (app.nebulagram.ui.NebulaMessagePreferences.enabled("profile_dc", false)) {
 +                        int dc = 0;
 +                        if (app.nebulagram.ui.NebulaMessagePreferences.enabled("profile_dc", true)) {
-                             TLRPC.User dcUser = getMessagesController().getUser(userId);
+                             TLGen_User dcUser = getMessagesController().getUser(userId);
 -                            int dc = dcUser != null && dcUser.photo != null ? dcUser.photo.dc_id : idChat != null && idChat.photo != null ? idChat.photo.dc_id : 0;
 -                            label += dc > 0 ? app.nebulagram.ui.NebulaText.text(" · Фото: DC ", " · Photo: DC ") + dc
 -                                : app.nebulagram.ui.NebulaText.text(" · DC фото недоступен", " · Photo DC unavailable");
--                        }
--                        detailCell.setTextAndValue(nebulaVisibleProfileId(), label, position != infoEndRow);
 +                            dc = dcUser != null && dcUser.photo != null ? dcUser.photo.dc_id : idChat != null && idChat.photo != null ? idChat.photo.dc_id : 0;
-+                        }
+                         }
+-                        detailCell.setTextAndValue(nebulaVisibleProfileId(), label, position != infoEndRow);
 +                        // NebulaGram: «ID: 1 694 811 956» и дата-центр под ним, как в Cherrygram.
 +                        detailCell.setTextAndValue(app.nebulagram.ui.NebulaProfileStyle.idTitle(nebulaVisibleProfileId()),
 +                                app.nebulagram.ui.NebulaProfileStyle.idSubtitle(label, dc), position != infoEndRow);
                      } else if (position == noteRow) {
-                         final TLRPC.UserFull userInfo = getMessagesController().getUserFull(userId);
+                         final TLGen_UserFull userInfo = getMessagesController().getUserFull(userId);
                          if (userInfo == null) return;
-@@ -14663,6 +14667,11 @@
+@@ -14406,6 +14413,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                          qrRowIconDrawable = drawable;
                          detailCell.setImage(drawable, LocaleController.getString(R.string.GetQRCode));
                          detailCell.setImageClickListener(ProfileActivity.this::onTextDetailCellImageClicked);
@@ -121,7 +123,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/
                      } else {
                          detailCell.setImage(null);
                          detailCell.setImageClickListener(null);
-@@ -18081,6 +18090,7 @@
+@@ -17854,6 +17866,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
      }
  
      private void themeDelegateThemeColors() {

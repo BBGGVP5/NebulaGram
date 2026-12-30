@@ -272,10 +272,9 @@ index a08be66..2a9d22e 100644
          int chosenPass = PASS_TEXT_SIZES_DP.length - 1;
          float lastMeasuredTextSize = -1;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
-index 53e5256..2080faf 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
-@@ -449,7 +449,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
+@@ -457,7 +457,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
          titleView.setEllipsize(TextUtils.TruncateAt.END);
          topView.addView(titleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 16, 138.333f - 12, 16, 0));
  
@@ -284,7 +283,7 @@ index 53e5256..2080faf 100644
          subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
          subtitleView.setGravity(Gravity.CENTER);
          subtitleView.setSingleLine();
-@@ -528,15 +528,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
+@@ -543,15 +543,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
          avatarDrawable.setInfo(user);
          avatarView.setForUserOrChat(user, avatarDrawable);
          titleView.setText(UserObject.getUserName(user));
@@ -301,7 +300,7 @@ index 53e5256..2080faf 100644
  
          versionView.setText(getVersionName());
      }
-@@ -609,6 +601,11 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
+@@ -624,6 +616,11 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
      @Override
      public void onResume() {
          super.onResume();
@@ -310,10 +309,10 @@ index 53e5256..2080faf 100644
 +        if (subtitleView != null) {
 +            subtitleView.setText(app.nebulagram.ui.NebulaNavigation.privateSubtitle(getUserConfig().getCurrentUser()));
 +        }
+         GramWalletStaking.getInstance(currentAccount).load(false);
          if (listView.adapter != null) {
              listView.adapter.update(false);
-         }
-@@ -780,13 +777,13 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
+@@ -796,13 +793,13 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
              items.add(UItem.asShadow(null));
          }
  
@@ -333,7 +332,7 @@ index 53e5256..2080faf 100644
  
          final boolean walletAbove = getConnectionsManager().getCurrentTime() - 1791538462 < 4 * 7 * 24 * 60 * 60;
          if (walletAbove && getMessagesController().config.walletAvailable.get()) {
-@@ -795,17 +792,15 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
+@@ -811,17 +808,15 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
              items.add(UItem.asShadow(null));
          }
  
@@ -360,7 +359,7 @@ index 53e5256..2080faf 100644
          items.add(SettingCell.Factory.of(2, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_chat, getString(R.string.SettingsChat), getString(R.string.SettingsChatInfo)));
          items.add(SettingCell.Factory.of(3, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_privacy, getString(R.string.SettingsPrivacySecurity), getString(R.string.SettingsPrivacySecurityInfo)));
          items.add(SettingCell.Factory.of(5, IconBackgroundColors.RED.top, IconBackgroundColors.RED.bottom, R.drawable.settings_sounds, getString(R.string.SettingsNotifications), getString(R.string.SettingsNotificationsInfo)));
-@@ -929,16 +924,22 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
+@@ -940,16 +935,22 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
              case 0x4e42:
                  presentSettingFragment(new app.nebulagram.ui.NebulaSettingsFragment());
                  break;

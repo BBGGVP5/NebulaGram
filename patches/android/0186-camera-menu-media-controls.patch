@@ -329,34 +329,44 @@ index ace0927..e2abe73 100644
  
          public boolean drawInDecoration;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
-index 3b0224c..cc7eb63 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
-@@ -232,6 +232,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
-                 Gravity.FILL
-         ));
+@@ -314,13 +314,8 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+         genieView.mouthShift = () -> !Float.isNaN(closeMouthShift) ? closeMouthShift : delegate != null ? delegate.getRecordButtonSlide() : 0f;
+         addView(genieView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL));
  
+-        buttonsLayout = new LinearLayout(context) {
+-            @Override
+-            public void setAlpha(float alpha) {
+-                super.setAlpha(alpha);
+-                if (shapeIsland != null) shapeIsland.setAlpha(alpha * lockGateK); // the shapes island is in the row
+-            }
+-        };
 +        app.nebulagram.ui.NebulaExposureControl.attach(this, value -> { if (session != null) session.setExposure(value); });
-         buttonsLayout = new LinearLayout(context);
++        buttonsLayout = new LinearLayout(context);
          buttonsLayout.setOrientation(LinearLayout.HORIZONTAL);
-         buttonsLayout.setPadding(dp(6), dp(6), dp(6), dp(6));
-@@ -392,7 +393,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+         // no shared pill: each button is its own glass island (+3 dp for the glass's shadow), in a row on the stop's
+         // centre line: flash, then flip
+@@ -632,9 +627,8 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+         upload = new TelegramRoundVideoUpload(currentAccount, secretChat);
          activeOutputResolution = SharedSettings.roundVideoOutputResolution.get();
          session = new RoundVideoSession.Builder(getContext(), textureView)
-                 .setOutputDirectory(new File(ApplicationLoader.getFilesDirFixed(), "cache"))
+-                // the media cache: a sent file is moved from it to the document's place, and clearing the cache reaches what a crash left
+-                .setOutputDirectory(FileLoader.getDirectory(FileLoader.MEDIA_DIR_CACHE))
 -                .setInitialFacing(SharedSettings.roundVideoLastCamera.get())
++                .setOutputDirectory(new File(ApplicationLoader.getFilesDirFixed(), "cache"))
 +                .setInitialFacing(app.nebulagram.ui.NebulaRoundCamera.frontface(SharedSettings.roundVideoLastCamera.get() == RoundVideoSession.CameraFacing.FRONT) ? RoundVideoSession.CameraFacing.FRONT : RoundVideoSession.CameraFacing.BACK)
                  .setOutputResolution(activeOutputResolution)
                  .setVideoBitrate(SharedSettings.roundVideoVideoBitrate.get())
                  .setCameraResolution(SharedSettings.roundVideoCameraResolution.get())
-@@ -772,6 +773,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
-             capabilities = cameraCapabilities;
+@@ -2245,6 +2239,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+             zoomDial.setMaxRatio(Math.min(10f, cameraCapabilities.getMaximumZoomRatio()));
              if (cameraCapabilities.getActiveFacing() != null) {
                  SharedSettings.roundVideoLastCamera.set(cameraCapabilities.getActiveFacing());
 +                app.nebulagram.ui.NebulaRoundCamera.remember(cameraCapabilities.getActiveFacing() == RoundVideoSession.CameraFacing.FRONT);
              }
+             if (isDualRuledOut()) updateDualAvailability();
              updateButtons();
-         }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/Reactions/ReactionsEffectOverlay.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/Reactions/ReactionsEffectOverlay.java
 index e7a1933..1df7650 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/Reactions/ReactionsEffectOverlay.java
@@ -371,18 +381,17 @@ index e7a1933..1df7650 100644
              return;
          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/TranscribeButton.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/TranscribeButton.java
-index 456376c..874e263 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/TranscribeButton.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/TranscribeButton.java
-@@ -205,6 +205,7 @@ public class TranscribeButton {
+@@ -206,6 +206,7 @@ public class TranscribeButton {
          if (parent == null) {
              return;
          }
 +        if (app.nebulagram.ui.NebulaTranscription.open(parent.getMessageObject())) return;
          clickedToOpen = false;
-         boolean processClick, toOpen = !shouldBeOpen;
-         if (!shouldBeOpen) {
-@@ -1211,6 +1212,7 @@ public class TranscribeButton {
+         final MessageObject messageObject = parent.getMessageObject();
+         if (shouldBeOpen && messageObject != null && messageObject.messageOwner != null && messageObject.messageOwner.voiceTranscriptionExpanded
+@@ -1306,6 +1307,7 @@ public class TranscribeButton {
      }
  
      public static boolean showTranscribeLock(MessageObject messageObject) {
@@ -487,19 +496,18 @@ index 8184d3e..cd6f21d 100644
                                  ? app.nebulagram.ui.NebulaText.text("ID канала", "Channel ID")
                                  : app.nebulagram.ui.NebulaText.text("ID группы", "Group ID");
 +                        if (app.nebulagram.ui.NebulaMessagePreferences.enabled("profile_dc", false)) {
-+                            TLRPC.User dcUser = getMessagesController().getUser(userId);
++                            TLGen_User dcUser = getMessagesController().getUser(userId);
 +                            int dc = dcUser != null && dcUser.photo != null ? dcUser.photo.dc_id : idChat != null && idChat.photo != null ? idChat.photo.dc_id : 0;
 +                            label += dc > 0 ? app.nebulagram.ui.NebulaText.text(" · Фото: DC ", " · Photo: DC ") + dc
 +                                : app.nebulagram.ui.NebulaText.text(" · DC фото недоступен", " · Photo DC unavailable");
 +                        }
                          detailCell.setTextAndValue(nebulaVisibleProfileId(), label, position != infoEndRow);
                      } else if (position == noteRow) {
-                         final TLRPC.UserFull userInfo = getMessagesController().getUserFull(userId);
+                         final TLGen_UserFull userInfo = getMessagesController().getUserFull(userId);
 diff --git a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoCameraController.java b/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoCameraController.java
-index 98c4c87..d411920 100644
 --- a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoCameraController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoCameraController.java
-@@ -159,6 +159,7 @@ final class RoundVideoCameraController {
+@@ -170,6 +170,7 @@ final class RoundVideoCameraController {
      private Handler cameraHandler;
      private String cameraId;
      private CameraCharacteristics characteristics;
@@ -507,7 +515,7 @@ index 98c4c87..d411920 100644
      private volatile Size recordingSize;
      private volatile int sourceCropSize;
      private Surface previewSurface;
-@@ -346,6 +347,13 @@ final class RoundVideoCameraController {
+@@ -390,6 +391,13 @@ final class RoundVideoCameraController {
          return true;
      }
  
@@ -518,12 +526,12 @@ index 98c4c87..d411920 100644
 +        if (cameraHandler == null) return false;
 +        cameraHandler.removeCallbacks(applyZoomRunnable); cameraHandler.post(applyZoomRunnable); return true;
 +    }
-     boolean setZoom(float progress) {
-         zoomProgress = clamp(progress, 0f, 1f);
-         Handler handler = cameraHandler;
-@@ -1693,6 +1701,11 @@ final class RoundVideoCameraController {
-             }
-             builder.set(CaptureRequest.FLASH_MODE, CaptureRequest.FLASH_MODE_OFF);
+     /** Both cameras stream at once (the dual PiP can be drawn). */
+     boolean isDualActive() {
+         return dualActiveMode && !dualDisabled;
+@@ -1928,6 +1936,11 @@ final class RoundVideoCameraController {
+             builder.set(CaptureRequest.FLASH_MODE, standbyTorchEnabled && selection == warmCameraSelection
+                     && isStandbyTorchAvailable() ? CaptureRequest.FLASH_MODE_TORCH : CaptureRequest.FLASH_MODE_OFF);
          }
 +        if (activeControls && nebulaOptions != null) nebulaOptions.apply(builder);
 +        else new app.nebulagram.ui.NebulaCameraCapabilities.Options(selection.characteristics, selection.recordingSize).apply(builder);
@@ -533,7 +541,7 @@ index 98c4c87..d411920 100644
          requestGeneration++;
          builder.setTag(requestGeneration);
          if (torchVerificationPending) torchVerificationGeneration = requestGeneration;
-@@ -1885,8 +1898,14 @@ final class RoundVideoCameraController {
+@@ -2123,8 +2136,14 @@ final class RoundVideoCameraController {
      }
  
      private void applyZoom(@NonNull CaptureRequest.Builder builder) {
@@ -549,7 +557,7 @@ index 98c4c87..d411920 100644
          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
              Range<Float> range = characteristics == null
                      ? null
-@@ -2029,6 +2048,7 @@ final class RoundVideoCameraController {
+@@ -2267,6 +2286,7 @@ final class RoundVideoCameraController {
          cameraId = selectedId;
          selectedFacing = facing;
          characteristics = selectedCharacteristics;
@@ -557,7 +565,7 @@ index 98c4c87..d411920 100644
          activeFrameRate = frameRatePlan.frameRate;
          activeFpsRange = frameRatePlan.fpsRange;
          frameRateFallbackAttempted = false;
-@@ -2096,6 +2116,7 @@ final class RoundVideoCameraController {
+@@ -2334,6 +2354,7 @@ final class RoundVideoCameraController {
          cameraId = selection.id;
          selectedFacing = selection.facing;
          characteristics = selection.characteristics;

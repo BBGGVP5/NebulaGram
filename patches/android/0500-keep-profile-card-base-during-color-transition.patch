@@ -1,14 +1,64 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-@@ -1601,21 +1601,31 @@
+@@ -1324,6 +1324,86 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+         }
+     };
  
-     /** A card of a list over the screen's background: white, or the background through the colour matrix. */
-     private void drawBackdropCard(Canvas canvas, View list, RectF rect, float topRadius, float bottomRadius, float alpha) {
-         final float colored = getBackdropProgress();
--        if (colored < 1f) {
--            RecyclerListView.drawBackgroundRect(canvas, rect, topRadius, bottomRadius, alpha * (1f - colored), resourcesProvider);
--        }
--        if (colored > 0f && fragmentView != null) {
++    /** New colours of the background: the screen and the cards of the lists draw it, not only the header. */
++    private void onBackdropChanged() {
++        if (fragmentView != null) {
++            fragmentView.invalidate();
++        }
++        invalidateLists(listView);
++        if (sharedMediaLayout != null && sharedMediaLayout.getParent() != listView) {
++            invalidateLists(sharedMediaLayout);
++        }
++        if (buttonsGlass != null) {
++            buttonsGlass.invalidateColoredSource();
++        }
++    }
++
++    private static void invalidateLists(View view) {
++        if (view instanceof RecyclerView) {
++            view.invalidate();
++        }
++        if (view instanceof ViewGroup) {
++            final ViewGroup group = (ViewGroup) view;
++            for (int i = 0; i < group.getChildCount(); i++) {
++                invalidateLists(group.getChildAt(i));
++            }
++        }
++    }
++
++    private final GlassSourceColor headerFadeColor = new GlassSourceColor();
++    private GlassFadeBlurredDrawable headerBlurDrawable, headerFadeDrawable;
++
++    /** The header's blur fades into the colour at the top of the screen: the profile's colours, not the grey. */
++    private void updateHeaderFadeColor() {
++        if (!newDesign) {
++            return;
++        }
++        int color = getThemedColor(Theme.key_windowBackgroundGray);
++        final float colored = getBackdropProgress();
++        if (colored > 0f) {
++            color = ColorUtils.blendARGB(color, backdrop.getTopColor(), colored);
++        }
++        if (headerFadeColor.getColor() == color) {
++            return;
++        }
++        headerFadeColor.setColor(color);
++        for (GlassFadeBlurredDrawable drawable : new GlassFadeBlurredDrawable[]{headerBlurDrawable, headerFadeDrawable}) {
++            if (drawable != null) {
++                drawable.updateColors();
++                drawable.invalidateSelf();
++            }
++        }
++    }
++
++    /** A card of a list over the screen's background: white, or the background through the colour matrix. */
++    private void drawBackdropCard(Canvas canvas, View list, RectF rect, float topRadius, float bottomRadius, float alpha) {
++        final float colored = getBackdropProgress();
 +        if (alpha <= 0f || rect.isEmpty()) return;
 +        if (colored <= 0f || fragmentView == null) {
 +            RecyclerListView.drawBackgroundRect(canvas, rect, topRadius, bottomRadius, alpha, resourcesProvider);
@@ -21,19 +71,20 @@
 +                : canvas.save();
 +        try {
 +            RecyclerListView.drawBackgroundRect(canvas, rect, topRadius, bottomRadius, 1f, resourcesProvider);
-             // the picture stays where the background is: the list's place in the screen, scrolled pages and swipes too
-             float x = 0f, y = 0f;
-             View view = list;
-             while (view != null && view != fragmentView) {
-                 x += view.getX() - view.getScrollX();
-                 y += view.getY() - view.getScrollY();
-                 view = view.getParent() instanceof View ? (View) view.getParent() : null;
-             }
--            backdrop.drawSection(canvas, rect, topRadius, bottomRadius, alpha * colored, x + list.getScrollX(), y + list.getScrollY());
++            // the picture stays where the background is: the list's place in the screen, scrolled pages and swipes too
++            float x = 0f, y = 0f;
++            View view = list;
++            while (view != null && view != fragmentView) {
++                x += view.getX() - view.getScrollX();
++                y += view.getY() - view.getScrollY();
++                view = view.getParent() instanceof View ? (View) view.getParent() : null;
++            }
 +            backdrop.drawSection(canvas, rect, topRadius, bottomRadius, colored, x + list.getScrollX(), y + list.getScrollY());
 +        } finally {
 +            canvas.restoreToCount(save);
-         }
-     }
- 
++        }
++    }
++
      private class TopView extends FrameLayout {
+ 
+         private int currentColor;

@@ -1,5 +1,7 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import static app.nebulagram.ui.NebulaText.text;
 import android.app.Activity;
 import android.content.*;
@@ -34,7 +36,7 @@ public final class NebulaTelegramUpdates implements NotificationCenter.Notificat
     private final List<Runnable> listeners = new ArrayList<>(), completions = new ArrayList<>();
     private final java.util.concurrent.ExecutorService worker = Executors.newSingleThreadExecutor();
     private TLRPC.Message message, found, changelog;
-    private TLRPC.InputPeer peer;
+    private TLGen_InputPeer peer;
     private int request, generation;
     private boolean cancelledDownload;
     private Runnable timeout;
@@ -120,32 +122,32 @@ public final class NebulaTelegramUpdates implements NotificationCenter.Notificat
             finish(text("Не удалось связаться с Telegram. Повторите проверку.", "Could not connect to Telegram. Try again."));
         };
         AndroidUtilities.runOnUIThread(timeout, 45000);
-        TLRPC.TL_contacts_resolveUsername resolve = new TLRPC.TL_contacts_resolveUsername(); resolve.username = NebulaRelease.CHANNEL;
+        TLMethod_contacts_resolveUsername resolve = new TLMethod_contacts_resolveUsername(); resolve.username = NebulaRelease.CHANNEL;
         request = ConnectionsManager.getInstance(account).sendRequest(resolve, (response, failure) -> AndroidUtilities.runOnUIThread(() -> {
             if (token != generation || !checking) return;
-            if (!(response instanceof TLRPC.TL_contacts_resolvedPeer)) { finish(text("Канал обновлений недоступен. Попробуйте позже.", "The update channel is unavailable. Try later.")); return; }
-            TLRPC.TL_contacts_resolvedPeer resolved = (TLRPC.TL_contacts_resolvedPeer) response;
-            TLRPC.Chat channel = null;
-            for (TLRPC.Chat chat : resolved.chats) if (chat.id == NebulaRelease.CHANNEL_ID && chat.broadcast) channel = chat;
+            if (!(response instanceof TLGen_contacts_ResolvedPeer)) { finish(text("Канал обновлений недоступен. Попробуйте позже.", "The update channel is unavailable. Try later.")); return; }
+            TLGen_contacts_ResolvedPeer resolved = (TLGen_contacts_ResolvedPeer) response;
+            TLGen_Chat channel = null;
+            for (TLGen_Chat chat : resolved.chats) if (chat.id == NebulaRelease.CHANNEL_ID && chat.broadcast) channel = chat;
             if (channel == null || resolved.peer == null || resolved.peer.channel_id != NebulaRelease.CHANNEL_ID) {
                 finish(text("Не удалось подтвердить канал NebulaGram.", "Could not verify the NebulaGram channel.")); return;
             }
             MessagesController.getInstance(account).putUsers(resolved.users, false);
             MessagesController.getInstance(account).putChats(resolved.chats, false);
             MessagesStorage.getInstance(account).putUsersAndChats(resolved.users, resolved.chats, true, true);
-            TLRPC.TL_inputPeerChannel input = new TLRPC.TL_inputPeerChannel(); input.channel_id = channel.id; input.access_hash = channel.access_hash;
+            TLGen_InputPeer_inputPeerChannel input = new TLGen_InputPeer_inputPeerChannel(); input.channel_id = channel.id; input.access_hash = channel.access_hash;
             peer = input; search(token, 0, 0);
         }));
     }
 
     private void search(int token, int offset, int page) {
-        TLRPC.TL_messages_search query = new TLRPC.TL_messages_search();
-        query.peer = peer; query.q = ""; query.filter = new TLRPC.TL_inputMessagesFilterDocument();
+        TLMethod_messages_search query = new TLMethod_messages_search();
+        query.peer = peer; query.q = ""; query.filter = new TLGen_MessagesFilter_inputMessagesFilterDocument();
         query.limit = 100; query.offset_id = offset; query.saved_reaction = null;
         request = ConnectionsManager.getInstance(account).sendRequest(query, (response, failure) -> AndroidUtilities.runOnUIThread(() -> {
             if (token != generation || !checking) return;
-            if (!(response instanceof TLRPC.messages_Messages)) { finish(text("Не удалось получить посты с обновлениями.", "Could not load update posts.")); return; }
-            TLRPC.messages_Messages history = (TLRPC.messages_Messages) response;
+            if (!(response instanceof TLGen_messages_Messages)) { finish(text("Не удалось получить посты с обновлениями.", "Could not load update posts.")); return; }
+            TLGen_messages_Messages history = (TLGen_messages_Messages) response;
             int lastId = 0;
             for (TLRPC.Message post : history.messages) {
                 lastId = post.id;
@@ -159,25 +161,25 @@ public final class NebulaTelegramUpdates implements NotificationCenter.Notificat
     }
 
     private void loadAlbumCaption(int token) {
-        TLRPC.TL_messages_getHistory query = new TLRPC.TL_messages_getHistory();
+        TLMethod_messages_getHistory query = new TLMethod_messages_getHistory();
         query.peer = peer; query.offset_id = (int) Math.min(Integer.MAX_VALUE, (long) found.id + 11); query.limit = 21;
         request = ConnectionsManager.getInstance(account).sendRequest(query, (response, failure) -> AndroidUtilities.runOnUIThread(() -> {
             if (token != generation || !checking) return;
-            if (!(response instanceof TLRPC.messages_Messages)) { finish(text("Не удалось получить подпись альбома. Повторите проверку.", "Could not load the album caption. Check again.")); return; }
-            resolveCaption(token, NebulaChangelog.albumCaption(found, ((TLRPC.messages_Messages) response).messages));
+            if (!(response instanceof TLGen_messages_Messages)) { finish(text("Не удалось получить подпись альбома. Повторите проверку.", "Could not load the album caption. Check again.")); return; }
+            resolveCaption(token, NebulaChangelog.albumCaption(found, ((TLGen_messages_Messages) response).messages));
         }));
     }
 
     private void resolveCaption(int token, TLRPC.Message caption) {
         int id = NebulaChangelog.reference(caption);
         if (id == 0 || caption != null && id == caption.id) { commitFound(caption); return; }
-        TLRPC.TL_channels_getMessages query = new TLRPC.TL_channels_getMessages();
-        TLRPC.TL_inputChannel channel = new TLRPC.TL_inputChannel(); channel.channel_id = NebulaRelease.CHANNEL_ID; channel.access_hash = peer.access_hash;
+        TLMethod_channels_getMessages query = new TLMethod_channels_getMessages();
+        TLGen_InputChannel_inputChannel channel = new TLGen_InputChannel_inputChannel(); channel.channel_id = NebulaRelease.CHANNEL_ID; channel.access_hash = peer.access_hash;
         query.channel = channel;
-        query.id.add(id);
+        query.id.add(org.telegram.messenger.MessagesController.getInputMessage(id));
         request = ConnectionsManager.getInstance(account).sendRequest(query, (response, failure) -> AndroidUtilities.runOnUIThread(() -> {
             if (token != generation || !checking) return;
-            if (response instanceof TLRPC.messages_Messages) for (TLRPC.Message post : ((TLRPC.messages_Messages) response).messages) {
+            if (response instanceof TLGen_messages_Messages) for (TLRPC.Message post : ((TLGen_messages_Messages) response).messages) {
                 if (post.id == id && post.peer_id != null && post.peer_id.channel_id == NebulaRelease.CHANNEL_ID && post.message != null && !post.message.isEmpty()) {
                     commitFound(post); return;
                 }

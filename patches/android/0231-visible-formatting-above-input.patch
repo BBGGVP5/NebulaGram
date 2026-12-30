@@ -1,9 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-index c4e2c21..97c503a 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-@@ -7465,7 +7465,7 @@ public class ChatActivityEnterView extends FrameLayout implements
-     protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
+@@ -7855,7 +7855,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+         }
          boolean clip = child == topView || child == textFieldContainer;
          if (clip) {
 -            final float separatorY = getMeasuredHeight() - nebulaFormattingHeight - animatorInputFieldHeight.getFactor();
@@ -11,7 +10,7 @@ index c4e2c21..97c503a 100644
              canvas.save();
              if (child == textFieldContainer) {
                  // The split composer's AI row sits above the native text island.
-@@ -8673,7 +8673,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -9052,7 +9052,7 @@ public class ChatActivityEnterView extends FrameLayout implements
          if (parentFragment != null && isChat) {
              nebulaFormattingToolbar = new app.nebulagram.ui.NebulaFormattingToolbar(getContext(), messageEditText, this::requestLayout);
              addView(nebulaFormattingToolbar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT,
@@ -20,7 +19,7 @@ index c4e2c21..97c503a 100644
              nebulaDraftTranslation = new app.nebulagram.ui.NebulaDraftTranslation(parentFragment, messageEditText, this, this::setFieldText);
              aiButton.setOnLongClickListener(v -> { openNebulaTools(); return true; });
          }
-@@ -19754,8 +19754,10 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -21487,8 +21487,10 @@ public class ChatActivityEnterView extends FrameLayout implements
                  nebulaSupported && keyboardVisible && messageEditText != null
                  && messageEditText.getVisibility() == VISIBLE && messageEditText.isEnabled() && !isPaused);
          if (nebulaFormattingHeight != formattingHeight) {
@@ -33,7 +32,7 @@ index c4e2c21..97c503a 100644
              nebulaFormattingHeight = formattingHeight;
          }
          boolean compactBotMenu = nebulaSupported && app.nebulagram.ui.NebulaAppearance.iosComposer()
-@@ -19815,6 +19817,11 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -21558,6 +21560,11 @@ public class ChatActivityEnterView extends FrameLayout implements
          textFieldContainer.setMinimumHeight(app.nebulagram.ui.NebulaComposerSlots.accessoryHeight(
                  nebulaComposerStyle.isActive(), shownAiButton, dp(DEFAULT_HEIGHT), dp(4)));
          super.onMeasure(widthMeasureSpec, heightMeasureSpec);
@@ -45,7 +44,7 @@ index c4e2c21..97c503a 100644
  
          if (botWebViewButton != null) {
              if (botCommandsMenuButton != null) {
-@@ -19860,8 +19867,8 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -21603,8 +21610,8 @@ public class ChatActivityEnterView extends FrameLayout implements
          super.onLayout(changed, left, top, right, bottom);
          nebulaComposerStyle.layout(emojiButton, attachButton, senderSelectView, aiButton, richButton);
          if (nebulaFormattingToolbar != null && nebulaFormattingHeight > 0) {
@@ -56,7 +55,7 @@ index c4e2c21..97c503a 100644
          }
  
  
-@@ -21093,7 +21100,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -22841,7 +22848,7 @@ public class ChatActivityEnterView extends FrameLayout implements
          final float visibility = animatorTopViewVisibility.getFloatValue();
  
          if (topView != null) {

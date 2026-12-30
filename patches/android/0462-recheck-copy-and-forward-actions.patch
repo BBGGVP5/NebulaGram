@@ -70,7 +70,7 @@ index e08dcd2..8bc1172 100644
              case OPTION_COPY: {
 +                if (nebulaExportBlocked(selectedObject) || (selectedObjectGroup != null &&
 +                        app.nebulagram.ui.NebulaProtectedCopies.containsProtected(currentAccount, selectedObjectGroup.messages))) break;
-                 final TL_iv.RichMessage copyRichMessage = selectedObject.messageOwner != null ? selectedObject.messageOwner.rich_message : null;
+                 final TLGen_RichMessage copyRichMessage = selectedObject.messageOwner != null ? selectedObject.messageOwner.rich_message : null;
                  if (selectedObject.isDice()) {
 @@ -36172,4 +36186,6 @@ public class ChatActivity extends BaseFragment implements
              }

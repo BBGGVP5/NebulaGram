@@ -1,5 +1,7 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -381,11 +383,11 @@ public final class NebulaMessageImage {
             int size = AndroidUtilities.dp(26);
             row.addView(photo, new LinearLayout.LayoutParams(size, size));
             CharSequence name = null;
-            if (!hideNames && peer instanceof TLRPC.User) {
-                TLRPC.User user = (TLRPC.User) peer;
+            if (!hideNames && peer instanceof TLGen_User) {
+                TLGen_User user = (TLGen_User) peer;
                 name = org.telegram.messenger.ContactsController.formatName(user.first_name, user.last_name);
-            } else if (!hideNames && peer instanceof TLRPC.Chat) {
-                name = ((TLRPC.Chat) peer).title;
+            } else if (!hideNames && peer instanceof TLGen_Chat) {
+                name = ((TLGen_Chat) peer).title;
             }
             if (TextUtils.isEmpty(name)) {
                 row.addView(new Mask(c, false, softMask), new LinearLayout.LayoutParams(AndroidUtilities.dp(86), AndroidUtilities.dp(17)));

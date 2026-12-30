@@ -1,5 +1,7 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -86,7 +88,7 @@ public final class NebulaAnimatedEmoji extends FrameLayout implements Notificati
         if(set==null)set=data.getStickerSetByName(PAGE_EMOJI_SET);
         if(set==null)return null;
         String wanted=normalize(emoji);
-        for(TLRPC.TL_stickerPack pack:set.packs)if(wanted.equals(normalize(pack.emoticon))) {
+        for(TLGen_StickerPack pack:set.packs)if(wanted.equals(normalize(pack.emoticon))) {
             for(Long id:pack.documents)for(TLRPC.Document document:set.documents)if(document.id==id&&animated(document))return document;
         }
         for(TLRPC.Document document:set.documents)
@@ -137,17 +139,17 @@ public final class NebulaAnimatedEmoji extends FrameLayout implements Notificati
         searchAttempted=true;
         // Native emoji-only lookup returns IDs. Keyword search with q="" can
         // return no stickers; use the same path as Telegram's emoji picker.
-        TLRPC.TL_messages_searchCustomEmoji request=new TLRPC.TL_messages_searchCustomEmoji();
+        TLMethod_messages_searchCustomEmoji request=new TLMethod_messages_searchCustomEmoji();
         request.emoticon="🛡️";request.hash=0;
         int epoch=attachment;
         android.util.Log.d("NebulaEmoji","Shield: searchCustomEmoji");
         searchRequest=ConnectionsManager.getInstance(account).sendRequest(request,(response,error)->AndroidUtilities.runOnUIThread(()->{
             if(!attached||epoch!=attachment)return;
             searchRequest=0;
-            if(!(response instanceof TLRPC.TL_emojiList)) {
+            if(!(response instanceof TLGen_EmojiList_emojiList)) {
                 android.util.Log.d("NebulaEmoji","Shield: lookup did not return emoji IDs");return;
             }
-            java.util.ArrayList<Long> ids=((TLRPC.TL_emojiList)response).document_id;
+            java.util.ArrayList<Long> ids=((TLGen_EmojiList_emojiList)response).document_id;
             android.util.Log.d("NebulaEmoji","Shield: returned IDs="+ids.size());
             // Native fetcher batches and deduplicates metadata requests, and
             // reads/writes the existing animated_emoji disk cache.

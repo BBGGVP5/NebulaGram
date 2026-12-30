@@ -74,10 +74,9 @@ index 6816337..61034bc 100644
      public BlurredBackgroundDrawable setColorProvider(BlurredBackgroundColorProvider colorProvider) {
          this.colorProvider = colorProvider;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Dictation/SpeechSettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/Dictation/SpeechSettingsActivity.java
-index d8f3755..afddfb3 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Dictation/SpeechSettingsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Dictation/SpeechSettingsActivity.java
-@@ -375,7 +375,7 @@ public class SpeechSettingsActivity extends UniversalFragment {
+@@ -436,7 +436,7 @@ public class SpeechSettingsActivity extends UniversalFragment {
                  if (local == DictationAsr.isLocalTranscription(currentAccount)) return;
                  DictationAsr.setLocalTranscription(currentAccount, local);
                  // open transcriptions made the other way close; opening one again makes it the new way
@@ -86,10 +85,11 @@ index d8f3755..afddfb3 100644
                      if (UserConfig.getInstance(a).isClientActivated()) {
                          NotificationCenter.getInstance(a).postNotificationName(NotificationCenter.updateTranscriptionLock);
                      }
-@@ -392,7 +392,7 @@ public class SpeechSettingsActivity extends UniversalFragment {
+@@ -456,8 +456,7 @@ public class SpeechSettingsActivity extends UniversalFragment {
                  DictationAsr.deleteAll();
                  break; // the row leaves with the models
              case ID_DELETE_TRANSCRIPTIONS:
+-                org.telegram.ui.Components.VideoPlayerCaptions.forgetHeard(); // and what was heard in videos
 -                for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
 +                for (int a : org.telegram.messenger.AccountDirectory.ids()) {
                      if (!UserConfig.getInstance(a).isClientActivated()) continue;
@@ -156,8 +156,8 @@ index b22de0f..11dcd5a 100644
 +    private static final android.util.SparseBooleanArray withdrawing = new android.util.SparseBooleanArray();
  
      /** @param onWithdrawn instead of the history animation and the toast: a purchase waits for the Grams */
-     private static void withdraw(BaseFragment fragment, long amount, TLRPC.InputCheckPasswordSRP password, TwoStepVerificationActivity passwordFragment,
-                                  Utilities.Callback2<TLRPC.InputCheckPasswordSRP, TwoStepVerificationActivity> fallbackToFragment, Runnable onWithdrawn) {
+     private static void withdraw(BaseFragment fragment, long amount, TLGen_InputCheckPasswordSRP password, TwoStepVerificationActivity passwordFragment,
+                                  Utilities.Callback2<TLGen_InputCheckPasswordSRP, TwoStepVerificationActivity> fallbackToFragment, Runnable onWithdrawn) {
          final int currentAccount = fragment.getCurrentAccount();
 -        if (withdrawing[currentAccount]) return;
 -        withdrawing[currentAccount] = true;
@@ -185,7 +185,7 @@ index b22de0f..11dcd5a 100644
                  if ("PASSWORD_MISSING".equals(tmpError.text)) {
 @@ -294,7 +294,7 @@ public class GramEarningsWithdraw {
              req.peer = MessagesController.getInstance(currentAccount).getInputPeer(UserConfig.getInstance(currentAccount).getClientUserId());
-             req.tmp_password = ((TL_account.tmpPassword) tmpResponse).tmp_password;
+             req.tmp_password = ((TLGen_account_TmpPassword) tmpResponse).tmp_password;
              connections.sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
 -                withdrawing[currentAccount] = false;
 +                withdrawing.put(currentAccount, false);
@@ -242,8 +242,8 @@ index b22de0f..11dcd5a 100644
          ConnectionsManager.getInstance(t.account).sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
 -            if (tracked[t.account] != t) return;
 +            if (tracked.get(t.account) != t) return;
-             if (res instanceof TL_stars.StarsStatus) {
-                 final TL_stars.StarsStatus status = (TL_stars.StarsStatus) res;
+             if (res instanceof TLGen_payments_StarsStatus) {
+                 final TLGen_payments_StarsStatus status = (TLGen_payments_StarsStatus) res;
                  MessagesController.getInstance(t.account).putUsers(status.users, false);
 @@ -517,7 +519,7 @@ public class GramEarningsWithdraw {
       */
@@ -255,10 +255,9 @@ index b22de0f..11dcd5a 100644
          formatter.clear();
          formatter.add(address);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Wallet/GramWalletStaking.java b/TMessagesProj/src/main/java/org/telegram/ui/Wallet/GramWalletStaking.java
-index be3d469..c4e951e 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Wallet/GramWalletStaking.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Wallet/GramWalletStaking.java
-@@ -51,19 +51,10 @@ public class GramWalletStaking {
+@@ -59,19 +59,10 @@ public class GramWalletStaking {
      /** A change of the position smaller than this is the pool's accrual, not the operation being followed. */
      private static final long POLL_CHANGE_MIN = 10_000_000L;
  
@@ -280,15 +279,15 @@ index be3d469..c4e951e 100644
      }
  
      public final int currentAccount;
-@@ -143,7 +134,7 @@ public class GramWalletStaking {
+@@ -198,7 +189,7 @@ public class GramWalletStaking {
      }
  
      public static void cleanup(int account) {
 -        final GramWalletStaking instance = instances[account];
 +        final GramWalletStaking instance = instances.peek(account);
          if (instance != null) instance.reset();
-     }
- 
+         // also when staking was never touched in this run: the next account of this slot must not read this position
+         prefs(account).edit().clear().apply();
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/WidgetConformanceActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/WidgetConformanceActivity.java
 index 1a25dbd..f8c9aa8 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/WidgetConformanceActivity.java

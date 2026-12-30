@@ -31,7 +31,7 @@ index 2843a9e..c4d5412 100644
                      continue;
                  }
 +                if (!messageObject.isStoryPush && !messageObject.isReactionPush && !messageObject.isStoryReactionPush && !messageObject.isOauthPush && !messageObject.messageOwner.from_scheduled) {
-+                    TLRPC.Dialog readDialog = getMessagesController().dialogs_dict.get(dialogId);
++                    TLGen_Dialog readDialog = getMessagesController().dialogs_dict.get(dialogId);
 +                    if (mid > 0 && readDialog != null && readDialog.read_inbox_max_id >= mid) {
 +                        AccountNotificationDedupe.markSeen(currentAccount, did, mid, randomId);
 +                        continue;

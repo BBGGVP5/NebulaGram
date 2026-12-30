@@ -24,8 +24,8 @@ index 97c503a..3dbe2ff 100644
          if (!keyboardVisible) {
              size -= emojiPadding;
 @@ -12074,7 +12081,7 @@ public class ChatActivityEnterView extends FrameLayout implements
-                 TLRPC.Chat chat = parentFragment.getCurrentChat();
-                 TLRPC.User user = parentFragment.getCurrentUser();
+                 TLGen_Chat chat = parentFragment.getCurrentChat();
+                 TLGen_User user = parentFragment.getCurrentUser();
                  if (user != null || ChatObject.isChannel(chat) && chat.megagroup || !ChatObject.isChannel(chat)) {
 -                    MessagesController.getNotificationsSettings(currentAccount).edit().putBoolean("silent_" + dialog_id, !notify).commit();
 +                    MessagesController.getNotificationsSettings(currentAccount).edit().putBoolean("silent_" + dialog_id, !notify).apply();

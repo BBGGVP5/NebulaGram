@@ -1,5 +1,7 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import android.content.Context;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -100,7 +102,7 @@ public final class NebulaAccountsFragment extends BaseFragment {
         ArrayList<NebulaAccountList.Entry> entries = new ArrayList<>();
         for (int id : UserConfig.getAccountIds()) {
             UserConfig config = UserConfig.getInstance(id);
-            TLRPC.User user = config.getCurrentUser();
+            TLGen_User user = config.getCurrentUser();
             if (user != null) entries.add(new NebulaAccountList.Entry(id, UserObject.getUserName(user), UserObject.getPublicUsername(user), config.loginTime));
         }
         boolean masked = NebulaPresentationPrivacy.enabled();

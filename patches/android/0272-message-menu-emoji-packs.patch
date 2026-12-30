@@ -8,7 +8,7 @@ index 713bc9b..3c27130 100644
                      int animatedEmojiCount = (animatedEmojiSpans1 == null ? 0 : animatedEmojiSpans1.length) + (animatedEmojiSpans2 == null ? 0 : animatedEmojiSpans2.length);
 -                    if (animatedEmojiCount > 0) {
 +                    if (animatedEmojiCount > 0 || app.nebulagram.ui.NebulaEmojiPacks.hasExtra(currentAccount, message)) {
-                         ArrayList<TLRPC.InputStickerSet> stickerSets = new ArrayList<>();
+                         ArrayList<TLGen_InputStickerSet> stickerSets = new ArrayList<>();
                          int firstCount = (animatedEmojiSpans1 == null ? 0 : animatedEmojiSpans1.length);
                          for (int i = 0; i < animatedEmojiCount; ++i) {
 @@ -34445,6 +34445,7 @@ public class ChatActivity extends BaseFragment implements

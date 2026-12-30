@@ -119,16 +119,13 @@ class BufferCheck {
     public static void main(String[] args) {
         AnimatedFileBuffer[] ring = new AnimatedFileBuffer[3];
         for (int i = 0; i < ring.length; i++) ring[i] = AnimatedFileBuffer.of(16, 16);
-        BitmapShader retained = ring[0].getShader(0);
+        BitmapShader retained = ring[0].getShader();
         for (int frame = 1; frame <= 180; ++frame) {
             AnimatedFileBuffer b = ring[frame % ring.length];
             b.bitmap.generation = frame;
-            for (int slot = 0; slot < 3; slot++) {
-                BitmapShader current = b.getShader(slot);
-                assert current.frame == frame && current != retained;
-                assert b.getShader(slot) == current;
-                if (slot != 0) assert b.getShader(0) != current;
-            }
+            BitmapShader current = b.getShader();
+            assert current.frame == frame && current != retained;
+            assert b.getShader() == current;
         }
         assert retained.frame == 0;
     }
@@ -138,4 +135,4 @@ with tempfile.TemporaryDirectory() as folder:
     Path(folder, "AnimatedFileBuffer.java").write_text(fixture + buffer, encoding="utf-8")
     subprocess.run(["javac", "-encoding", "UTF-8", "AnimatedFileBuffer.java"], cwd=folder, check=True)
     subprocess.run(["java", "-ea", "BufferCheck"], cwd=folder, check=True)
-print("Video shaders: 180 frames, three reused buffers, per-thread and unchanged-frame reuse passed")
+print("Video shaders: 180 frames, three reused buffers, generation tracking and unchanged-frame reuse passed")

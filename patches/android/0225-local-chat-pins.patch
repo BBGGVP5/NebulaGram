@@ -24,14 +24,14 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesControll
      }
  
 +    /** Read-only peer-dialog hydration for this device's additional pin order. */
-+    public void applyNebulaLocalPinDialogs(TLRPC.TL_messages_peerDialogs response) {
++    public void applyNebulaLocalPinDialogs(TLGen_messages_PeerDialogs response) {
 +        final long owner = getUserConfig().getClientUserId();
 +        if (owner == 0) return;
 +        getMessagesStorage().getStorageQueue().postRunnable(() -> {
 +            try {
 +                // Hydration must not reset a cached native pin number or race
 +                // a freshly loaded/pinned dialog. Existing DB rows are not replaced.
-+                for (TLRPC.Dialog dialog : response.dialogs) {
++                for (TLGen_Dialog dialog : response.dialogs) {
 +                    long id = DialogObject.getPeerDialogId(dialog.peer);
 +                    org.telegram.SQLite.SQLiteCursor cursor = getMessagesStorage().getDatabase().queryFinalized("SELECT pinned FROM dialogs WHERE did = " + id);
 +                    try { if (cursor.next()) { dialog.pinnedNum = cursor.intValue(0); dialog.pinned = dialog.pinnedNum != 0; } }
@@ -39,17 +39,17 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesControll
 +                }
 +                AndroidUtilities.runOnUIThread(() -> {
 +                    if (getUserConfig().getClientUserId() != owner) return;
-+                    java.util.HashMap<Integer, TLRPC.TL_messages_dialogs> groups = new java.util.HashMap<>();
-+                    for (TLRPC.Dialog dialog : response.dialogs) {
++                    java.util.HashMap<Integer, TLGen_messages_Dialogs_dialogs> groups = new java.util.HashMap<>();
++                    for (TLGen_Dialog dialog : response.dialogs) {
 +                        if (dialog.top_message == 0 || dialog.folder_id < 0 || dialog.folder_id > 1) continue;
-+                        TLRPC.TL_messages_dialogs group = groups.computeIfAbsent(dialog.folder_id, key -> new TLRPC.TL_messages_dialogs());
++                        TLGen_messages_Dialogs_dialogs group = groups.computeIfAbsent(dialog.folder_id, key -> new TLGen_messages_Dialogs_dialogs());
 +                        group.dialogs.add(dialog);
 +                    }
-+                    for (java.util.Map.Entry<Integer, TLRPC.TL_messages_dialogs> entry : groups.entrySet()) {
-+                        TLRPC.TL_messages_dialogs group = entry.getValue();
++                    for (java.util.Map.Entry<Integer, TLGen_messages_Dialogs_dialogs> entry : groups.entrySet()) {
++                        TLGen_messages_Dialogs_dialogs group = entry.getValue();
 +                        group.users.addAll(response.users); group.chats.addAll(response.chats);
 +                        java.util.HashSet<Long> ids = new java.util.HashSet<>();
-+                        for (TLRPC.Dialog dialog : group.dialogs) ids.add(DialogObject.getPeerDialogId(dialog.peer));
++                        for (TLGen_Dialog dialog : group.dialogs) ids.add(DialogObject.getPeerDialogId(dialog.peer));
 +                        for (TLRPC.Message message : response.messages) if (ids.contains(MessageObject.getDialogId(message))) group.messages.add(message);
 +                        processLoadedDialogs(group, null, null, entry.getKey(), 0, group.dialogs.size(), DIALOGS_LOAD_TYPE_NEBULA_LOCAL_PINS, false, false, false);
 +                    }
@@ -58,7 +58,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesControll
 +        });
 +    }
 +
-     protected void loadUnknownDialog(final TLRPC.InputPeer peer, long taskId) {
+     protected void loadUnknownDialog(final TLGen_InputPeer peer, long taskId) {
          if (peer == null) {
              return;
 @@ -11473,6 +11512,7 @@
@@ -67,7 +67,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesControll
      public static final int DIALOGS_LOAD_TYPE_FILTER_CACHE = 4;
 +    private static final int DIALOGS_LOAD_TYPE_NEBULA_LOCAL_PINS = 5;
  
-     public void processLoadedDialogs(final TLRPC.messages_Dialogs dialogsRes, ArrayList<TLRPC.EncryptedChat> encChats, ArrayList<TLRPC.UserFull> fullUsers, int folderId, int offset, int count, int loadType, boolean resetEnd, boolean migrate, boolean fromCache) {
+     public void processLoadedDialogs(final TLGen_messages_Dialogs dialogsRes, ArrayList<TLRPC.EncryptedChat> encChats, ArrayList<TLGen_UserFull> fullUsers, int folderId, int offset, int count, int loadType, boolean resetEnd, boolean migrate, boolean fromCache) {
          Utilities.stageQueue.postRunnable(() -> {
 @@ -11734,7 +11774,7 @@
                          message.unread = value < message.id;
@@ -77,7 +77,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesControll
 +                getMessagesStorage().putDialogs(dialogsRes, loadType == DIALOGS_LOAD_TYPE_NEBULA_LOCAL_PINS ? 1 : loadType == DIALOGS_LOAD_TYPE_UNKNOWN ? 3 : 0);
              }
              if (loadType == DIALOGS_LOAD_TYPE_CHANNEL) {
-                 TLRPC.Chat chat = dialogsRes.chats.get(0);
+                 TLGen_Chat chat = dialogsRes.chats.get(0);
 @@ -11746,10 +11786,12 @@
              AndroidUtilities.runOnUIThread(() -> {
                  if (loadType == DIALOGS_LOAD_TYPE_FILTER_CACHE) {
@@ -107,8 +107,8 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesControll
                  boolean added = false;
 @@ -11786,6 +11829,7 @@
                      long key = new_dialogs_dict.keyAt(a);
-                     TLRPC.Dialog value = new_dialogs_dict.valueAt(a);
-                     TLRPC.Dialog currentDialog = dialogs_dict.get(key);
+                     TLGen_Dialog value = new_dialogs_dict.valueAt(a);
+                     TLGen_Dialog currentDialog = dialogs_dict.get(key);
 +                    if (loadType == DIALOGS_LOAD_TYPE_NEBULA_LOCAL_PINS && currentDialog != null) continue;
                      if (migrate && currentDialog != null) {
                          currentDialog.folder_id = value.folder_id;

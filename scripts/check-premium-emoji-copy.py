@@ -30,11 +30,12 @@ class PremiumCopyCheck {
  static class MessageObject {int currentAccount;Owner messageOwner=new Owner();CharSequence caption,messageText;
   long getFromChatId(){return 1;}}
  static class Owner {String message="raw fallback",restriction_reason;}
- static class TLRPC {static class User {String first_name="Author",last_name="";}static class Chat {String title;}}
+ static class TLGen_User {String first_name="Author",last_name="";}
+ static class TLGen_Chat {String title;}
  static class MessagesController {
   static MessagesController getInstance(int account){return new MessagesController();}
   String getRestrictionReason(String reason){return reason;}
-  TLRPC.User getUser(long id){return new TLRPC.User();}TLRPC.Chat getChat(long id){return null;}
+  TLGen_User getUser(long id){return new TLGen_User();}TLGen_Chat getChat(long id){return null;}
  }
  static class ContactsController {static String formatName(String a,String b){return a;}}
  static class TextUtils {static boolean isEmpty(CharSequence text){return text==null||text.length()==0;}}

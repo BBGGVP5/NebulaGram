@@ -1,7 +1,7 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/CheckBoxBase.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/CheckBoxBase.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/CheckBoxBase.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/CheckBoxBase.java
-@@ -540,6 +540,13 @@
+@@ -551,6 +551,13 @@ public class CheckBoxBase {
              } else {
                  checkPaint.setColor(getThemedColor(Theme.key_checkboxCheck));
              }
@@ -15,15 +15,15 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/CheckBoxBase
              if (alpha < 1 && Theme.isCurrentThemeDark()) {
                  checkPaint.setColor(ColorUtils.blendARGB(paint.getColor(), checkPaint.getColor(), alpha));
              }
-@@ -553,7 +560,6 @@
+@@ -564,7 +571,6 @@ public class CheckBoxBase {
                  if (needSaveLayer) {
-                     canvas.saveLayerAlpha(0, 0, dp(size), dp(size), 255, Canvas.ALL_SAVE_FLAG);
+                     canvas.saveLayerAlpha(-dp(1), -dp(1), dp(size + 1), dp(size + 1), 255, Canvas.ALL_SAVE_FLAG);
                  }
 -                Paint circlePaint = circlePaintProvider.provide(null);
                  if (backgroundType == 12 || backgroundType == 13) {
                      int a = circlePaint.getAlpha();
                      circlePaint.setAlpha((int) (255 * roundProgress));
-@@ -598,27 +604,13 @@
+@@ -609,27 +615,13 @@ public class CheckBoxBase {
                          textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
                          textPaint.setTypeface(AndroidUtilities.bold());
                      }

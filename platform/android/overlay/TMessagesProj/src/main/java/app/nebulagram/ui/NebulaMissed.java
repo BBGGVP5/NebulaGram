@@ -1,5 +1,7 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import static app.nebulagram.ui.NebulaText.text;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
@@ -47,7 +49,7 @@ public final class NebulaMissed {
     public static NebulaMissed attach(ChatActivity chat, FrameLayout content, int account, long dialog, boolean unsupported) {
         if (!enabled() || unsupported || chat == null || content == null || dialog == 0
                 || DialogObject.isEncryptedDialog(dialog) || dialog == UserConfig.getInstance(account).getClientUserId()) return null;
-        TLRPC.Dialog state = MessagesController.getInstance(account).dialogs_dict.get(dialog);
+        TLGen_Dialog state = MessagesController.getInstance(account).dialogs_dict.get(dialog);
         if (state == null || state.unread_count < NebulaMissedPrompt.MIN_UNREAD) return null;
         NebulaMissed missed = new NebulaMissed(chat, account, dialog, state.read_inbox_max_id, state.unread_count);
         missed.build(content);
@@ -189,14 +191,14 @@ public final class NebulaMissed {
 
     /** Oldest unread first, at most {@link NebulaMissedPrompt#MAX_MESSAGES}, two history pages. */
     private void load(List<TLRPC.Message> collected, int from, Done done, Runnable failed) {
-        TLRPC.TL_messages_getHistory req = new TLRPC.TL_messages_getHistory();
+        TLMethod_messages_getHistory req = new TLMethod_messages_getHistory();
         req.peer = MessagesController.getInstance(account).getInputPeer(dialog);
         req.offset_id = from; req.add_offset = -100; req.limit = 100;
         request = ConnectionsManager.getInstance(account).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
             request = 0;
             if (closed || owner != UserConfig.getInstance(account).getClientUserId()) return;
-            if (error != null || !(response instanceof TLRPC.messages_Messages)) { failed.run(); return; }
-            TLRPC.messages_Messages result = (TLRPC.messages_Messages) response;
+            if (error != null || !(response instanceof TLGen_messages_Messages)) { failed.run(); return; }
+            TLGen_messages_Messages result = (TLGen_messages_Messages) response;
             MessagesController.getInstance(account).putUsers(result.users, false);
             MessagesController.getInstance(account).putChats(result.chats, false);
             int max = from;
@@ -218,8 +220,8 @@ public final class NebulaMissed {
     private String sender(TLRPC.Message m) {
         MessagesController mc = MessagesController.getInstance(account);
         long peer = MessageObject.getPeerId(m.from_id != null ? m.from_id : m.peer_id);
-        if (peer > 0) { TLRPC.User u = mc.getUser(peer); return u == null ? "" : UserObject.getUserName(u); }
-        TLRPC.Chat chatPeer = mc.getChat(-peer);
+        if (peer > 0) { TLGen_User u = mc.getUser(peer); return u == null ? "" : UserObject.getUserName(u); }
+        TLGen_Chat chatPeer = mc.getChat(-peer);
         return chatPeer == null ? "" : chatPeer.title;
     }
 

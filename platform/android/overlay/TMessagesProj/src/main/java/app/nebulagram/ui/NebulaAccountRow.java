@@ -1,5 +1,7 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.PorterDuff;
@@ -19,7 +21,7 @@ import org.telegram.ui.Components.BackupImageView;
 
 /** Account-owned avatar and a readable name/status hierarchy; no phone-number disclosure. */
 public final class NebulaAccountRow extends FrameLayout {
-    public NebulaAccountRow(Context context, int account, TLRPC.User user, String title, String detail, boolean current, boolean masked) {
+    public NebulaAccountRow(Context context, int account, TLGen_User user, String title, String detail, boolean current, boolean masked) {
         super(context);
         NebulaTheme theme = NebulaTheme.of(context);
         setMinimumHeight(dp(80));

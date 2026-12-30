@@ -422,7 +422,7 @@ public final class NebulaProfileArt {
                 // The array overload preserves the user's base avatar radius.
                 receiver.setRoundRadius(squareRadii);
                 receiver.setAlpha(alpha);
-                receiver.draw(canvas, null);
+                receiver.drawNebulaImage(canvas);
             } finally {
                 canvas.restoreToCount(save);
                 receiver.setAlpha(imageAlpha);

@@ -1,7 +1,7 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
-@@ -2559,6 +2559,10 @@
+@@ -2559,6 +2559,10 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
      @Override
      protected void onAttachedToWindow() {
          super.onAttachedToWindow();
@@ -12,7 +12,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerList
          if (fastScroll != null && fastScroll.getParent() != getParent()) {
              ViewGroup parent = (ViewGroup) fastScroll.getParent();
              if (parent != null) {
-@@ -3334,6 +3338,9 @@
+@@ -3334,6 +3338,9 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
      private float sectionRadius;
      private float[] sectionRadiusTop, sectionRadiusBottom;
      private int sectionPadding;
@@ -22,13 +22,14 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerList
      private boolean sectionTopPadding;
      public boolean applyPaddingToSections = false;
      /**
-@@ -3617,8 +3624,24 @@
+@@ -3616,8 +3623,24 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
          ThemeBind.listSelectorColor(this, Theme.key_settings_listSelector, resourcesProvider);
          this.isSectionView = isSectionView;
          this.isViewTypeSection = isViewTypeSection;
+-        this.sectionPadding = padding;
 +        this.nebulaOriginalPadding = padding;
 +        this.nebulaOriginalRadius = roundRadius;
-+        this.sectionTopPadding = topPadding;
+         this.sectionTopPadding = topPadding;
 +        nebulaUpdateSectionShape();
 +        this.drawSectionBackground = drawSectionBackground;
 +        this.ownSectionsBackground = false;
@@ -43,17 +44,15 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerList
 +        final boolean inset = nebulaInsetSections && nebulaOriginalPadding > 0 && nebulaOriginalRadius > 0;
 +        final int padding = inset ? app.nebulagram.ui.NebulaShape.sectionInset(nebulaOriginalPadding) : nebulaOriginalPadding;
 +        final float roundRadius = inset ? app.nebulagram.ui.NebulaShape.sectionRadius(nebulaOriginalRadius) : nebulaOriginalRadius;
-         this.sectionPadding = padding;
--        this.sectionTopPadding = topPadding;
++        this.sectionPadding = padding;
          this.sectionRadius = roundRadius;
          this.sectionRadiusTop = new float[] {
              roundRadius, roundRadius,
-@@ -3632,12 +3655,6 @@
+@@ -3631,11 +3654,6 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
              roundRadius, roundRadius,
              roundRadius, roundRadius
          };
 -        this.drawSectionBackground = drawSectionBackground;
--        this.ownSectionsBackground = false;
 -        installSectionsDecoration();
 -//        if (getItemAnimator() != null) {
 -//            getItemAnimator().listenToAnimationUpdates(this::invalidate);

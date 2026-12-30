@@ -27,7 +27,7 @@ for needle, why in [
     ('"notes_" + id', 'notes must be stored per Telegram account'),
     ('m.out', 'only own Saved Messages pages may be read'),
     ('m.fwd_from != null', 'forwarded pages must be ignored'),
-    ('TL_inputPeerSelf', 'pages live in Saved Messages'),
+    ('TLGen_InputPeer_inputPeerSelf', 'pages live in Saved Messages'),
     ('focus_notes', 'contacts must use the native Telegram note'),
     ('user.contact', 'contacts must use the native Telegram note'),
 ]:

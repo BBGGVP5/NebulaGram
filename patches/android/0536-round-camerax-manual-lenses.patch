@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoCameraController.java b/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoCameraController.java
 --- a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoCameraController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoCameraController.java
-@@ -32,6 +32,10 @@
- import androidx.core.content.ContextCompat;
+@@ -35,6 +35,10 @@ import androidx.core.content.ContextCompat;
+ import org.telegram.messenger.AndroidUtilities;
  
  import java.io.IOException;
 +import app.nebulagram.ui.NebulaCameraXLenses;
@@ -12,16 +12,16 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/Round
  import java.util.ArrayList;
  import java.util.Arrays;
  import java.util.Locale;
-@@ -41,6 +45,8 @@
- 
+@@ -45,6 +49,8 @@ final class RoundVideoCameraController {
      interface Callback {
          void onConfigured(@NonNull CameraInfo info, boolean cameraSwitch);
-+
-+        void onLensesChanged();
  
++        void onLensesChanged();
++
          void onRecordingStarted();
  
-@@ -376,6 +382,95 @@
+         void onCameraSwitchStarted(@NonNull RoundVideoSession.CameraFacing facing);
+@@ -391,6 +397,95 @@ final class RoundVideoCameraController {
          return true;
      }
  
@@ -117,7 +117,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/Round
      private volatile float nebulaExposure;
      boolean setExposure(float value) {
          if (!Float.isFinite(value)) return false;
-@@ -854,6 +949,7 @@
+@@ -1047,6 +1142,7 @@ final class RoundVideoCameraController {
  
      private void switchCameraIfNeeded(@NonNull RoundVideoSession.CameraFacing facing) {
          if (!active || switchingCamera || facing == activeFacing) return;
@@ -125,7 +125,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/Round
          switchingCamera = true;
          notifySwitchCompletion = true;
          torchEnabled = false;
-@@ -964,6 +1060,7 @@
+@@ -1158,6 +1254,7 @@ final class RoundVideoCameraController {
                  + ", input=" + (activeInputSecondary ? 1 : 0)
                  + ", elapsedMs=" + elapsedMs(cameraSwitchStartedNs));
          previewView.post(RoundVideoCameraController.this::updatePreviewTransform);
@@ -133,7 +133,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/Round
          callback.onConfigured(
                  new CameraInfo(
                          activeFacing,
-@@ -1158,6 +1255,7 @@
+@@ -1352,6 +1449,7 @@ final class RoundVideoCameraController {
                  );
                  return;
              }
@@ -141,7 +141,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/Round
              if (cameraDevice == device) {
                  closeCaptureSession();
                  cameraDevice = null;
-@@ -1262,6 +1360,7 @@
+@@ -1456,6 +1554,7 @@ final class RoundVideoCameraController {
              @Nullable Exception error
      ) {
          if (device == cameraDevice) {
@@ -149,7 +149,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/Round
              closeCaptureSession();
              cameraDevice = null;
              closeDevice(device, AfterClose.NONE);
-@@ -1453,12 +1552,17 @@
+@@ -1647,12 +1746,17 @@ final class RoundVideoCameraController {
              captureSessionRequestedNs = SystemClock.elapsedRealtimeNanos();
              diagnostics.log("capture session requested: recording=" + recordingSize
                      + ", fpsRange=" + activeFpsRange);
@@ -173,7 +173,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/Round
              if (activeFrameRate == RoundVideoSession.FrameRate.FPS_60) {
                  fallbackTo30Fps("60 fps session creation rejected", e);
              } else {
-@@ -1508,6 +1612,7 @@
+@@ -1702,6 +1806,7 @@ final class RoundVideoCameraController {
                                  + (wasSwitch ? ", switchPath=SEQUENTIAL"
                                  + ", switchElapsedMs=" + elapsedMs(cameraSwitchStartedNs) : ""));
                          previewView.post(RoundVideoCameraController.this::updatePreviewTransform);
@@ -181,7 +181,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/Round
                          callback.onConfigured(
                                  new CameraInfo(
                                          activeFacing,
-@@ -1525,6 +1630,7 @@
+@@ -1719,6 +1824,7 @@ final class RoundVideoCameraController {
                              switchCameraIfNeeded(requestedFacing);
                          }
                      } catch (Exception e) {
@@ -189,7 +189,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/Round
                          if (dualActiveMode) {
                              fallbackFromDualMode("active request submission failed", e, false);
                          } else if (activeFrameRate == RoundVideoSession.FrameRate.FPS_60) {
-@@ -1551,6 +1657,7 @@
+@@ -1745,6 +1851,7 @@ final class RoundVideoCameraController {
                          diagnostics.log("stale capture session configuration failure ignored");
                          return;
                      }
@@ -197,7 +197,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/Round
                      if (dualActiveMode) {
                          fallbackFromDualMode(
                                  "active session configuration failed",
-@@ -1769,6 +1876,11 @@
+@@ -1964,6 +2071,11 @@ final class RoundVideoCameraController {
                          @NonNull TotalCaptureResult result
                  ) {
                      if (session != captureSession) return;
@@ -209,7 +209,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/Round
                      verifyTorchResult(request, result);
                      Long timestampNs = result.get(CaptureResult.SENSOR_TIMESTAMP);
                      if (timestampNs == null || timestampNs <= captureFpsLastTimestampNs) return;
-@@ -1938,6 +2050,7 @@
+@@ -2136,6 +2248,7 @@ final class RoundVideoCameraController {
      }
  
      private void applyZoom(@NonNull CaptureRequest.Builder builder) {
@@ -217,7 +217,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/Round
          float minimum = 1f;
          if (android.os.Build.VERSION.SDK_INT >= 30 && characteristics != null && app.nebulagram.ui.NebulaCameraSettings.enabled("ultrawide")
                  && Integer.valueOf(CameraCharacteristics.LENS_FACING_BACK).equals(characteristics.get(CameraCharacteristics.LENS_FACING))) {
-@@ -2338,9 +2451,16 @@
+@@ -2543,9 +2656,16 @@ final class RoundVideoCameraController {
              @NonNull CameraCandidate current,
              @NonNull RoundVideoSession.CameraFacing facing
      ) {
@@ -237,27 +237,110 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/Round
      }
  
      private static boolean hasFlashUnit(@NonNull CameraCharacteristics characteristics) {
-@@ -2635,6 +2755,7 @@
+@@ -2845,6 +2965,7 @@ final class RoundVideoCameraController {
      }
  
      private void closeCameraAndSurfaces() {
 +        resetLenses();
-         cancelCommonStartWait();
-         Handler handler = cameraHandler;
-         if (handler != null) handler.removeCallbacks(firstFrameTimeoutRunnable);
+         closeDevices(releaseSessionsAndSurfaces());
+     }
+ 
 diff --git a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoSession.java b/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoSession.java
 --- a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoSession.java
 +++ b/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoSession.java
-@@ -759,7 +759,20 @@
+@@ -823,95 +823,20 @@ public final class RoundVideoSession {
          return true;
      }
  
--    /** Applies normalized camera zoom in the inclusive range from zero to one. */
+-    /** Whether both cameras run at once, so a dual PiP can be shown and recorded. */
+-    @MainThread
+-    public boolean isDualPipAvailable() {
+-        return cameraController.isDualActive() && cameraController.isDualRecordable();
+-    }
+-
+-    /** Both cameras at once cannot be had in this session, so there is nothing to offer. */
+-    @MainThread
+-    public boolean isDualRuledOut() {
+-        return cameraController.isDualRuledOut();
+-    }
+-
+-    /** The same, known for the device before any session. */
+-    public static boolean isDualRuledOutByDevice(@NonNull Context context) {
+-        return RoundVideoCameraController.isDualRuledOutByDevice(context);
+-    }
+-
+-    /** The dual PiP drawn over the preview; see RoundVideoGlProcessor#setDualPip. */
+-    @MainThread
+-    public void setDualPip(boolean on, float cx, float cy, float radius, float alpha, float swap) {
+-        cameraController.setDualPip(on, cx, cy, radius, alpha, swap);
+-    }
+-
+-    /** The view has shown GL's first frame with the dual PiP and its own cut. */
+-    public boolean isPipCutShown() {
+-        return cameraController.isPipCutShown();
+-    }
+-
+-    /** The swap's clock on screen: from {@code from} to {@code to} since {@code startUptimeMs}. */
+-    @MainThread
+-    public void setDualSwapTimeline(float from, float to, long startUptimeMs) {
+-        cameraController.setDualSwapTimeline(from, to, startUptimeMs);
+-    }
+-
+-    /** The round's shape, one of {@link RoundVideoShapes}, recorded from the next frame. */
+-    @MainThread
+-    public void setDisplayShape(int shape) {
+-        displayState.shape = shape;
+-    }
+-
+-    /** Both cameras are shown, the other one in the window; {@code swapped}: the other one is the main picture. */
+-    @MainThread
+-    public void setDisplayDual(boolean dual, boolean swapped) {
+-        displayState.layout = (dual ? RoundVideoDisplayState.DUAL : 0) | (swapped ? RoundVideoDisplayState.SWAPPED : 0);
+-    }
+-
+-    /** The window's corner, one of the {@link RoundVideoDualLayout} corners, where it rests when not dragged. */
+-    @MainThread
+-    public void setDisplayPipCorner(int corner) {
+-        displayState.corner = corner;
+-    }
+-
+-    /** The window follows the finger to {@code x, y} (parts of the round's side) while {@code dragging}. */
+-    @MainThread
+-    public void setDisplayPipDrag(boolean dragging, float x, float y) {
+-        displayState.pipX = x;
+-        displayState.pipY = y;
+-        displayState.dragging = dragging;
+-    }
+-
+-    /** The next camera switch is the user's: it turns over (others are a plain cut). */
+-    @MainThread
+-    public void armFlip() {
+-        cameraController.armFlip();
+-    }
+-
+-    /** The preview's shape (RoundVideoShapes radii, a new array per change; null: circle). */
+-    @MainThread
+-    public void setShapeRadii(@Nullable float[] radii) {
+-        cameraController.setShapeRadii(radii);
+-    }
 +    public java.util.List<app.nebulagram.ui.NebulaRoundLens> getLenses() { return cameraController.lenses(); }
 +    public String getPhysicalLens() { return cameraController.physicalLens(); }
 +    public boolean isChangingLens() { return cameraController.changingLens(); }
-+
-+    @MainThread
+ 
+-    /** What the window spends drawing a frame with the preview in it, for the pace of the camera switch's turn. */
+     @MainThread
+-    public void setWindowFrameCost(long costNs) {
+-        cameraController.setWindowFrameCost(costNs);
+-    }
+-
+-    /** The camera switch's turn is on screen: it draws its own (turning) outline. */
+-    public boolean isShapeTurning() {
+-        return cameraController.isShapeTurning();
+-    }
+-
+-    /** While set, the on-screen preview is left uncut: the view clips it at the display's rate. */
+-    public void setPreviewShapeByView(boolean byView) {
+-        cameraController.setPreviewShapeByView(byView);
 +    public boolean selectLens(@Nullable String id) {
 +        requireMainThread();
 +        if (state != State.RECORDING || cameraSwitching || activeFacing != CameraFacing.BACK
@@ -265,12 +348,13 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/Round
 +        zoomProgress = 0f;
 +        notifyState();
 +        return true;
-+    }
-+
+     }
+ 
+-    /** Applies normalized camera zoom in the inclusive range from zero to one. */
      @MainThread
      public boolean setExposure(float value) {
          requireMainThread();
-@@ -767,7 +780,7 @@
+@@ -919,7 +844,7 @@ public final class RoundVideoSession {
      }
      public boolean setZoom(float progress) {
          requireMainThread();
@@ -279,24 +363,24 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/Round
          zoomProgress = clamp(progress, 0f, 1f);
          return cameraController.setZoom(zoomProgress);
      }
-@@ -922,6 +935,13 @@
-                         boolean cameraSwitch
-                 ) {
+@@ -1112,6 +1037,13 @@ public final class RoundVideoSession {
                      mainHandler.post(() -> handleCameraConfigured(info, cameraSwitch));
-+                }
-+
+                 }
+ 
 +                @Override
 +                public void onLensesChanged() {
 +                    mainHandler.post(() -> {
 +                        if (state == State.RECORDING) notifyCapabilities();
 +                    });
-                 }
- 
++                }
++
                  @Override
+                 public void onRecordingStarted() {
+                     mainHandler.post(RoundVideoSession.this::handleRecordingStarted);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
-@@ -132,6 +132,7 @@
+@@ -161,6 +161,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
      private boolean pinchZoomActive;
      /** NebulaGram: тот же ползунок зума, что и у прежней камеры кружков. */
      private app.nebulagram.ui.NebulaZoomSlider nebulaZoomSlider;
@@ -304,7 +388,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCamer
      private boolean heavyOperationsStopped;
      private float previousWindowBrightness = Float.NaN;
      private int textureViewSize;
-@@ -292,6 +293,10 @@
+@@ -415,6 +416,10 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
          FrameLayout.LayoutParams nebulaZoomParams = new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(96), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
          nebulaZoomParams.bottomMargin = dp(116);
          addView(nebulaZoomSlider, nebulaZoomParams);
@@ -315,10 +399,33 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCamer
          super.setVisibility(INVISIBLE);
      }
  
-@@ -674,6 +679,20 @@
-                 > MeasureSpec.getSize(widthMeasureSpec) * 1.3f
-                 ? AndroidUtilities.roundPlayingMessageSize
-                 : AndroidUtilities.roundMessageSize;
+@@ -1075,25 +1080,24 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+ 
+     @Override
+     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+-        // the circle: at most 370 dp, 16 dp in from the sides, its middle 40 % down the screen, within the room between
+-        // the status bar + 24 dp and the controls (over the play-once island)
+-        final boolean anchored = delegate.getRecordControlsAnchor(anchorLoc);
+-        int newSize = measureCircle(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec));
+-        int top = circleTop;
+-        if (session == null) {
+-            decidedSize = 0;
+-        } else if (decidedSize > 0) {
+-            // decided at the start: the keyboard going or coming mid-recording doesn't resize the circle
+-            newSize = decidedSize;
+-            top = decidedTop;
+-        } else if (anchored) {
+-            decidedSize = newSize;
+-            decidedTop = top;
+-        }
+-        final int inset = dp(CONTAINER_INSET);
+-        ((LayoutParams) cameraContainer.getLayoutParams()).topMargin = top - inset;
+-        ((LayoutParams) muteImageView.getLayoutParams()).gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+-        ((LayoutParams) muteImageView.getLayoutParams()).topMargin = top + newSize / 2 - dp(24);
++        int newSize = MeasureSpec.getSize(heightMeasureSpec) - getPaddingBottom()
++                > MeasureSpec.getSize(widthMeasureSpec) * 1.3f
++                ? AndroidUtilities.roundPlayingMessageSize
++                : AndroidUtilities.roundMessageSize;
 +        boolean lenses = nebulaLensBar != null && nebulaLensBar.getVisibility() == VISIBLE;
 +        LayoutParams buttons = (LayoutParams) buttonsLayout.getLayoutParams();
 +        buttons.gravity = Gravity.BOTTOM | (lenses ? Gravity.CENTER_HORIZONTAL : Gravity.LEFT);
@@ -335,18 +442,27 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCamer
 +        ((LayoutParams) muteImageView.getLayoutParams()).bottomMargin = lift;
          if (textureViewSize != newSize) {
              textureViewSize = newSize;
-             cameraContainer.getLayoutParams().width = newSize + dp(28);
-@@ -1007,7 +1026,9 @@
+             cameraContainer.getLayoutParams().width = newSize + inset * 2;
+@@ -2465,6 +2469,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                  capabilities.getRequestedFacing() == RoundVideoSession.CameraFacing.FRONT
                          ? RoundVideoSession.CameraFacing.BACK
                          : RoundVideoSession.CameraFacing.FRONT;
 +        if (session.isChangingLens()) return;
-         if (session.setCameraFacing(facing)) {
-+            zoomProgress = 0f;
-             switchCameraDrawable.setCurrentFrame(0);
-             switchCameraDrawable.start();
+         if (dualOn && pipK > 0.95f) { // both cameras on screen: the flip is the PiP's swap
+             startSwap();
+             flipGlyph.spin();
+@@ -2472,7 +2477,9 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
          }
-@@ -1049,6 +1070,7 @@
+         session.armFlip();
+         if (session.setCameraFacing(facing)) {
+-            flipGlyph.spin();
++            zoomProgress = 0f;
++            switchCameraDrawable.setCurrentFrame(0);
++            switchCameraDrawable.start();
+         }
+     }
+ 
+@@ -2701,6 +2708,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
          boolean cameraControls = stateInfo != null
                  && stateInfo.canControlCamera()
                  && !cameraFlipInProgress;
@@ -354,7 +470,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCamer
          switchCameraButton.setEnabled(cameraControls);
          updateNebulaZoomSlider(cameraControls);
          flashButton.setEnabled(cameraControls
-@@ -1070,6 +1092,7 @@
+@@ -2722,6 +2730,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
      }
  
      private boolean handleZoomTouch(View view, MotionEvent event) {
@@ -362,7 +478,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCamer
          if (session == null || stateInfo == null) {
              return false;
          }
-@@ -1164,9 +1187,34 @@
+@@ -2825,9 +2834,34 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
          return capabilities == null ? 1f : capabilities.getMaximumZoomRatio();
      }
  
@@ -397,7 +513,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCamer
          if (!cameraControls || maximum <= 1.01f) {
              // Во время переключения камеры ползунок не прячем: прыжок раздражает.
              if (!cameraFlipInProgress || !isRecordingState()) nebulaZoomSlider.setVisibility(View.GONE);
-@@ -1176,7 +1224,11 @@
+@@ -2837,7 +2871,11 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
          float minimum = nebulaMinimumZoom();
          nebulaZoomSlider.setRange(minimum, maximum);
          nebulaZoomSlider.setCameraFacing(front);
@@ -410,7 +526,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCamer
          syncNebulaZoomSlider();
          nebulaZoomSlider.setVisibility(View.VISIBLE);
          // The controller publishes its real starting ratio once the camera opens; relabel then.
-@@ -1198,7 +1250,8 @@
+@@ -2859,7 +2897,8 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
      }
  
      private void applyNebulaZoom(float factor) {

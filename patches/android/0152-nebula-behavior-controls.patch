@@ -204,7 +204,7 @@ index 854974a..b50738d 100644
 +                        app.nebulagram.ui.NebulaFeatureSettings.haptic(cell, HapticFeedbackConstants.LONG_PRESS, 0);
                      } catch (Exception ignored) {}
                  }
-                 ArrayList<TLRPC.MessageReactor> reactors = null;
+                 ArrayList<TLGen_MessageReactor> reactors = null;
 @@ -34894,7 +34901,7 @@ public class ChatActivity extends BaseFragment implements
              }
              if (fragmentView != null) {
@@ -267,7 +267,7 @@ index 854974a..b50738d 100644
 @@ -45490,6 +45504,7 @@ public class ChatActivity extends BaseFragment implements
          }
  
-         private void setupChatTheme(EmojiThemes chatTheme, TLRPC.WallPaper wallPaper, boolean withAnimation, boolean createNewResources) {
+         private void setupChatTheme(EmojiThemes chatTheme, TLGen_WallPaper wallPaper, boolean withAnimation, boolean createNewResources) {
 +            if (!app.nebulagram.ui.NebulaFeatureSettings.enabled("custom_chat_wallpaper")) wallPaper = null;
              if (parentThemeDelegate != null) return;
  
@@ -278,7 +278,7 @@ index 854974a..b50738d 100644
          if (longpress && reaction.reaction instanceof TLRPC.TL_reactionPaid) {
 -            cell.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
 +            app.nebulagram.ui.NebulaFeatureSettings.haptic(cell, HapticFeedbackConstants.LONG_PRESS, 0);
-             ArrayList<TLRPC.MessageReactor> reactors = null;
+             ArrayList<TLGen_MessageReactor> reactors = null;
              if (messageObject.messageOwner != null && messageObject.messageOwner.reactions != null) {
                  reactors = messageObject.messageOwner.reactions.top_reactors;
 @@ -47167,7 +47182,7 @@ public class ChatActivity extends BaseFragment implements
@@ -340,7 +340,7 @@ index 832453a..5eb648a 100644
 @@ -3111,6 +3113,7 @@ public class AlertsCreator {
      }
  
-     public static void createClearDaysDialogAlert(BaseFragment fragment, int days, TLRPC.User user, TLRPC.Chat chat, boolean canDeleteHistory, MessagesStorage.BooleanCallback onProcessRunnable, Theme.ResourcesProvider resourcesProvider) {
+     public static void createClearDaysDialogAlert(BaseFragment fragment, int days, TLGen_User user, TLGen_Chat chat, boolean canDeleteHistory, MessagesStorage.BooleanCallback onProcessRunnable, Theme.ResourcesProvider resourcesProvider) {
 +        if (app.nebulagram.ui.NebulaDeleteAuthentication.guard(fragment, () -> createClearDaysDialogAlert(fragment, days, user, chat, canDeleteHistory, onProcessRunnable, resourcesProvider))) return;
          if (fragment == null || fragment.getParentActivity() == null || (user == null && chat == null)) {
              return;
@@ -359,7 +359,7 @@ index dee5643..86ce4d6 100644
              /*if (fragmentContextView != null && fragmentContextView.isCallStyle()) {
 @@ -11355,14 +11356,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
      @NonNull
-     public ArrayList<TLRPC.Dialog> getDialogsArray(int currentAccount, int dialogsType, int folderId, boolean frozen) {
+     public ArrayList<TLGen_Dialog> getDialogsArray(int currentAccount, int dialogsType, int folderId, boolean frozen) {
          if (frozen && frozenDialogsList != null) {
 -            return frozenDialogsList;
 +            return app.nebulagram.ui.NebulaFeatureSettings.visibleDialogs(frozenDialogsList, folderId);

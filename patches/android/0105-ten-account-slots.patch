@@ -32,18 +32,18 @@ index dc36ee5..5a46c64 100644
  }
  
 diff --git a/TMessagesProj/jni/tgnet/Defines.h b/TMessagesProj/jni/tgnet/Defines.h
-index f33109f..e737f83 100644
 --- a/TMessagesProj/jni/tgnet/Defines.h
 +++ b/TMessagesProj/jni/tgnet/Defines.h
-@@ -28,7 +28,7 @@
- #define DOWNLOAD_CONNECTIONS_COUNT 8
- #define UPLOAD_CONNECTIONS_COUNT 8
+@@ -21,7 +21,8 @@
+ #define DEFAULT_DATACENTER_ID INT_MAX
+ #define DC_UPDATE_TIME 60 * 60
  #define CONNECTION_BACKGROUND_KEEP_TIME 10000
 -#define MAX_ACCOUNT_COUNT 5
 +#define MAX_ACCOUNT_COUNT 11 // Ten signed-in accounts plus the reserved native slot.
- #define USE_DELEGATE_HOST_RESOLVE
++#define USE_DELEGATE_HOST_RESOLVE
  
  #define USE_IPV4_ONLY 0
+ #define USE_IPV6_ONLY 1
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/UserConfig.java b/TMessagesProj/src/main/java/org/telegram/messenger/UserConfig.java
 index 3abf799..3875fcb 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/UserConfig.java

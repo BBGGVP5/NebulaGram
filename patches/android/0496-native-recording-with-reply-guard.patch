@@ -1,16 +1,16 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-@@ -1958,7 +1958,7 @@
+@@ -2087,7 +2087,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                  }
              }
  
 -            final int cx = getMeasuredWidth() - (nebulaComposerStyle.isActive() ? dp(7) + dp(44) / 2 : AndroidUtilities.dp2(26));
 +            final int cx = recordingControlCenter(getMeasuredWidth(), recordingReplyProtection());
              float moveProgress = 1.0f - yAdd / dp(57);
-             final float multilinTooltipOffset = getMeasuredHeight() - dp(194);
- 
-@@ -3392,7 +3392,7 @@
+             // held: the voice lock's column over the button; locked: the stop's column on the islands' row
+             int cx = getMeasuredWidth() - AndroidUtilities.dp2(26) - (vmVideoMode() && sendButtonVisible ? Math.round(dp(VM_COLUMN_SHIFT) * moveProgress) : 0);
+@@ -3666,7 +3666,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                  return;
              }
              if (vtDustMode) { // [VOICE-TRASH]
@@ -19,7 +19,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivity
                      final int save = canvas.save();
                      canvas.clipRect(dp(7), drawingCy - dp(22), getWidth() - dp(7), drawingCy + dp(22));
                      drawRecordCancelDust(canvas, this);
-@@ -3407,15 +3407,9 @@
+@@ -3686,15 +3686,9 @@ public class ChatActivityEnterView extends FrameLayout implements
  //            if (tooltipLayout != null && tooltipLayout.getLineCount() > 1) {
  //                multilinTooltipOffset = tooltipLayout.getHeight() - tooltipLayout.getLineBottom(0);
  //            }
@@ -38,7 +38,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivity
  //            float yAdd = 0;
  //            if (lockAnimatedTranslation != 10000) {
  //                yAdd = Math.max(0, (int) (startTranslation - lockAnimatedTranslation));
-@@ -3457,13 +3451,12 @@
+@@ -3738,13 +3732,12 @@ public class ChatActivityEnterView extends FrameLayout implements
              } else {
                  slideToCancelScale = (0.7f + slideToCancelProgress * 0.3f);
              }
@@ -58,7 +58,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivity
              final float dropBaseRadius = radius; // [DICTATION] drop effect starts from the live circle
              progressToSeekbarStep3 = 0f;
              float progressToSeekbarStep1 = 0f;
-@@ -3619,13 +3612,13 @@
+@@ -3910,13 +3903,13 @@ public class ChatActivityEnterView extends FrameLayout implements
                      float enter = CubicBezierInterpolator.EASE_OUT.getInterpolation(wavesEnterAnimation) * (1f - liveHoldK);
                      int waveSave = canvas.save();
                      float s = dictWaveK * scale * (1f - progressToSeekbarStep1) * slideToCancelProgress1 * enter * (BlobDrawable.SCALE_BIG_MIN + 1.4f * bigWaveDrawable.amplitude);
@@ -74,7 +74,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivity
                      canvas.scale(s, s, cx + slideDelta, cy);
                      tinyWaveDrawable.draw(cx + slideDelta, cy, canvas, tinyWaveDrawable.paint);
                      canvas.restoreToCount(waveSave);
-@@ -3636,7 +3629,7 @@
+@@ -3927,7 +3920,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                  radius = Math.max(radius, dp(19));
              }
  
@@ -83,7 +83,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivity
              if (!voiceEnterTransitionInProgress) {
                  paint.setAlpha((int) (paintAlpha * circleAlpha));
                  if (scale == 1f) {
-@@ -7349,6 +7342,18 @@
+@@ -7722,6 +7715,18 @@ public class ChatActivityEnterView extends FrameLayout implements
          messageEditTextContainer.addView(botWebViewButton, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.BOTTOM));
      }
  
@@ -100,5 +100,5 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivity
 +    }
 +
      private void createRecordCircle() {
+         vmFlashHost = new WeakReference<>(this);
          createControlsView();
-         if (recordCircle != null) {

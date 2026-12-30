@@ -26,21 +26,40 @@ index c4580d2..ebba1c4 100644
              int color = getColor(Theme.key_chat_outBubbleGradientSelectedOverlay);
              selectedPaint.setColor(ColorUtils.setAlphaComponent(color, (int) (Color.alpha(color) * alpha / 255f)));
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
-index bca9507..61751df 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
-@@ -8356,6 +8356,11 @@ public class Theme {
+@@ -8355,12 +8355,25 @@ public class Theme {
+             }
+             y += -((ThemePreviewActivity.BackgroundView) background).ty;
          }
-     }
- 
+-        float height = background.getMeasuredHeight();
+-        if (background instanceof SizeNotifierFrameLayout) {
+-            // the layout draws its wallpaper moved by the background translation, e.g. while the keyboard pans the chat
+-            final SizeNotifierFrameLayout layout = (SizeNotifierFrameLayout) background;
+-            y -= layout.getBackgroundTranslationY();
+-            height = layout.getBackgroundSizeY();
++        if (resourcesProvider != null) {
++            resourcesProvider.applyServiceShaderMatrix(background.getMeasuredWidth(), background.getMeasuredHeight(), x, y - viewPos[1]);
++        } else {
++            applyServiceShaderMatrix(background.getMeasuredWidth(), background.getMeasuredHeight(), x, y - viewPos[1]);
++        }
++    }
++
 +    /** Blurred wallpaper of the current theme, or null without a picture or gradient wallpaper. */
 +    public static Bitmap getNebulaServiceBitmap() {
 +        return serviceBitmap;
 +    }
 +
-     public static void applyServiceShaderMatrix(int w, int h, float translationX, float translationY) {
-         applyServiceShaderMatrix(serviceBitmap, serviceBitmapShader, serviceBitmapMatrix, w, h, translationX, translationY);
-     }
++    public static void applyServiceShaderMatrix(int w, int h, float translationX, float translationY) {
++        applyServiceShaderMatrix(serviceBitmap, serviceBitmapShader, serviceBitmapMatrix, w, h, translationX, translationY);
++    }
++
++    public static void applyServiceShaderMatrix(Bitmap bitmap, BitmapShader shader, Matrix matrix, int w, int h, float translationX, float translationY) {
++        if (shader == null || matrix == null) {
++            return;
+         }
+         // from the background on both axes: while a screen slides in, both move and the place stays
+         serviceFill.setPosition(background.getMeasuredWidth(), height, x - viewPos[0], y - viewPos[1]);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChannelAdminLogActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChannelAdminLogActivity.java
 index 9f56775..d848b3d 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChannelAdminLogActivity.java

@@ -1,5 +1,7 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -177,7 +179,7 @@ public final class NebulaChatHistoryFragment extends BaseFragment {
         if (busy) return;
         load(() -> {
             busy = false; final int token = generation;
-            ArrayList<Integer> ids = new ArrayList<>(); TLRPC.Chat chat = dialog < 0 ? getMessagesController().getChat(-dialog) : null;
+            ArrayList<Integer> ids = new ArrayList<>(); TLGen_Chat chat = dialog < 0 ? getMessagesController().getChat(-dialog) : null;
             for (TLRPC.Message m : messages) {
                 if (!(m instanceof TLRPC.TL_message) || m.from_id == null || m.from_id.user_id != owner) continue;
                 MessageObject object = new MessageObject(currentAccount, m, false, false);

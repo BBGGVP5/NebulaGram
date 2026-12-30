@@ -536,7 +536,7 @@ index 27f3838..6806292 100644
  
      public static GlassTabView createMainTab(Context context, Theme.ResourcesProvider resourcesProvider, TabAnimation tabAnimation, @StringRes int stringRes) {
 +        if (tabAnimation == TabAnimation.SETTINGS) {
-+            TLRPC.User self = UserConfig.getInstance(UserConfig.selectedAccount).getCurrentUser();
++            TLGen_User self = UserConfig.getInstance(UserConfig.selectedAccount).getCurrentUser();
 +            if (self != null && self.photo != null && self.photo.photo_id != 0) {
 +                return createAvatar(context, resourcesProvider, UserConfig.selectedAccount, stringRes);
 +            }
@@ -605,7 +605,7 @@ index 46a8352..15725c3 100644
  
 -                if (userInfo != null && (userInfo.flags2 & 64) != 0 && (profileChannelMessageFetcher == null || !profileChannelMessageFetcher.loaded || !profileChannelMessageFetcher.messageObjects.isEmpty())) {
 +                if (app.nebulagram.ui.NebulaAppearance.profileChannel() && userInfo != null && (userInfo.flags2 & 64) != 0 && (profileChannelMessageFetcher == null || !profileChannelMessageFetcher.loaded || !profileChannelMessageFetcher.messageObjects.isEmpty())) {
-                     final TLRPC.Chat channel = getMessagesController().getChat(userInfo.personal_channel_id);
+                     final TLGen_Chat channel = getMessagesController().getChat(userInfo.personal_channel_id);
                      if (channel != null && (ChatObject.isPublic(channel) || !ChatObject.isNotInChat(channel))) {
                          channelRow = rowCount++;
 @@ -11111,13 +11111,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.

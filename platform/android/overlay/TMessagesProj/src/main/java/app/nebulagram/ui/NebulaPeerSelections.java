@@ -1,5 +1,7 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import android.os.Bundle;
 import android.content.Context;
 import java.util.ArrayList;
@@ -16,8 +18,8 @@ public final class NebulaPeerSelections {
     private static String text(String ru, String en) { return NebulaText.text(ru, en); }
     static String name(int account, long peer) {
         if (peer == UserConfig.getInstance(account).getClientUserId()) return LocaleController.getString(R.string.SavedMessages);
-        TLRPC.User user = peer > 0 ? MessagesController.getInstance(account).getUser(peer) : null;
-        TLRPC.Chat chat = peer < 0 ? MessagesController.getInstance(account).getChat(-peer) : null;
+        TLGen_User user = peer > 0 ? MessagesController.getInstance(account).getUser(peer) : null;
+        TLGen_Chat chat = peer < 0 ? MessagesController.getInstance(account).getChat(-peer) : null;
         return user != null ? UserObject.getUserName(user) : chat != null ? chat.title : Long.toString(peer);
     }
     static void choose(BaseFragment host, boolean writable, java.util.function.LongConsumer chosen) {

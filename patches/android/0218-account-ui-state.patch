@@ -83,7 +83,7 @@ index a2e5a55..bca9507 100644
          }
 -        loadingRemoteThemes[currentAccount] = true;
 +        remoteThemeState(currentAccount).loading = true;
-         TL_account.getThemes req = new TL_account.getThemes();
+         TLMethod_account_getThemes req = new TLMethod_account_getThemes();
          req.format = "android";
          if (!MediaDataController.getInstance(currentAccount).defaultEmojiThemes.isEmpty()) {
 -            req.hash = remoteThemesHash[currentAccount];
@@ -95,8 +95,8 @@ index a2e5a55..bca9507 100644
          ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
 -            loadingRemoteThemes[currentAccount] = false;
 +            remoteThemeState(currentAccount).loading = false;
-             if (response instanceof TL_account.TL_themes) {
-                 TL_account.TL_themes res = (TL_account.TL_themes) response;
+             if (response instanceof TLGen_account_Themes_themes) {
+                 TLGen_account_Themes_themes res = (TLGen_account_Themes_themes) response;
 -                remoteThemesHash[currentAccount] = res.hash;
 -                lastLoadingThemesTime[currentAccount] = (int) (System.currentTimeMillis() / 1000);
 +                remoteThemeState(currentAccount).hash = res.hash;

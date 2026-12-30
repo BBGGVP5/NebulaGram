@@ -27,7 +27,7 @@ index 9885356..31fbb39 100644
              } else if (position == nebulaNoteRow) {
                  nebulaEditNote();
 +            } else if (position == nebulaStreakRow) {
-+                final TLRPC.User peer = getMessagesController().getUser(userId);
++                final TLGen_User peer = getMessagesController().getUser(userId);
 +                final String peerName = peer != null ? org.telegram.messenger.UserObject.getUserName(peer) : "";
 +                app.nebulagram.ui.NebulaStreakSheet.show(ProfileActivity.this, currentAccount, userId, peerName, () -> {
 +                    if (listAdapter != null && nebulaStreakRow >= 0) {

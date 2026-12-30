@@ -59,10 +59,9 @@ index 8fd37e6..eeb0029 100644
      public void drawMenuPreview(Canvas canvas) {
          boolean previousPreview = drawingMenuPreview;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ProfileChannelCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ProfileChannelCell.java
-index 8fac469..fe6d84e 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ProfileChannelCell.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ProfileChannelCell.java
-@@ -77,7 +77,7 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
+@@ -78,7 +78,7 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
          subscribersView.setGravity(Gravity.LEFT);
          headerLayout.addView(subscribersView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 17, Gravity.LEFT | Gravity.TOP, 4, 1, 4, 0));
  
@@ -71,7 +70,7 @@ index 8fac469..fe6d84e 100644
          dialogCell.setBackgroundColor(0);
          dialogCell.setDialogCellDelegate(new DialogCell.DialogCellDelegate() {
              @Override
-@@ -211,7 +211,8 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
+@@ -212,7 +212,8 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
              String shortNumber = ignoreShort ? String.valueOf(result[0] = channel.participants_count) : LocaleController.formatShortNumber(channel.participants_count, result);
              subscribersView.setText(LocaleController.formatPluralString("Subscribers", result[0]).replace(String.format("%d", result[0]), shortNumber), true);
  
@@ -81,7 +80,7 @@ index 8fac469..fe6d84e 100644
                  dialogCell.setDialog(-channel.id, null, 0, false, animated);
              } else {
                  final MessageObject lastMessage = messageObjects.get(messageObjects.size() - 1);
-@@ -335,18 +336,26 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
+@@ -336,18 +337,26 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
                              messageObjects.add(new MessageObject(currentAccount, lastMessage, false, true));
                          }
  
@@ -92,20 +91,20 @@ index 8fac469..fe6d84e 100644
                          }
                      }
  
--                    final TLRPC.TL_channels_getMessages req = new TLRPC.TL_channels_getMessages();
+-                    final TLMethod_channels_getMessages req = new TLMethod_channels_getMessages();
 -                    req.channel = MessagesController.getInstance(currentAccount).getInputChannel(channel_id);
 -                    for (int i = 10; i >= 0; --i) {
 -                        final int id = message_id - i;
 -                        if (id >= 0)
--                            req.id.add(id);
+-                            req.id.add(MessagesController.getInputMessage(id));
 +                    final org.telegram.tgnet.TLObject req;
 +                    if (message_id <= 0) {
-+                        TLRPC.TL_messages_getHistory history = new TLRPC.TL_messages_getHistory();
++                        TLMethod_messages_getHistory history = new TLMethod_messages_getHistory();
 +                        history.peer = MessagesController.getInstance(currentAccount).getInputPeer(-channel_id);
 +                        history.limit = 10;
 +                        req = history;
 +                    } else {
-+                        TLRPC.TL_channels_getMessages specific = new TLRPC.TL_channels_getMessages();
++                        TLMethod_channels_getMessages specific = new TLMethod_channels_getMessages();
 +                        specific.channel = MessagesController.getInstance(currentAccount).getInputChannel(channel_id);
 +                        for (int i = 10; i >= 0; --i) {
 +                            final int id = message_id - i;
@@ -114,8 +113,8 @@ index 8fac469..fe6d84e 100644
 +                        req = specific;
                      }
                      ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, err) -> AndroidUtilities.runOnUIThread(() -> {
-                         if (response instanceof TLRPC.messages_Messages) {
-@@ -360,7 +369,7 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
+                         if (response instanceof TLGen_messages_Messages) {
+@@ -361,7 +370,7 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
  
                              if (!res.messages.isEmpty()) {
                                  messageObjects.clear();
@@ -124,7 +123,7 @@ index 8fac469..fe6d84e 100644
                                  final TLRPC.Message lastMessage = res.messages.get(res.messages.size() - 1);
                                  final long grouped_id = lastMessage.grouped_id;
                                  if (grouped_id != 0) {
-@@ -373,10 +382,9 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
+@@ -374,10 +383,9 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
                                      messageObjects.add(new MessageObject(currentAccount, lastMessage, false, true));
                                  }
  
@@ -550,7 +549,7 @@ index 5652c28..c07b90c 100644
              }
          } else if (chatId != 0) {
 +            final long linkedId = nebulaProfileChannelId();
-+            final TLRPC.Chat linkedChannel = getMessagesController().getChat(linkedId);
++            final TLGen_Chat linkedChannel = getMessagesController().getChat(linkedId);
 +            if (app.nebulagram.ui.NebulaAppearance.profileChannel() && linkedId != 0
 +                    && linkedChannel != null && !linkedChannel.megagroup
 +                    && (ChatObject.isPublic(linkedChannel) || !ChatObject.isNotInChat(linkedChannel))) {
@@ -567,7 +566,7 @@ index 5652c28..c07b90c 100644
 +                    fetcher.fetch(linkedId, 0);
 +                }
 +            }
-             if (chatInfo != null && (!TextUtils.isEmpty(chatInfo.about) || chatInfo.location instanceof TLRPC.TL_channelLocation) || ChatObject.isPublic(currentChat)) {
+             if (chatInfo != null && (!TextUtils.isEmpty(chatInfo.about) || chatInfo.location instanceof TLGen_ChannelLocation_channelLocation) || ChatObject.isPublic(currentChat)) {
                  if (emptyRow < 0 && emptyRow2 < 0) {
                      if (hasMusic || hasBalance || peerColor != null || actionsView == null) {
 @@ -14409,8 +14437,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.

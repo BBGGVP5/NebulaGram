@@ -20,8 +20,8 @@ public final class NebulaTranscription {
                 ||!(message.isVoice()||message.isRoundVideo()||message.isVideo())) return false;
         org.telegram.messenger.MessagesController controller=org.telegram.messenger.MessagesController.getInstance(message.currentAccount);
         long peer=message.getDialogId();
-        if(peer<0){org.telegram.tgnet.TLRPC.Chat chat=controller.getChat(-peer);return chat!=null&&!chat.noforwards;}
-        org.telegram.tgnet.TLRPC.UserFull full=controller.getUserFull(peer);
+        if(peer<0){org.telegram.tlgen.TLGen_Chat chat=controller.getChat(-peer);return chat!=null&&!chat.noforwards;}
+        org.telegram.tlgen.TLGen_UserFull full=controller.getUserFull(peer);
         return full==null||!(full.noforwards_my_enabled||full.noforwards_peer_enabled);
     }
     public static void openTools(BaseFragment host, MessageObject message) {

@@ -1,5 +1,7 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.content.Context;
@@ -264,9 +266,9 @@ public final class NebulaStorySchedule {
         try {
             if (item.dialogId != 0) {
                 if (item.dialogId == UserConfig.getInstance(account).getClientUserId()) {
-                    entry.peer = new TLRPC.TL_inputPeerSelf();
+                    entry.peer = new TLGen_InputPeer_inputPeerSelf();
                 } else {
-                    TLRPC.InputPeer peer = MessagesController.getInstance(account).getInputPeer(item.dialogId);
+                    TLGen_InputPeer peer = MessagesController.getInstance(account).getInputPeer(item.dialogId);
                     if (peer != null) {
                         entry.peer = peer;
                     }
@@ -327,8 +329,8 @@ public final class NebulaStorySchedule {
 
     // ---- мелочи ----
 
-    static long dialogId(int account, TLRPC.InputPeer peer) {
-        if (peer == null || peer instanceof TLRPC.TL_inputPeerSelf) {
+    static long dialogId(int account, TLGen_InputPeer peer) {
+        if (peer == null || peer instanceof TLGen_InputPeer_inputPeerSelf) {
             return UserConfig.getInstance(account).getClientUserId();
         }
         return DialogObject.getPeerDialogId(peer);

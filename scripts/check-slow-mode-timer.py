@@ -10,14 +10,12 @@ start = native.index('    public void setChatInfo(')
 set_info = native[start:native.index('    public void checkRoundVideo()', start)]
 source = r'''
 class SlowModeTimerCheck {
-    static class TLRPC {
-        static class Chat { boolean slowmode_enabled = true, admin; }
-        static class ChatFull { long id = 3; int slowmode_seconds = 30, slowmode_next_send_date = 130; boolean boosted; }
-    }
+    static class TLGen_Chat { boolean slowmode_enabled = true, admin; }
+    static class TLGen_ChatFull { long id = 3; int slowmode_seconds = 30, slowmode_next_send_date = 130; boolean boosted; }
     static class ChatObject {
-        static boolean hasAdminRights(TLRPC.Chat c) { return c != null && c.admin; }
-        static boolean isIgnoredChatRestrictionsForBoosters(TLRPC.ChatFull f) { return f != null && f.boosted; }
-        static boolean isPossibleRemoveChatRestrictionsByBoosts(TLRPC.ChatFull f) { return f != null && f.boosted; }
+        static boolean hasAdminRights(TLGen_Chat c) { return c != null && c.admin; }
+        static boolean isIgnoredChatRestrictionsForBoosters(TLGen_ChatFull f) { return f != null && f.boosted; }
+        static boolean isPossibleRemoveChatRestrictionsByBoosts(TLGen_ChatFull f) { return f != null && f.boosted; }
     }
     static class ConnectionsManager {
         static int now = 100;
@@ -37,9 +35,9 @@ class SlowModeTimerCheck {
         boolean isSendingMessageIdDialog(long dialog) { return false; }
     }
     static class Account {
-        TLRPC.Chat chat = new TLRPC.Chat();
+        TLGen_Chat chat = new TLGen_Chat();
         Account getMessagesController() { return this; }
-        TLRPC.Chat getChat(long id) { return chat; }
+        TLGen_Chat getChat(long id) { return chat; }
         void loadFullChat(long id, int guid, boolean force) { }
     }
     static class Button {
@@ -49,14 +47,14 @@ class SlowModeTimerCheck {
         void setPremiumMode(boolean value) { }
     }
     interface Delegate { void onUpdateSlowModeButton(Button b, boolean show, CharSequence t); }
-    interface Emoji { void setChatInfo(TLRPC.ChatFull info); }
+    interface Emoji { void setChatInfo(TLGen_ChatFull info); }
     final Account accountInstance = new Account();
     final Button slowModeButton = new Button();
     Delegate delegate;
     Emoji emojiView;
     int currentAccount, slowModeTimer;
     long dialog_id = -3;
-    TLRPC.ChatFull info;
+    TLGen_ChatFull info;
     Runnable updateSlowModeRunnable;
     boolean showsTimer;
     boolean isInScheduleMode() { return false; }
@@ -69,7 +67,7 @@ class SlowModeTimerCheck {
     }
     public static void main(String[] args) {
         var composer = new SlowModeTimerCheck();
-        var chatInfo = new TLRPC.ChatFull();
+        var chatInfo = new TLGen_ChatFull();
         composer.setChatInfo(chatInfo); composer.expect("30");
         ConnectionsManager.now = 112;
         AndroidUtilities.pending.run(); composer.expect("18");

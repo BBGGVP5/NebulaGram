@@ -63,7 +63,7 @@ public final class NebulaComposerPreview extends FrameLayout {
         addView(hint);
         sender = new org.telegram.ui.Components.BackupImageView(context);
         sender.setRoundRadius(AndroidUtilities.dp(16));
-        org.telegram.tgnet.TLRPC.User self = org.telegram.messenger.UserConfig.getInstance(
+        org.telegram.tlgen.TLGen_User self = org.telegram.messenger.UserConfig.getInstance(
                 org.telegram.messenger.UserConfig.selectedAccount).getCurrentUser();
         if (self != null) sender.setForUserOrChat(self, new org.telegram.ui.Components.AvatarDrawable(self));
         addView(sender);

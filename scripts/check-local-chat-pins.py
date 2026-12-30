@@ -156,13 +156,13 @@ public class Check {
             while depth: depth += (text[end] == '{') - (text[end] == '}'); end += 1
             if text[end:end + 1] == ';': end += 1
             return text[start:end]
-        native_tree = root / 'build/android-1302-integrated-20261015'
-        if not native_tree.exists(): native_tree = root / 'vendor/telegram-android'
+        native_tree = Path(os.environ.get('NEBULA_ANDROID_TREE', root / 'vendor/telegram-android'))
         native = (native_tree / 'TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java').read_text(encoding='utf-8')
         adapter = (ui / 'NebulaLocalPins.java').read_text(encoding='utf-8')
         source = '''package app.nebulagram.ui;import java.util.*;
-class TLRPC {static class Dialog{long id;int folder_id,pinnedNum,last_message_date;boolean pinned;Dialog(long id,int date){this.id=id;last_message_date=date;}}static class TL_dialogFolder extends Dialog{TL_dialogFolder(){super(-100,0);}}}
-class DialogObject{static long getLastMessageOrDraftDate(TLRPC.Dialog d,Object draft){return d.last_message_date;}}
+class TLGen_Dialog{long id;int folder_id,pinnedNum,last_message_date;boolean pinned;TLGen_Dialog(long id,int date){this.id=id;last_message_date=date;}}
+class TLGen_Dialog_dialogFolder extends TLGen_Dialog{TLGen_Dialog_dialogFolder(){super(-100,0);}}
+class DialogObject{static long getLastMessageOrDraftDate(TLGen_Dialog d,Object draft){return d.last_message_date;}}
 class MediaDataController{Object getDraft(long id,int topic){return null;}}
 class NebulaTasks{static long user(int account){return account+1;}}
 class NebulaAwaitReply{
@@ -183,29 +183,29 @@ class MessagesController {
  int currentAccount;DialogFilter sortingDialogFilter;MediaDataController getMediaDataController(){return new MediaDataController();}
  DATE ROOT
  static void check(boolean ok){if(!ok)throw new AssertionError();}
- static List<Long>ids(List<TLRPC.Dialog>v){List<Long>r=new ArrayList<>();for(TLRPC.Dialog d:v)r.add(d.id);return r;}
+ static List<Long>ids(List<TLGen_Dialog>v){List<Long>r=new ArrayList<>();for(TLGen_Dialog d:v)r.add(d.id);return r;}
  public static void main(String[]args){
  NebulaLocalPinStore store=new NebulaLocalPinStore(new NebulaLocalPinStore.Storage(){public String read(long n){return "";}public boolean write(long n,String v){return true;}});
  store.pin(1,"root:0",1,true,"");store.pin(1,"root:0",2,true,"");store.pin(1,"filter:25",3,true,"");NebulaLocalPins.states.put(0,store.read(1));
- MessagesController m=new MessagesController();List<TLRPC.Dialog>v=new ArrayList<>();v.add(new TLRPC.Dialog(1,40));v.add(new TLRPC.Dialog(2,50));v.add(new TLRPC.Dialog(3,70));v.add(new TLRPC.Dialog(6,100));
- TLRPC.Dialog a=new TLRPC.Dialog(7,1),b=new TLRPC.Dialog(8,1);a.pinned=b.pinned=true;a.pinnedNum=3;b.pinnedNum=2;v.add(a);v.add(b);v.add(new TLRPC.TL_dialogFolder());
+ MessagesController m=new MessagesController();List<TLGen_Dialog>v=new ArrayList<>();v.add(new TLGen_Dialog(1,40));v.add(new TLGen_Dialog(2,50));v.add(new TLGen_Dialog(3,70));v.add(new TLGen_Dialog(6,100));
+ TLGen_Dialog a=new TLGen_Dialog(7,1),b=new TLGen_Dialog(8,1);a.pinned=b.pinned=true;a.pinnedNum=3;b.pinnedNum=2;v.add(a);v.add(b);v.add(new TLGen_Dialog_dialogFolder());
  Collections.sort(v,m.dialogComparator);check(ids(v).equals(Arrays.asList(-100L,7L,8L,2L,1L,6L,3L)));
  NebulaAwaitReply.overdue.add("1:3");
  Collections.sort(v,m.dialogComparator);check(ids(v).equals(Arrays.asList(-100L,7L,8L,3L,2L,1L,6L)));
  check(NebulaAwaitReply.compare(1,3,6)==0);
  NebulaAwaitReply.overdue.clear();
  m.sortingDialogFilter=new DialogFilter(25);m.sortingDialogFilter.pinnedDialogs.put(6L,0);Collections.sort(v,m.dialogDateComparator);check(ids(v).equals(Arrays.asList(-100L,6L,3L,2L,1L,7L,8L)));
- for(TLRPC.Dialog x:v)for(TLRPC.Dialog y:v)for(TLRPC.Dialog z:v){int xy=m.dialogComparator.compare(x,y),yz=m.dialogComparator.compare(y,z);if(xy<0&&yz<0)check(m.dialogComparator.compare(x,z)<0);}
+ for(TLGen_Dialog x:v)for(TLGen_Dialog y:v)for(TLGen_Dialog z:v){int xy=m.dialogComparator.compare(x,y),yz=m.dialogComparator.compare(y,z);if(xy<0&&yz<0)check(m.dialogComparator.compare(x,z)<0);}
  store.setEnabled(1,false);NebulaLocalPins.states.put(0,store.read(1));Collections.sort(v,m.dialogComparator);check(ids(v).equals(Arrays.asList(-100L,7L,8L,6L,3L,2L,1L)));
  m.currentAccount=1;Collections.sort(v,m.dialogComparator);check(ids(v).equals(Arrays.asList(-100L,7L,8L,6L,3L,2L,1L)));
- check(a.pinned&&b.pinned&&a.pinnedNum==3&&b.pinnedNum==2);for(TLRPC.Dialog d:v)if(d.id!=7&&d.id!=8)check(!d.pinned);
+ check(a.pinned&&b.pinned&&a.pinnedNum==3&&b.pinnedNum==2);for(TLGen_Dialog d:v)if(d.id!=7&&d.id!=8)check(!d.pinned);
  System.out.println("Actual native comparators: native pins first, separate root/filter ranks, unchanged native flags, transitivity, disabled mode and account isolation passed");
  }}
 '''
         waiting = (ui / 'NebulaAwaitReply.java').read_text(encoding='utf-8')
         source = source.replace('WAITING', unit(waiting, 'public static synchronized int compare('))
         source = source.replace('SCOPE', unit(adapter, 'public static String scope(')).replace('COMPARE', unit(adapter, 'public static int compare('))
-        source = source.replace('DATE', unit(native, 'private final Comparator<TLRPC.Dialog> dialogDateComparator')).replace('ROOT', unit(native, 'private Comparator<TLRPC.Dialog> dialogComparator'))
+        source = source.replace('DATE', unit(native, 'private final Comparator<TLGen_Dialog> dialogDateComparator')).replace('ROOT', unit(native, 'private Comparator<TLGen_Dialog> dialogComparator'))
         path = work / 'MessagesController.java'; path.write_text(source, encoding='utf-8')
         subprocess.run([shutil.which('javac') or str(home / 'bin/javac.exe'), '--release', '8', '-encoding', 'UTF-8', '-cp', os.pathsep.join([str(work), str(jar)]), '-d', str(work), str(path)], check=True)
         subprocess.run([shutil.which('java') or str(home / 'bin/java.exe'), '-cp', os.pathsep.join([str(work), str(jar)]), 'app.nebulagram.ui.MessagesController'], check=True)
@@ -213,7 +213,7 @@ class MessagesController {
 # Integration boundaries: no native pin status or server folder mutation in the adapters.
 android = (ui / 'NebulaLocalPins.java').read_text(encoding='utf-8')
 assert '.pinned =' not in android and 'toggleDialogPin' not in android and 'saveFilterToServer' not in android
-assert 'TL_messages_getPeerDialogs' in android and 'offset + 50' in android and 'expectedOwner' in android
+assert 'TLMethod_messages_getPeerDialogs' in android and 'offset + 50' in android and 'expectedOwner' in android
 android_patch = (root / 'patches/android/0225-local-chat-pins.patch').read_text(encoding='utf-8')
 assert 'DIALOGS_LOAD_TYPE_NEBULA_LOCAL_PINS && currentDialog != null) continue' in android_patch
 assert 'loadType == DIALOGS_LOAD_TYPE_NEBULA_LOCAL_PINS ? 1 :' in android_patch

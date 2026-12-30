@@ -1,5 +1,7 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import android.content.Context;
 import android.widget.FrameLayout;
 import org.telegram.messenger.AndroidUtilities;
@@ -24,7 +26,7 @@ public final class NebulaCommunityCard extends FrameLayout implements Notificati
     private final int account;
     private final String username;
     private final CommunityLinkView card;
-    private TLRPC.Chat community;
+    private TLGen_Chat community;
     private long sourceChatId;
     private long boundChatId, boundPhotoId, requestedCommunityId;
     private int boundPhotoDc;
@@ -77,29 +79,29 @@ public final class NebulaCommunityCard extends FrameLayout implements Notificati
         final int token = ++generation;
         MessagesController cachedController = MessagesController.getInstance(account);
         Object cached = cachedController.getUserOrChat(username);
-        if (cached instanceof TLRPC.Chat) {
-            TLRPC.Chat peer = cachedController.getChat(((TLRPC.Chat) cached).id);
-            if (peer == null) peer = (TLRPC.Chat) cached;
+        if (cached instanceof TLGen_Chat) {
+            TLGen_Chat peer = cachedController.getChat(((TLGen_Chat) cached).id);
+            if (peer == null) peer = (TLGen_Chat) cached;
             sourceChatId = peer.id;
             selectCommunity(peer);
             cachedController.loadFullChat(peer.id, fragment.getClassGuid(), false);
         }
-        TLRPC.TL_contacts_resolveUsername resolve = new TLRPC.TL_contacts_resolveUsername();
+        TLMethod_contacts_resolveUsername resolve = new TLMethod_contacts_resolveUsername();
         resolve.username = username;
         request = ConnectionsManager.getInstance(account).sendRequest(resolve, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
             if (!attached || token != generation) return;
             request = 0;
-            if (!(response instanceof TLRPC.TL_contacts_resolvedPeer)) {
+            if (!(response instanceof TLGen_contacts_ResolvedPeer)) {
                 if (community == null) card.setSubtitle(NebulaText.text("Нажмите, чтобы открыть в Telegram", "Tap to open in Telegram"));
                 return;
             }
-            TLRPC.TL_contacts_resolvedPeer resolved = (TLRPC.TL_contacts_resolvedPeer) response;
+            TLGen_contacts_ResolvedPeer resolved = (TLGen_contacts_ResolvedPeer) response;
             MessagesController controller = MessagesController.getInstance(account);
             controller.putUsers(resolved.users, false);
             controller.putChats(resolved.chats, false);
             MessagesStorage.getInstance(account).putUsersAndChats(resolved.users, resolved.chats, true, true);
             long dialog = DialogObject.getPeerDialogId(resolved.peer);
-            TLRPC.Chat peer = dialog < 0 ? controller.getChat(-dialog) : null;
+            TLGen_Chat peer = dialog < 0 ? controller.getChat(-dialog) : null;
             if (peer == null) return;
             sourceChatId = peer.id;
             selectCommunity(peer);
@@ -109,9 +111,9 @@ public final class NebulaCommunityCard extends FrameLayout implements Notificati
         }));
     }
 
-    private void selectCommunity(TLRPC.Chat peer) {
+    private void selectCommunity(TLGen_Chat peer) {
         MessagesController controller = MessagesController.getInstance(account);
-        TLRPC.Chat target = ChatObject.isCommunity(peer) ? peer : controller.getChat(peer.linked_community_id);
+        TLGen_Chat target = ChatObject.isCommunity(peer) ? peer : controller.getChat(peer.linked_community_id);
         community = target != null && ChatObject.isCommunity(target) ? target : null;
         if (community == null) {
             if (boundChatId != 0) card.avatarView.setImageDrawable(null);
@@ -132,7 +134,7 @@ public final class NebulaCommunityCard extends FrameLayout implements Notificati
     private void refresh() {
         if (!attached || community == null) return;
         MessagesController controller = MessagesController.getInstance(account);
-        TLRPC.Chat latest = controller.getChat(community.id);
+        TLGen_Chat latest = controller.getChat(community.id);
         if (latest != null) community = latest;
         long photoId = community.photo == null ? 0 : community.photo.photo_id;
         int photoDc = community.photo == null ? 0 : community.photo.dc_id;
@@ -145,7 +147,7 @@ public final class NebulaCommunityCard extends FrameLayout implements Notificati
             boundPhotoDc = photoDc;
         }
         card.setTitle(DialogObject.getShortName(community));
-        TLRPC.ChatFull full = controller.getChatFull(community.id);
+        TLGen_ChatFull full = controller.getChatFull(community.id);
         // Unknown metadata is not a community with zero chats.
         if (full == null)
             card.setSubtitle(NebulaText.text("Сообщество Telegram", "Telegram community"));
@@ -154,10 +156,10 @@ public final class NebulaCommunityCard extends FrameLayout implements Notificati
 
     @Override public void didReceivedNotification(int id, int currentAccount, Object... args) {
         if (!attached || currentAccount != account || id != NotificationCenter.chatInfoDidLoad || args.length == 0) return;
-        if (!(args[0] instanceof TLRPC.ChatFull)) return;
-        long loadedId = ((TLRPC.ChatFull) args[0]).id;
+        if (!(args[0] instanceof TLGen_ChatFull)) return;
+        long loadedId = ((TLGen_ChatFull) args[0]).id;
         if (loadedId == sourceChatId) {
-            TLRPC.Chat peer = MessagesController.getInstance(account).getChat(sourceChatId);
+            TLGen_Chat peer = MessagesController.getInstance(account).getChat(sourceChatId);
             if (peer != null) selectCommunity(peer);
         } else if (community != null && loadedId == community.id) refresh();
     }

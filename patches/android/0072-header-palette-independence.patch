@@ -13,7 +13,7 @@ index 34056be..f177b93 100644
 @@ -4350,7 +4349,7 @@ public class ChatActivity extends BaseFragment implements
  
          if (chatMode == 0 && (threadMessageId == 0 || isTopic) && !UserObject.isReplyUser(currentUser) && !isReport()) {
-             TLRPC.UserFull userFull = null;
+             TLGen_UserFull userFull = null;
 -            if (currentUser != null && !app.nebulagram.ui.NebulaTheme.materialYouEnabled()) {
 +            if (currentUser != null && !app.nebulagram.ui.NebulaAppearance.chatHeader()) {
                  audioCallIconItem = menu.lazilyAddItem(call, R.drawable.call, themeDelegate);

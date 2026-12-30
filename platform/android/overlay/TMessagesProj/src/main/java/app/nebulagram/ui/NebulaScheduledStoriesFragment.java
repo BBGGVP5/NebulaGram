@@ -1,5 +1,7 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import android.content.Context;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -100,7 +102,7 @@ public final class NebulaScheduledStoriesFragment extends BaseFragment {
             return text("Мой профиль", "My profile");
         }
         if (item.dialogId < 0) {
-            TLRPC.Chat chat = MessagesController.getInstance(item.account).getChat(-item.dialogId);
+            TLGen_Chat chat = MessagesController.getInstance(item.account).getChat(-item.dialogId);
             if (chat != null && chat.title != null) {
                 return chat.title;
             }

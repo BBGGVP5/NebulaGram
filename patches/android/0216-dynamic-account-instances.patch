@@ -1,7 +1,7 @@
 diff --git a/TMessagesProj/jni/TgNetWrapper.cpp b/TMessagesProj/jni/TgNetWrapper.cpp
 --- a/TMessagesProj/jni/TgNetWrapper.cpp
 +++ b/TMessagesProj/jni/TgNetWrapper.cpp
-@@ -122,27 +122,27 @@
+@@ -120,27 +120,27 @@ void sendRequest(JNIEnv *env, jclass c, jint instanceNum, jlong object, jint fla
              const char *text = error->text.c_str();
              size_t size = error->text.size();
              if (check_utf8(text, size)) {
@@ -37,7 +37,7 @@ diff --git a/TMessagesProj/jni/TgNetWrapper.cpp b/TMessagesProj/jni/TgNetWrapper
      }));
  }
  
-@@ -308,7 +308,7 @@
+@@ -310,7 +310,7 @@ jlong checkProxy(JNIEnv *env, jclass c, jint instanceNum, jstring address, jint
  
      jlong result = ConnectionsManager::getInstance(instanceNum).checkProxy(addressStr, (uint16_t) port, usernameStr, passwordStr, secretStr, [instanceNum, requestTimeFunc](int64_t time) {
          if (requestTimeFunc != nullptr) {
@@ -46,7 +46,7 @@ diff --git a/TMessagesProj/jni/TgNetWrapper.cpp b/TMessagesProj/jni/TgNetWrapper
          }
      }, requestTimeFunc);
  
-@@ -331,83 +331,83 @@
+@@ -333,73 +333,83 @@ jlong checkProxy(JNIEnv *env, jclass c, jint instanceNum, jstring address, jint
  class Delegate : public ConnectiosManagerDelegate {
      
      void onUpdate(int32_t instanceNum) {
@@ -103,17 +103,13 @@ diff --git a/TMessagesProj/jni/TgNetWrapper.cpp b/TMessagesProj/jni/TgNetWrapper
      void onRequestNewServerIpAndPort(int32_t second, int32_t instanceNum) {
 -        jniEnv[instanceNum]->CallStaticVoidMethod(jclass_ConnectionsManager, jclass_ConnectionsManager_onRequestNewServerIpAndPort, second, instanceNum);
 +        jniEnv->CallStaticVoidMethod(jclass_ConnectionsManager, jclass_ConnectionsManager_onRequestNewServerIpAndPort, second, instanceNum);
-     }
- 
-     void onProxyError(int32_t instanceNum) {
--        jniEnv[instanceNum]->CallStaticVoidMethod(jclass_ConnectionsManager, jclass_ConnectionsManager_onProxyError);
++    }
++
++    void onProxyError(int32_t instanceNum) {
 +        jniEnv->CallStaticVoidMethod(jclass_ConnectionsManager, jclass_ConnectionsManager_onProxyError);
-     }
- 
-     void getHostByName(std::string domain, int32_t instanceNum, ConnectionSocket *socket) {
--        jstring domainName = jniEnv[instanceNum]->NewStringUTF(domain.c_str());
--        jniEnv[instanceNum]->CallStaticVoidMethod(jclass_ConnectionsManager, jclass_ConnectionsManager_getHostByName, domainName, (jlong) (intptr_t) socket);
--        jniEnv[instanceNum]->DeleteLocalRef(domainName);
++    }
++
++    void getHostByName(std::string domain, int32_t instanceNum, ConnectionSocket *socket) {
 +        jstring domainName = jniEnv->NewStringUTF(domain.c_str());
 +        jniEnv->CallStaticVoidMethod(jclass_ConnectionsManager, jclass_ConnectionsManager_getHostByName, domainName, (jlong) (intptr_t) socket);
 +        jniEnv->DeleteLocalRef(domainName);
@@ -155,11 +151,15 @@ diff --git a/TMessagesProj/jni/TgNetWrapper.cpp b/TMessagesProj/jni/TgNetWrapper
 +        jniEnv->DeleteLocalRef(keyIdStr);
      }
  
- };
-@@ -515,11 +515,12 @@
-     ConnectionsManager::getInstance(instanceNum).setRustEngineRequested(value);
+     void onRequestServerError(int32_t instanceNum, int32_t requestToken, int32_t code, std::string text, int64_t messageId) {
+@@ -490,11 +500,16 @@ void init(JNIEnv *env, jclass c, jint instanceNum, jint version, jint layer, jin
+     }
  }
  
++void setRustEngine(JNIEnv *env, jclass c, jint instanceNum, jboolean value) {
++    ConnectionsManager::getInstance(instanceNum).setRustEngineRequested(value);
++}
++
 +ConnectiosManagerDelegate *createJavaConnectionsDelegate() {
 +    return new Delegate();
 +}
@@ -175,15 +175,15 @@ diff --git a/TMessagesProj/jni/TgNetWrapper.cpp b/TMessagesProj/jni/TgNetWrapper
 diff --git a/TMessagesProj/jni/tgnet/ConnectionsManager.cpp b/TMessagesProj/jni/tgnet/ConnectionsManager.cpp
 --- a/TMessagesProj/jni/tgnet/ConnectionsManager.cpp
 +++ b/TMessagesProj/jni/tgnet/ConnectionsManager.cpp
-@@ -17,6 +17,7 @@
+@@ -16,6 +16,7 @@
+ #include <memory.h>
  #include <openssl/rand.h>
- #include <zlib.h>
  #include <memory>
 +#include <mutex>
  #include <string>
  #include <cinttypes>
  #include "ConnectionsManager.h"
-@@ -39,7 +40,8 @@
+@@ -35,7 +36,8 @@
  #ifdef ANDROID
  #include <jni.h>
  JavaVM *javaVm = nullptr;
@@ -193,7 +193,7 @@ diff --git a/TMessagesProj/jni/tgnet/ConnectionsManager.cpp b/TMessagesProj/jni/
  jclass jclass_ByteBuffer = nullptr;
  jmethodID jclass_ByteBuffer_allocateDirect = nullptr;
  #endif
-@@ -138,42 +140,37 @@
+@@ -129,42 +131,37 @@ ConnectionsManager::~ConnectionsManager() {
  }
  
  ConnectionsManager& ConnectionsManager::getInstance(int32_t instanceNum) {
@@ -266,8 +266,8 @@ diff --git a/TMessagesProj/jni/tgnet/ConnectionsManager.cpp b/TMessagesProj/jni/
 +    return *result;
  }
  
- int ConnectionsManager::callEvents(int64_t now) {
-@@ -400,7 +397,9 @@
+ void ConnectionsManager::checkPendingTasks() {
+@@ -285,7 +282,9 @@ void *ConnectionsManager::ThreadProc(void *data) {
      if (LOGS_ENABLED) DEBUG_D("network thread started");
      auto networkManager = (ConnectionsManager *) (data);
  #ifdef ANDROID
@@ -276,9 +276,9 @@ diff --git a/TMessagesProj/jni/tgnet/ConnectionsManager.cpp b/TMessagesProj/jni/
 +        std::abort();
 +    }
  #endif
-     if (networkManager->engineMode && networkManager->delegate != nullptr) {
-         // tgnet adds these to its own initConnection (wrapInLayer); the engine writes initConnection itself. Device
-@@ -419,6 +418,10 @@
+     if (networkManager->delegate != nullptr) {
+         // The engine writes initConnection itself. Device facts, the same for every account: the last account to start
+@@ -297,6 +296,10 @@ void *ConnectionsManager::ThreadProc(void *data) {
      do {
          networkManager->select();
      } while (!done);
@@ -305,9 +305,9 @@ diff --git a/TMessagesProj/jni/tgnet/ConnectionsManager.h b/TMessagesProj/jni/tg
 diff --git a/TMessagesProj/jni/tgnet/Defines.h b/TMessagesProj/jni/tgnet/Defines.h
 --- a/TMessagesProj/jni/tgnet/Defines.h
 +++ b/TMessagesProj/jni/tgnet/Defines.h
-@@ -28,7 +28,6 @@
- #define DOWNLOAD_CONNECTIONS_COUNT 8
- #define UPLOAD_CONNECTIONS_COUNT 8
+@@ -21,7 +21,6 @@
+ #define DEFAULT_DATACENTER_ID INT_MAX
+ #define DC_UPDATE_TIME 60 * 60
  #define CONNECTION_BACKGROUND_KEEP_TIME 10000
 -#define MAX_ACCOUNT_COUNT 11 // Ten signed-in accounts plus the reserved native slot.
  #define USE_DELEGATE_HOST_RESOLVE
@@ -726,7 +726,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MemberRequestsCo
 +        return instances.get(accountNum, MemberRequestsController::new);
      }
  
-     private final LongSparseArray<TLRPC.TL_messages_chatInviteImporters> firstImportersCache = new LongSparseArray<>();
+     private final LongSparseArray<TLGen_messages_ChatInviteImporters> firstImportersCache = new LongSparseArray<>();
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
@@ -762,7 +762,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesControll
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
-@@ -116,13 +116,8 @@
+@@ -111,13 +111,8 @@ public class MessagesStorage extends BaseController {
  
      private final CountDownLatch openSync = new CountDownLatch(1);
  
@@ -776,9 +776,9 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.
 +    private static final org.telegram.messenger.AccountInstanceRegistry<MessagesStorage> Instance = new org.telegram.messenger.AccountInstanceRegistry<>();
 +
  
-     public final static int LAST_DB_VERSION = 186;
+     public final static int LAST_DB_VERSION = 188;
      private boolean databaseMigrationInProgress;
-@@ -137,16 +132,7 @@
+@@ -132,16 +127,7 @@ public class MessagesStorage extends BaseController {
  
  
      public static MessagesStorage getInstance(int num) {

@@ -41,7 +41,8 @@ public final class NebulaSheetSurface implements View.OnAttachStateChangeListene
     }
 
     public static NebulaSheetSurface create(View host, View anchor, Theme.ResourcesProvider provider, boolean readableModal) {
-        if (anchor == null || !NebulaMenuStyle.enabled() || Build.VERSION.SDK_INT < 31
+        if (anchor == null || org.telegram.ui.PhotoViewer.isViewerWindow(anchor.getRootView())
+                || !NebulaMenuStyle.enabled() || Build.VERSION.SDK_INT < 31
                 || !LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR)) return null;
         return new NebulaSheetSurface(host, anchor.getRootView(), provider, readableModal);
     }

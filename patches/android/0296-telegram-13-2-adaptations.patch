@@ -216,7 +216,7 @@ index 63d9385..a9d8c51 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 @@ -2848,6 +2848,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
-                     TLRPC.User user = getMessagesController().getUser(userId);
+                     TLGen_User user = getMessagesController().getUser(userId);
                      if (AndroidUtilities.addToClipboard(getMessagesController().linkPrefix + "/" + UserObject.getPublicUsername(user))) {
                          BulletinFactory.of(ProfileActivity.this).createCopyLinkBulletin().show();
 +                    }
@@ -244,37 +244,51 @@ index 63d9385..a9d8c51 100644
                      nameTextView.setLeftDrawableOutside(true);
                      leftIcon = getBotVerificationDrawable(user.bot_verification_icon, false);
 diff --git a/TMessagesProj/src/main/java/org/telegram/utils/twidget/WidgetMedia.java b/TMessagesProj/src/main/java/org/telegram/utils/twidget/WidgetMedia.java
-index 20b46e8..cbd39a8 100644
 --- a/TMessagesProj/src/main/java/org/telegram/utils/twidget/WidgetMedia.java
 +++ b/TMessagesProj/src/main/java/org/telegram/utils/twidget/WidgetMedia.java
-@@ -1031,7 +1031,8 @@ public final class WidgetMedia {
+@@ -1030,8 +1030,25 @@ public final class WidgetMedia {
+         AndroidUtilities.runOnUIThread(limit, REQUEST_LIMIT_MS);
      }
  
-     /** Accounts whose server has no query types yet (production until the scheme is rolled out): the old form at once. */
--    private static final boolean[] legacyQuery = new boolean[UserConfig.MAX_ACCOUNT_COUNT];
+-    /** messages.getBotWidgetQueryAnswer with `type`, or bots.getProfileWidgetQueryAnswer for a profile page. */
++    /** Accounts whose server has no query types yet (production until the scheme is rolled out): the old form at once. */
 +    // NebulaGram: account ids are not bounded, so the flag lives in a set.
 +    private static final java.util.Set<Integer> legacyQuery = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
- 
-     /**
-      * messages.getBotWidgetQueryAnswer with `type`; a server that does not know the method yet gets a plain data query
-@@ -1040,7 +1041,7 @@ public final class WidgetMedia {
-      */
-     private static void sendQuery(Entry entry, TLRPC.WidgetQueryType type, byte[] data, int[] requestId, Utilities.Callback2<TLRPC.TL_messages_botWidgetQueryAnswer, TLRPC.TL_error> done) {
-         final boolean plain = type instanceof TLRPC.TL_widgetQueryTypeData && !((TLRPC.TL_widgetQueryTypeData) type).with_wallet;
--        final boolean legacy = legacyQuery[entry.account];
++
++    /**
++     * messages.getBotWidgetQueryAnswer with `type`; a server that does not know the method yet gets a plain data query
++     * again in the form without the query type. A query that needs the types (the wallet's) fails there: the old form
++     * would drop what the bot needs.
++     */
+     private static void sendQuery(Entry entry, TLGen_WidgetQueryType type, byte[] data, int[] requestId, Utilities.Callback2<TLGen_messages_BotWidgetQueryAnswer, TLRPC.TL_error> done) {
++        final boolean plain = type instanceof TLGen_WidgetQueryType_widgetQueryTypeData && !((TLGen_WidgetQueryType_widgetQueryTypeData) type).with_wallet;
 +        final boolean legacy = legacyQuery.contains(entry.account);
-         if (legacy && !plain) {
-             TLRPC.TL_error error = new TLRPC.TL_error();
-             error.code = 400;
-@@ -1064,7 +1065,7 @@ public final class WidgetMedia {
++        if (legacy && !plain) {
++            TLRPC.TL_error error = new TLRPC.TL_error();
++            error.code = 400;
++            error.text = "WIDGET_QUERY_TYPE_UNSUPPORTED";
++            AndroidUtilities.runOnUIThread(() -> done.run(null, error));
++            return;
++        }
+         if (entry.profile) {
+             // A profile page's request goes to its bot, with no message (docs/sdk-v1.md §5.15).
+             TLMethod_bots_getProfileWidgetQueryAnswer req = new TLMethod_bots_getProfileWidgetQueryAnswer();
+@@ -1046,7 +1063,14 @@ public final class WidgetMedia {
+         req.msg_id = entry.messageId;
+         req.query_type = type;
          req.data = data;
-         requestId[0] = ConnectionsManager.getInstance(entry.account).sendRequestTyped(req, AndroidUtilities::runOnUIThread, (res, err) -> {
-             if (!legacy && err != null && err.text != null && (err.text.startsWith("INPUT_METHOD_INVALID") || err.text.startsWith("INPUT_CONSTRUCTOR_INVALID"))) {
--                legacyQuery[entry.account] = true;
+-        requestId[0] = ConnectionsManager.getInstance(entry.account).sendRequestTyped(req, AndroidUtilities::runOnUIThread, (res, err) -> done.run(res, err));
++        requestId[0] = ConnectionsManager.getInstance(entry.account).sendRequestTyped(req, AndroidUtilities::runOnUIThread, (res, err) -> {
++            if (!legacy && err != null && err.text != null && (err.text.startsWith("INPUT_METHOD_INVALID") || err.text.startsWith("INPUT_CONSTRUCTOR_INVALID"))) {
 +                legacyQuery.add(entry.account);
-                 sendQuery(entry, type, data, requestId, done);
-                 return;
-             }
++                sendQuery(entry, type, data, requestId, done);
++                return;
++            }
++            done.run(res, err);
++        });
+     }
+ 
+     /** Gram Wallet for this user where the widget may ask its bot (docs/sdk-v1.md §5.13): `context.wallet`. */
 diff --git a/TMessagesProj/src/main/java/org/telegram/utils/twidget/WidgetSandboxSession.java b/TMessagesProj/src/main/java/org/telegram/utils/twidget/WidgetSandboxSession.java
 index b0f7f0e..0c7f00a 100644
 --- a/TMessagesProj/src/main/java/org/telegram/utils/twidget/WidgetSandboxSession.java

@@ -12,10 +12,9 @@ index 46be5b2..fee6ab3 100644
          updateBotforumTabsBottomMargin();
          checkUi_botMenuPosition();
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-index 93e3879..c4e2c21 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-@@ -239,6 +239,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -250,6 +250,7 @@ public class ChatActivityEnterView extends FrameLayout implements
  {
      private app.nebulagram.ui.NebulaFormattingToolbar nebulaFormattingToolbar;
      private int nebulaFormattingHeight;
@@ -23,8 +22,8 @@ index 93e3879..c4e2c21 100644
      private final app.nebulagram.ui.NebulaMathHint nebulaMathHint = new app.nebulagram.ui.NebulaMathHint();
  
      private int commonInputType;
-@@ -7464,7 +7465,7 @@ public class ChatActivityEnterView extends FrameLayout implements
-     protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
+@@ -7854,7 +7855,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+         }
          boolean clip = child == topView || child == textFieldContainer;
          if (clip) {
 -            final float separatorY = getMeasuredHeight() - animatorInputFieldHeight.getFactor();

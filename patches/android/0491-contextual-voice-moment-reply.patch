@@ -54,7 +54,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMe
 -        }));
 -    }
 -
-     private void searchUserMessages(TLRPC.User user, TLRPC.Chat chat) {
+     private void searchUserMessages(TLGen_User user, TLGen_Chat chat) {
          searchingUserMessages = user;
          searchingChatMessages = chat;
 @@ -16875,16 +16840,12 @@

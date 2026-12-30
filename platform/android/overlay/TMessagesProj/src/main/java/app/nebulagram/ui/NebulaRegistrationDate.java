@@ -1,5 +1,7 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import org.telegram.messenger.*;
 import org.telegram.tgnet.*;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -47,22 +49,22 @@ public final class NebulaRegistrationDate {
         android.app.Dialog dialog = new NebulaDialog.Builder(host.getParentActivity()).setTitle(text("Дата регистрации", "Registration date"))
             .setView(value).setPositiveButton(text("Закрыть", "Close"), null).create();
         host.showDialog(dialog, d -> { active[0] = false; if (request[0] != 0) ConnectionsManager.getInstance(account).cancelRequest(request[0], true); });
-        TLRPC.TL_users_getFullUser query = new TLRPC.TL_users_getFullUser(); query.id = MessagesController.getInstance(account).getInputUser(id);
+        TLMethod_users_getFullUser query = new TLMethod_users_getFullUser(); query.id = MessagesController.getInstance(account).getInputUser(id);
         request[0] = ConnectionsManager.getInstance(account).sendRequest(query, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
             if (!active[0] || owner != UserConfig.getInstance(account).getClientUserId()) return;
-            if (response instanceof TLRPC.TL_users_userFull) {
-                TLRPC.UserFull full = ((TLRPC.TL_users_userFull) response).full_user;
+            if (response instanceof TLGen_users_UserFull) {
+                TLGen_UserFull full = ((TLGen_users_UserFull) response).full_user;
                 String month = full.settings == null ? null : full.settings.registration_month;
                 if (validMonth(month)) { observe(id, month); value.setText(text("По данным Telegram: ", "According to Telegram: ") + month); return; }
             }
             String cached = estimate(id);
             if (cached != null) { value.setText(cached); return; }
-            TLRPC.TL_messages_getHistory history = new TLRPC.TL_messages_getHistory();
+            TLMethod_messages_getHistory history = new TLMethod_messages_getHistory();
             history.peer = MessagesController.getInstance(account).getInputPeer(id); history.offset_id = 1; history.add_offset = -1; history.limit = 1;
             request[0] = ConnectionsManager.getInstance(account).sendRequest(history, (result, failure) -> AndroidUtilities.runOnUIThread(() -> {
                 if (!active[0] || owner != UserConfig.getInstance(account).getClientUserId()) return;
-                if (result instanceof TLRPC.messages_Messages && !((TLRPC.messages_Messages) result).messages.isEmpty()) {
-                    int date = ((TLRPC.messages_Messages) result).messages.get(0).date;
+                if (result instanceof TLGen_messages_Messages && !((TLGen_messages_Messages) result).messages.isEmpty()) {
+                    int date = ((TLGen_messages_Messages) result).messages.get(0).date;
                     if (date > 0) {
                         String bound = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(new Date(date * 1000L));
                         value.setText(text("Аккаунт существовал не позднее ", "Account existed no later than ") + bound

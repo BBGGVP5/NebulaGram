@@ -1,20 +1,20 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-@@ -5318,6 +5318,12 @@
+@@ -5631,6 +5631,12 @@ public class ChatActivityEnterView extends FrameLayout implements
+                 return messageSendPreview != null && messageSendPreview.isShowing() || super.isOpen();
              }
  
-             @Override
++            @Override
 +            public void setVisibility(int visibility) {
 +                if (visibility == VISIBLE && getVisibility() != VISIBLE && aiFx != null) aiFx.onAppear();
 +                super.setVisibility(visibility);
 +            }
 +
-+            @Override
+             @Override
              protected boolean iosCapsule() {
                  return nebulaComposerStyle.iosPanel() && !nebulaComposerStyle.ownsRecordingIsland()
-                         && !isOpen() && !isInScheduleMode() && !recordingAudioVideo
-@@ -8874,9 +8880,8 @@
+@@ -9263,9 +9269,8 @@ public class ChatActivityEnterView extends FrameLayout implements
              addView(nebulaFormattingToolbar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT,
                      0, Gravity.TOP, 8, 0, 8, 0));
              // «Aa» у правого края текста: открывает панель форматирования вручную.
@@ -25,7 +25,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivity
              nebulaFormattingToolbar.setFormats(new app.nebulagram.ui.NebulaFormattingFormats());
              nebulaFormattingToolbar.setAnchor(() -> sendButtonContainer); // «A» стоит ровно над кнопкой отправки/голосового
              nebulaDraftTranslation = new app.nebulagram.ui.NebulaDraftTranslation(parentFragment, messageEditText, this, this::setFieldText);
-@@ -9299,7 +9304,10 @@
+@@ -9689,7 +9694,10 @@ public class ChatActivityEnterView extends FrameLayout implements
          textFieldContainer.requestLayout();
          aiButton.animate().cancel();
          aiButton.setVisibility(View.VISIBLE);
@@ -36,7 +36,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivity
              .setUpdateListener(animation -> nebulaInvalidatePanel())
              .alpha(show ? 1.0f : 0.0f)
              .scaleX(show ? 1.0f : 0.6f)
-@@ -9313,8 +9321,6 @@
+@@ -9703,8 +9711,6 @@ public class ChatActivityEnterView extends FrameLayout implements
              })
              .start();
          if (show) {
@@ -45,9 +45,9 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivity
              if (aiHint != null) {
                  aiHint.hide();
                  aiHint = null;
-@@ -13940,20 +13946,6 @@
-         if (doneButton != null && doneButton.getVisibility() == VISIBLE) {
-             layoutParams.rightMargin = Math.max(layoutParams.rightMargin, Math.max(0, doneButton.width() - dp(DEFAULT_HEIGHT)));
+@@ -14516,20 +14522,6 @@ public class ChatActivityEnterView extends FrameLayout implements
+                 layoutParams.rightMargin = Math.max(layoutParams.rightMargin, Math.max(0, doneButton.width() - dp(DEFAULT_HEIGHT)));
+             }
          }
 -        // NebulaGram: «Aa» стоит сразу за текстом, поле уступает ей место,
 -        // только пока она видна.
@@ -66,7 +66,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivity
          if (oldRightMargin != layoutParams.rightMargin) {
              messageEditText.setLayoutParams(layoutParams);
          }
-@@ -20118,6 +20110,14 @@
+@@ -21841,6 +21833,14 @@ public class ChatActivityEnterView extends FrameLayout implements
          // Hide editing-only controls as before; recording still occupies the same three columns.
          boolean keepComposerRails = nebulaRecordingIslands && (richDraftPreview == null || richDraftPreview.getVisibility() != VISIBLE);
          boolean wasIosPanel = nebulaComposerStyle.iosPanel();
@@ -81,7 +81,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivity
          nebulaComposerStyle.bindActions(iosInput, sendButton, slowModeButton, recordTimerView);
          nebulaComposerStyle.prepare(this, messageEditText, MeasureSpec.getSize(widthMeasureSpec), nebulaSupported || keepComposerRails);
          if (wasIosPanel != nebulaComposerStyle.iosPanel()) {
-@@ -20887,14 +20887,15 @@
+@@ -22612,14 +22612,15 @@ public class ChatActivityEnterView extends FrameLayout implements
              }
              updateColors();
              checkBackgroundRect();

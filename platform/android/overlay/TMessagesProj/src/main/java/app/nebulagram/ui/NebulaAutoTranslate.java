@@ -1,5 +1,7 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import android.content.*;
 import android.widget.*;
 import org.telegram.messenger.*;
@@ -116,7 +118,7 @@ public final class NebulaAutoTranslate {
         if(!enabledForMessage(account,message)||text==null||text.trim().isEmpty()||text.length()>12000||message.messageOwner.noforwards
                 ||message.messageOwner.ttl>0||message.isSecretMedia()||message.getId()<=0
                 ||message.isRestrictedMessage||message.isSponsored()||(!message.isOutOwner()&&!TranslateController.isTranslatable(message)))return;
-        TLRPC.Chat chat=dialog<0?MessagesController.getInstance(account).getChat(-dialog):null;
+        TLGen_Chat chat=dialog<0?MessagesController.getInstance(account).getChat(-dialog):null;
         if(chat!=null&&chat.noforwards)return;
         TLRPC.TL_textWithEntities richSource = NebulaRichText.copy(text, message.messageOwner.entities);
         String sourceIdentity = NebulaRichText.key(richSource);

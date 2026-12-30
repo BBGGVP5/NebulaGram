@@ -32,7 +32,7 @@ index 68b21bd..0d918b0 100644
 +            return app.nebulagram.ui.NebulaIds.user(userId);
 +        }
 +        if (chatId != 0) {
-+            TLRPC.Chat chat = currentChat != null ? currentChat : getMessagesController().getChat(chatId);
++            TLGen_Chat chat = currentChat != null ? currentChat : getMessagesController().getChat(chatId);
 +            return chat != null && ChatObject.isChannel(chat)
 +                    ? app.nebulagram.ui.NebulaIds.channel(chatId)
 +                    : app.nebulagram.ui.NebulaIds.group(chatId);
@@ -88,7 +88,7 @@ index 68b21bd..0d918b0 100644
                          isFragmentPhoneNumber = phoneNumber != null && phoneNumber.matches("888\\d{8}");
                          detailCell.setTextAndValue(text, LocaleController.getString(isFragmentPhoneNumber ? R.string.AnonymousNumber : R.string.PhoneMobile), false);
 +                    } else if (position == nebulaIdRow) {
-+                        TLRPC.Chat idChat = currentChat != null ? currentChat : getMessagesController().getChat(chatId);
++                        TLGen_Chat idChat = currentChat != null ? currentChat : getMessagesController().getChat(chatId);
 +                        String label = userId != 0
 +                                ? app.nebulagram.ui.NebulaText.text("ID пользователя", "User ID")
 +                                : idChat != null && ChatObject.isChannel(idChat) && !idChat.megagroup
@@ -96,7 +96,7 @@ index 68b21bd..0d918b0 100644
 +                                : app.nebulagram.ui.NebulaText.text("ID группы", "Group ID");
 +                        detailCell.setTextAndValue(nebulaVisibleProfileId(), label, position != infoEndRow);
                      } else if (position == noteRow) {
-                         final TLRPC.UserFull userInfo = getMessagesController().getUserFull(userId);
+                         final TLGen_UserFull userInfo = getMessagesController().getUserFull(userId);
                          if (userInfo == null) return;
 @@ -14573,6 +14606,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
              if (notificationRow != -1) {

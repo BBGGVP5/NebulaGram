@@ -1,5 +1,7 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -240,16 +242,16 @@ public final class NebulaFeedFragment extends BaseFragment {
         final int[] pending = {0};
         for (int i = 0; i < channels.size() && i < MAX_CHANNELS; i++) {
             final long channel = channels.get(i);
-            TLRPC.InputPeer peer = getMessagesController().getInputPeer(-channel);
-            if (peer == null || peer instanceof TLRPC.TL_inputPeerEmpty) continue;
-            TLRPC.TL_messages_getHistory request = new TLRPC.TL_messages_getHistory();
+            TLGen_InputPeer peer = getMessagesController().getInputPeer(-channel);
+            if (peer == null || peer instanceof TLGen_InputPeer_inputPeerEmpty) continue;
+            TLMethod_messages_getHistory request = new TLMethod_messages_getHistory();
             request.peer = peer;
             request.limit = PER_CHANNEL;
             pending[0]++;
             requests.add(getConnectionsManager().sendRequest(request, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                 if (current != generation || destroyed) return;
-                if (response instanceof TLRPC.messages_Messages) {
-                    TLRPC.messages_Messages result = (TLRPC.messages_Messages) response;
+                if (response instanceof TLGen_messages_Messages) {
+                    TLGen_messages_Messages result = (TLGen_messages_Messages) response;
                     getMessagesController().putUsers(result.users, false);
                     getMessagesController().putChats(result.chats, false);
                     for (TLRPC.Message message : result.messages) {
@@ -358,7 +360,7 @@ public final class NebulaFeedFragment extends BaseFragment {
         }
 
         void bind(Post post) {
-            TLRPC.Chat chat = getMessagesController().getChat(post.channel);
+            TLGen_Chat chat = getMessagesController().getChat(post.channel);
             avatarDrawable.setInfo(currentAccount, chat);
             avatar.setForUserOrChat(chat, avatarDrawable);
             name.setText(chat == null ? "" : chat.title);

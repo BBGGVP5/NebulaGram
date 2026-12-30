@@ -33,7 +33,8 @@ public final class NebulaMenuBackdrop {
     }
 
     static boolean canBlurSheet(View anchor) {
-        return anchor != null && Build.VERSION.SDK_INT >= 31 && !NebulaGlass.reduced()
+        return anchor != null && !org.telegram.ui.PhotoViewer.isViewerWindow(anchor.getRootView())
+                && Build.VERSION.SDK_INT >= 31 && !NebulaGlass.reduced()
                 && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR);
     }
 
@@ -47,7 +48,8 @@ public final class NebulaMenuBackdrop {
     }
 
     private static void attach(View popup, View anchor, Theme.ResourcesProvider provider, boolean padded) {
-        if (Build.VERSION.SDK_INT < 31 || !LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR)) {
+        if (anchor == null || org.telegram.ui.PhotoViewer.isViewerWindow(anchor.getRootView())
+                || Build.VERSION.SDK_INT < 31 || !LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR)) {
             popup.setBackground(NebulaMenuStyle.fallback(provider));
             return;
         }

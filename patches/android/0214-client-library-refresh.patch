@@ -1,8 +1,7 @@
 diff --git a/TMessagesProj/build.gradle b/TMessagesProj/build.gradle
-index 2802ff0..db70a5a 100644
 --- a/TMessagesProj/build.gradle
 +++ b/TMessagesProj/build.gradle
-@@ -44,29 +44,29 @@ configurations.all {
+@@ -47,29 +47,29 @@ configurations.all {
  
  dependencies {
      testImplementation 'junit:junit:4.13.2'
@@ -29,8 +28,9 @@ index 2802ff0..db70a5a 100644
  
      implementation 'com.google.android.gms:play-services-cast-framework:21.4.0'
 -    implementation "androidx.mediarouter:mediarouter:1.7.0"
+-    implementation 'com.google.zxing:core:3.6.0'
 +    implementation "androidx.mediarouter:mediarouter:1.8.1"
-     implementation 'com.google.zxing:core:3.5.4'
++    implementation 'com.google.zxing:core:3.5.4'
      implementation 'com.neovisionaries:nv-websocket-client:2.14'
  
 -    implementation 'androidx.car.app:app:1.4.0'
@@ -40,7 +40,7 @@ index 2802ff0..db70a5a 100644
      implementation 'org.nanohttpd:nanohttpd:2.3.1'
  
      compileOnly 'org.checkerframework:checker-qual:2.5.2'
-@@ -76,7 +76,7 @@ dependencies {
+@@ -79,7 +79,7 @@ dependencies {
      implementation 'com.google.android.gms:play-services-auth:20.4.0'
      implementation 'com.google.android.gms:play-services-vision:20.1.3'
      implementation 'com.google.android.gms:play-services-wearable:18.0.0'
@@ -49,7 +49,7 @@ index 2802ff0..db70a5a 100644
      implementation 'com.google.android.gms:play-services-wallet:19.1.0'
      implementation 'com.googlecode.mp4parser:isoparser:1.0.6'
      implementation 'com.stripe:stripe-android:2.0.2'
-@@ -88,17 +88,17 @@ dependencies {
+@@ -91,17 +91,17 @@ dependencies {
      implementation platform('org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.11.0')
      implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
      implementation 'com.android.billingclient:billing:8.0.0'
@@ -73,7 +73,7 @@ index 2802ff0..db70a5a 100644
  
      // 34.19.0 is the last BoM for minSdk 23: BoM 35.x requires minSdk 24 (33.16.0 was the last for Android 5).
      api platform('com.google.firebase:firebase-bom:34.19.0')
-@@ -127,7 +127,7 @@ dependencies {
+@@ -132,7 +132,7 @@ dependencies {
  
  //    implementation 'com.google.mlkit:translate:17.0.3'
  

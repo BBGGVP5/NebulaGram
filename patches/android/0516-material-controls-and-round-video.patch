@@ -34,10 +34,11 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.jav
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
-@@ -810,7 +810,8 @@
+@@ -2264,8 +2264,8 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
  
          @Override
          public void onPreviewReady(long durationMs, long trimStartMs, long trimEndMs) {
+-            previewFrameShown = previewFrameReported = previewTextureUpdated = false;
 -            progressView.setProgress(durationMs / 60_000f);
 +            long limit = stateInfo == null ? 0 : stateInfo.getMaximumDurationMs();
 +            progressView.setProgress(durationMs / (float) Math.max(1L, limit > 0 ? limit : durationMs));
@@ -47,20 +48,97 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCamer
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/RoundVideoProgressView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/RoundVideoProgressView.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/RoundVideoProgressView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/RoundVideoProgressView.java
-@@ -20,6 +20,7 @@
+@@ -24,6 +24,7 @@ public final class RoundVideoProgressView extends FrameLayout {
              invalidate();
          }
      };
 +    private final Paint marker = new Paint(Paint.ANTI_ALIAS_FLAG);
      private final RectF arcBounds = new RectF();
-     private final float strokeWidth;
-     private final float ringInset;
-@@ -58,8 +59,26 @@
-                 getWidth() - ringInset,
-                 getHeight() - ringInset
-         );
+ 
+     private float progress;
+@@ -120,77 +121,32 @@ public final class RoundVideoProgressView extends FrameLayout {
+     @Override
+     protected void dispatchDraw(Canvas canvas) {
+         super.dispatchDraw(canvas);
+-        if (arcFade <= 0.004f) return;
+-        if (arcFade < 1f) {
+-            final int sc = canvas.saveLayerAlpha(0, getHeight() / 2f, getWidth(), getHeight(), Math.round(255 * arcFade));
+-            drawArc(canvas);
+-            canvas.restoreToCount(sc);
+-        } else {
+-            drawArc(canvas);
+-        }
+-    }
+-
+-    /** The same arc along the shape's bottom: points at the shape's radius + the gap, from right to left (as the arc). */
+-    private void drawShapeArc(Canvas canvas, float[] radii, float cx, float cy, float circleR, float span, float shown) {
+-        final float gap = AndroidUtilities.dp(20) + AndroidUtilities.dp(2);
+-        final float from = 90f + span / 2f, to = 90f - span / 2f;
+-        arcPath.rewind();
+-        final int steps = 48;
+-        for (int k = 0; k <= steps; k++) {
+-            final float deg = from + (to - from) * k / steps;
+-            final double a = Math.toRadians(deg);
+-            final float rr = radiusAt(radii, deg) * circleR + gap;
+-            final float x = cx + (float) Math.cos(a) * rr, y = cy + (float) Math.sin(a) * rr;
+-            if (k == 0) arcPath.moveTo(x, y); else arcPath.lineTo(x, y);
+-        }
+-        arcMeasure.setPath(arcPath, false);
+-        final float len = arcMeasure.getLength();
+-        final float k0 = 0.5f - 0.5f * shown / span, k1 = 0.5f + 0.5f * shown / span;
+-        final int a = progressPaint.getAlpha();
+-        arcSeg.rewind();
+-        arcMeasure.getSegment(len * k0, len * k1, arcSeg, true);
+-        arcShadowPaint.setColor(Color.BLACK);
+-        arcShadowPaint.setAlpha(day ? 0 : Math.round(a * 0.06f));
+-        canvas.drawPath(arcSeg, arcShadowPaint);
+-        backgroundPaint.setAlpha(Math.round(a * ((day ? 0.30f : 0.25f) - 0.10f * flashK)));
+-        canvas.drawPath(arcSeg, backgroundPaint);
+-        final float filledEnd = Math.min(k1, Math.max(k0, progress));
+-        if (filledEnd > k0) {
+-            arcSeg.rewind();
+-            arcMeasure.getSegment(len * k0, len * filledEnd, arcSeg, true);
+-            canvas.drawPath(arcSeg, progressPaint);
+-        }
+-    }
+-
+-    /** The bottom arc: 20 dp under the circle's edge, 120 dp long. */
+-    private void drawArc(Canvas canvas) {
+-        final float cx = getWidth() / 2f, cy = getHeight() / 2f;
+-        final float circleR = Math.min(getWidth(), getHeight()) / 2f - arcInset;
+-        final float r = circleR + AndroidUtilities.dp(20) + AndroidUtilities.dp(2);
+-        final float span = (float) Math.toDegrees(AndroidUtilities.dp(120) / r);
+-        final float shown = span * Math.max(0f, Math.min(1f, arcReveal));
+-        if (shown <= 0.01f) return;
+-        final float[] radii = shapeRadii;
+-        if (radii != null) {
+-            drawShapeArc(canvas, radii, cx, cy, circleR, span, shown);
+-            return;
+-        }
+-        arcBounds.set(cx - r, cy - r, cx + r, cy + r);
+-        final int a = progressPaint.getAlpha();
+-        // a hairline of shade so the white arc reads over a light backdrop too
+-        arcShadowPaint.setColor(Color.BLACK);
+-        arcShadowPaint.setAlpha(day ? 0 : Math.round(a * 0.06f));
+-        canvas.drawArc(arcBounds, 90f + shown / 2f, -shown, false, arcShadowPaint);
+-        backgroundPaint.setAlpha(Math.round(a * ((day ? 0.30f : 0.25f) - 0.10f * flashK)));
+-        canvas.drawArc(arcBounds, 90f + shown / 2f, -shown, false, backgroundPaint);
+-        final float filled = span * progress;
+-        final float start = 90f + span / 2f;
+-        // clipped to the revealed middle part
+-        final float lo = 90f - shown / 2f, hi = 90f + shown / 2f;
+-        final float from = Math.min(hi, start), to = Math.max(lo, start - filled);
+-        if (from - to > 0.01f) {
+-            canvas.drawArc(arcBounds, from, -(from - to), false, progressPaint);
+-        }
++        arcBounds.set(
++                ringInset,
++                ringInset,
++                getWidth() - ringInset,
++                getHeight() - ringInset
++        );
 +        if (progressPaint.getAlpha() == 0 || arcBounds.isEmpty()) return;
-         canvas.drawOval(arcBounds, backgroundPaint);
++        canvas.drawOval(arcBounds, backgroundPaint);
 +        if (progress <= 0f) return;
 +        int original = progressPaint.getColor();
 +        int alpha = progressPaint.getAlpha();
@@ -68,7 +146,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/RoundVideoPr
 +        progressPaint.setColor(accent);
 +        progressPaint.setAlpha(alpha);
 +        progressPaint.setStrokeCap(Paint.Cap.ROUND);
-         canvas.drawArc(arcBounds, -90f, progress * 360f, false, progressPaint);
++        canvas.drawArc(arcBounds, -90f, progress * 360f, false, progressPaint);
 +        double angle = progress * Math.PI * 2;
 +        float x = arcBounds.centerX() + (float) Math.sin(angle) * arcBounds.width() * .5f;
 +        float y = arcBounds.centerY() - (float) Math.cos(angle) * arcBounds.height() * .5f;
@@ -85,7 +163,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/RoundVideoPr
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
-@@ -12847,6 +12847,15 @@
+@@ -13589,6 +13589,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
          int paintAlpha = Theme.chat_radialProgressPaint.getAlpha();
          float paintWidth = Theme.chat_radialProgressPaint.getStrokeWidth();
          float audioProgress = roundProgressAlpha == 1f ? currentMessageObject.audioProgress : lastDrawingAudioProgress;
@@ -101,9 +179,9 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.j
          if (pauseProgress > 0) {
              float radius = rect.width() / 2f;
              Theme.chat_radialProgressPaint.setStrokeWidth(paintWidth + paintWidth * 0.5f * roundToPauseProgress);
-@@ -12879,6 +12888,8 @@
+@@ -13631,6 +13640,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
          } else {
-             canvas.drawArc(rect, -90, 360 * audioProgress, false, Theme.chat_radialProgressPaint);
+             drawRoundProgressArc(canvas, shaped, trackInset, audioProgress);
          }
 +        Theme.chat_radialProgressPaint.setColor(previousRingColor);
 +        Theme.chat_radialProgressPaint.setStrokeCap(previousRingCap);
@@ -253,7 +331,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerList
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/BitmapSectionsItemDecoration.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/BitmapSectionsItemDecoration.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/BitmapSectionsItemDecoration.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/BitmapSectionsItemDecoration.java
-@@ -160,6 +160,25 @@
+@@ -156,6 +156,25 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
      public void onDraw(@NonNull Canvas canvas, @NonNull RecyclerView recyclerView, @NonNull RecyclerView.State state) {
          if (recyclerView != parent) return;
          updateBackgroundColor();
@@ -279,11 +357,11 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/BitmapSectio
          if (!drawBackground) {
              drawSectionsBackgrounds(canvas);
              return;
-@@ -687,7 +706,7 @@
+@@ -643,7 +662,7 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
  
      @Override
      public void onDrawOver(@NonNull Canvas canvas, @NonNull RecyclerView recyclerView, @NonNull RecyclerView.State state) {
--        if (recyclerView != parent || radius <= 0.0f || ownCorners) return;
+-        if (recyclerView != parent || radius <= 0.0f) return;
 +        if (recyclerView != parent || radius <= 0.0f || ownCorners || parent.nebulaUsesMaterialRows()) return;
          updateBackgroundColor();
          ensureBitmaps();

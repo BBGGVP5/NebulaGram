@@ -51,17 +51,30 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaL
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-@@ -3529,7 +3529,8 @@
-                     // the gray under the colours: its share of the screen is transition × (1 − colours)
-                     final float grayAlpha = Utilities.clamp01((transition - colored) / (1f - colored));
-                     if (grayAlpha > 0f) {
--                        grayPaint.setColor(Theme.multAlpha(getThemedColor(Theme.key_windowBackgroundGray), grayAlpha));
+@@ -3201,8 +3201,20 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                 if (transition <= 0f) {
+                     return;
+                 }
+-                grayPaint.setColor(Theme.multAlpha(getThemedColor(Theme.key_windowBackgroundGray), Math.min(1f, transition)));
+-                canvas.drawRect(0, 0, getMeasuredWidth(), getMeasuredHeight(), grayPaint);
++                // backdropProgress is the transition's progress times the colours'
++                final float colored = backdrop.isReady() ? backdropProgress : 0f;
++                if (colored < 1f) {
++                    // the gray under the colours: its share of the screen is transition × (1 − colours)
++                    final float grayAlpha = Utilities.clamp01((transition - colored) / (1f - colored));
++                    if (grayAlpha > 0f) {
 +                        final int pageColor = app.nebulagram.ui.NebulaProfileStyle.pageColor(listView);
 +                        grayPaint.setColor(Theme.multAlpha(pageColor != 0 ? pageColor : getThemedColor(Theme.key_windowBackgroundGray), grayAlpha));
-                         canvas.drawRect(0, 0, getMeasuredWidth(), getMeasuredHeight(), grayPaint);
-                     }
-                 }
-@@ -6499,7 +6500,8 @@
++                        canvas.drawRect(0, 0, getMeasuredWidth(), getMeasuredHeight(), grayPaint);
++                    }
++                }
++                if (colored > 0f) {
++                    backdrop.draw(canvas, colored);
++                }
+             }
+ 
+             @Override
+@@ -6191,7 +6203,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
              // NebulaGram: цветной фон страницы тоже под стеклом. Без него стекло
              // над цветной страницей размывало пустоту и резко темнело.
              final android.graphics.drawable.Drawable nebulaPage = listView.getBackground();

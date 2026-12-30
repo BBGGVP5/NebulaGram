@@ -1,5 +1,7 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import java.util.ArrayList;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
@@ -21,10 +23,10 @@ public final class NebulaProtectedCopies {
                 long peer = object.getDialogId();
                 if (peer == 0 || controller.isPeerNoForwards(peer)) return true;
                 if (peer < 0) {
-                    TLRPC.Chat chat = controller.getChat(-peer);
+                    TLGen_Chat chat = controller.getChat(-peer);
                     if (chat == null || chat.noforwards) return true;
                     if (chat.migrated_to != null) {
-                        TLRPC.Chat migrated = controller.getChat(chat.migrated_to.channel_id);
+                        TLGen_Chat migrated = controller.getChat(chat.migrated_to.channel_id);
                         if (migrated == null || migrated.noforwards) return true;
                     }
                 }

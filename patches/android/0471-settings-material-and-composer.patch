@@ -13,10 +13,12 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivity
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java
-@@ -3509,6 +3509,18 @@
+@@ -3506,6 +3506,36 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
+         }
+     }
  
-     private boolean ownSectionsBackground;
- 
++    private boolean ownSectionsBackground;
++
 +    /** Only settings screens opt in. Keep profile grouping and its custom drawer:
 +     * captured sections normally paint a flat bitmap instead of calling it. */
 +    public void useNebulaSettingsMaterial() {
@@ -29,9 +31,25 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerList
 +        setSectionsBackgroundDrawer(drawSectionBackground);
 +    }
 +
-     /**
-      * The cards of the sections drawn by drawer, with their own rounded corners (canvas, rect, top radius, bottom radius,
-      * alpha): for a background that is not one colour, where the corners can't be cut out of the background colour.
++    /**
++     * The cards of the sections drawn by drawer, with their own rounded corners (canvas, rect, top radius, bottom radius,
++     * alpha): for a background that is not one colour, where the corners can't be cut out of the background colour.
++     * Null: the default white cards. After {@link #setSections}.
++     */
++    public void setSectionsBackgroundDrawer(@Nullable Utilities.Callback5<Canvas, RectF, Float, Float, Float> drawer) {
++        if (isSectionView == null) {
++            return;
++        }
++        ownSectionsBackground = drawer != null;
++        drawSectionBackground = drawer != null ? drawer : this::drawBackgroundRect;
++        installSectionsDecoration();
++        invalidateItemDecorations();
++        invalidate();
++    }
++
+     public void setSections() {
+         setSections(dp(12), dp(16), false);
+     }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ThemeActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ThemeActivity.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ThemeActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ThemeActivity.java

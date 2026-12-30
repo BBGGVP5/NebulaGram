@@ -1,5 +1,7 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import android.content.*;
 import android.util.AtomicFile;
 import org.telegram.messenger.*;
@@ -94,12 +96,12 @@ public final class NebulaSettingsSync {
     }
     private boolean valid(int token) { return foreground && token==generation && account>=0 && enabled(account) && UserConfig.getInstance(account).getClientUserId()==user; }
     private void read(int offset,int count,int token,int choice,NebulaSyncDocument selected) {
-        TLRPC.TL_messages_search req=new TLRPC.TL_messages_search();
-        req.peer=new TLRPC.TL_inputPeerSelf();req.q="#NebulaGramSettingsV1";req.filter=new TLRPC.TL_inputMessagesFilterEmpty();req.saved_reaction=null;req.limit=50;req.offset_id=offset;
+        TLMethod_messages_search req=new TLMethod_messages_search();
+        req.peer=new TLGen_InputPeer_inputPeerSelf();req.q="#NebulaGramSettingsV1";req.filter=new TLGen_MessagesFilter_inputMessagesFilterEmpty();req.saved_reaction=null;req.limit=50;req.offset_id=offset;
         ConnectionsManager.getInstance(account).sendRequest(req,(response,error)->AndroidUtilities.runOnUIThread(()->{
             if(!valid(token))return;
-            if(error!=null || !(response instanceof TLRPC.messages_Messages)){fail();return;}
-            TLRPC.messages_Messages result=(TLRPC.messages_Messages)response;
+            if(error!=null || !(response instanceof TLGen_messages_Messages)){fail();return;}
+            TLGen_messages_Messages result=(TLGen_messages_Messages)response;
             int next=offset;
             try {
                 for(TLRPC.Message m:result.messages) {
@@ -162,11 +164,11 @@ public final class NebulaSettingsSync {
             if(!device.equals(previous.device))throw new IOException("pending device");
             message=pendingPayload;published=previous.settings;applyAfter=false;
         }
-        TLObject request;
+        org.telegram.tgnet.TLMethod<?> request;
         if(ownMessage!=0) {
-            TLRPC.TL_messages_editMessage edit=new TLRPC.TL_messages_editMessage();edit.peer=new TLRPC.TL_inputPeerSelf();edit.id=ownMessage;edit.message=message;edit.flags=2048;edit.no_webpage=true;request=edit;
+            TLMethod_messages_editMessage edit=new TLMethod_messages_editMessage();edit.peer=new TLGen_InputPeer_inputPeerSelf();edit.id=ownMessage;edit.message=message;edit.flags=2048;edit.no_webpage=true;request=edit;
         }else {
-            TLRPC.TL_messages_sendMessage send=new TLRPC.TL_messages_sendMessage();send.peer=new TLRPC.TL_inputPeerSelf();send.message=message;send.no_webpage=true;send.silent=true;
+            TLRPC.TL_messages_sendMessage send=new TLRPC.TL_messages_sendMessage();send.peer=new TLGen_InputPeer_inputPeerSelf();send.message=message;send.no_webpage=true;send.silent=true;
             // Persist the random ID before sending, so a lost reply cannot create a duplicate on retry.
             long random=state().getLong("pending_"+user,0);if(random==0){random=Utilities.random.nextLong();if(random==0)random=1;
                 if(!state().edit().putLong("pending_"+user,random).putString("pending_payload_"+user,message).commit())throw new IOException("pending");}
@@ -176,7 +178,7 @@ public final class NebulaSettingsSync {
         final SortedMap<String,Object> finalPublished=published;
         final boolean finalApplyAfter=applyAfter;
         ConnectionsManager.getInstance(account).sendRequest(request,(response,error)->AndroidUtilities.runOnUIThread(()->{
-            if(response instanceof TLRPC.Updates)MessagesController.getInstance(requestAccount).processUpdates((TLRPC.Updates)response,false);
+            if(response instanceof TLGen_Updates)MessagesController.getInstance(requestAccount).processUpdates((TLGen_Updates)response,false);
             if(!valid(token))return;
             if(error!=null && !"MESSAGE_NOT_MODIFIED".equals(error.text)){fail();return;}
             try {

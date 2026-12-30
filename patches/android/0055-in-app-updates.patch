@@ -71,7 +71,7 @@ index b4e8b07..c58bd49 100644
 -        if (!force && Math.abs(System.currentTimeMillis() - SharedConfig.lastUpdateCheckTime) < MessagesController.getInstance(0).updateCheckDelay * 1000) {
 -            return;
 -        }
--        final TLRPC.TL_help_getAppUpdate req = new TLRPC.TL_help_getAppUpdate();
+-        final TLMethod_help_getAppUpdate req = new TLMethod_help_getAppUpdate();
 -        try {
 -            req.source = ApplicationLoader.applicationContext.getPackageManager().getInstallerPackageName(ApplicationLoader.applicationContext.getPackageName());
 -        } catch (Exception ignore) {
@@ -84,8 +84,8 @@ index b4e8b07..c58bd49 100644
 -        int reqId = ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> {
 -            SharedConfig.lastUpdateCheckTime = System.currentTimeMillis();
 -            SharedConfig.saveConfig();
--            if (response instanceof TLRPC.TL_help_appUpdate) {
--                final TLRPC.TL_help_appUpdate res = (TLRPC.TL_help_appUpdate) response;
+-            if (response instanceof TLGen_help_AppUpdate_appUpdate) {
+-                final TLGen_help_AppUpdate_appUpdate res = (TLGen_help_AppUpdate_appUpdate) response;
 -                AndroidUtilities.runOnUIThread(() -> {
 -                    if (SharedConfig.pendingAppUpdate != null && SharedConfig.pendingAppUpdate.version.equals(res.version)) {
 -                        return;
@@ -109,7 +109,7 @@ index b4e8b07..c58bd49 100644
 -                        }
 -                    }
 -                });
--            } else if (response instanceof TLRPC.TL_help_noAppUpdate) {
+-            } else if (response instanceof TLGen_help_AppUpdate_noAppUpdate) {
 -                AndroidUtilities.runOnUIThread(() -> {
 -                    if (progress != null) {
 -                        progress.end();

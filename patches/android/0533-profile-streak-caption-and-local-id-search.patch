@@ -35,22 +35,22 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchA
 +        MessagesStorage storage = MessagesStorage.getInstance(currentAccount);
 +        Object match;
 +        if (id > 0) {
-+            TLRPC.User user = controller.getUser(id);
++            TLGen_User user = controller.getUser(id);
 +            if (user == null || user.min) user = storage.getUser(id);
 +            if (UserObject.isDeleted(user) || user.min) return;
 +            match = user;
 +        } else {
 +            // Accept both dialog IDs and Bot API channel IDs.
 +            if (id < -1000000000000L && id > -2000000000000L) id += 1000000000000L;
-+            TLRPC.Chat chat = controller.getChat(-id);
++            TLGen_Chat chat = controller.getChat(-id);
 +            if (chat == null || chat.min) chat = storage.getChat(-id);
 +            if (chat == null || chat.min || chat.deactivated || ChatObject.isNotInChat(chat)) return;
 +            match = chat;
 +        }
 +        for (int i = 0; i < peers.size(); i++) {
 +            Object peer = peers.get(i);
-+            if ((peer instanceof TLRPC.User && ((TLRPC.User) peer).id == id)
-+                    || (peer instanceof TLRPC.Chat && -((TLRPC.Chat) peer).id == id)) {
++            if ((peer instanceof TLGen_User && ((TLGen_User) peer).id == id)
++                    || (peer instanceof TLGen_Chat && -((TLGen_Chat) peer).id == id)) {
 +                peers.remove(i);
 +                names.remove(i);
 +                break;
@@ -60,5 +60,5 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchA
 +        names.add(0, null);
 +    }
  
-     private void updateSearchResults(final ArrayList<Object> result, final ArrayList<CharSequence> names, final ArrayList<TLRPC.User> encUsers,  final ArrayList<ContactsController.Contact> contacts, final int searchId) {
+     private void updateSearchResults(final ArrayList<Object> result, final ArrayList<CharSequence> names, final ArrayList<TLGen_User> encUsers,  final ArrayList<ContactsController.Contact> contacts, final int searchId) {
          AndroidUtilities.runOnUIThread(() -> {

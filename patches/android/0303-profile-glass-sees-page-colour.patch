@@ -1,18 +1,29 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-@@ -1856,7 +1856,8 @@
+@@ -1525,8 +1525,18 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                 // the pages reach up past their top by their overscan, the gap is only above it
+                 final float mediaTop = listView.getY() + sharedMediaLayout.getY() - pagesOverscanTop;
                  if (mediaTop > y1) {
-                     final float colored = getBackdropProgress();
-                     if (colored < 1f) {
--                        gapPaint.setColor(getThemedColor(Theme.key_windowBackgroundGray));
+-                    gapPaint.setColor(getThemedColor(Theme.key_windowBackgroundGray));
+-                    canvas.drawRect(0, y1, getMeasuredWidth(), Math.min(v, mediaTop), gapPaint);
++                    final float colored = getBackdropProgress();
++                    if (colored < 1f) {
 +                        final int nebulaPageColor = app.nebulagram.ui.NebulaProfileStyle.pageColor(listView);
 +                        gapPaint.setColor(nebulaPageColor != 0 ? nebulaPageColor : getThemedColor(Theme.key_windowBackgroundGray));
-                         canvas.drawRect(0, y1, getMeasuredWidth(), Math.min(v, mediaTop), gapPaint);
-                     }
-                     if (colored > 0f) {
-@@ -6455,6 +6456,12 @@
++                        canvas.drawRect(0, y1, getMeasuredWidth(), Math.min(v, mediaTop), gapPaint);
++                    }
++                    if (colored > 0f) {
++                        canvas.save();
++                        canvas.clipRect(0, y1, getMeasuredWidth(), Math.min(v, mediaTop));
++                        backdrop.draw(canvas, colored);
++                        canvas.restore();
++                    }
+                 }
              }
+         }
+@@ -6152,6 +6162,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+             final ViewGroup root = (ViewGroup) fragmentView;
              // over the media only they are under the glass: the rows above them would show through the pages' overscan
              final float mediaProgress = sharedMediaLayout != null && sharedMediaLayout.getParent() == listView ? mediaHeaderAnimationProgress : 0f;
 +            // NebulaGram: цветной фон страницы тоже под стеклом. Без него стекло
@@ -24,13 +35,25 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/
              if (mediaProgress < 1f) {
                  if (isUnderGlass(topView, p, root)) {
                      Blur3Utils.captureRelativeParent((canvas, position) -> topView.drawForCapture(canvas), c, p, topView, root);
-@@ -6473,7 +6480,8 @@
-                     c.restore();
-                 }
-                 if (colored < 1f) {
--                    captureFillPaint.setColor(getThemedColor(Theme.key_windowBackgroundGray));
+@@ -6163,9 +6179,18 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+             if (mediaProgress > 0f) {
+                 // going over to the media: the rows above them fade into the background of the pages
+                 final float mediaTop = mediaProgress < 1f ? listView.getY() + sharedMediaLayout.getY() : Float.MAX_VALUE;
+-                captureFillPaint.setColor(getThemedColor(Theme.key_windowBackgroundGray));
+-                captureFillPaint.setAlpha((int) (255 * mediaProgress));
+-                c.drawRect(p.left, p.top, p.right, Math.min(p.bottom, mediaTop), captureFillPaint);
++                if (colored > 0f) {
++                    c.save();
++                    c.clipRect(p.left, p.top, p.right, Math.min(p.bottom, mediaTop));
++                    backdrop.draw(c, mediaProgress);
++                    c.restore();
++                }
++                if (colored < 1f) {
 +                    final int nebulaPageColor = app.nebulagram.ui.NebulaProfileStyle.pageColor(listView);
 +                    captureFillPaint.setColor(nebulaPageColor != 0 ? nebulaPageColor : getThemedColor(Theme.key_windowBackgroundGray));
-                     captureFillPaint.setAlpha((int) (255 * mediaProgress * (1f - colored)));
-                     c.drawRect(p.left, p.top, p.right, Math.min(p.bottom, mediaTop), captureFillPaint);
-                 }
++                    captureFillPaint.setAlpha((int) (255 * mediaProgress * (1f - colored)));
++                    c.drawRect(p.left, p.top, p.right, Math.min(p.bottom, mediaTop), captureFillPaint);
++                }
+             }
+             sharedMediaLayout.capturePages(c, p, root);
+             captureHeaderImage(avatarGooey, c, p, root);

@@ -6,10 +6,10 @@ index 3c75ac2..f7810ec 100644
          dialogsUsersOnly.clear();
          dialogsForBlock.clear();
          dialogsForward.clear();
-+        ArrayList<TLRPC.Dialog> nebulaArchivedForward = new ArrayList<>();
++        ArrayList<TLGen_Dialog> nebulaArchivedForward = new ArrayList<>();
          checkCollapsedDialogsInCommunity();
          for (int a = 0; a < dialogsByFolder.size(); a++) {
-             ArrayList<TLRPC.Dialog> arrayList = dialogsByFolder.valueAt(a);
+             ArrayList<TLGen_Dialog> arrayList = dialogsByFolder.valueAt(a);
 @@ -20755,6 +20756,11 @@ public class MessagesController extends BaseController implements NotificationCe
                      } else {
                          dialogsForward.add(d);
@@ -20,15 +20,15 @@ index 3c75ac2..f7810ec 100644
 +                    // другого — нет. Ставим их после основных, как там.
 +                    nebulaArchivedForward.add(d);
                  }
-             } else if (d instanceof TLRPC.TL_dialogCommunity) {
-                 TLRPC.Chat chat = getChat(-d.id);
+             } else if (d instanceof TLGen_Dialog_dialogCommunity) {
+                 TLGen_Chat chat = getChat(-d.id);
 @@ -20789,6 +20795,7 @@ public class MessagesController extends BaseController implements NotificationCe
              allDialogs.add(0, promoDialog);
              addDialogToItsFolder(-2, promoDialog);
          }
 +        dialogsForward.addAll(nebulaArchivedForward);
          if (!selfAdded) {
-             TLRPC.User user = getUserConfig().getCurrentUser();
+             TLGen_User user = getUserConfig().getCurrentUser();
              if (user != null) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchAdapter.java b/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchAdapter.java
 index 4fb4706..bb31e4a 100644

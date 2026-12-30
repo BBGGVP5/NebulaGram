@@ -1,0 +1,1643 @@
+diff --git a/TMessagesProj/build.gradle b/TMessagesProj/build.gradle
+--- a/TMessagesProj/build.gradle
++++ b/TMessagesProj/build.gradle
+@@ -65,7 +65,7 @@ dependencies {
+ 
+     implementation 'com.google.android.gms:play-services-cast-framework:21.4.0'
+     implementation "androidx.mediarouter:mediarouter:1.8.1"
+-    implementation 'com.google.zxing:core:3.5.4'
++    implementation 'com.google.zxing:core:3.6.0'
+     implementation 'com.neovisionaries:nv-websocket-client:2.14'
+ 
+     implementation 'androidx.car.app:app:1.7.0'
+diff --git a/TMessagesProj/jni/TgNetWrapper.cpp b/TMessagesProj/jni/TgNetWrapper.cpp
+--- a/TMessagesProj/jni/TgNetWrapper.cpp
++++ b/TMessagesProj/jni/TgNetWrapper.cpp
+@@ -378,16 +378,6 @@ class Delegate : public ConnectiosManagerDelegate {
+         jniEnv->CallStaticVoidMethod(jclass_ConnectionsManager, jclass_ConnectionsManager_onRequestNewServerIpAndPort, second, instanceNum);
+     }
+ 
+-    void onProxyError(int32_t instanceNum) {
+-        jniEnv->CallStaticVoidMethod(jclass_ConnectionsManager, jclass_ConnectionsManager_onProxyError);
+-    }
+-
+-    void getHostByName(std::string domain, int32_t instanceNum, ConnectionSocket *socket) {
+-        jstring domainName = jniEnv->NewStringUTF(domain.c_str());
+-        jniEnv->CallStaticVoidMethod(jclass_ConnectionsManager, jclass_ConnectionsManager_getHostByName, domainName, (jlong) (intptr_t) socket);
+-        jniEnv->DeleteLocalRef(domainName);
+-    }
+-
+     int32_t getInitFlags(int32_t instanceNum) {
+         return (int32_t) jniEnv->CallStaticIntMethod(jclass_ConnectionsManager, jclass_ConnectionsManager_getInitFlags);
+     }
+@@ -413,9 +403,9 @@ class Delegate : public ConnectiosManagerDelegate {
+     }
+ 
+     void onRequestServerError(int32_t instanceNum, int32_t requestToken, int32_t code, std::string text, int64_t messageId) {
+-        jstring textStr = jniEnv[instanceNum]->NewStringUTF(text.c_str());
+-        jniEnv[instanceNum]->CallStaticVoidMethod(jclass_ConnectionsManager, jclass_ConnectionsManager_onRequestServerError, instanceNum, requestToken, code, textStr, (jlong) messageId);
+-        jniEnv[instanceNum]->DeleteLocalRef(textStr);
++        jstring textStr = jniEnv->NewStringUTF(text.c_str());
++        jniEnv->CallStaticVoidMethod(jclass_ConnectionsManager, jclass_ConnectionsManager_onRequestServerError, instanceNum, requestToken, code, textStr, (jlong) messageId);
++        jniEnv->DeleteLocalRef(textStr);
+     }
+ 
+ };
+@@ -500,10 +490,6 @@ void init(JNIEnv *env, jclass c, jint instanceNum, jint version, jint layer, jin
+     }
+ }
+ 
+-void setRustEngine(JNIEnv *env, jclass c, jint instanceNum, jboolean value) {
+-    ConnectionsManager::getInstance(instanceNum).setRustEngineRequested(value);
+-}
+-
+ ConnectiosManagerDelegate *createJavaConnectionsDelegate() {
+     return new Delegate();
+ }
+diff --git a/TMessagesProj/jni/gifvideo.cpp b/TMessagesProj/jni/gifvideo.cpp
+--- a/TMessagesProj/jni/gifvideo.cpp
++++ b/TMessagesProj/jni/gifvideo.cpp
+@@ -818,127 +818,8 @@ static inline bool writeFrameToBitmap(JNIEnv *env, VideoInfo *info, AVFrame *fra
+         return false;
+     }
+ 
+-    // A successful read alone does not mean the reused output bitmap was updated.
+-    bool written = false;
+-    SwsContext* sws_ctx = nullptr;
+-    if (frame->format > AV_PIX_FMT_NONE && frame->format < AV_PIX_FMT_NB && frame->format != AV_PIX_FMT_YUVA420P) {
+-        sws_ctx = info->sws_ctx_holder.get(
+-            frame->width,
+-            frame->height,
+-            (AVPixelFormat) frame->format,
+-            bitmapWidth,
+-            bitmapHeight,
+-            AV_PIX_FMT_RGBA);
+-    } else if (info->video_dec_ctx->pix_fmt > AV_PIX_FMT_NONE && info->video_dec_ctx->pix_fmt < AV_PIX_FMT_NB && frame->format != AV_PIX_FMT_YUVA420P) {
+-        sws_ctx = info->sws_ctx_holder.get(
+-            info->video_dec_ctx->width,
+-            info->video_dec_ctx->height,
+-            info->video_dec_ctx->pix_fmt,
+-            bitmapWidth,
+-            bitmapHeight,
+-            AV_PIX_FMT_RGBA);
+-    }
+-
+-    if (sws_ctx != nullptr && ((intptr_t) pixels) % 16 == 0) {
+-        uint8_t __attribute__ ((aligned (16))) *dst_data[1];
+-        dst_data[0] = (uint8_t *) pixels;
+-
+-        int32_t dst_stride[1];
+-        dst_stride[0] = bitmapStride;
+-        written = sws_scale(sws_ctx,
+-            frame->data,
+-            frame->linesize,
+-            0,
+-            frame->height,
+-            dst_data,
+-            dst_stride
+-        ) == bitmapHeight;
+-    } else if (frame->width == bitmapWidth && frame->height == bitmapHeight) {
+-        if (frame->format == AV_PIX_FMT_YUVA420P) {
+-            written = libyuv::I420AlphaToARGBMatrix(
+-                frame->data[0], frame->linesize[0],
+-                frame->data[2], frame->linesize[2],
+-                frame->data[1], frame->linesize[1],
+-                frame->data[3], frame->linesize[3],
+-                (uint8_t *) pixels,
+-                bitmapStride,
+-                &libyuv::kYvuI601Constants,
+-                bitmapWidth,
+-                bitmapHeight,
+-                1
+-            ) == 0;
+-        } else if (frame->format == AV_PIX_FMT_YUV444P) {
+-            written = libyuv::H444ToARGB(
+-                frame->data[0], frame->linesize[0],
+-                frame->data[2], frame->linesize[2],
+-                frame->data[1], frame->linesize[1],
+-                (uint8_t *) pixels,
+-                bitmapStride,
+-                bitmapWidth,
+-                bitmapHeight
+-            ) == 0;
+-        } else if (frame->format == AV_PIX_FMT_YUV420P || frame->format == AV_PIX_FMT_YUVJ420P) {
+-            if (frame->colorspace == AVColorSpace::AVCOL_SPC_BT709) {
+-                written = libyuv::H420ToARGB(
+-                    frame->data[0], frame->linesize[0],
+-                    frame->data[2], frame->linesize[2],
+-                    frame->data[1], frame->linesize[1],
+-                    (uint8_t *) pixels,
+-                    bitmapStride,
+-                    bitmapWidth,
+-                    bitmapHeight
+-                ) == 0;
+-            } else {
+-                written = libyuv::I420ToARGB(
+-                    frame->data[0], frame->linesize[0],
+-                    frame->data[2], frame->linesize[2],
+-                    frame->data[1], frame->linesize[1],
+-                    (uint8_t *) pixels,
+-                    bitmapStride,
+-                    bitmapWidth,
+-                    bitmapHeight
+-                ) == 0;
+-            }
+-        } else if (frame->format == AV_PIX_FMT_BGRA) {
+-            written = libyuv::ABGRToARGB(
+-                frame->data[0], frame->linesize[0],
+-                (uint8_t *) pixels,
+-                bitmapStride,
+-                bitmapWidth,
+-                bitmapHeight
+-            ) == 0;
+-        }
+-    } else if (sws_ctx != nullptr && ((intptr_t) pixels) % 16 != 0) {
+-        // fallback if pixels not aligned
+-        int alignedStride = FFALIGN(bitmapWidth * 4, 16);
+-        int bufSize = alignedStride * bitmapHeight;
+-        uint8_t *alignedBuf = (uint8_t *) av_malloc(bufSize);
+-        if (alignedBuf != nullptr) {
+-            uint8_t *dst_data[1] = { alignedBuf };
+-            int32_t dst_stride[1] = { alignedStride };
+-            written = sws_scale(sws_ctx,
+-                      frame->data,
+-                      frame->linesize,
+-                      0,
+-                      frame->height,
+-                      dst_data,
+-                      dst_stride
+-            ) == bitmapHeight;
+-            if (written && alignedStride == bitmapStride) {
+-                memcpy(pixels, alignedBuf, bufSize);
+-            } else if (written) {
+-                uint8_t *src = alignedBuf;
+-                uint8_t *dst = (uint8_t *) pixels;
+-                int copyStride = bitmapWidth * 4;
+-                for (int i = 0; i < bitmapHeight; i++) {
+-                    memcpy(dst, src, copyStride);
+-                    src += alignedStride;
+-                    dst += bitmapStride;
+-                }
+-            }
+-            av_free(alignedBuf);
+-        }
+-    }
++    const bool written = videoframe::writeFrameRgba(info->frameScratch, frame, info->video_dec_ctx, (uint8_t *) pixels, bitmapStride,
++                               bitmapWidth, bitmapHeight);
+ 
+     if (AndroidBitmap_unlockPixels(env, bitmap) != ANDROID_BITMAP_RESULT_SUCCESS || !written) {
+         return false;
+@@ -949,9 +830,8 @@ static inline bool writeFrameToBitmap(JNIEnv *env, VideoInfo *info, AVFrame *fra
+     }
+     dataArr[3] = (jint) (1000 * frame->best_effort_timestamp * av_q2d(info->video_stream->time_base));
+     if (env->GetArrayLength(data) > 6) {
+-        dataArr[6] = frame->format == AV_PIX_FMT_YUV420P ||
+-                     frame->format == AV_PIX_FMT_YUVJ420P ||
+-                     frame->format == AV_PIX_FMT_YUV444P;
++        const AVPixFmtDescriptor *desc = av_pix_fmt_desc_get((AVPixelFormat) frame->format);
++        dataArr[6] = desc != nullptr && !(desc->flags & (AV_PIX_FMT_FLAG_ALPHA | AV_PIX_FMT_FLAG_PAL));
+     }
+     env->ReleaseIntArrayElements(data, dataArr, 0);
+     return true;
+diff --git a/TMessagesProj/jni/tgnet/Defines.h b/TMessagesProj/jni/tgnet/Defines.h
+--- a/TMessagesProj/jni/tgnet/Defines.h
++++ b/TMessagesProj/jni/tgnet/Defines.h
+@@ -21,7 +21,6 @@
+ #define DEFAULT_DATACENTER_ID INT_MAX
+ #define DC_UPDATE_TIME 60 * 60
+ #define CONNECTION_BACKGROUND_KEEP_TIME 10000
+-#define USE_DELEGATE_HOST_RESOLVE
+ 
+ #define USE_IPV4_ONLY 0
+ #define USE_IPV6_ONLY 1
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ImageReceiver.java b/TMessagesProj/src/main/java/org/telegram/messenger/ImageReceiver.java
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/ImageReceiver.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/ImageReceiver.java
+@@ -1848,7 +1848,7 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
+                 }
+                 int save = canvas.save();
+                 canvas.clipPath(nebulaCookiePath);
+-                boolean drawn = draw(canvas, null);
++                boolean drawn = drawNebulaImage(canvas);
+                 canvas.restoreToCount(save);
+                 return drawn;
+             }
+@@ -1866,10 +1866,10 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
+                 if (changed) setRoundRadius(nebulaAvatarCorners.clone());
+             }
+         }
+-        return draw(canvas, null);
++        return drawNebulaImage(canvas);
+     }
+ 
+-    public boolean draw(Canvas canvas, BackgroundThreadDrawHolder backgroundThreadDrawHolder) {
++    public boolean drawNebulaImage(Canvas canvas) {
+         boolean result = false;
+         if (gradientBitmap != null && currentImageKey != null) {
+             canvas.save();
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
+@@ -7102,7 +7102,7 @@ public class MessageObject {
+             // A rich message fills its max width, so any change of it must regenerate the layout
+             // (e.g. a Fold's inner tablet chat pane is only ~18dp wider than its cover screen).
+             final int tolerance = type == TYPE_ARTICLE ? 0 : dp(52);
+-            if (generatedWithWidePosts != app.nebulagram.ui.NebulaWidePosts.enabledFor(this) || Math.abs(generatedWithMinSize - newMinSize) > tolerance || generatedWithDensity != AndroidUtilities.density || generatedWithFontSize != newFontSize || generatedWithCompactMode != isCompactMode()) {
++            if (generatedWithWidePosts != app.nebulagram.ui.NebulaWidePosts.enabledFor(this) || Math.abs(generatedWithMinSize - newMinSize) > tolerance || generatedWithDensity != AndroidUtilities.density || generatedWithFontSize != newFontSize || generatedWithCompactMode != isCompactMode() || generatedWithAvatarColumn != getCompactAvatarColumnWidth()) {
+                 layoutCreated = false;
+             }
+         }
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
+@@ -3456,7 +3456,7 @@ public class NotificationsController extends BaseController implements Notificat
+ 
+     private void playInChatSound() {
+         if (!app.nebulagram.ui.NebulaChatPreferences.notifications(currentAccount)) return;
+-        if (!inChatSoundEnabled || MediaController.getInstance().isRecordingAudio()) {
++        if (!inChatSoundEnabled || MediaController.getInstance().isCapturingAudio()) {
+             return;
+         }
+         try {
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/RichMessageLayout.java b/TMessagesProj/src/main/java/org/telegram/messenger/RichMessageLayout.java
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/RichMessageLayout.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/RichMessageLayout.java
+@@ -5412,8 +5412,11 @@ public class RichMessageLayout {
+             }
+             this.styleKeys = styleKeys;
+ 
+-            colorSpan = new ForegroundColorSpanThemable(styleKeys.getTextKey(out));
+-            colorSpan.setAlpha(isDisabled ? 0.5f : 1f);
++            colorSpan = new ForegroundColorSpanThemable(styleKeys.getTextKey(out)) {
++                @Override public void updateDrawState(android.text.TextPaint paint) {
++                    paint.setColor(RichButton.this.textColor);
++                }
++            };
+             final SpannableStringBuilder formatted = new SpannableStringBuilder(formattedText);
+             // applied last so it wins over whatever coloring formatText produced
+             if (link) {
+@@ -5486,10 +5489,15 @@ public class RichMessageLayout {
+             setTextColorKey(textColorKey);
+         }
+ 
+-        // the span resolves the key itself on every draw; color does not affect metrics, so no re-layout is needed
++        // Text, template emoji and corner glyphs share the same resolved ink.
+         public void setTextColorKey(int colorKey) {
+             textColorKey = colorKey;
+             int textColorToSet = layout.getThemedColor(colorKey);
++            if (!link && !needSaveLayer) {
++                int bubble = layout.getThemedColor(out ? Theme.key_chat_outBubble : Theme.key_chat_inBubble);
++                int surface = ColorUtils.compositeColors(pressed ? backgroundPressedColor : backgroundColor, bubble | 0xff000000);
++                textColorToSet = app.nebulagram.ui.NebulaContrast.legible(textColorToSet, surface);
++            }
+             if (isDisabled) {
+                 textColorToSet = Theme.multAlpha(textColorToSet, 0.5f);
+             }
+@@ -5497,11 +5505,8 @@ public class RichMessageLayout {
+                 textColor = textColorToSet;
+                 textColorFilter = new PorterDuffColorFilter(textColor, PorterDuff.Mode.SRC_IN);
+             }
+-            colorSpan.setColorKey(colorKey);
++            if (iconDrawable != null) iconDrawable.setColorFilter(textColorFilter);
+             invalidateRunnable.run();
+-            if (iconDrawable != null) {
+-                iconDrawable.setColorFilter(new PorterDuffColorFilter(textColor, PorterDuff.Mode.MULTIPLY));
+-            }
+         }
+ 
+         public int getTextWidth() {
+@@ -5728,7 +5733,7 @@ public class RichMessageLayout {
+                 return;
+             }
+             this.pressed = pressed;
+-            invalidateRunnable.run();
++            setTextColorKey(textColorKey);
+             if (pressed) {
+                 if (pressAnimator != null) {
+                     pressAnimator.removeAllListeners();
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/simbinding/SimBindActivity.java b/TMessagesProj/src/main/java/org/telegram/messenger/simbinding/SimBindActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/simbinding/SimBindActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/simbinding/SimBindActivity.java
+@@ -347,7 +347,7 @@ public class SimBindActivity extends BaseFragment implements NotificationCenter.
+ 
+     private ArrayList<Integer> otherAccounts() {
+         final ArrayList<Integer> list = new ArrayList<>();
+-        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
++        for (int a : org.telegram.messenger.AccountDirectory.ids()) {
+             if (a != currentAccount && UserConfig.getInstance(a).isClientActivated()) {
+                 list.add(a);
+             }
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/simbinding/SimBindController.java b/TMessagesProj/src/main/java/org/telegram/messenger/simbinding/SimBindController.java
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/simbinding/SimBindController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/simbinding/SimBindController.java
+@@ -1160,11 +1160,8 @@ public class SimBindController extends BaseController {
+ 
+     private static void dispatchSimEvent() {
+         Utilities.stageQueue.postRunnable(() -> {
+-            for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+-                final SimBindController c = Instance[a];
+-                if (c != null) {
+-                    c.onSimEvent();
+-                }
++            for (SimBindController c : instances.valuesSnapshot()) {
++                c.onSimEvent();
+             }
+         });
+     }
+@@ -1420,10 +1417,23 @@ public class SimBindController extends BaseController {
+         return result;
+     }
+ 
+-    private static void dispatchSimEvent() {
+-        Utilities.stageQueue.postRunnable(() -> {
+-            for (SimBindController controller : instances.valuesSnapshot()) {
+-                controller.onSimEvent();
++    private static String describe(TLGen_account_SimBindState s) {
++        if (s == null) {
++            return "null";
++        }
++        return "bound=" + s.bound + " primary=" + s.primary + " weak=" + s.weak + " required=" + s.required + " restricted=" + s.restricted
++            + " limited=" + s.limited + " until=" + s.until_date + " prompt=" + s.prompt
++            + " next_check=" + s.next_check + " last_seq=" + s.last_seq;
++    }
++
++    private static String describe(TLGen_InputSimStatus s) {
++        final StringBuilder sb = new StringBuilder().append(s.status)
++            .append(" seq=").append(s.seq).append(" matched=").append(s.matched_subscription_id).append(" ambiguous=").append(s.ambiguous)
++            .append(" count=").append(s.active_subscription_count);
++        if (s.slots != null) {
++            for (TLGen_InputSimSlot slot : s.slots) {
++                sb.append(" [slot ").append(slot.slot_index).append(" sub=").append(slot.subscription_id).append(" readable=").append(slot.number_readable)
++                    .append(" matches=").append(slot.number_matches).append(" mcc=").append(slot.home_mcc_mnc).append(']');
+             }
+         }
+         if (s.env != null) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
+@@ -167,7 +167,7 @@ public class ActionBarPopupWindow extends PopupWindow {
+ 
+         public ActionBarPopupWindowLayout(Context context, int resId, Theme.ResourcesProvider resourcesProvider, int flags) {
+             super(context);
+-            this.resourcesProvider = resourcesProvider = Theme.getWindowsProvider(resourcesProvider);
++            this.resourcesProvider = resourcesProvider;
+             // This window draws its own dark/light material, including RenderNode blur.
+             // Do not let platform Force Dark reinterpret foreground display lists.
+             if (android.os.Build.VERSION.SDK_INT >= 29) setForceDarkAllowed(false);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
+@@ -8366,28 +8366,20 @@ public class Theme {
+             }
+             y += -((ThemePreviewActivity.BackgroundView) background).ty;
+         }
+-        if (resourcesProvider != null) {
+-            resourcesProvider.applyServiceShaderMatrix(background.getMeasuredWidth(), background.getMeasuredHeight(), x, y - viewPos[1]);
+-        } else {
+-            applyServiceShaderMatrix(background.getMeasuredWidth(), background.getMeasuredHeight(), x, y - viewPos[1]);
++        float height = background.getMeasuredHeight();
++        if (background instanceof SizeNotifierFrameLayout) {
++            // the layout draws its wallpaper moved by the background translation, e.g. while the keyboard pans the chat
++            final SizeNotifierFrameLayout layout = (SizeNotifierFrameLayout) background;
++            y -= layout.getBackgroundTranslationY();
++            height = layout.getBackgroundSizeY();
+         }
++        // from the background on both axes: while a screen slides in, both move and the place stays
++        serviceFill.setPosition(background.getMeasuredWidth(), height, x - viewPos[0], y - viewPos[1]);
+     }
+ 
+-    /** Blurred wallpaper of the current theme, or null without a picture or gradient wallpaper. */
++    /** Follow the same wallpaper source as the per-view service fills. */
+     public static Bitmap getNebulaServiceBitmap() {
+-        return serviceBitmap;
+-    }
+-
+-    public static void applyServiceShaderMatrix(int w, int h, float translationX, float translationY) {
+-        applyServiceShaderMatrix(serviceBitmap, serviceBitmapShader, serviceBitmapMatrix, w, h, translationX, translationY);
+-    }
+-
+-    public static void applyServiceShaderMatrix(Bitmap bitmap, BitmapShader shader, Matrix matrix, int w, int h, float translationX, float translationY) {
+-        if (shader == null || matrix == null) {
+-            return;
+-        }
+-        // from the background on both axes: while a screen slides in, both move and the place stays
+-        serviceFill.setPosition(background.getMeasuredWidth(), height, x - viewPos[0], y - viewPos[1]);
++        return getServiceBackground(null).getSource();
+     }
+ 
+     public static void applyChatServiceMessageColor(int[] custom, Drawable wallpaperOverride) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.java
+@@ -264,9 +264,6 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
+     }
+ 
+     private Paint backgroundPaint = new Paint();
+-    private final Paint fadePaint = new Paint();
+-    private LinearGradient bottomFade, moreFade;
+-    private int bottomFadeHeight, moreFadeWidth;
+ 
+     private boolean nebulaSectionSurface;
+     private Integer nebulaSurfaceColor;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/BotButton.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/BotButton.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/BotButton.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/BotButton.java
+@@ -42,6 +42,18 @@ public class BotButton {
+     public int height;
+     public int positionFlags;
+     public Text title;
++    private android.graphics.PorterDuffColorFilter inkFilter;
++    private int lastInk;
++
++    private void drawGlyph(Canvas canvas, Drawable drawable) {
++        android.graphics.ColorFilter old = drawable.getColorFilter();
++        drawable.setColorFilter(inkFilter);
++        try {
++            drawable.draw(canvas);
++        } finally {
++            drawable.setColorFilter(old);
++        }
++    }
+     @Nullable
+     public TL_keyboard.KeyboardInlineButton button;
+     @Nullable
+@@ -101,7 +113,10 @@ public class BotButton {
+ 
+         path.rewind();
+         path.addRoundRect(rect, radii, Path.Direction.CW);
+-        canvas.drawPath(path, serviceFill.getPaint(ServiceType.ACTION, 1f));
++        final Paint servicePaint = serviceFill.getPaint(ServiceType.ACTION, 1f);
++        canvas.drawPath(path, servicePaint);
++        final int base = servicePaint.getShader() == null ? servicePaint.getColor()
++                : Theme.getColor(Theme.key_chat_serviceBackground, resourcesProvider);
+ 
+         final BotInlineKeyboard.BackgroundColor bgColor =
+             buttonImpl != null ? buttonImpl.getColor() :
+@@ -190,7 +205,18 @@ public class BotButton {
+ 
+         canvas.save();
+         int iconWithMarginPx = iconDrawable != null || animatedEmojiDrawable != null ? dp(24 + 2) : 0;
+-        float titleX = rect.left + (rect.width() - (title.getWidth() + (iconDrawable != null ? dp(4): 0)) - iconWithMarginPx) / 2f;
++        final int oldInk = title.paint.getColor(), oldLink = title.paint.linkColor;
++        final int surface = bgColor == BotInlineKeyboard.BackgroundColor.NONE ? base
++                : androidx.core.graphics.ColorUtils.compositeColors(paint.getColor(), base | 0xff000000);
++        final int ink = app.nebulagram.ui.NebulaContrast.legible(oldInk, surface);
++        if (inkFilter == null || lastInk != ink) {
++            lastInk = ink;
++            inkFilter = new android.graphics.PorterDuffColorFilter(ink, android.graphics.PorterDuff.Mode.SRC_IN);
++            if (animatedEmojiDrawable != null) animatedEmojiDrawable.setColorFilter(inkFilter);
++            if (iconDrawable != null) iconDrawable.setColorFilter(inkFilter);
++        }
++        title.ellipsize(Math.max(1, rect.width() - dp(15) - iconWithMarginPx));
++        float titleX = rect.left + (rect.width() - title.getWidth() - iconWithMarginPx) / 2f;
+         if (animatedEmojiDrawable != null) {
+             final int top = (int) (rect.centerY() - dp(20) / 2f);
+             animatedEmojiDrawable.setBounds(
+@@ -214,8 +240,13 @@ public class BotButton {
+             iconDrawable.draw(canvas);
+             titleX += iconWithMarginPx;
+         }
+-        title.ellipsize(Math.max(1, rect.width() - dp(15) - iconWithMarginPx));
+-        title.draw(canvas, titleX, rect.centerY(), isLocked ? 0.5f: 1f);
++        // Text uses the cell's shared theme paint. Never leak this button's tint to its neighbours.
++        try {
++            title.draw(canvas, titleX, rect.centerY(), ink, isLocked ? 0.5f : 1f);
++        } finally {
++            title.paint.setColor(oldInk);
++            title.paint.linkColor = oldLink;
++        }
+         canvas.restore();
+ 
+         final TL_keyboard.TL_inlineButtonTypeUrl buttonTypeUrl = TLKeyboardHelper.getType(button, TL_keyboard.TL_inlineButtonTypeUrl.class);
+@@ -226,14 +257,14 @@ public class BotButton {
+                 final Drawable drawable = Theme.getThemeDrawable(Theme.key_drawable_botLock, resourcesProvider);
+                 final int x = (int) rect.right - cornerInset - drawable.getIntrinsicWidth();
+                 BaseCell.setDrawableBounds(drawable, x, rect.top + cornerInset);
+-                drawable.draw(canvas);
++                drawGlyph(canvas, drawable);
+             }
+ 
+         } else if (TLKeyboardHelper.isButtonWebView(button)) {
+             final Drawable drawable = Theme.getThemeDrawable(Theme.key_drawable_botWebView, resourcesProvider);
+             final int x = (int) rect.right - cornerInset - drawable.getIntrinsicWidth();
+             BaseCell.setDrawableBounds(drawable, x, rect.top + cornerInset);
+-            drawable.draw(canvas);
++            drawGlyph(canvas, drawable);
+         } else if (buttonTypeUrl != null) {
+             final Drawable drawable;
+             if (LinkManager.isWebAppLink(buttonTypeUrl.url)) {
+@@ -245,16 +276,16 @@ public class BotButton {
+             }
+             int x = (int) rect.right - cornerInset - drawable.getIntrinsicWidth();
+             BaseCell.setDrawableBounds(drawable, x, rect.top + cornerInset);
+-            drawable.draw(canvas);
++            drawGlyph(canvas, drawable);
+         } else if (TLKeyboardHelper.isType(button, TL_keyboard.TL_inlineButtonTypeSwitchInline.class) || TLKeyboardHelper.isType(button, TL_keyboard.TL_buttonTypeRequestPeer.class)) {
+             final Drawable drawable = Theme.getThemeDrawable(Theme.key_drawable_botInline, resourcesProvider);
+             final int x = (int) rect.right - cornerInset - drawable.getIntrinsicWidth();
+             BaseCell.setDrawableBounds(drawable, x, rect.top + cornerInset);
+-            drawable.draw(canvas);
++            drawGlyph(canvas, drawable);
+         } else if (TLKeyboardHelper.isType(button, TL_keyboard.TL_inlineButtonTypeBuy.class) && drawBuyCard) {
+             final int x = (int) rect.right - dp(2) - cornerInset - Theme.chat_botCardDrawable.getIntrinsicWidth();
+             BaseCell.setDrawableBounds(Theme.chat_botCardDrawable, x, rect.top + dp(1) + cornerInset);
+-            Theme.chat_botCardDrawable.draw(canvas);
++            drawGlyph(canvas, Theme.chat_botCardDrawable);
+         }
+ 
+         canvas.restore();
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+@@ -7650,9 +7650,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+                 final int textMargin = app.nebulagram.ui.NebulaWidePosts.textMargin(
+                         widePosts && !messageObject.isSponsored(), isArticle, checkNeedDrawShareButton(messageObject));
+                 if (AndroidUtilities.isTablet()) {
+-                    maxWidth = (isArticle ? MessageObject.getTabletChatWidth() : AndroidUtilities.getMinTabletSide()) - dp(textMargin + (isSideMenuEnabled ? ChatActivity.SIDE_MENU_WIDTH : drawAvatar ? 42 : 0));
++                    maxWidth = (isArticle ? MessageObject.getTabletChatWidth() : AndroidUtilities.getMinTabletSide()) - dp(textMargin + (isSideMenuEnabled ? ChatActivity.SIDE_MENU_WIDTH : drawAvatar ? 42 : getCompactAvatarColumnDp()));
+                 } else {
+-                    maxWidth = Math.min(getParentWidth(), AndroidUtilities.displaySize.y) - dp(textMargin + (isSideMenuEnabled ? ChatActivity.SIDE_MENU_WIDTH : drawAvatar ? 42 : 0));
++                    maxWidth = Math.min(getParentWidth(), AndroidUtilities.displaySize.y) - dp(textMargin + (isSideMenuEnabled ? ChatActivity.SIDE_MENU_WIDTH : drawAvatar ? 42 : getCompactAvatarColumnDp()));
+                 }
+                 if (isCompactIn()) {
+                     // matches MessageObject#getMaxMessageTextWidth: full chat width minus 12dp on each side
+@@ -23093,7 +23093,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+                 canvas.translate(desiredX - timeX, photoImage.getCenterY() - timeLayout.getHeight()/2f - getTimeY(0));
+         }
+ 
+-        if (drawPinnedBottom && !shouldDrawTimeOnMedia() && !isCompactTimeInName()) {
++        if (drawPinnedBottom && !shouldDrawTimeOnMedia() && !isCompactTimeInName() && !isCompactTimeAfterText()) {
+             canvas.translate(0, dp(2));
+         }
+         boolean bigRadius = false;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ProfileChannelCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ProfileChannelCell.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ProfileChannelCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ProfileChannelCell.java
+@@ -343,7 +343,7 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
+                         }
+                     }
+ 
+-                    final org.telegram.tgnet.TLObject req;
++                    final org.telegram.tgnet.TLMethod<?> req;
+                     if (message_id <= 0) {
+                         TLMethod_messages_getHistory history = new TLMethod_messages_getHistory();
+                         history.peer = MessagesController.getInstance(currentAccount).getInputPeer(-channel_id);
+@@ -354,7 +354,7 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
+                         specific.channel = MessagesController.getInstance(currentAccount).getInputChannel(channel_id);
+                         for (int i = 10; i >= 0; --i) {
+                             final int id = message_id - i;
+-                            if (id > 0) specific.id.add(id);
++                            if (id > 0) specific.id.add(MessagesController.getInputMessage(id));
+                         }
+                         req = specific;
+                     }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -1843,7 +1843,7 @@ public class ChatActivity extends BaseFragment implements
+                     if (!selected && selectedMessagesIds[0].indexOfKey(messageObject.getId()) < 0 && selectedMessagesIds[1].indexOfKey(messageObject.getId()) < 0) {
+                         return;
+                     }
+-                    if (messageObject.contentType == 0) {
++                    if (messageObject.contentType == ChatItemType.MESSAGE) {
+                         if (selected && app.nebulagram.ui.NebulaSelectionPolicy.full(selectedMessagesIds[0].size() + selectedMessagesIds[1].size(), isReport())) {
+                             limitReached = true;
+                         } else {
+@@ -3232,7 +3232,7 @@ public class ChatActivity extends BaseFragment implements
+         }
+ 
+ 
+-        agentBotChat = dialog_id > 0 && AppGlobalConfig.getInstance(currentAccount).agentBotIds.contains(dialog_id);
++        messageStyleCompact = isCompactMode(); // [STYLE-PICKER]
+         app.nebulagram.ui.NebulaTheme.applyMaterialYou(ApplicationLoader.applicationContext);
+         themeDelegate = parentThemeDelegate != null ? parentThemeDelegate : new ThemeDelegate();
+         if (themeDelegate.isThemeChangeAvailable(false)) {
+@@ -10292,7 +10292,7 @@ public class ChatActivity extends BaseFragment implements
+                     app.nebulagram.ui.NebulaAutoTranslate.showStatus(ChatActivity.this, getDialogId());
+                     return;
+                 }
+-                if (getUserConfig().isPremium() || currentChat != null && currentChat.autotranslation) {
++                if (getMessagesController().getTranslateController().hasDialogAccess(getDialogId())) {
+                     getMessagesController().getTranslateController().toggleTranslatingDialog(getDialogId());
+                 } else {
+                     MessagesController.getNotificationsSettings(currentAccount).edit().putInt("dialog_show_translate_count" + getDialogId(), 14).commit();
+@@ -36355,7 +36355,7 @@ public class ChatActivity extends BaseFragment implements
+         TLGen_Dialog dialog = controller.dialogs_dict.get(author);
+         if (dialog == null || dialog.top_message <= 0 || user == null || info == null
+                 || UserObject.isDeleted(user) || UserObject.isAnonymous(user) || UserObject.isReplyUser(user)
+-                || user.min || user.support || user.bot || user.restricted || user.access_hash == 0
++                || user.min || user.support || user.bot || (user instanceof TLGen_User_user && ((TLGen_User_user) user).restricted) || user.access_hash == 0
+                 || info.blocked || controller.blockePeers.indexOfKey(author) >= 0
+                 || controller.isUserContactBlocked(author, true) != null
+                 || (info.contact_require_premium && !getUserConfig().isPremium())
+@@ -40644,7 +40644,7 @@ public class ChatActivity extends BaseFragment implements
+                         return false;
+                     }
+                 });
+-            } else if (viewType == 2) {
++            } else if (type == ChatItemType.UNREAD) {
+                 final ChatUnreadCell unreadCell = new ChatUnreadCell(mContext, themeDelegate,
+                         app.nebulagram.ui.NebulaAppearance.chatHeader());
+                 if (!isCompactMode()) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/AnimatedFileBuffer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/AnimatedFileBuffer.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/AnimatedFileBuffer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/AnimatedFileBuffer.java
+@@ -5,8 +5,8 @@ import android.graphics.BitmapShader;
+ import android.graphics.Shader;
+ 
+ public class AnimatedFileBuffer {
+-    private final BitmapShader[] shader = new BitmapShader[1 + DrawingInBackgroundThreadDrawable.THREAD_COUNT];
+-    private final int[] shaderGeneration = new int[shader.length];
++    private BitmapShader shader;
++    private int shaderGeneration;
+     public final Bitmap bitmap;
+     public final int width;
+     public final int height;
+@@ -19,13 +19,11 @@ public class AnimatedFileBuffer {
+         this.height = bitmap.getHeight();
+     }
+ 
+-    public BitmapShader getShader(int index) {
+-        // The decoder refills a small ring of mutable bitmaps. A popup can still
+-        // hold a display list for a previous frame recorded with this same slot.
++    public BitmapShader getShader() {
+         int generation = bitmap.getGenerationId();
+-        if (shader[index] == null || shaderGeneration[index] != generation) {
+-            shader[index] = new BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+-            shaderGeneration[index] = generation;
++        if (shader == null || shaderGeneration != generation) {
++            shaderGeneration = generation;
++            shader = new BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+         }
+         return shader;
+     }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/BitmapSectionsItemDecoration.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/BitmapSectionsItemDecoration.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/BitmapSectionsItemDecoration.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/BitmapSectionsItemDecoration.java
+@@ -662,7 +662,7 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
+ 
+     @Override
+     public void onDrawOver(@NonNull Canvas canvas, @NonNull RecyclerView recyclerView, @NonNull RecyclerView.State state) {
+-        if (recyclerView != parent || radius <= 0.0f || ownCorners || parent.nebulaUsesMaterialRows()) return;
++        if (recyclerView != parent || radius <= 0.0f || parent.nebulaUsesMaterialRows()) return;
+         updateBackgroundColor();
+         ensureBitmaps();
+         final int saveCount = clipOutContentAboveTops(canvas);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+@@ -2203,10 +2203,9 @@ public class ChatActivityEnterView extends FrameLayout implements
+                 }
+             }
+ 
+-            final int cx = recordingControlCenter(getMeasuredWidth(), recordingReplyProtection());
+             float moveProgress = 1.0f - yAdd / dp(57);
+             // held: the voice lock's column over the button; locked: the stop's column on the islands' row
+-            int cx = getMeasuredWidth() - AndroidUtilities.dp2(26) - (vmVideoMode() && sendButtonVisible ? Math.round(dp(VM_COLUMN_SHIFT) * moveProgress) : 0);
++            int cx = recordingControlCenter(getMeasuredWidth(), recordingReplyProtection()) - (vmVideoMode() && sendButtonVisible ? Math.round(dp(VM_COLUMN_SHIFT) * moveProgress) : 0);
+             final float multilinTooltipOffset = getMeasuredHeight() - dp(194);
+ 
+             float lockSize;
+@@ -3852,6 +3851,8 @@ public class ChatActivityEnterView extends FrameLayout implements
+             }
+             // Keep the Telegram amplitude curve and transition; contain it only over a reply.
+             float radius = (circleRadius + circleRadiusAmplitude * amplitude) * sc * slideToCancelScale;
++            final boolean vmHalo = vmVideoMode(); // a fixed 90 dp button; the halo, not the circle, follows the voice
++            if (vmHalo) radius = dpf2(45) * sc * slideToCancelScale;
+             if (replyProtection > 0f) {
+                 final float compact = (dpf2(19) + dpf2(2) * clamp01(amplitude)) * sc * slideToCancelScale;
+                 radius = lerp(radius, Math.min(dpf2(22), compact), replyProtection);
+@@ -12979,7 +12980,19 @@ public class ChatActivityEnterView extends FrameLayout implements
+                         }
+                     }
+                 }
+-                SendMessagesHelper.SendMessageParams params = SendMessagesHelper.SendMessageParams.of(audioToSend, null, audioToSendPath, dialog_id, replyingMessageObject, getThreadMessage(), null, null, null, null, notify, nebulaScheduleDate, 0, voiceOnce ? 0x7FFFFFFF : 0, null, null, false);
++                SendMessagesHelper.SendMessageParams params = SendMessagesHelper.SendMessageParams.of(audioToSend, null, audioToSendPath, dialog_id, replyingMessageObject, getThreadMessage(), transcription != null ? transcription.text : null, null, null, null, notify, nebulaScheduleDate, 0, voiceOnce ? 0x7FFFFFFF : 0, null, null, false);
++                if (transcription != null) {
++                    params.transcribed = true;
++                    if (transcription.timestamps != null) {
++                        params.transcription_timestamps = new ArrayList<>();
++                        for (int i = 0; i + 1 < transcription.timestamps.length; i += 2) {
++                            final TLGen_TranscriptionTimestamp ts = new TLGen_TranscriptionTimestamp();
++                            ts.offset = transcription.timestamps[i];
++                            ts.time_ms = transcription.timestamps[i + 1];
++                            params.transcription_timestamps.add(ts);
++                        }
++                    }
++                }
+                 params.sendMessageChatArguments = parentFragment != null ? parentFragment.getMessageChatSendParams() : null;
+                 params.effect_id = effectId;
+                 params.payStars = payStars;
+@@ -13027,6 +13040,14 @@ public class ChatActivityEnterView extends FrameLayout implements
+             }
+             if (processSendingText(message, notify, nebulaScheduleDate, scheduleRepeatPeriod, payStars)) {
+                 if (nebulaQueued) app.nebulagram.ui.NebulaSlowModeQueue.sent(currentAccount, dialog_id, nebulaScheduleDate);
++                if (isAgentModelBarShown() && messageEditText != null && keyboardVisible) {
++                    // [AGENT-MODEL] the agent's answer is read next, not typed after: the keyboard goes once the message has
++                    // flown into its bubble (the transition measures the field before the chat moves), or without a transition;
++                    // only an open one: hiding a closed keyboard still cuts the list's scroll to the new message short
++                    AndroidUtilities.cancelRunOnUIThread(agentHideKeyboardRunnable);
++                    AndroidUtilities.runOnUIThread(agentHideKeyboardRunnable, 1000);
++                    agentHideKeyboardAfterSend = true;
++                }
+                 if (delegate.hasForwardingMessages() || (nebulaScheduleDate != 0 && !isInScheduleMode()) || isInScheduleMode()) {
+                     if (messageEditText != null) {
+                         messageEditText.setText("");
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlertPhotoLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlertPhotoLayout.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlertPhotoLayout.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlertPhotoLayout.java
+@@ -5400,15 +5400,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
+         public void onBindViewHolder(RecyclerView.ViewHolder holder, int position) {
+             switch (holder.getItemViewType()) {
+                 case 0: {
+-                    if (hasCameraSpaceRow && position > itemsPerRow) {
+-                        position--;
+-                    }
+-                    if (isCameraTileEnabled() && selectedAlbumEntry == galleryAlbumEntry) {
+-                        position--;
+-                    }
+-                    if (showAvatarConstructor) {
+-                        position--;
+-                    }
++                    position = photoIndexOf(position);
+                     PhotoAttachPhotoCell cell = (PhotoAttachPhotoCell) holder.itemView;
+                     if (this == adapter) {
+                         cell.setGridSized();
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
+@@ -318,7 +318,13 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+         addView(genieView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL));
+ 
+         app.nebulagram.ui.NebulaExposureControl.attach(this, value -> { if (session != null) session.setExposure(value); });
+-        buttonsLayout = new LinearLayout(context);
++        buttonsLayout = new LinearLayout(context) {
++            @Override
++            public void setAlpha(float alpha) {
++                super.setAlpha(alpha);
++                if (shapeIsland != null) shapeIsland.setAlpha(alpha * lockGateK); // the shapes island is in the row
++            }
++        };
+         buttonsLayout.setOrientation(LinearLayout.HORIZONTAL);
+         // no shared pill: each button is its own glass island (+3 dp for the glass's shadow), in a row on the stop's
+         // centre line: flash, then flip
+@@ -429,10 +435,28 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+             BlurredBackgroundColorProvider colorProvider
+     ) {
+         nebulaZoomSlider.setGlass(factory, colorProvider);
+-        BlurredBackgroundDrawable drawable = factory.create(buttonsLayout, colorProvider);
+-        drawable.setPadding(dp(6));
+-        drawable.setRadius(dp(21));
+-        buttonsLayout.setBackground(drawable);
++        // one glass island per button: a mostly opaque fixed surface, a light rim and a hairline
++        final boolean dark = resourcesProvider != null && resourcesProvider.isDark();
++        final BlurredBackgroundColorProvider base = colorProvider;
++        colorProvider = new BlurredBackgroundColorProvider() {
++            @Override public int getShadowColor() { return base.getShadowColor(); }
++            @Override public int getBackgroundColor() { // on the front light: Night lighter, Day one light grey for all
++                return ColorUtils.blendARGB(ChatActivityEnterView.vmIslandSurface(base.getBackgroundColor(), dark), dark ? ChatActivityEnterView.VM_FLASH_NIGHT : ChatActivityEnterView.VM_FLASH_DAY, frontLight.getAlpha());
++            }
++            @Override public int getStrokeColorTop() { final int c = base.getStrokeColorTop(); return Color.alpha(c) != 0 ? c : dark ? 0x1FFFFFFF : 0x4DFFFFFF; }
++            @Override public int getStrokeColorBottom() { final int c = base.getStrokeColorBottom(); return Color.alpha(c) != 0 ? c : dark ? 0x12FFFFFF : 0x2EFFFFFF; }
++            @Override public int getOutlineColor() { return dark ? 0x24FFFFFF : 0x17000000; }
++            @Override public float getOutlineWidth() { return Math.max(1f, AndroidUtilities.dpf2(.5f)); }
++        };
++        shapeGlass = factory.create(shapeIsland, colorProvider);
++        shapeGlass.setPadding(0);
++        shapeIsland.setGlass(shapeGlass);
++        for (View button : new View[]{flashButton, switchCameraButton, dualButton}) {
++            BlurredBackgroundDrawable island = factory.create(button, colorProvider);
++            island.setPadding(dp(3));
++            island.setRadius(dp(ISLAND / 2f));
++            button.setBackground(island);
++        }
+     }
+ 
+     @Override
+@@ -622,7 +646,8 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+         upload = new TelegramRoundVideoUpload(currentAccount, secretChat);
+         activeOutputResolution = SharedSettings.roundVideoOutputResolution.get();
+         session = new RoundVideoSession.Builder(getContext(), textureView)
+-                .setOutputDirectory(new File(ApplicationLoader.getFilesDirFixed(), "cache"))
++                // the media cache: a sent file is moved from it to the document's place, and clearing the cache reaches what a crash left
++                .setOutputDirectory(FileLoader.getDirectory(FileLoader.MEDIA_DIR_CACHE))
+                 .setInitialFacing(app.nebulagram.ui.NebulaRoundCamera.frontface(SharedSettings.roundVideoLastCamera.get() == RoundVideoSession.CameraFacing.FRONT) ? RoundVideoSession.CameraFacing.FRONT : RoundVideoSession.CameraFacing.BACK)
+                 .setOutputResolution(activeOutputResolution)
+                 .setVideoBitrate(SharedSettings.roundVideoVideoBitrate.get())
+@@ -1080,10 +1105,25 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+ 
+     @Override
+     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+-        int newSize = MeasureSpec.getSize(heightMeasureSpec) - getPaddingBottom()
+-                > MeasureSpec.getSize(widthMeasureSpec) * 1.3f
+-                ? AndroidUtilities.roundPlayingMessageSize
+-                : AndroidUtilities.roundMessageSize;
++        // the circle: at most 370 dp, 16 dp in from the sides, its middle 40 % down the screen, within the room between
++        // the status bar + 24 dp and the controls (over the play-once island)
++        final boolean anchored = delegate.getRecordControlsAnchor(anchorLoc);
++        int newSize = measureCircle(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec));
++        int top = circleTop;
++        if (session == null) {
++            decidedSize = 0;
++        } else if (decidedSize > 0) {
++            // decided at the start: the keyboard going or coming mid-recording doesn't resize the circle
++            newSize = decidedSize;
++            top = decidedTop;
++        } else if (anchored) {
++            decidedSize = newSize;
++            decidedTop = top;
++        }
++        final int inset = dp(CONTAINER_INSET);
++        ((LayoutParams) cameraContainer.getLayoutParams()).topMargin = top - inset;
++        ((LayoutParams) muteImageView.getLayoutParams()).gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
++        ((LayoutParams) muteImageView.getLayoutParams()).topMargin = top + newSize / 2 - dp(24);
+         boolean lenses = nebulaLensBar != null && nebulaLensBar.getVisibility() == VISIBLE;
+         LayoutParams buttons = (LayoutParams) buttonsLayout.getLayoutParams();
+         buttons.gravity = Gravity.BOTTOM | (lenses ? Gravity.CENTER_HORIZONTAL : Gravity.LEFT);
+@@ -1093,11 +1133,6 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+         int barWidth = Math.min(panelWidth, dp(404));
+         nebulaLensBar.getLayoutParams().width = barWidth;
+         zoom.width = lenses ? Math.max(dp(48), barWidth - dp(80)) : LayoutParams.MATCH_PARENT;
+-        int available = MeasureSpec.getSize(heightMeasureSpec) - getPaddingBottom();
+-        if (lenses) newSize = Math.min(newSize, Math.max(dp(112), available - dp(228)));
+-        int lift = lenses ? Math.max(0, dp(176) - (available - newSize - dp(28)) / 2) : 0;
+-        ((LayoutParams) cameraContainer.getLayoutParams()).bottomMargin = lift;
+-        ((LayoutParams) muteImageView.getLayoutParams()).bottomMargin = lift;
+         if (textureViewSize != newSize) {
+             textureViewSize = newSize;
+             cameraContainer.getLayoutParams().width = newSize + inset * 2;
+@@ -2268,6 +2303,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+ 
+         @Override
+         public void onPreviewReady(long durationMs, long trimStartMs, long trimEndMs) {
++            previewFrameShown = previewFrameReported = previewTextureUpdated = false;
+             long limit = stateInfo == null ? 0 : stateInfo.getMaximumDurationMs();
+             progressView.setProgress(durationMs / (float) Math.max(1L, limit > 0 ? limit : durationMs));
+             muted = false;
+@@ -2478,8 +2514,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+         session.armFlip();
+         if (session.setCameraFacing(facing)) {
+             zoomProgress = 0f;
+-            switchCameraDrawable.setCurrentFrame(0);
+-            switchCameraDrawable.start();
++            flipGlyph.spin();
+         }
+     }
+ 
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileButtonsGlass.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileButtonsGlass.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileButtonsGlass.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileButtonsGlass.java
+@@ -101,8 +101,6 @@ public final class ProfileButtonsGlass {
+     private int buttonColor;
+     private boolean hasColorById;
+     @Nullable
+-    private GlassSource coloredSource;
+-    @Nullable
+     private GlassSource nebulaBanner;
+ 
+     /** Already blurred, in the coordinates of the profile root. Never
+@@ -374,7 +372,7 @@ public final class ProfileButtonsGlass {
+         /** The button over the colored header, as {@link ProfileActionsView} had it; the rect goes beyond its bounds by outset. */
+         private void drawFill(Canvas canvas, float left, float top, float right, float bottom, float alpha, float outset) {
+             final GlassSource fillSource = this == headerSource && nebulaBanner != null && canvas.isHardwareAccelerated()
+-                    ? nebulaBanner : hasColorById ? coloredSource : null;
++                    ? nebulaBanner : null;
+             if (fillSource != null) {
+                 final float l = left - outset, t = top - outset, r = right + outset, b = bottom + outset;
+                 if (alpha < 1f) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/RoundVideoProgressView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/RoundVideoProgressView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/RoundVideoProgressView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/RoundVideoProgressView.java
+@@ -121,32 +121,82 @@ public final class RoundVideoProgressView extends FrameLayout {
+     @Override
+     protected void dispatchDraw(Canvas canvas) {
+         super.dispatchDraw(canvas);
+-        arcBounds.set(
+-                ringInset,
+-                ringInset,
+-                getWidth() - ringInset,
+-                getHeight() - ringInset
+-        );
+-        if (progressPaint.getAlpha() == 0 || arcBounds.isEmpty()) return;
+-        canvas.drawOval(arcBounds, backgroundPaint);
+-        if (progress <= 0f) return;
+-        int original = progressPaint.getColor();
+-        int alpha = progressPaint.getAlpha();
+-        int accent = app.nebulagram.ui.NebulaExpressive.accent(getContext());
+-        progressPaint.setColor(accent);
+-        progressPaint.setAlpha(alpha);
+-        progressPaint.setStrokeCap(Paint.Cap.ROUND);
+-        canvas.drawArc(arcBounds, -90f, progress * 360f, false, progressPaint);
+-        double angle = progress * Math.PI * 2;
+-        float x = arcBounds.centerX() + (float) Math.sin(angle) * arcBounds.width() * .5f;
+-        float y = arcBounds.centerY() - (float) Math.cos(angle) * arcBounds.height() * .5f;
+-        marker.setColor(accent);
+-        marker.setAlpha(alpha);
+-        canvas.drawCircle(x, y, AndroidUtilities.dpf2(4.5f), marker);
+-        marker.setColor(Color.WHITE);
+-        marker.setAlpha(alpha);
+-        canvas.drawCircle(x, y, AndroidUtilities.dpf2(2.5f), marker);
+-        progressPaint.setColor(original);
++        if (arcFade <= 0.004f) return;
++        if (arcFade < 1f) {
++            final int sc = canvas.saveLayerAlpha(0, getHeight() / 2f, getWidth(), getHeight(), Math.round(255 * arcFade));
++            drawArc(canvas);
++            canvas.restoreToCount(sc);
++        } else {
++            drawArc(canvas);
++        }
++    }
++
++    /** The same arc along the shape's bottom: points at the shape's radius + the gap, from right to left (as the arc). */
++    private void drawShapeArc(Canvas canvas, float[] radii, float cx, float cy, float circleR, float span, float shown) {
++        final float gap = AndroidUtilities.dp(20) + AndroidUtilities.dp(2);
++        final float from = 90f + span / 2f, to = 90f - span / 2f;
++        arcPath.rewind();
++        final int steps = 48;
++        for (int k = 0; k <= steps; k++) {
++            final float deg = from + (to - from) * k / steps;
++            final double a = Math.toRadians(deg);
++            final float rr = radiusAt(radii, deg) * circleR + gap;
++            final float x = cx + (float) Math.cos(a) * rr, y = cy + (float) Math.sin(a) * rr;
++            if (k == 0) arcPath.moveTo(x, y); else arcPath.lineTo(x, y);
++        }
++        arcMeasure.setPath(arcPath, false);
++        final float len = arcMeasure.getLength();
++        final float k0 = 0.5f - 0.5f * shown / span, k1 = 0.5f + 0.5f * shown / span;
++        final int a = progressPaint.getAlpha();
++        arcSeg.rewind();
++        arcMeasure.getSegment(len * k0, len * k1, arcSeg, true);
++        arcShadowPaint.setColor(Color.BLACK);
++        arcShadowPaint.setAlpha(day ? 0 : Math.round(a * 0.06f));
++        canvas.drawPath(arcSeg, arcShadowPaint);
++        backgroundPaint.setAlpha(Math.round(a * ((day ? 0.30f : 0.25f) - 0.10f * flashK)));
++        canvas.drawPath(arcSeg, backgroundPaint);
++        final float filledEnd = Math.min(k1, Math.max(k0, progress));
++        if (filledEnd > k0) {
++            arcSeg.rewind();
++            arcMeasure.getSegment(len * k0, len * filledEnd, arcSeg, true);
++            canvas.drawPath(arcSeg, progressPaint);
++        }
++    }
++
++    /** The bottom arc: 20 dp under the circle's edge, 120 dp long. */
++    private void drawArc(Canvas canvas) {
++        final float cx = getWidth() / 2f, cy = getHeight() / 2f;
++        final float circleR = Math.min(getWidth(), getHeight()) / 2f - arcInset;
++        final float r = circleR + AndroidUtilities.dp(20) + AndroidUtilities.dp(2);
++        final float span = (float) Math.toDegrees(AndroidUtilities.dp(120) / r);
++        final float shown = span * Math.max(0f, Math.min(1f, arcReveal));
++        if (shown <= 0.01f) return;
++        final float[] radii = shapeRadii;
++        if (radii != null) {
++            drawShapeArc(canvas, radii, cx, cy, circleR, span, shown);
++            return;
++        }
++        arcBounds.set(cx - r, cy - r, cx + r, cy + r);
++        final int a = progressPaint.getAlpha();
++        // a hairline of shade so the white arc reads over a light backdrop too
++        arcShadowPaint.setColor(Color.BLACK);
++        arcShadowPaint.setAlpha(day ? 0 : Math.round(a * 0.06f));
++        canvas.drawArc(arcBounds, 90f + shown / 2f, -shown, false, arcShadowPaint);
++        backgroundPaint.setAlpha(Math.round(a * ((day ? 0.30f : 0.25f) - 0.10f * flashK)));
++        canvas.drawArc(arcBounds, 90f + shown / 2f, -shown, false, backgroundPaint);
++        final float filled = span * progress;
++        final float start = 90f + span / 2f;
++        // clipped to the revealed middle part
++        final float lo = 90f - shown / 2f, hi = 90f + shown / 2f;
++        final float from = Math.min(hi, start), to = Math.max(lo, start - filled);
++        if (from - to > 0.01f) {
++            final int original = progressPaint.getColor();
++            progressPaint.setColor(app.nebulagram.ui.NebulaExpressive.accent(getContext()));
++            progressPaint.setAlpha(a);
++            progressPaint.setStrokeCap(Paint.Cap.ROUND);
++            canvas.drawArc(arcBounds, from, -(from - to), false, progressPaint);
++            progressPaint.setColor(original);
++        }
+     }
+ 
+     private static void configureStroke(Paint paint, float alpha) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
+@@ -3180,7 +3180,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
+                 @Override
+                 protected void onDraw(Canvas canvas) {
+                     // a host drawing the screen's background itself: the placeholders only
+-                    if (pagesBackground == null && app.nebulagram.ui.NebulaProfileStyle.pageColor(this) == 0) {
++                    if (app.nebulagram.ui.NebulaProfileStyle.pageColor(this) == 0) {
+                         backgroundPaint.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
+                         canvas.drawRect(0, 0, getMeasuredWidth(), getMeasuredHeight(), backgroundPaint);
+                     }
+@@ -7217,7 +7217,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
+ 
+     private void onItemClick(int index, View view, MessageObject message, int a, int selectedMode) {
+         if (app.nebulagram.ui.NebulaChatLocks.locked(message)) return;
+-        if (message == null || photoVideoChangeColumnsAnimation) {
++        if (message == null || isGridZooming()) {
+             return;
+         }
+         if (storiesContainer != null && storiesContainer.isReordering()) {
+@@ -11881,16 +11881,6 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
+             page.listView.setSectionsDrawBackground(false);
+             page.listView.setLegacySections(true);
+             page.setDrawPageBackground(false);
+-        } else if (pagesBackground != null) {
+-            // the page's gray going out over the host's background, the cards from the host
+-            if (sections) {
+-                page.listView.setSectionsDrawBackground(false);
+-                final RecyclerListView listView = page.listView;
+-                listView.setSectionsBackgroundDrawer((canvas, rect, topRadius, bottomRadius, alpha) ->
+-                    pagesBackground.drawCard(canvas, listView, rect, topRadius, bottomRadius, alpha));
+-            }
+-            // the host draws the screen's background under the pages: none of their own
+-            page.setDrawPageBackground(false);
+         } else {
+             if (sections) {
+                 page.listView.setSectionsDrawBackground(pagesFullscreen);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/TranslateButton.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/TranslateButton.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/TranslateButton.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/TranslateButton.java
+@@ -119,8 +119,7 @@ public class TranslateButton extends FrameLayout implements Theme.Colorable {
+                 fragment.presentFragment(new app.nebulagram.ui.NebulaTranslationFragment(currentAccount, dialogId));
+                 return;
+             }
+-            final TLGen_Chat chat = MessagesController.getInstance(currentAccount).getChat(-dialogId);
+-            if (UserConfig.getInstance(currentAccount).isPremium() || chat != null && chat.autotranslation) {
++            if (MessagesController.getInstance(currentAccount).getTranslateController().hasDialogAccess(dialogId)) {
+                 onMenuClick();
+             } else {
+                 onCloseClick();
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Gifts/ResaleGiftsFragment.java b/TMessagesProj/src/main/java/org/telegram/ui/Gifts/ResaleGiftsFragment.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Gifts/ResaleGiftsFragment.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Gifts/ResaleGiftsFragment.java
+@@ -1351,12 +1351,12 @@ public class ResaleGiftsFragment extends BaseFragment implements NotificationCen
+             final ArrayList<TLGen_StarGiftAttribute_starGiftAttributeBackdrop> backdrops = new ArrayList<>();
+             final ArrayList<TLGen_StarGiftAttribute_starGiftAttributePattern> patterns = new ArrayList<>();
+         }
+-        private static final AllAttributes[] allAttributes = new AllAttributes[UserConfig.MAX_ACCOUNT_COUNT];
++        private static final android.util.SparseArray<AllAttributes> allAttributes = new android.util.SparseArray<>();
+         /** The database has been asked for them: before that the market's first request waits for its answer. */
+-        private static final boolean[] allAttributesRead = new boolean[UserConfig.MAX_ACCOUNT_COUNT];
++        private static final android.util.SparseBooleanArray allAttributesRead = new android.util.SparseBooleanArray();
+ 
+         private void restoreAllAttributes() {
+-            final AllAttributes all = allAttributes[account];
++            final AllAttributes all = allAttributes.get(account);
+             if (all == null || !giftIds.isEmpty() || attributes_hash != 0) return;
+             if (!modelAttributes.isEmpty() || !backdropAttributes.isEmpty() || !patternAttributes.isEmpty()) return;
+             modelAttributes.addAll(all.models);
+@@ -1372,8 +1372,8 @@ public class ResaleGiftsFragment extends BaseFragment implements NotificationCen
+             all.models.addAll(modelAttributes);
+             all.backdrops.addAll(backdropAttributes);
+             all.patterns.addAll(patternAttributes);
+-            allAttributes[account] = all;
+-            allAttributesRead[account] = true;
++            allAttributes.put(account, all);
++            allAttributesRead.put(account, true);
+ 
+             final ArrayList<TLGen_StarGiftAttribute> attributes = new ArrayList<>();
+             attributes.addAll(all.models);
+@@ -1429,9 +1429,9 @@ public class ResaleGiftsFragment extends BaseFragment implements NotificationCen
+                 }
+                 final AllAttributes result = read;
+                 AndroidUtilities.runOnUIThread(() -> {
+-                    if (!allAttributesRead[account]) {
+-                        allAttributesRead[account] = true;
+-                        allAttributes[account] = result;
++                    if (!allAttributesRead.get(account)) {
++                        allAttributesRead.put(account, true);
++                        allAttributes.put(account, result);
+                     }
+                     whenDone.run();
+                 });
+@@ -1695,7 +1695,7 @@ public class ResaleGiftsFragment extends BaseFragment implements NotificationCen
+                 }
+                 return;
+             }
+-            if (giftIds.isEmpty() && !allAttributesRead[account]) {
++            if (giftIds.isEmpty() && !allAttributesRead.get(account)) {
+                 loading = true;
+                 final int generation = requestGeneration;
+                 readAllAttributes(() -> {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java
+@@ -3769,7 +3769,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
+             if (TextUtils.isEmpty(phone)) {
+                 return false;
+             }
+-            for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
++            for (int a : org.telegram.messenger.AccountDirectory.ids()) {
+                 final UserConfig userConfig = UserConfig.getInstance(a);
+                 if (!userConfig.isClientActivated() || ConnectionsManager.getInstance(a).isTestBackend() != testBackend) {
+                     continue;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
+@@ -4223,6 +4223,14 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+         return openedFullScreenVideo;
+     }
+ 
++    public static boolean isViewerWindow(View root) {
++        return ownsWindow(Instance, root) || ownsWindow(Instance2, root) || ownsWindow(PipInstance, root);
++    }
++
++    private static boolean ownsWindow(PhotoViewer viewer, View root) {
++        return viewer != null && viewer.windowView != null && viewer.windowView.getRootView() == root;
++    }
++
+     public static boolean hasInstance() {
+         return Instance != null;
+     }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -1325,84 +1325,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+         }
+     };
+ 
+-    /** New colours of the background: the screen and the cards of the lists draw it, not only the header. */
+-    private void onBackdropChanged() {
+-        if (fragmentView != null) {
+-            fragmentView.invalidate();
+-        }
+-        invalidateLists(listView);
+-        if (sharedMediaLayout != null && sharedMediaLayout.getParent() != listView) {
+-            invalidateLists(sharedMediaLayout);
+-        }
+-        if (buttonsGlass != null) {
+-            buttonsGlass.invalidateColoredSource();
+-        }
+-    }
+-
+-    private static void invalidateLists(View view) {
+-        if (view instanceof RecyclerView) {
+-            view.invalidate();
+-        }
+-        if (view instanceof ViewGroup) {
+-            final ViewGroup group = (ViewGroup) view;
+-            for (int i = 0; i < group.getChildCount(); i++) {
+-                invalidateLists(group.getChildAt(i));
+-            }
+-        }
+-    }
+-
+-    private final GlassSourceColor headerFadeColor = new GlassSourceColor();
+-    private GlassFadeBlurredDrawable headerBlurDrawable, headerFadeDrawable;
+-
+-    /** The header's blur fades into the colour at the top of the screen: the profile's colours, not the grey. */
+-    private void updateHeaderFadeColor() {
+-        if (!newDesign) {
+-            return;
+-        }
+-        int color = getThemedColor(Theme.key_windowBackgroundGray);
+-        final float colored = getBackdropProgress();
+-        if (colored > 0f) {
+-            color = ColorUtils.blendARGB(color, backdrop.getTopColor(), colored);
+-        }
+-        if (headerFadeColor.getColor() == color) {
+-            return;
+-        }
+-        headerFadeColor.setColor(color);
+-        for (GlassFadeBlurredDrawable drawable : new GlassFadeBlurredDrawable[]{headerBlurDrawable, headerFadeDrawable}) {
+-            if (drawable != null) {
+-                drawable.updateColors();
+-                drawable.invalidateSelf();
+-            }
+-        }
+-    }
+-
+-    /** A card of a list over the screen's background: white, or the background through the colour matrix. */
+-    private void drawBackdropCard(Canvas canvas, View list, RectF rect, float topRadius, float bottomRadius, float alpha) {
+-        final float colored = getBackdropProgress();
+-        if (alpha <= 0f || rect.isEmpty()) return;
+-        if (colored <= 0f || fragmentView == null) {
+-            RecyclerListView.drawBackgroundRect(canvas, rect, topRadius, bottomRadius, alpha, resourcesProvider);
+-            return;
+-        }
+-        // Crossfade the color of a single card, not the opacity of two cards.
+-        // Apply RecyclerView's item fade once, after compositing the layers.
+-        final int save = alpha < 1f
+-                ? canvas.saveLayerAlpha(rect, Math.round(255f * alpha))
+-                : canvas.save();
+-        try {
+-            RecyclerListView.drawBackgroundRect(canvas, rect, topRadius, bottomRadius, 1f, resourcesProvider);
+-            // the picture stays where the background is: the list's place in the screen, scrolled pages and swipes too
+-            float x = 0f, y = 0f;
+-            View view = list;
+-            while (view != null && view != fragmentView) {
+-                x += view.getX() - view.getScrollX();
+-                y += view.getY() - view.getScrollY();
+-                view = view.getParent() instanceof View ? (View) view.getParent() : null;
+-            }
+-            backdrop.drawSection(canvas, rect, topRadius, bottomRadius, colored, x + list.getScrollX(), y + list.getScrollY());
+-        } finally {
+-            canvas.restoreToCount(save);
+-        }
++    private int nebulaProfilePageColor() {
++        final int color = app.nebulagram.ui.NebulaProfileStyle.pageColor(listView);
++        return color != 0 ? color : getThemedColor(Theme.key_windowBackgroundGray);
+     }
+ 
+     private class TopView extends FrameLayout {
+@@ -1567,6 +1492,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                 final int nebulaPage = app.nebulagram.ui.NebulaProfileStyle.pageColor(listView);
+                 paint.setColor(nebulaPage != 0 && currentColor == getThemedColor(Theme.key_windowBackgroundGray)
+                         ? nebulaPage : currentColor);
++                updateBackgroundPaint();
++                final float progressToGradient = (playProfileAnimation == 0 ? 1f : avatarAnimationProgress) * hasColorAnimated.set(hasColorById);
+                 if (progressToGradient < 1) {
+                     canvas.drawRect(0, 0, getMeasuredWidth(), y1, paint);
+                 }
+@@ -1610,18 +1537,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                 // the pages reach up past their top by their overscan, the gap is only above it
+                 final float mediaTop = listView.getY() + sharedMediaLayout.getY() - pagesOverscanTop;
+                 if (mediaTop > y1) {
+-                    final float colored = getBackdropProgress();
+-                    if (colored < 1f) {
+-                        final int nebulaPageColor = app.nebulagram.ui.NebulaProfileStyle.pageColor(listView);
+-                        gapPaint.setColor(nebulaPageColor != 0 ? nebulaPageColor : getThemedColor(Theme.key_windowBackgroundGray));
+-                        canvas.drawRect(0, y1, getMeasuredWidth(), Math.min(v, mediaTop), gapPaint);
+-                    }
+-                    if (colored > 0f) {
+-                        canvas.save();
+-                        canvas.clipRect(0, y1, getMeasuredWidth(), Math.min(v, mediaTop));
+-                        backdrop.draw(canvas, colored);
+-                        canvas.restore();
+-                    }
++                    gapPaint.setColor(nebulaProfilePageColor());
++                    canvas.drawRect(0, y1, getMeasuredWidth(), Math.min(v, mediaTop), gapPaint);
+                 }
+             }
+         }
+@@ -3284,20 +3201,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                 if (transition <= 0f) {
+                     return;
+                 }
+-                // backdropProgress is the transition's progress times the colours'
+-                final float colored = backdrop.isReady() ? backdropProgress : 0f;
+-                if (colored < 1f) {
+-                    // the gray under the colours: its share of the screen is transition × (1 − colours)
+-                    final float grayAlpha = Utilities.clamp01((transition - colored) / (1f - colored));
+-                    if (grayAlpha > 0f) {
+-                        final int pageColor = app.nebulagram.ui.NebulaProfileStyle.pageColor(listView);
+-                        grayPaint.setColor(Theme.multAlpha(pageColor != 0 ? pageColor : getThemedColor(Theme.key_windowBackgroundGray), grayAlpha));
+-                        canvas.drawRect(0, 0, getMeasuredWidth(), getMeasuredHeight(), grayPaint);
+-                    }
+-                }
+-                if (colored > 0f) {
+-                    backdrop.draw(canvas, colored);
+-                }
++                grayPaint.setColor(Theme.multAlpha(nebulaProfilePageColor(), Math.min(1f, transition)));
++                canvas.drawRect(0, 0, getMeasuredWidth(), getMeasuredHeight(), grayPaint);
+             }
+ 
+             @Override
+@@ -4491,12 +4396,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+         // the rows above the list's top go under the header's blur, with their cards
+         listView.setSectionsOverscanTop(AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight());
+         // no background of its own: the screen's is drawn under it, see drawScreenBackground
+-        // the cards: white, or the background through a colour matrix
+-        if (!app.nebulagram.ui.NebulaAppearance.profileStyle()
+-                || (!app.nebulagram.ui.NebulaSectionGlass.enabled() && !app.nebulagram.ui.NebulaProfileArt.iosProfile())) {
+-            listView.setSectionsBackgroundDrawer((canvas, rect, topRadius, bottomRadius, alpha) ->
+-                drawBackdropCard(canvas, listView, rect, topRadius, bottomRadius, alpha));
+-        }
+         app.nebulagram.ui.NebulaProfileStyle.page(listView, peerColor, resourcesProvider); // NebulaGram
+         listView.setVerticalScrollBarEnabled(false);
+         final IBlur3Capture listViewCapture = new ViewGroupPartRenderer(listView, (ViewGroup) fragmentView, (canvas, child, drawingTime) -> {
+@@ -6076,6 +5975,18 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+         avatarContainer2.addView(storyView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+         giftsView = new ProfileGiftsView(context, currentAccount, getDialogId(), avatarContainer, avatarImage, resourcesProvider);
+         giftsView.setBubbles(newDesign && !app.nebulagram.ui.NebulaAppearance.profileStyle());
++        giftsView.setClubColor(() -> topView != null && topView.hasColorById ? topView.color2 : 0);
++        // the drops' lenses refract the header's background, drawn where it is under them
++        giftsView.setLensBackground(canvas -> {
++            if (topView == null) {
++                return;
++            }
++            getGiftsViewOffset(lensOffset);
++            canvas.save();
++            canvas.translate(topView.getX() - lensOffset[0], topView.getY() - lensOffset[1]);
++            topView.drawForLens(canvas);
++            canvas.restore();
++        });
+         avatarContainer2.addView(giftsView, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+         final View giftsFrontLayer = giftsView.getFrontLayer();
+         if (giftsFrontLayer != null) {
+@@ -6380,18 +6291,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+             if (mediaProgress > 0f) {
+                 // going over to the media: the rows above them fade into the background of the pages
+                 final float mediaTop = mediaProgress < 1f ? listView.getY() + sharedMediaLayout.getY() : Float.MAX_VALUE;
+-                if (colored > 0f) {
+-                    c.save();
+-                    c.clipRect(p.left, p.top, p.right, Math.min(p.bottom, mediaTop));
+-                    backdrop.draw(c, mediaProgress);
+-                    c.restore();
+-                }
+-                if (colored < 1f) {
+-                    final int nebulaPageColor = app.nebulagram.ui.NebulaProfileStyle.pageColor(listView);
+-                    captureFillPaint.setColor(nebulaPageColor != 0 ? nebulaPageColor : getThemedColor(Theme.key_windowBackgroundGray));
+-                    captureFillPaint.setAlpha((int) (255 * mediaProgress * (1f - colored)));
+-                    c.drawRect(p.left, p.top, p.right, Math.min(p.bottom, mediaTop), captureFillPaint);
+-                }
++                captureFillPaint.setColor(nebulaProfilePageColor());
++                captureFillPaint.setAlpha((int) (255 * mediaProgress));
++                c.drawRect(p.left, p.top, p.right, Math.min(p.bottom, mediaTop), captureFillPaint);
+             }
+             sharedMediaLayout.capturePages(c, p, root);
+             captureHeaderImage(avatarGooey, c, p, root);
+@@ -6504,7 +6406,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                 // crossfade the tint with the icons so they stay readable over the list.
+                 final boolean lightIcons = ColorUtils.calculateLuminance(profileIconsColor | 0xff000000) > .5;
+                 return ColorUtils.blendARGB(app.nebulagram.ui.NebulaProfileArt.controlTint(lightIcons),
+-                        headerMenuGlassColors.getBackgroundColor(), getHeaderButtonsSimpleFactor());
++                        headerMenuGlassColors.getBackgroundColor(), getHeaderSimpleFactor());
+             }
+             // the profile's color of the buttons is their source's, see buttonsGlass
+             return Theme.multAlpha(headerMenuGlassColors.getBackgroundColor(), getHeaderSimpleFactor());
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java
+@@ -1273,30 +1273,13 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
+         return true;
+     }
+ 
+-    public Gift getGiftUnder(float x, float y) {
+-        if (bubbles) {
+-            // the nearest first; the ones behind the avatar are hidden by it
+-            for (int i = sortedGifts.size() - 1; i >= 0; --i) {
+-                final Gift gift = sortedGifts.get(i);
+-                if (gift.bubbleAlpha <= 0f || !gift.bounds.contains(x, y)) continue;
+-                if (gift.bubbleDepth < 0 && Math.hypot(x - avatarCX, y - avatarCY) < avatarR) continue;
+-                return gift;
+-            }
+-            return null;
+-        }
+-        if (app.nebulagram.ui.NebulaGiftOrbit.enabled() && nebulaFrameValid) {
+-            for (int k = nebulaCount - 1; k >= 0; --k) {
+-                final int i = nebulaOrder[k];
+-                final Gift gift = nebulaGift[i];
+-                if (gift != null && nebulaAlpha[i] > 0f && gift.bounds.contains(x, y)) {
+-                    return gift;
+-                }
++    @RequiresApi(api = Build.VERSION_CODES.TIRAMISU)
++    private GiftLightShader light() {
++        if (lightShader == null) {
++            lightShader = GiftLightShader.create();
++            if (lightShader == null) {
++                lightShader = Boolean.FALSE;
+             }
+-            return null;
+-        }
+-        for (int i = 0; i < gifts.size(); ++i) {
+-            if (gifts.get(i).bounds.contains(x, y))
+-                return gifts.get(i);
+         }
+         return lightShader instanceof GiftLightShader ? (GiftLightShader) lightShader : null;
+     }
+@@ -1375,6 +1358,16 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
+     }
+ 
+     public Gift getGiftUnder(float x, float y) {
++        if (app.nebulagram.ui.NebulaGiftOrbit.enabled() && nebulaFrameValid) {
++            for (int k = nebulaCount - 1; k >= 0; --k) {
++                final int i = nebulaOrder[k];
++                final Gift gift = nebulaGift[i];
++                if (gift != null && nebulaAlpha[i] > 0f && gift.bounds.contains(x, y)) {
++                    return gift;
++                }
++            }
++            return null;
++        }
+         for (int i = 0; i < gifts.size(); ++i) {
+             if (gifts.get(i).bounds.contains(x, y))
+                 return gifts.get(i);
+@@ -1509,6 +1502,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
+         if (app.nebulagram.ui.NebulaGiftOrbit.enabled() && nebulaFrameValid) {
+             return nebulaTouch(event);
+         }
++        if (bubbles) return false;
+         final Gift hit = getGiftUnder(event.getX(), event.getY());
+         if (event.getAction() == MotionEvent.ACTION_DOWN) {
+             pressedGift = hit;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/VoiceLive/VoiceFieldOverlay.java b/TMessagesProj/src/main/java/org/telegram/ui/VoiceLive/VoiceFieldOverlay.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/VoiceLive/VoiceFieldOverlay.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/VoiceLive/VoiceFieldOverlay.java
+@@ -734,7 +734,7 @@ public class VoiceFieldOverlay extends View {
+         // ---- geometry
+         final boolean editingNow0 = delegate.getEditContentHeight() >= 0;
+         final boolean fixed = delegate.fixedFieldFrame();
+-        final float padTarget = fixed || paused && (editingNow0 || !shownText.isEmpty()) ? SEND_IN + 2 * SEND_R + dp(8) : dp(16);
++        final float padTarget = fixed || paused && (editingNow0 || !shownText.isEmpty()) && delegate.canSaveText() ? SEND_IN + 2 * SEND_R + dp(8) : dp(16);
+         if (delegate.getFieldFrame(frame, paused)) {
+             if (!haveFrame || fixed) {
+                 curL = wToL = frame.left;
+@@ -1533,14 +1533,29 @@ public class VoiceFieldOverlay extends View {
+             canvas.restore();
+             a = a0;
+         }
+-        // (💬 Send): listening with some text — the text goes as a message right away
+-        sendTextT = approach(sendTextT, !paused && hasText ? 1f : 0f, dt, .06f); // user 11-25: a little quicker
+-        if (sendTextT > .01f) {
+-            final String send = compactSend ? "" : sendLabel;
++        // (💬 Send): some text — it goes as a message right away. [SEND-PILL-STAYS] It stays once the recording is paused,
++        // right of Enhance (and its ↶): the field's own button is the transcription checkbox now
++        sendTextT = approach(sendTextT, hasText ? 1f : 0f, dt, .06f); // user 11-25: a little quicker
++        if (sendTextT > .01f && !previewSendHidden) {
++            final String send = org.telegram.messenger.LocaleController.getString(R.string.Send);
+             // anchored to the pill's place, not langRect: emptied mid-pause, it threw the still fading Send to the
+-            // screen's left edge, over ⚙ (both flickered); and Send leaves with the language pill, not after it
+-            final float sl = sendAfter + dp(8);
+-            sendTextRect.set(sl, bottom - h, sl + (compactSend ? dp(36) : sendWidth), bottom);
++            // screen's left edge, over ⚙ (both flickered)
++            float sl = sendAfter + dp(8), sb = bottom;
++            if (pausedT > 0f) {
++                if (!pill.isEmpty()) {
++                    sendPausedL = pill.right + (dp(6) + dp(36)) * revertT + dp(8);
++                    sendPausedB = pill.bottom;
++                } else if (!pillHidden || Float.isNaN(sendPausedL)) { // no Enhance (secret chats): right after ⚙
++                    sendPausedL = gearRect.right + dp(8);
++                    sendPausedB = bottom;
++                }
++                final float pk = pausedT * pausedT * (3f - 2f * pausedT);
++                sl += (sendPausedL - sl) * pk;
++                sb += (sendPausedB - sb) * pk;
++            } else {
++                sendPausedL = Float.NaN;
++            }
++            sendTextRect.set(sl, sb - h, sl + sendPillWidth(), sb);
+             if (sendTextGlass == null) sendTextGlass = delegate.createGlass(this);
+             final float se = sendTextT * sendTextT * (3 - 2 * sendTextT), sa = a * sendTextT;
+             canvas.save();
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/bots/BotCommandsMenuView.java b/TMessagesProj/src/main/java/org/telegram/ui/bots/BotCommandsMenuView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/bots/BotCommandsMenuView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/bots/BotCommandsMenuView.java
+@@ -102,7 +102,8 @@ public class BotCommandsMenuView extends View implements Theme.Colorable {
+     public void updateColors() {
+         try {
+             paint.setColor(Theme.getColor(Theme.key_chat_messagePanelVoiceBackground));
+-            int textColor = Theme.getColor(Theme.key_chat_messagePanelVoiceDuration);
++            int textColor = app.nebulagram.ui.NebulaContrast.legible(
++                Theme.getColor(Theme.key_chat_messagePanelVoiceDuration), paint.getColor());
+             backDrawable.setBackColor(textColor);
+             backDrawable.setIconColor(textColor);
+             if (webViewAnimation != null && (webViewAnimation != lastWebViewAnimation || textColor != lastWebViewAnimationColor)) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/bots/BotKeyboardView.java b/TMessagesProj/src/main/java/org/telegram/ui/bots/BotKeyboardView.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/bots/BotKeyboardView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/bots/BotKeyboardView.java
+@@ -262,6 +262,8 @@ public class BotKeyboardView extends LinearLayout implements InAppKeyboardInsetV
+                 }
+             }
+ 
++            textColor = app.nebulagram.ui.NebulaContrast.legible(textColor, ColorUtils.compositeColors(
++                    color, getThemedColor(Theme.key_chat_messagePanelBackground) | 0xff000000));
+             icon.setColorFilter(textColor);
+             textView.setTextColor(textColor);
+             setBackground(Theme.createSimpleSelectorRoundRectDrawable(
+diff --git a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoSession.java b/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoSession.java
+--- a/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoSession.java
++++ b/TMessagesProj/src/main/java/org/telegram/utils/recorder/round/RoundVideoSession.java
+@@ -837,6 +837,95 @@ public final class RoundVideoSession {
+         return true;
+     }
+ 
++    /** Whether both cameras run at once, so a dual PiP can be shown and recorded. */
++    @MainThread
++    public boolean isDualPipAvailable() {
++        return cameraController.isDualActive() && cameraController.isDualRecordable();
++    }
++
++    /** Both cameras at once cannot be had in this session, so there is nothing to offer. */
++    @MainThread
++    public boolean isDualRuledOut() {
++        return cameraController.isDualRuledOut();
++    }
++
++    /** The same, known for the device before any session. */
++    public static boolean isDualRuledOutByDevice(@NonNull Context context) {
++        return RoundVideoCameraController.isDualRuledOutByDevice(context);
++    }
++
++    /** The dual PiP drawn over the preview; see RoundVideoGlProcessor#setDualPip. */
++    @MainThread
++    public void setDualPip(boolean on, float cx, float cy, float radius, float alpha, float swap) {
++        cameraController.setDualPip(on, cx, cy, radius, alpha, swap);
++    }
++
++    /** The view has shown GL's first frame with the dual PiP and its own cut. */
++    public boolean isPipCutShown() {
++        return cameraController.isPipCutShown();
++    }
++
++    /** The swap's clock on screen: from {@code from} to {@code to} since {@code startUptimeMs}. */
++    @MainThread
++    public void setDualSwapTimeline(float from, float to, long startUptimeMs) {
++        cameraController.setDualSwapTimeline(from, to, startUptimeMs);
++    }
++
++    /** The round's shape, one of {@link RoundVideoShapes}, recorded from the next frame. */
++    @MainThread
++    public void setDisplayShape(int shape) {
++        displayState.shape = shape;
++    }
++
++    /** Both cameras are shown, the other one in the window; {@code swapped}: the other one is the main picture. */
++    @MainThread
++    public void setDisplayDual(boolean dual, boolean swapped) {
++        displayState.layout = (dual ? RoundVideoDisplayState.DUAL : 0) | (swapped ? RoundVideoDisplayState.SWAPPED : 0);
++    }
++
++    /** The window's corner, one of the {@link RoundVideoDualLayout} corners, where it rests when not dragged. */
++    @MainThread
++    public void setDisplayPipCorner(int corner) {
++        displayState.corner = corner;
++    }
++
++    /** The window follows the finger to {@code x, y} (parts of the round's side) while {@code dragging}. */
++    @MainThread
++    public void setDisplayPipDrag(boolean dragging, float x, float y) {
++        displayState.pipX = x;
++        displayState.pipY = y;
++        displayState.dragging = dragging;
++    }
++
++    /** The next camera switch is the user's: it turns over (others are a plain cut). */
++    @MainThread
++    public void armFlip() {
++        cameraController.armFlip();
++    }
++
++    /** The preview's shape (RoundVideoShapes radii, a new array per change; null: circle). */
++    @MainThread
++    public void setShapeRadii(@Nullable float[] radii) {
++        cameraController.setShapeRadii(radii);
++    }
++
++    /** What the window spends drawing a frame with the preview in it, for the pace of the camera switch's turn. */
++    @MainThread
++    public void setWindowFrameCost(long costNs) {
++        cameraController.setWindowFrameCost(costNs);
++    }
++
++    /** The camera switch's turn is on screen: it draws its own (turning) outline. */
++    public boolean isShapeTurning() {
++        return cameraController.isShapeTurning();
++    }
++
++    /** While set, the on-screen preview is left uncut: the view clips it at the display's rate. */
++    public void setPreviewShapeByView(boolean byView) {
++        cameraController.setPreviewShapeByView(byView);
++    }
++
++    /** Applies normalized camera zoom in the inclusive range from zero to one. */
+     @MainThread
+     public boolean setExposure(float value) {
+         requireMainThread();
+diff --git a/TMessagesProj/src/main/java/org/telegram/utils/twidget/WidgetMedia.java b/TMessagesProj/src/main/java/org/telegram/utils/twidget/WidgetMedia.java
+--- a/TMessagesProj/src/main/java/org/telegram/utils/twidget/WidgetMedia.java
++++ b/TMessagesProj/src/main/java/org/telegram/utils/twidget/WidgetMedia.java
+@@ -1030,25 +1030,8 @@ public final class WidgetMedia {
+         AndroidUtilities.runOnUIThread(limit, REQUEST_LIMIT_MS);
+     }
+ 
+-    /** Accounts whose server has no query types yet (production until the scheme is rolled out): the old form at once. */
+-    // NebulaGram: account ids are not bounded, so the flag lives in a set.
+-    private static final java.util.Set<Integer> legacyQuery = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+-
+-    /**
+-     * messages.getBotWidgetQueryAnswer with `type`; a server that does not know the method yet gets a plain data query
+-     * again in the form without the query type. A query that needs the types (the wallet's) fails there: the old form
+-     * would drop what the bot needs.
+-     */
++    /** messages.getBotWidgetQueryAnswer with `type`, or bots.getProfileWidgetQueryAnswer for a profile page. */
+     private static void sendQuery(Entry entry, TLGen_WidgetQueryType type, byte[] data, int[] requestId, Utilities.Callback2<TLGen_messages_BotWidgetQueryAnswer, TLRPC.TL_error> done) {
+-        final boolean plain = type instanceof TLGen_WidgetQueryType_widgetQueryTypeData && !((TLGen_WidgetQueryType_widgetQueryTypeData) type).with_wallet;
+-        final boolean legacy = legacyQuery.contains(entry.account);
+-        if (legacy && !plain) {
+-            TLRPC.TL_error error = new TLRPC.TL_error();
+-            error.code = 400;
+-            error.text = "WIDGET_QUERY_TYPE_UNSUPPORTED";
+-            AndroidUtilities.runOnUIThread(() -> done.run(null, error));
+-            return;
+-        }
+         if (entry.profile) {
+             // A profile page's request goes to its bot, with no message (docs/sdk-v1.md §5.15).
+             TLMethod_bots_getProfileWidgetQueryAnswer req = new TLMethod_bots_getProfileWidgetQueryAnswer();
+@@ -1063,14 +1046,7 @@ public final class WidgetMedia {
+         req.msg_id = entry.messageId;
+         req.query_type = type;
+         req.data = data;
+-        requestId[0] = ConnectionsManager.getInstance(entry.account).sendRequestTyped(req, AndroidUtilities::runOnUIThread, (res, err) -> {
+-            if (!legacy && err != null && err.text != null && (err.text.startsWith("INPUT_METHOD_INVALID") || err.text.startsWith("INPUT_CONSTRUCTOR_INVALID"))) {
+-                legacyQuery.add(entry.account);
+-                sendQuery(entry, type, data, requestId, done);
+-                return;
+-            }
+-            done.run(res, err);
+-        });
++        requestId[0] = ConnectionsManager.getInstance(entry.account).sendRequestTyped(req, AndroidUtilities::runOnUIThread, (res, err) -> done.run(res, err));
+     }
+ 
+     /** Gram Wallet for this user where the widget may ask its bot (docs/sdk-v1.md §5.13): `context.wallet`. */

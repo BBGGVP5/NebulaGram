@@ -11,7 +11,7 @@ index d435832..2e7cc05 100644
 +        new org.telegram.messenger.AccountInstanceRegistry<>();
  
      private final int account;
-     private @Nullable TLRPC.TL_shareThemeBackdrops backdrops;
+     private @Nullable TLGen_ShareThemeBackdrops_shareThemeBackdrops backdrops;
 @@ -34,10 +35,7 @@ public final class QrBackdrops {
      private final ArrayList<Runnable> callbacks = new ArrayList<>();
  
@@ -45,4 +45,4 @@ index e0ec47f..47df2ff 100644
 +        return localThemes.get(account, ignored -> new android.util.LongSparseArray<>());
      }
  
-     private @Nullable TLRPC.ShareTheme loadedTheme;
+     private @Nullable TLGen_ShareTheme loadedTheme;

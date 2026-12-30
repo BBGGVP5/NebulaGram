@@ -29,11 +29,12 @@ stubs={
  'org/telegram/messenger/AndroidUtilities.java': 'package org.telegram.messenger;public class AndroidUtilities {public static int dp(float v){return Math.round(v);}public static android.graphics.Typeface bold(){return android.graphics.Typeface.DEFAULT_BOLD;}}',
  'org/telegram/messenger/LocaleController.java': 'package org.telegram.messenger;public class LocaleController {public static boolean isRTL;}',
  'org/telegram/messenger/R.java': 'package org.telegram.messenger;public class R {public static class drawable {public static int msg_secret=1,account_check=2;}}',
- 'org/telegram/tgnet/TLRPC.java': 'package org.telegram.tgnet;public class TLRPC {public static class User {}}',
- 'org/telegram/ui/Components/AvatarDrawable.java': 'package org.telegram.ui.Components;public class AvatarDrawable extends android.graphics.drawable.ColorDrawable {public void setInfo(int a,org.telegram.tgnet.TLRPC.User u){}}',
+ 'org/telegram/tlgen/TLGen_User.java': 'package org.telegram.tlgen;import org.telegram.tgnet.*;import java.util.*;public class TLGen_User {}',
+ 'org/telegram/tgnet/TLRPC.java': 'package org.telegram.tgnet;public class TLRPC {}',
+ 'org/telegram/ui/Components/AvatarDrawable.java': 'package org.telegram.ui.Components;public class AvatarDrawable extends android.graphics.drawable.ColorDrawable {public void setInfo(int a,org.telegram.tlgen.TLGen_User u){}}',
  'org/telegram/ui/Components/BackupImageView.java': '''package org.telegram.ui.Components;public class BackupImageView extends android.view.View {
  public BackupImageView(android.content.Context c){super(c);}public void setRoundRadius(int r){}
- public void setImageResource(int r,int c){}public void setForUserOrChat(org.telegram.tgnet.TLRPC.User u,AvatarDrawable p){}
+ public void setImageResource(int r,int c){}public void setForUserOrChat(org.telegram.tlgen.TLGen_User u,AvatarDrawable p){}
  public Receiver getImageReceiver(){return new Receiver();}public static class Receiver {public void setCurrentAccount(int a){}}}''',
  'app/nebulagram/ui/NebulaTheme.java': '''package app.nebulagram.ui;public class NebulaTheme {public static NebulaTheme of(android.content.Context c){return new NebulaTheme();}
  public int primary(){return 0;}public int onSurface(){return 0;}public int onSurfaceVariant(){return 0;}public static int stateLayer(int c,float a){return c;}}''',

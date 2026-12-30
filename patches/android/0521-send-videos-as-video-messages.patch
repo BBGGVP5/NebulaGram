@@ -63,8 +63,8 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java b/TMes
 +            }
 +        }
 +        if (!notify && parentChatActivity != null) {
-+            TLRPC.Chat chat = parentChatActivity.getCurrentChat();
-+            TLRPC.User user = parentChatActivity.getCurrentUser();
++            TLGen_Chat chat = parentChatActivity.getCurrentChat();
++            TLGen_User user = parentChatActivity.getCurrentUser();
 +            if (user != null || ChatObject.isChannel(chat) && chat.megagroup || !ChatObject.isChannel(chat)) {
 +                MessagesController.getNotificationsSettings(currentAccount).edit().putBoolean("silent_" + parentChatActivity.getDialogId(), true).commit();
 +            }

@@ -331,7 +331,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMe
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/MediaActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/MediaActivity.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/MediaActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/MediaActivity.java
-@@ -184,6 +184,7 @@
+@@ -185,11 +185,16 @@ public class MediaActivity extends BaseFragment implements SharedMediaLayout.Sha
          final FrameLayout frameLayout = new FrameLayout(context) {
              @Override
              public boolean dispatchTouchEvent(MotionEvent ev) {
@@ -339,21 +339,19 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/MediaActivit
                  if (sharedMediaLayout != null && sharedMediaLayout.isInFastScroll()) {
                      return sharedMediaLayout.dispatchFastScrollEvent(ev);
                  }
-@@ -191,6 +192,10 @@
-                     return true;
-                 }
                  return super.dispatchTouchEvent(ev);
-+            }
+             }
 +            @Override protected void dispatchDraw(Canvas canvas) {
 +                if (app.nebulagram.ui.NebulaChatLocks.draw(canvas, this)) return;
 +                super.dispatchDraw(canvas);
-             }
++            }
          };
          fragmentView = frameLayout;
+ 
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
-@@ -7511,6 +7511,7 @@
+@@ -7029,6 +7029,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
      }
  
      private boolean onItemLongClick(MessageObject item, View view, int a, boolean allowStoryPreview) {
@@ -361,14 +359,16 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaL
          if (isActionModeShowed || profileActivity.getParentActivity() == null || item == null) {
              return false;
          }
-@@ -7683,6 +7684,7 @@
+@@ -7201,7 +7202,8 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
      }
  
      private void onItemClick(int index, View view, MessageObject message, int a, int selectedMode) {
+-        if (message == null || isGridZooming()) {
 +        if (app.nebulagram.ui.NebulaChatLocks.locked(message)) return;
-         if (message == null || photoVideoChangeColumnsAnimation) {
++        if (message == null || photoVideoChangeColumnsAnimation) {
              return;
          }
+         if (storiesContainer != null && storiesContainer.isReordering()) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java

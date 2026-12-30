@@ -40,7 +40,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMe
 +            return chatTheme == null && nebulaWallpaper() == null && Theme.isWallpaperMotion();
          }
  
-         public void setCurrentTheme(final EmojiThemes chatTheme, TLRPC.WallPaper newWallpaper, boolean animated, Boolean forceDark) {
+         public void setCurrentTheme(final EmojiThemes chatTheme, TLGen_WallPaper newWallpaper, boolean animated, Boolean forceDark) {
 @@ -46683,6 +46695,8 @@
          }
      }

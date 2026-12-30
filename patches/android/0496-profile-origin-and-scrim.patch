@@ -13,11 +13,11 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMe
 @@ -42671,6 +42671,10 @@
          }
  
-         private void openProfile(TLRPC.User user, boolean expandPhoto) {
+         private void openProfile(TLGen_User user, boolean expandPhoto) {
 +            openProfile(user, expandPhoto, null);
 +        }
 +
-+        private void openProfile(TLRPC.User user, boolean expandPhoto, ChatMessageCell origin) {
++        private void openProfile(TLGen_User user, boolean expandPhoto, ChatMessageCell origin) {
              if (user != null) {
                  if (user.id == UserObject.VERIFY) return;
                  if (user.photo == null || user.photo instanceof TLRPC.TL_userProfilePhotoEmpty) {

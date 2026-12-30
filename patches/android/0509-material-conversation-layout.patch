@@ -9,7 +9,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarCo
 +        avatarImageView.setRoundRadius(dp(app.nebulagram.ui.NebulaExpressive.enabled() ? 23 : 21));
          addView(avatarImageView);
          if (avatarClickable) {
-             final TLRPC.Chat chat = parentFragment != null ? parentFragment.getCurrentChat() : null;
+             final TLGen_Chat chat = parentFragment != null ? parentFragment.getCurrentChat() : null;
 @@ -713,6 +713,9 @@
       */
      private int nebulaHeaderColor(int key) {

@@ -125,7 +125,7 @@ index 2eee0d4..51e91c8 100644
 +        if (!nebulaCanUseMessage(message) || currentChat == null || dialog_id != -currentChat.id
 +                || ChatObject.isNotInChat(currentChat) || ChatObject.isChannelAndNotMegaGroup(currentChat)
 +                || ChatObject.isMonoForum(currentChat) || message.isOut() || message.isForwarded()
-+                || !(message.messageOwner.from_id instanceof TLRPC.TL_peerUser)
++                || !(message.messageOwner.from_id instanceof TLGen_Peer_peerUser)
 +                || !app.nebulagram.ui.NebulaMessageMenuSettings.visible(OPTION_REPLY)
 +                || !app.nebulagram.ui.NebulaMessageMenuSettings.visible(OPTION_FORWARD)) {
 +            return 0;
@@ -136,9 +136,9 @@ index 2eee0d4..51e91c8 100644
 +                || UserObject.isService(author) || controller.isFrozen()) {
 +            return 0;
 +        }
-+        TLRPC.User user = controller.getUser(author);
-+        TLRPC.UserFull info = controller.getUserFull(author);
-+        TLRPC.Dialog dialog = controller.dialogs_dict.get(author);
++        TLGen_User user = controller.getUser(author);
++        TLGen_UserFull info = controller.getUserFull(author);
++        TLGen_Dialog dialog = controller.dialogs_dict.get(author);
 +        if (dialog == null || dialog.top_message <= 0 || user == null || info == null
 +                || UserObject.isDeleted(user) || UserObject.isAnonymous(user) || UserObject.isReplyUser(user)
 +                || user.min || user.support || user.bot || user.restricted || user.access_hash == 0
@@ -161,8 +161,8 @@ index 2eee0d4..51e91c8 100644
 +        if (!(source instanceof ChatMessageCell) || ((ChatMessageCell) source).getMessageObject() != message) {
 +            return;
 +        }
-+        TLRPC.DraftMessage draft = getMediaDataController().getDraft(author, 0);
-+        if ((draft != null && !(draft instanceof TLRPC.TL_draftMessageEmpty))
++        TLGen_DraftMessage draft = getMediaDataController().getDraft(author, 0);
++        if ((draft != null && !(draft instanceof TLGen_DraftMessage_draftMessageEmpty))
 +                || getMediaDataController().getDraftVoice(author, 0) != null) {
 +            BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_message,
 +                    app.nebulagram.ui.NebulaText.text("Сначала завершите черновик в личном чате.",

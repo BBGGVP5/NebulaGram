@@ -13,7 +13,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesControll
 @@ -20556,7 +20556,17 @@
      }
  
-     public boolean canAddToForward(TLRPC.Dialog d) {
+     public boolean canAddToForward(TLGen_Dialog d) {
 -        if (d == null) {
 +        return canAddToForward(d, null);
 +    }
@@ -24,14 +24,14 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesControll
 +        return folder != null && folder.alwaysShow.contains(id) && !folder.neverShow.contains(id);
 +    }
 +
-+    private boolean canAddToForward(TLRPC.Dialog d, DialogFilter folder) {
++    private boolean canAddToForward(TLGen_Dialog d, DialogFilter folder) {
 +        if (d == null || (folder != null && folder.locked)) {
              return false;
          }
          if (DialogObject.isEncryptedDialog(d.id)) {
 @@ -20566,7 +20576,7 @@
          if (DialogObject.isChannel(d)) {
-             TLRPC.Chat chat = getChat(-d.id);
+             TLGen_Chat chat = getChat(-d.id);
  
 -            if (ChatObject.isChatCollapsedInCommunity(currentAccount, chat)) {
 +            if (ChatObject.isChatCollapsedInCommunity(currentAccount, chat) && !visibleForwardMember(folder, d.id)) {
@@ -41,7 +41,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesControll
 @@ -20575,7 +20585,7 @@
              }
          } else if (d.id > 0) {
-             TLRPC.User user = getUser(d.id);
+             TLGen_User user = getUser(d.id);
 -            if (ChatObject.isUserCollapsedInCommunity(currentAccount, user)) {
 +            if (ChatObject.isUserCollapsedInCommunity(currentAccount, user) && !visibleForwardMember(folder, d.id)) {
                  canAddToForward = false;

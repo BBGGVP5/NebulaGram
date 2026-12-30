@@ -38,7 +38,7 @@ index 3824891..6745df1 100644
 +            return;
 +        }
  
-         final TLRPC.TL_messages_summarizeText req = new TLRPC.TL_messages_summarizeText();
+         final TLMethod_messages_summarizeText req = new TLMethod_messages_summarizeText();
          req.peer = MessagesController.getInstance(currentAccount).getInputPeer(message.getDialogId());
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/AIEditorAlert.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/AIEditorAlert.java
 index a809543..16c8d06 100644
@@ -60,8 +60,8 @@ index a809543..16c8d06 100644
 +    private int nebulaRequestEpoch;
  
      private boolean loading;
-     private TLRPC.TL_messages_composeMessageWithAI[] lastRequest = new TLRPC.TL_messages_composeMessageWithAI[3];
-     private TLRPC.TL_messages_composeRichMessageWithAI[] lastRequestRich = new TLRPC.TL_messages_composeRichMessageWithAI[3];
+     private TLMethod_messages_composeMessageWithAI[] lastRequest = new TLMethod_messages_composeMessageWithAI[3];
+     private TLMethod_messages_composeRichMessageWithAI[] lastRequestRich = new TLMethod_messages_composeRichMessageWithAI[3];
      private void request() {
          updateAlways(); // [AI-ALWAYS] the subtitle follows the current mode / style / language
 +        if (app.nebulagram.ui.NebulaAiReplacements.editor()) { requestNebula(); return; }
@@ -87,9 +87,9 @@ index a809543..16c8d06 100644
 +        if (tab == TAB_TRANSLATE) instruction = "Translate into " + normalizeLanguage(to_lang) + ". Preserve the meaning and formatting. Return only the translated text.";
 +        else if (tab == TAB_FIX) instruction = "Proofread this text. Preserve its meaning, tone and language. Return only the corrected text.";
 +        else {
-+            final TL_aicompose.AiComposeTone tone = styleTabs.getSelectedTone();
-+            String style = tone instanceof PromptTone ? promptText : tone instanceof TL_aicompose.TL_aiComposeTone ? ((TL_aicompose.TL_aiComposeTone) tone).title
-+                    : tone instanceof TL_aicompose.TL_aiComposeToneDefault ? String.valueOf(((TL_aicompose.TL_aiComposeToneDefault) tone).tone) : "clear and natural";
++            final TLGen_AiComposeTone tone = styleTabs.getSelectedTone();
++            String style = tone instanceof PromptTone ? promptText : tone instanceof TLGen_AiComposeTone_aiComposeTone ? ((TLGen_AiComposeTone_aiComposeTone) tone).title
++                    : tone instanceof TLGen_AiComposeTone_aiComposeToneDefault ? String.valueOf(((TLGen_AiComposeTone_aiComposeToneDefault) tone).tone) : "clear and natural";
 +            instruction = "Rewrite the supplied text using this style: " + style + ". Preserve its meaning and language. Return only the rewritten text.";
 +        }
 +        if (emojify) instruction += " Add suitable emoji.";

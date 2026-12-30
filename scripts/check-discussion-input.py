@@ -137,7 +137,7 @@ for cls in ['GestureCheck','PolicyCheck']:
 
 cell = (native/'ui/Cells/ProfileChannelCell.java').read_text(encoding='utf-8')
 assert 'true, fragment.getCurrentAccount(), resourcesProvider' in cell
-assert 'TL_messages_getHistory' in cell and 'history.limit = 10' in cell and 'specific.id.add(id)' in cell
+assert 'TLMethod_messages_getHistory' in cell and 'history.limit = 10' in cell and 'specific.id.add(MessagesController.getInputMessage(id))' in cell
 assert 'Collections.sort(res.messages,' in cell and 'loading = messageObjects == null;' in cell
 assert 'fetcher.fetch(linkedId, 0);' in profile and 'profileChannelMessageFetcher == fetcher && !isFinished' in profile
 assert 'getChat(nebulaProfileChannelId())' in profile and 'args.putLong("chat_id", linkedChannelId)' in profile

@@ -177,7 +177,7 @@ index 2eee0d4..051861e 100644
 +        }));
 +    }
 +
-     private void searchUserMessages(TLRPC.User user, TLRPC.Chat chat) {
+     private void searchUserMessages(TLGen_User user, TLGen_Chat chat) {
          searchingUserMessages = user;
 @@ -12318,6 +12390,9 @@ public class ChatActivity extends BaseFragment implements
          mentionContainer.getAdapter().searchUsernameOrHashtag(null, 0, null, false, true);

@@ -23,7 +23,7 @@ index 785a56b..d17702c 100644
                  final MessageObject.GroupedMessages group = selectedObjectGroup;
 @@ -47636,16 +47633,10 @@ public class ChatActivity extends BaseFragment implements
          }
-         allowPin = allowPin && message.getId() > 0 && (message.messageOwner.action == null || message.messageOwner.action instanceof TLRPC.TL_messageActionEmpty) && !message.isExpiredStory() && message.type != MessageObject.TYPE_STORY_MENTION;
+         allowPin = allowPin && message.getId() > 0 && (message.messageOwner.action == null || message.messageOwner.action instanceof TLGen_MessageAction_messageActionEmpty) && !message.isExpiredStory() && message.type != MessageObject.TYPE_STORY_MENTION;
          boolean noforwards = isPeerNoForwards() || message.messageOwner.noforwards || getDialogId() == UserObject.VERIFY;
 -        if (app.nebulagram.ui.NebulaAiAvailability.available() && !noforwards && !TextUtils.isEmpty(message.messageOwner.message)) {
 -            items.add(app.nebulagram.ui.NebulaText.text("Спросить ИИ", "Ask AI"));

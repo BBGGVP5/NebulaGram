@@ -1,7 +1,7 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatUnreadCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatUnreadCell.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatUnreadCell.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatUnreadCell.java
-@@ -31,15 +31,30 @@
+@@ -31,15 +31,30 @@ public class ChatUnreadCell extends FrameLayout implements Theme.Colorable {
      private ImageView imageView;
      private FrameLayout backgroundLayout;
      private Theme.ResourcesProvider resourcesProvider;
@@ -34,9 +34,9 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatUnreadCell.ja
  
          imageView = new ImageView(context);
          imageView.setImageResource(R.drawable.ic_ab_new);
-@@ -52,7 +67,13 @@
+@@ -52,7 +67,13 @@ public class ChatUnreadCell extends FrameLayout implements Theme.Colorable {
          textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-         ThemeBind.textColor(textView, Theme.isCompactMode(resourcesProvider) ? Theme.key_chat_compact_actionText : Theme.key_chat_unreadMessagesStartText, resourcesProvider);
+         ThemeBind.textColor(textView, Theme.isCompactMode(resourcesProvider) ? Theme.key_featuredStickers_buttonText : Theme.key_chat_unreadMessagesStartText, resourcesProvider);
          textView.setTypeface(AndroidUtilities.bold());
 -        addView(textView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 32, 0, 32, 0));
 +        textView.setMaxLines(1);
@@ -48,8 +48,8 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatUnreadCell.ja
 +        }
  
          if (Theme.isCompactMode(resourcesProvider)) {
-             // compact mode: a flat strip like compact action cells, no divider shadow and arrow
-@@ -77,9 +98,52 @@
+             // compact mode: a full-width accent band, no divider shadow and arrow
+@@ -77,9 +98,52 @@ public class ChatUnreadCell extends FrameLayout implements Theme.Colorable {
          return backgroundLayout;
      }
  
@@ -106,7 +106,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatUnreadCell.ja
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -10852,7 +10852,7 @@
+@@ -10941,7 +10941,7 @@ public class ChatActivity extends BaseFragment implements
                          cell.invalidate();
                      }
                  } else if (view instanceof ChatUnreadCell) {
@@ -115,17 +115,19 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMe
                  } else if (view instanceof BotAskCell) {
                      view.invalidate();
                  } else if (view instanceof BotHelpCell) {
-@@ -40186,7 +40186,8 @@
+@@ -40633,8 +40633,9 @@ public class ChatActivity extends BaseFragment implements
+                         return false;
                      }
                  });
-             } else if (viewType == 2) {
+-            } else if (type == ChatItemType.UNREAD) {
 -                final ChatUnreadCell unreadCell = new ChatUnreadCell(mContext, themeDelegate);
++            } else if (viewType == 2) {
 +                final ChatUnreadCell unreadCell = new ChatUnreadCell(mContext, themeDelegate,
 +                        app.nebulagram.ui.NebulaAppearance.chatHeader());
                  if (!isCompactMode()) {
                      ThemeBind.textColor(unreadCell.getTextView(), Theme.key_chat_unreadMessagesStartText, themeDelegate);
                      ThemeBind.drawableColorFilter(unreadCell.getBackgroundLayout(), unreadCell.getBackgroundLayout().getBackground(), Theme.key_chat_unreadMessagesStartBackground, themeDelegate, PorterDuff.Mode.MULTIPLY);
-@@ -40833,7 +40834,7 @@
+@@ -41293,7 +41294,7 @@ public class ChatActivity extends BaseFragment implements
                  } else if (view instanceof ChatUnreadCell) {
                      ChatUnreadCell unreadCell = (ChatUnreadCell) view;
                      unreadCell.setText(LocaleController.getString(R.string.UnreadMessages));
@@ -134,8 +136,8 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMe
                      if (createUnreadMessageAfterId != 0) {
                          createUnreadMessageAfterId = 0;
                      }
-@@ -40970,7 +40971,7 @@
-                 actionCell.sideMenuAlpha = getSideMenuAlpha();
+@@ -41428,7 +41429,7 @@ public class ChatActivity extends BaseFragment implements
+                 actionCell.isSideMenued = isSideMenued();
                  actionCell.sideMenuWidth = getSideMenuWidth();
              } else if (holder.itemView instanceof ChatUnreadCell) {
 -                ((ChatUnreadCell) holder.itemView).getTextView().setTranslationX(getSideMenuWidth() / 2f);

@@ -333,7 +333,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaL
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-@@ -408,6 +408,7 @@
+@@ -406,6 +406,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
      private ProfileActionsView actionsView;
      private MessagesController.SavedMusicList savedMusicList;
      private ProfileMusicView musicView;
@@ -341,7 +341,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/
      private ProfileBalanceView balanceView;
      private AnimatedStatusView animatedStatusView;
      private AvatarImageView avatarImage;
-@@ -4323,6 +4324,12 @@
+@@ -3990,6 +3991,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
  //        sharedMediaLayout.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
          if (userId == 0 || imageUpdater == null || myProfile) {
              musicView = new ProfileMusicView(context, resourcesProvider);
@@ -354,7 +354,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/
              balanceView = new ProfileBalanceView(context, resourcesProvider);
              musicView.setTrailingView(balanceView);
              if (buttonsGlass != null) {
-@@ -4365,17 +4372,34 @@
+@@ -4032,17 +4039,34 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                      MediaController.getInstance().currentSavedMusicList = savedMusicList;
                      MediaController.getInstance().getPlaylist().clear();
                      MediaController.getInstance().getPlaylist().addAll(savedMusicList.list);
@@ -392,7 +392,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/
                      case ProfileActionsView.KEY_GIFT:
                          onGiftPermiumClicked();
                          break;
-@@ -6025,6 +6049,10 @@
+@@ -5727,6 +5751,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
          avatarContainer2.addView(overlaysView);
          if (actionsView != null) {
              avatarContainer2.addView(actionsView, LayoutHelper.createFrame(-1, -1));
@@ -403,11 +403,23 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/
          }
          if (musicView != null) {
              avatarContainer2.addView(musicView, LayoutHelper.createFrame(-1, -1));
-@@ -6184,13 +6212,14 @@
+@@ -5881,25 +5909,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
          }
          avatarContainer2.addView(storyView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
          giftsView = new ProfileGiftsView(context, currentAccount, getDialogId(), avatarContainer, avatarImage, resourcesProvider);
 -        giftsView.setBubbles(newDesign);
+-        giftsView.setClubColor(() -> topView != null && topView.hasColorById ? topView.color2 : 0);
+-        // the drops' lenses refract the header's background, drawn where it is under them
+-        giftsView.setLensBackground(canvas -> {
+-            if (topView == null) {
+-                return;
+-            }
+-            getGiftsViewOffset(lensOffset);
+-            canvas.save();
+-            canvas.translate(topView.getX() - lensOffset[0], topView.getY() - lensOffset[1]);
+-            topView.drawForLens(canvas);
+-            canvas.restore();
+-        });
 +        giftsView.setBubbles(newDesign && !app.nebulagram.ui.NebulaAppearance.profileStyle());
          avatarContainer2.addView(giftsView, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
          final View giftsFrontLayer = giftsView.getFrontLayer();
@@ -419,7 +431,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/
          updateProfileData(true);
  
          writeButton = new RLottieImageView(context);
-@@ -6823,16 +6852,60 @@
+@@ -6465,16 +6482,60 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
          if (getActionsExtraHeight() == 0) {
              return dp(168f) + app.nebulagram.ui.NebulaProfileStyle.titleSpacing(isInLandscapeMode);
          }
@@ -429,7 +441,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/
  
      private int getActionsExtraHeight() {
          return getActionsExtraHeight(true);
-+    }
+     }
 +
 +    /**
 +     * NebulaGram, профиль как в iOS: «ещё» открывает меню у ряда кнопок, а не
@@ -473,7 +485,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/
 +        final int count = Math.max(1, actionsView.getActiveCount());
 +        final float padding = AndroidUtilities.dpf2(14);
 +        return (actionsView.getMeasuredWidth() - padding / 2f * (count - 1) - padding * 2f) / count;
-     }
++    }
      private int getActionsExtraHeight(boolean withPills) {
          if (userId != 0 && imageUpdater != null && !myProfile)
              return 0;
@@ -482,11 +494,10 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/
      }
  
      private int getHeaderExtraHeight() {
-@@ -8614,6 +8687,16 @@
-             public void onFactorChanged(int id, float factor, float fraction, FactorAnimator callee) {
+@@ -8294,6 +8355,16 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                  super.onFactorChanged(id, factor, fraction, callee);
                  updateHeaderBar();
-+            }
+             }
 +
 +            @Override
 +            public boolean onTouchEvent(MotionEvent event) {
@@ -496,10 +507,11 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/
 +                    return true;
 +                }
 +                return super.onTouchEvent(event);
-             }
++            }
          };
          simpleActionBar.setTitlesAlpha(0f);
-@@ -12353,7 +12436,8 @@
+         if (!fragmentOpened && !hasMainTabs && playProfileAnimation != 0 && allowProfileAnimation && !disableProfileAnimation) {
+@@ -12101,7 +12172,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
  
      private Drawable getEmojiStatusDrawable(TLRPC.EmojiStatus emojiStatus, boolean switchable, boolean animated) {
          if (emojiStatusDrawable == null) {
@@ -509,7 +521,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/
              if (fragmentViewAttached) {
                  emojiStatusDrawable.attach();
              }
-@@ -12436,11 +12520,12 @@
+@@ -12182,11 +12254,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
              float vh = avatarContainer.getHeight() * avatarContainer.getScaleY();
              actionsView.clipHeight = avatarContainer.getY() + vh;
              actionsView.setAlpha(avatarAnimationProgress);
@@ -525,7 +537,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/
              actionsView.updatePosition(bottom - height, height);
          }
  
-@@ -12466,16 +12551,16 @@
+@@ -12212,16 +12285,16 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
  //            float vh = avatarContainer.getHeight() * avatarContainer.getScaleY();
  //            musicView.clipHeight = avatarContainer.getY() + vh;
              musicView.setAlpha(avatarAnimationProgress);
@@ -545,18 +557,18 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/
          }
      }
  
-@@ -13294,6 +13379,10 @@
-                     }
+@@ -13041,6 +13114,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                      if (getMessagesController().config.walletAvailable.get() && !MessagesController.isSupportUser(user) && !UserObject.isService(user.id)) {
                          otherItem.addSubItem(send_money, R.drawable.ic_gram, LocaleController.getString(R.string.WalletSendMoney));
-+                    }
+                     }
 +                    if (app.nebulagram.ui.NebulaProfileArt.iosProfile() && userInfo != null && userInfo.video_calls_available) {
 +                        // Профиль как в iOS: кнопки видео в ряду нет, она в меню «ещё».
 +                        otherItem.addSubItem(video_call_item, R.drawable.msg_videocall, LocaleController.getString(R.string.VideoCall));
-                     }
++                    }
                      otherItem.addSubItem(start_secret_chat, R.drawable.msg_secret, LocaleController.getString(R.string.StartEncryptedChat));
                      otherItem.setSubItemShown(start_secret_chat, DialogObject.isEmpty(getMessagesController().isUserContactBlocked(userId)));
-@@ -16958,18 +17047,28 @@
+ 
+@@ -16750,7 +16827,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
      private float getOnlineTextViewTranslationXWithOffsets(float onlineX, float ratingPadding) {
          lastOnlineTextViewX = onlineX;
          lastOnlineTextRatingPadding = ratingPadding;
@@ -565,10 +577,10 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/
          final float ratingVisibility = ratingView != null ? ratingView.getVisibilityFactor() : 0;
          return onlineX + ratingPadding * ratingVisibility * (1f - expanded) + Math.max(0, (customPhotoOffset + getRatingViewTranslationXOffset()) * expanded);
      }
- 
+@@ -16758,10 +16835,20 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
      // centered subtitle with star rating keeps its position as it was before accounting for padding
      private float onlineTextRatingPadding, lastOnlineTextRatingPadding;
-+
+ 
 +    /**
 +     * NebulaGram: насколько раскрыто фото для сдвигов строки статуса. У Telegram при
 +     * открытии профиля с раскрытым фото здесь навсегда 1, и «в сети» в свёрнутой шапке
@@ -578,7 +590,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/
 +        if (playProfileAnimation == 2 && (!fragmentOpened || openAnimationInProgress)) return 1f;
 +        return Utilities.clamp01(avatarAnimationProgress >= 1 || playProfileAnimation == 0 || playProfileAnimation == 2 ? currentExpandAnimatorValue : 0);
 +    }
- 
++
      private float lastOnlineTextViewY;
      private float getOnlineTextViewTranslationYWithOffsets(float onlineY) {
          lastOnlineTextViewY = onlineY;
@@ -590,31 +602,31 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java
-@@ -219,6 +219,7 @@
-         super.onAttachedToWindow();
+@@ -250,6 +250,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
+         reduceMotion = AndroidUtilities.getAnimatorDurationScale() == 0f;
  
          NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.starUserGiftsLoaded);
 +        app.nebulagram.ui.NebulaGiftOrbit.attach();
  
          for (Gift gift : gifts) {
              gift.emojiDrawable.addView(this);
-@@ -232,6 +233,7 @@
-         super.onDetachedFromWindow();
+@@ -268,6 +269,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
+         updateListening();
  
          NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.starUserGiftsLoaded);
 +        app.nebulagram.ui.NebulaGiftOrbit.detach();
  
          for (Gift gift : gifts) {
              gift.emojiDrawable.removeView(this);
-@@ -296,6 +298,7 @@
-         public Paint bubblePaint;
+@@ -337,6 +339,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
+         public GiftDropShader drop;
          public AnimatedEmojiDrawable emojiDrawable;
          public AnimatedFloat animatedFloat;
 +        public app.nebulagram.ui.NebulaGiftOrbit.Bubble nebulaBubble;
  
          public final RectF bounds = new RectF();
          public final ButtonBounce bounce = new ButtonBounce(ProfileGiftsView.this);
-@@ -308,6 +311,7 @@
+@@ -352,6 +355,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
              animatedFloat = b.animatedFloat;
              particles = b.particles;
              position = b.position;
@@ -622,7 +634,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.
          }
  
          public void draw(
-@@ -448,6 +452,7 @@
+@@ -553,6 +557,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
                      g.emojiDrawable = AnimatedEmojiDrawable.make(currentAccount, AnimatedEmojiDrawable.CACHE_TYPE_MESSAGES, g.documentId);
                  }
                  g.animatedFloat = new AnimatedFloat(this, 0, 320, null);
@@ -630,7 +642,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.
                  g.animatedFloat.force(0.0f);
                  if (isAttachedToWindow()) {
                      g.emojiDrawable.addView(this);
-@@ -505,6 +510,21 @@
+@@ -622,6 +627,21 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
              }
              return;
          }
@@ -652,24 +664,30 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.
          if (gifts.isEmpty() || expandProgress >= 1.0f || collapseProgress <= 0f) return;
  
          final float realX = avatarContainer.getX();
-@@ -530,6 +550,13 @@
- 
+@@ -648,6 +668,13 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
          float expandScale = expandY / maxExpandY;
          float closedAlpha = Utilities.clamp01((expandY - (AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight())) / dp(50));
-+
+ 
 +        if (app.nebulagram.ui.NebulaGiftOrbit.enabled()) {
 +            canvas.restore();
 +            nebulaPrepareOrbit(acx, acy, aw, ah, realCX, realCY, expandScale, closedAlpha);
 +            nebulaDrawLayer(canvas, false);
 +            return;
 +        }
- 
++
          for (int i = 0; i < gifts.size(); ++i) {
              final Gift gift = gifts.get(i);
-@@ -708,6 +735,286 @@
+             final float enter = gift.animatedFloat.set(1.0f);
+@@ -923,12 +950,294 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
          }
      }
  
+-    @RequiresApi(api = Build.VERSION_CODES.TIRAMISU)
+-    private GiftLightShader light() {
+-        if (lightShader == null) {
+-            lightShader = GiftLightShader.create();
+-            if (lightShader == null) {
+-                lightShader = Boolean.FALSE;
 +    // NebulaGram: подарки в стеклянных пузырях летают по орбите, пульсируют под песню профиля,
 +    // их можно хватать и бросать. Дальняя половина орбиты рисуется за аватаркой, ближняя и
 +    // схваченный пузырь — отдельным слоем поверх неё (nebulaFrontLayer).
@@ -950,13 +968,23 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.
 +        return true;
 +    }
 +
-     public Gift getGiftUnder(float x, float y) {
-         if (bubbles) {
-             // the nearest first; the ones behind the avatar are hidden by it
-@@ -889,6 +1196,9 @@
++    public Gift getGiftUnder(float x, float y) {
++        if (bubbles) {
++            // the nearest first; the ones behind the avatar are hidden by it
++            for (int i = sortedGifts.size() - 1; i >= 0; --i) {
++                final Gift gift = sortedGifts.get(i);
++                if (gift.bubbleAlpha <= 0f || !gift.bounds.contains(x, y)) continue;
++                if (gift.bubbleDepth < 0 && Math.hypot(x - avatarCX, y - avatarCY) < avatarR) continue;
++                return gift;
+             }
+         }
+         return lightShader instanceof GiftLightShader ? (GiftLightShader) lightShader : null;
+@@ -1138,7 +1447,10 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
+ 
      @Override
      public boolean onTouchEvent(MotionEvent event) {
-         if (!active) return false;
+-        if (!active || bubbles) return false;
++        if (!active) return false;
 +        if (app.nebulagram.ui.NebulaGiftOrbit.enabled() && nebulaFrameValid) {
 +            return nebulaTouch(event);
 +        }

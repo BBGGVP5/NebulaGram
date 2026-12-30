@@ -68,32 +68,37 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivity
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/AnimatedFileBuffer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/AnimatedFileBuffer.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/AnimatedFileBuffer.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/AnimatedFileBuffer.java
-@@ -8,6 +8,7 @@
+@@ -5,7 +5,8 @@ import android.graphics.BitmapShader;
+ import android.graphics.Shader;
  
  public class AnimatedFileBuffer {
-     private final BitmapShader[] shader = new BitmapShader[1 + DrawingInBackgroundThreadDrawable.THREAD_COUNT];
+-    private BitmapShader shader;
++    private final BitmapShader[] shader = new BitmapShader[1 + DrawingInBackgroundThreadDrawable.THREAD_COUNT];
 +    private final int[] shaderGeneration = new int[shader.length];
      public final Bitmap bitmap;
      public final int width;
      public final int height;
-@@ -21,8 +22,12 @@
+@@ -18,9 +19,13 @@ public class AnimatedFileBuffer {
+         this.height = bitmap.getHeight();
      }
  
-     public BitmapShader getShader(int index) {
--        if (shader[index] == null) {
+-    public BitmapShader getShader() {
+-        if (shader == null) {
+-            shader = new BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
++    public BitmapShader getShader(int index) {
 +        // The decoder refills a small ring of mutable bitmaps. A popup can still
 +        // hold a display list for a previous frame recorded with this same slot.
 +        int generation = bitmap.getGenerationId();
 +        if (shader[index] == null || shaderGeneration[index] != generation) {
-             shader[index] = new BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
++            shader[index] = new BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
 +            shaderGeneration[index] = generation;
          }
-         return shader[index];
+         return shader;
      }
 diff --git a/TMessagesProj/jni/gifvideo.cpp b/TMessagesProj/jni/gifvideo.cpp
 --- a/TMessagesProj/jni/gifvideo.cpp
 +++ b/TMessagesProj/jni/gifvideo.cpp
-@@ -732,48 +732,37 @@
+@@ -789,49 +789,172 @@ extern "C" JNIEXPORT void JNICALL Java_org_telegram_ui_Components_AnimatedFileNa
      }
  }
  
@@ -103,17 +108,17 @@ diff --git a/TMessagesProj/jni/gifvideo.cpp b/TMessagesProj/jni/gifvideo.cpp
          push_time(env, info, frame, data);
 -        return;
 +        return true;
-+    }
-+    AndroidBitmapInfo bitmapInfo;
-+    if (AndroidBitmap_getInfo(env, bitmap, &bitmapInfo) != ANDROID_BITMAP_RESULT_SUCCESS) {
-+        return false;
      }
-     jint *dataArr = env->GetIntArrayElements(data, 0);
+-    jint *dataArr = env->GetIntArrayElements(data, 0);
 -    int32_t wantedWidth;
 -    int32_t wantedHeight;
 -
--    AndroidBitmapInfo bitmapInfo;
+     AndroidBitmapInfo bitmapInfo;
 -    AndroidBitmap_getInfo(env, bitmap, &bitmapInfo);
++    if (AndroidBitmap_getInfo(env, bitmap, &bitmapInfo) != ANDROID_BITMAP_RESULT_SUCCESS) {
++        return false;
++    }
++    jint *dataArr = env->GetIntArrayElements(data, 0);
 +    if (!dataArr) {
 +        return false;
 +    }
@@ -129,11 +134,8 @@ diff --git a/TMessagesProj/jni/gifvideo.cpp b/TMessagesProj/jni/gifvideo.cpp
 -        wantedHeight = dataArr[1];
 -        dataArr[3] = (jint) (1000 * frame->best_effort_timestamp * av_q2d(info->video_stream->time_base));
 -        if (env->GetArrayLength(data) > 6) {
--            bool isOpaque = (
--                frame->format == AV_PIX_FMT_YUV420P  ||
--                frame->format == AV_PIX_FMT_YUVJ420P ||
--                frame->format == AV_PIX_FMT_YUV444P
--            );
+-            const AVPixFmtDescriptor *desc = av_pix_fmt_desc_get((AVPixelFormat) frame->format);
+-            bool isOpaque = desc != nullptr && !(desc->flags & (AV_PIX_FMT_FLAG_ALPHA | AV_PIX_FMT_FLAG_PAL));
 -            dataArr[6] = isOpaque ? 1 : 0;
 -        }
 -        env->ReleaseIntArrayElements(data, dataArr, 0);
@@ -150,119 +152,132 @@ diff --git a/TMessagesProj/jni/gifvideo.cpp b/TMessagesProj/jni/gifvideo.cpp
      void *pixels;
      if (__builtin_expect(AndroidBitmap_lockPixels(env, bitmap, &pixels) != ANDROID_BITMAP_RESULT_SUCCESS, 0)) {
 -        return;
--    }
--
 +        return false;
-+    }
-+
+     }
+ 
+-    videoframe::writeFrameRgba(info->frameScratch, frame, info->video_dec_ctx, (uint8_t *) pixels, bitmapStride,
+-                               bitmapWidth, bitmapHeight);
 +    // A successful read alone does not mean the reused output bitmap was updated.
 +    bool written = false;
-     SwsContext* sws_ctx = nullptr;
-     if (frame->format > AV_PIX_FMT_NONE && frame->format < AV_PIX_FMT_NB && frame->format != AV_PIX_FMT_YUVA420P) {
-         sws_ctx = info->sws_ctx_holder.get(
-@@ -799,17 +788,17 @@
- 
-         int32_t dst_stride[1];
-         dst_stride[0] = bitmapStride;
--        sws_scale(sws_ctx,
++    SwsContext* sws_ctx = nullptr;
++    if (frame->format > AV_PIX_FMT_NONE && frame->format < AV_PIX_FMT_NB && frame->format != AV_PIX_FMT_YUVA420P) {
++        sws_ctx = info->sws_ctx_holder.get(
++            frame->width,
++            frame->height,
++            (AVPixelFormat) frame->format,
++            bitmapWidth,
++            bitmapHeight,
++            AV_PIX_FMT_RGBA);
++    } else if (info->video_dec_ctx->pix_fmt > AV_PIX_FMT_NONE && info->video_dec_ctx->pix_fmt < AV_PIX_FMT_NB && frame->format != AV_PIX_FMT_YUVA420P) {
++        sws_ctx = info->sws_ctx_holder.get(
++            info->video_dec_ctx->width,
++            info->video_dec_ctx->height,
++            info->video_dec_ctx->pix_fmt,
++            bitmapWidth,
++            bitmapHeight,
++            AV_PIX_FMT_RGBA);
++    }
++
++    if (sws_ctx != nullptr && ((intptr_t) pixels) % 16 == 0) {
++        uint8_t __attribute__ ((aligned (16))) *dst_data[1];
++        dst_data[0] = (uint8_t *) pixels;
++
++        int32_t dst_stride[1];
++        dst_stride[0] = bitmapStride;
 +        written = sws_scale(sws_ctx,
-             frame->data,
-             frame->linesize,
-             0,
-             frame->height,
-             dst_data,
-             dst_stride
--        );
++            frame->data,
++            frame->linesize,
++            0,
++            frame->height,
++            dst_data,
++            dst_stride
 +        ) == bitmapHeight;
-     } else if (frame->width == bitmapWidth && frame->height == bitmapHeight) {
-         if (frame->format == AV_PIX_FMT_YUVA420P) {
--            libyuv::I420AlphaToARGBMatrix(
++    } else if (frame->width == bitmapWidth && frame->height == bitmapHeight) {
++        if (frame->format == AV_PIX_FMT_YUVA420P) {
 +            written = libyuv::I420AlphaToARGBMatrix(
-                 frame->data[0], frame->linesize[0],
-                 frame->data[2], frame->linesize[2],
-                 frame->data[1], frame->linesize[1],
-@@ -820,9 +809,9 @@
-                 bitmapWidth,
-                 bitmapHeight,
-                 1
--            );
++                frame->data[0], frame->linesize[0],
++                frame->data[2], frame->linesize[2],
++                frame->data[1], frame->linesize[1],
++                frame->data[3], frame->linesize[3],
++                (uint8_t *) pixels,
++                bitmapStride,
++                &libyuv::kYvuI601Constants,
++                bitmapWidth,
++                bitmapHeight,
++                1
 +            ) == 0;
-         } else if (frame->format == AV_PIX_FMT_YUV444P) {
--            libyuv::H444ToARGB(
++        } else if (frame->format == AV_PIX_FMT_YUV444P) {
 +            written = libyuv::H444ToARGB(
-                 frame->data[0], frame->linesize[0],
-                 frame->data[2], frame->linesize[2],
-                 frame->data[1], frame->linesize[1],
-@@ -830,10 +819,10 @@
-                 bitmapStride,
-                 bitmapWidth,
-                 bitmapHeight
--            );
++                frame->data[0], frame->linesize[0],
++                frame->data[2], frame->linesize[2],
++                frame->data[1], frame->linesize[1],
++                (uint8_t *) pixels,
++                bitmapStride,
++                bitmapWidth,
++                bitmapHeight
 +            ) == 0;
-         } else if (frame->format == AV_PIX_FMT_YUV420P || frame->format == AV_PIX_FMT_YUVJ420P) {
-             if (frame->colorspace == AVColorSpace::AVCOL_SPC_BT709) {
--                libyuv::H420ToARGB(
++        } else if (frame->format == AV_PIX_FMT_YUV420P || frame->format == AV_PIX_FMT_YUVJ420P) {
++            if (frame->colorspace == AVColorSpace::AVCOL_SPC_BT709) {
 +                written = libyuv::H420ToARGB(
-                     frame->data[0], frame->linesize[0],
-                     frame->data[2], frame->linesize[2],
-                     frame->data[1], frame->linesize[1],
-@@ -841,9 +830,9 @@
-                     bitmapStride,
-                     bitmapWidth,
-                     bitmapHeight
--                );
++                    frame->data[0], frame->linesize[0],
++                    frame->data[2], frame->linesize[2],
++                    frame->data[1], frame->linesize[1],
++                    (uint8_t *) pixels,
++                    bitmapStride,
++                    bitmapWidth,
++                    bitmapHeight
 +                ) == 0;
-             } else {
--                libyuv::I420ToARGB(
++            } else {
 +                written = libyuv::I420ToARGB(
-                     frame->data[0], frame->linesize[0],
-                     frame->data[2], frame->linesize[2],
-                     frame->data[1], frame->linesize[1],
-@@ -851,16 +840,16 @@
-                     bitmapStride,
-                     bitmapWidth,
-                     bitmapHeight
--                );
++                    frame->data[0], frame->linesize[0],
++                    frame->data[2], frame->linesize[2],
++                    frame->data[1], frame->linesize[1],
++                    (uint8_t *) pixels,
++                    bitmapStride,
++                    bitmapWidth,
++                    bitmapHeight
 +                ) == 0;
-             }
-         } else if (frame->format == AV_PIX_FMT_BGRA) {
--            libyuv::ABGRToARGB(
++            }
++        } else if (frame->format == AV_PIX_FMT_BGRA) {
 +            written = libyuv::ABGRToARGB(
-                 frame->data[0], frame->linesize[0],
-                 (uint8_t *) pixels,
-                 bitmapStride,
-                 bitmapWidth,
-                 bitmapHeight
--            );
++                frame->data[0], frame->linesize[0],
++                (uint8_t *) pixels,
++                bitmapStride,
++                bitmapWidth,
++                bitmapHeight
 +            ) == 0;
-         }
-     } else if (sws_ctx != nullptr && ((intptr_t) pixels) % 16 != 0) {
-         // fallback if pixels not aligned
-@@ -870,17 +859,17 @@
-         if (alignedBuf != nullptr) {
-             uint8_t *dst_data[1] = { alignedBuf };
-             int32_t dst_stride[1] = { alignedStride };
--            sws_scale(sws_ctx,
++        }
++    } else if (sws_ctx != nullptr && ((intptr_t) pixels) % 16 != 0) {
++        // fallback if pixels not aligned
++        int alignedStride = FFALIGN(bitmapWidth * 4, 16);
++        int bufSize = alignedStride * bitmapHeight;
++        uint8_t *alignedBuf = (uint8_t *) av_malloc(bufSize);
++        if (alignedBuf != nullptr) {
++            uint8_t *dst_data[1] = { alignedBuf };
++            int32_t dst_stride[1] = { alignedStride };
 +            written = sws_scale(sws_ctx,
-                       frame->data,
-                       frame->linesize,
-                       0,
-                       frame->height,
-                       dst_data,
-                       dst_stride
--            );
--            if (alignedStride == bitmapStride) {
++                      frame->data,
++                      frame->linesize,
++                      0,
++                      frame->height,
++                      dst_data,
++                      dst_stride
 +            ) == bitmapHeight;
 +            if (written && alignedStride == bitmapStride) {
-                 memcpy(pixels, alignedBuf, bufSize);
--            } else {
++                memcpy(pixels, alignedBuf, bufSize);
 +            } else if (written) {
-                 uint8_t *src = alignedBuf;
-                 uint8_t *dst = (uint8_t *) pixels;
-                 int copyStride = bitmapWidth * 4;
-@@ -894,7 +883,21 @@
-         }
-     }
++                uint8_t *src = alignedBuf;
++                uint8_t *dst = (uint8_t *) pixels;
++                int copyStride = bitmapWidth * 4;
++                for (int i = 0; i < bitmapHeight; i++) {
++                    memcpy(dst, src, copyStride);
++                    src += alignedStride;
++                    dst += bitmapStride;
++                }
++            }
++            av_free(alignedBuf);
++        }
++    }
  
 -    AndroidBitmap_unlockPixels(env, bitmap);
 +    if (AndroidBitmap_unlockPixels(env, bitmap) != ANDROID_BITMAP_RESULT_SUCCESS || !written) {
@@ -283,7 +298,7 @@ diff --git a/TMessagesProj/jni/gifvideo.cpp b/TMessagesProj/jni/gifvideo.cpp
  }
  
  extern "C" JNIEXPORT int JNICALL Java_org_telegram_ui_Components_AnimatedFileNative_nGetFrameAtTime(JNIEnv *env, jclass clazz, jlong ptr, jlong ms, jobject bitmap, jintArray data) {
-@@ -924,16 +927,14 @@
+@@ -861,16 +984,14 @@ extern "C" JNIEXPORT int JNICALL Java_org_telegram_ui_Components_AnimatedFileNat
              // Eof: target lies at/after the last frame -> emit the last frame we
              // held. Aborted/Error: give up with no frame.
              if (st == VideoFrameReader::Status::Eof && haveHeld) {
@@ -302,7 +317,7 @@ diff --git a/TMessagesProj/jni/gifvideo.cpp b/TMessagesProj/jni/gifvideo.cpp
              break;
          }
  
-@@ -993,11 +994,7 @@
+@@ -930,11 +1051,7 @@ extern "C" JNIEXPORT jint JNICALL Java_org_telegram_ui_Components_AnimatedFileNa
      }
  
      AVFrame *frame = info->reader->frame();

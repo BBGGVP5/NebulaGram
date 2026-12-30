@@ -1,5 +1,7 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextUtils;
@@ -24,7 +26,7 @@ public final class NebulaNavigation {
     }
 
     /** SpoilersTextView reveals only the phone on tap; the username stays readable. */
-    public static CharSequence privateSubtitle(TLRPC.User user) {
+    public static CharSequence privateSubtitle(TLGen_User user) {
         SpannableStringBuilder text = new SpannableStringBuilder();
         if (user != null && !TextUtils.isEmpty(user.phone)) {
             text.append(PhoneFormat.getInstance().format("+" + user.phone));

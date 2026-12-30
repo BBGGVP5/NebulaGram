@@ -1,8 +1,7 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
-index cc7eb63..9c8580e 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
-@@ -130,6 +130,8 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+@@ -159,6 +159,8 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
      private int zoomPointerId2 = -1;
  
      private boolean pinchZoomActive;
@@ -11,7 +10,7 @@ index cc7eb63..9c8580e 100644
      private boolean heavyOperationsStopped;
      private float previousWindowBrightness = Float.NaN;
      private int textureViewSize;
-@@ -285,6 +287,11 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+@@ -408,6 +410,11 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
          addView(muteImageView, LayoutHelper.createFrame(48, 48, Gravity.CENTER));
  
          textureView.setOnTouchListener(this::handleZoomTouch);
@@ -23,15 +22,41 @@ index cc7eb63..9c8580e 100644
          super.setVisibility(INVISIBLE);
      }
  
-@@ -293,6 +300,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+@@ -416,28 +423,11 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
              BlurredBackgroundDrawableViewFactory factory,
              BlurredBackgroundColorProvider colorProvider
      ) {
+-        // one glass island per button: a mostly opaque fixed surface, a light rim and a hairline
+-        final boolean dark = resourcesProvider != null && resourcesProvider.isDark();
+-        final BlurredBackgroundColorProvider base = colorProvider;
+-        colorProvider = new BlurredBackgroundColorProvider() {
+-            @Override public int getShadowColor() { return base.getShadowColor(); }
+-            @Override public int getBackgroundColor() { // on the front light: Night lighter, Day one light grey for all
+-                return ColorUtils.blendARGB(ChatActivityEnterView.vmIslandSurface(base.getBackgroundColor(), dark), dark ? ChatActivityEnterView.VM_FLASH_NIGHT : ChatActivityEnterView.VM_FLASH_DAY, frontLight.getAlpha());
+-            }
+-            @Override public int getStrokeColorTop() { final int c = base.getStrokeColorTop(); return Color.alpha(c) != 0 ? c : dark ? 0x1FFFFFFF : 0x4DFFFFFF; }
+-            @Override public int getStrokeColorBottom() { final int c = base.getStrokeColorBottom(); return Color.alpha(c) != 0 ? c : dark ? 0x12FFFFFF : 0x2EFFFFFF; }
+-            @Override public int getOutlineColor() { return dark ? 0x24FFFFFF : 0x17000000; }
+-            @Override public float getOutlineWidth() { return Math.max(1f, AndroidUtilities.dpf2(.5f)); }
+-        };
+-        shapeGlass = factory.create(shapeIsland, colorProvider);
+-        shapeGlass.setPadding(0);
+-        shapeIsland.setGlass(shapeGlass);
+-        for (View button : new View[]{flashButton, switchCameraButton, dualButton}) {
+-            BlurredBackgroundDrawable island = factory.create(button, colorProvider);
+-            island.setPadding(dp(3));
+-            island.setRadius(dp(ISLAND / 2f));
+-            button.setBackground(island);
+-        }
 +        nebulaZoomSlider.setGlass(factory, colorProvider);
-         BlurredBackgroundDrawable drawable = factory.create(buttonsLayout, colorProvider);
-         drawable.setPadding(dp(6));
-         drawable.setRadius(dp(21));
-@@ -1041,6 +1049,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
++        BlurredBackgroundDrawable drawable = factory.create(buttonsLayout, colorProvider);
++        drawable.setPadding(dp(6));
++        drawable.setRadius(dp(21));
++        buttonsLayout.setBackground(drawable);
+     }
+ 
+     @Override
+@@ -2712,6 +2702,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                  && stateInfo.canControlCamera()
                  && !cameraFlipInProgress;
          switchCameraButton.setEnabled(cameraControls);
@@ -39,15 +64,15 @@ index cc7eb63..9c8580e 100644
          flashButton.setEnabled(cameraControls
                  && capabilities != null
                  && capabilities.getFlashType() != RoundVideoSession.FlashType.NONE);
-@@ -1104,6 +1113,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+@@ -2782,6 +2773,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                              1f
                      );
              session.setZoom(zoomProgress);
 +            syncNebulaZoomSlider();
+             if (!dualOn) zoomDial.holdDial(1f + zoomProgress * (Math.max(1.01f, maximumZoomRatio) - 1f));
              return true;
          }
-         if (event.getActionMasked() == MotionEvent.ACTION_POINTER_UP && pinchZoomActive) {
-@@ -1144,10 +1154,47 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+@@ -2824,10 +2816,47 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
          zoomResetAnimator.addUpdateListener(animation -> {
              zoomProgress = (float) animation.getAnimatedValue();
              if (session != null) session.setZoom(zoomProgress);

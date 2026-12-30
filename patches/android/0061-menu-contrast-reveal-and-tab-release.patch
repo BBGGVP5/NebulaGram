@@ -253,7 +253,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MessageSeenView.java b/
          ThemeBind.textColor(titleView, Theme.key_actionBarDefaultSubmenuItem);
 +        titleView.setTextColor((app.nebulagram.ui.NebulaMenuStyle.enabled() ? app.nebulagram.ui.NebulaChatColors.foreground(Theme.getColor(Theme.key_actionBarDefaultSubmenuItem), app.nebulagram.ui.NebulaMenuStyle.surface(null)) : Theme.getColor(Theme.key_actionBarDefaultSubmenuItem)));
  
-         TLRPC.TL_messages_getMessageReadParticipants req = new TLRPC.TL_messages_getMessageReadParticipants();
+         TLMethod_messages_getMessageReadParticipants req = new TLMethod_messages_getMessageReadParticipants();
          req.msg_id = messageObject.getId();
 @@ -395,6 +396,7 @@
              nameView.setEllipsizeByGradient(!LocaleController.isRTL);

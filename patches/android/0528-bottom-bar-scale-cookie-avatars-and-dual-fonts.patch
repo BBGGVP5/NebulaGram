@@ -23,7 +23,7 @@ index 96c8e02..952c7b6 100644
 +                canvas.restoreToCount(save);
 +                return drawn;
 +            }
-             boolean forum = currentParentObject instanceof TLRPC.Chat && ((TLRPC.Chat) currentParentObject).forum;
+             boolean forum = currentParentObject instanceof TLGen_Chat && ((TLGen_Chat) currentParentObject).forum;
              {
                  // Четыре угла, а не один радиус: форма фото профиля ими и
 @@ -2552,6 +2569,8 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg

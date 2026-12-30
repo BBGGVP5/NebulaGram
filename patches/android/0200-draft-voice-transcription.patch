@@ -1,8 +1,7 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-index 73acf79..e443159 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-@@ -1531,6 +1531,73 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -1568,6 +1568,73 @@ public class ChatActivityEnterView extends FrameLayout implements
      private Drawable cameraDrawable;
      private Drawable sendDrawable;
      private RectF pauseRect = new RectF();
@@ -76,7 +75,7 @@ index 73acf79..e443159 100644
      private android.graphics.Rect sendRect = new Rect();
      private android.graphics.Rect rect = new Rect();
  
-@@ -2168,6 +2235,23 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -2378,6 +2445,23 @@ public class ChatActivityEnterView extends FrameLayout implements
                  periodDrawable.draw(canvas);
                  canvas.restore();
              }
@@ -98,9 +97,9 @@ index 73acf79..e443159 100644
 +                canvas.drawText(nebulaVoicePending ? "…" : "Aa", nebulaAaRect.centerX(), baseline, nebulaAaText);
 +            }
              drawNewVoiceOverlay(canvas);
-         }
- 
-@@ -2724,12 +2808,24 @@ public class ChatActivityEnterView extends FrameLayout implements
+             vmDrawTrimDust(canvas);
+             vmDrawDust(canvas, this); // the deleted circle's dust tornado into the trash
+@@ -2949,12 +3033,24 @@ public class ChatActivityEnterView extends FrameLayout implements
          }
  
          private boolean oncePressed;
@@ -125,7 +124,7 @@ index 73acf79..e443159 100644
  
              // [DICTATION] while locked, tapping the "→A" target switches the recording to dictation
              // [DICTATION] (disabled by design: locking a recording hides the A pill — no tap-to-dictate while locked)
-@@ -2887,6 +2983,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -3147,6 +3243,7 @@ public class ChatActivityEnterView extends FrameLayout implements
  
              @Override
              protected int getVirtualViewAt(float x, float y) {
@@ -133,7 +132,7 @@ index 73acf79..e443159 100644
                  if (sendButtonVisible && recordCircle != null && pauseRect.contains(x, y)) {
                      return 2;
                  }
-@@ -2898,6 +2995,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -3158,6 +3255,7 @@ public class ChatActivityEnterView extends FrameLayout implements
  
              @Override
              protected void getVisibleVirtualViews(List<Integer> list) {
@@ -141,7 +140,7 @@ index 73acf79..e443159 100644
                  if (sendButtonVisible) {
                      list.add(2);
                  }
-@@ -2908,7 +3006,14 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -3168,7 +3266,14 @@ public class ChatActivityEnterView extends FrameLayout implements
  
              @Override
              protected void onPopulateNodeForVirtualView(int id, @NonNull AccessibilityNodeInfoCompat info) {
@@ -157,7 +156,7 @@ index 73acf79..e443159 100644
                      rect.set((int) pauseRect.left, (int) pauseRect.top, (int) pauseRect.right, (int) pauseRect.bottom);
                      info.setBoundsInParent(rect);
                      info.setText(getString(transformToSeekbar > .5f ? R.string.AccActionResume : R.string.AccActionPause));
-@@ -2921,6 +3026,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -3181,6 +3286,7 @@ public class ChatActivityEnterView extends FrameLayout implements
  
              @Override
              protected boolean onPerformActionForVirtualView(int id, int action, @Nullable Bundle args) {
@@ -165,15 +164,15 @@ index 73acf79..e443159 100644
                  return true;
              }
          }
-@@ -5586,6 +5692,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -5937,6 +6043,7 @@ public class ChatActivityEnterView extends FrameLayout implements
      }
  
      private void resetRecordedState() {
 +        nebulaCancelVoiceTranscription();
+         if (vmMorphActive && vmToPreview) { vmSnapStrip(); vmSnapMs = SystemClock.uptimeMillis(); }
+         vmResetStop(true); // the preview is gone (trash / sent): its islands leave with it
          if (audioTimelineView != null) {
-             audioTimelineView.setPlaying(false);
-         }
-@@ -10960,6 +11067,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -11371,6 +11478,7 @@ public class ChatActivityEnterView extends FrameLayout implements
      }
  
      public void onDestroy() {
@@ -181,7 +180,7 @@ index 73acf79..e443159 100644
          aiAlwaysCancel(false); // [AI-ALWAYS]
          if (voiceLive != null) { // [VOICE-LIVE]
              voiceLive.onDestroy();
-@@ -11124,6 +11232,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -11536,6 +11644,7 @@ public class ChatActivityEnterView extends FrameLayout implements
      private Runnable hideKeyboardRunnable;
  
      public void onPause() {
@@ -189,7 +188,7 @@ index 73acf79..e443159 100644
          if (nebulaDraftTranslation != null) nebulaDraftTranslation.stop();
          isPaused = true;
          if (voiceLive != null) voiceLive.dispose("chat paused"); // [VOICE-LIVE]
-@@ -11204,6 +11313,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -11762,6 +11871,7 @@ public class ChatActivityEnterView extends FrameLayout implements
      }
  
      public void setDialogId(long id, int account) {
@@ -197,7 +196,7 @@ index 73acf79..e443159 100644
          if (nebulaDraftTranslation != null) nebulaDraftTranslation.stop();
          dialog_id = id;
          AndroidUtilities.runOnUIThread(this::updateAiAlways); // [AI-ALWAYS] after the account switch below
-@@ -18336,6 +18446,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -20021,6 +20131,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                  return;
              }
              pausePreviewPendingUntil = 0; // [VOICE-PAUSE-FLICKER]
@@ -205,7 +204,7 @@ index 73acf79..e443159 100644
              if (recordingAudioVideo) {
                  recordingAudioVideo = false;
                  if (id == NotificationCenter.recordStopped) {
-@@ -18366,6 +18477,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -20051,6 +20162,7 @@ public class ChatActivityEnterView extends FrameLayout implements
              if (guid != recordingGuid) {
                  return;
              }
@@ -213,7 +212,7 @@ index 73acf79..e443159 100644
              boolean audio = (Boolean) args[1];
              isInVideoMode = !audio;
              if (audioVideoSendButton != null) {
-@@ -18396,6 +18508,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -20081,6 +20193,7 @@ public class ChatActivityEnterView extends FrameLayout implements
              }
          } else if (id == NotificationCenter.recordResumed) {
              pausePreviewPendingUntil = 0; // [VOICE-PAUSE-FLICKER]
@@ -221,7 +220,7 @@ index 73acf79..e443159 100644
              audioToSend = null;
              videoToSendMessageObject = null;
              if (recordTimerView != null) {
-@@ -18509,6 +18622,10 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -20200,6 +20313,10 @@ public class ChatActivityEnterView extends FrameLayout implements
                          // the field and its islands are simply there, on the same frame
                          if (!destroyed && audioToSend != null) ensureVoiceLive().sync();
                      }

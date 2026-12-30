@@ -1,5 +1,7 @@
 package app.nebulagram.ui;
 
+import org.telegram.tlgen.*;
+
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -38,7 +40,7 @@ public final class NebulaControlsPreview extends View {
         super(context);
         this.kind = kind;
         profileEmoji.setCurrentAccount(account);
-        TLRPC.User user = UserConfig.getInstance(UserConfig.selectedAccount).getCurrentUser();
+        TLGen_User user = UserConfig.getInstance(UserConfig.selectedAccount).getCurrentUser();
         if (user != null) {
             name = UserObject.getUserName(user);
             avatar.setForUserOrChat(user, new AvatarDrawable(user));
@@ -128,7 +130,7 @@ public final class NebulaControlsPreview extends View {
         return 278 + (NebulaAppearance.profileChannel() ? 82 : 0) + 46 + 50 * infoRows() + 12;
     }
 
-    private MessagesController.PeerColor peerColor(TLRPC.User user) {
+    private MessagesController.PeerColor peerColor(TLGen_User user) {
         if (!NebulaAppearance.profileBackground() || user == null) return null;
         MessagesController.PeerColor peer = MessagesController.PeerColor.fromCollectible(user.emoji_status);
         MessagesController.PeerColors colors = MessagesController.getInstance(account).profilePeerColors;
@@ -145,7 +147,7 @@ public final class NebulaControlsPreview extends View {
     private void drawProfile(Canvas c, NebulaTheme t, float w) {
         final boolean dark = Theme.isCurrentThemeDark();
         final float h = getHeight(), header = dp(268);
-        TLRPC.User user = UserConfig.getInstance(account).getCurrentUser();
+        TLGen_User user = UserConfig.getInstance(account).getCurrentUser();
         MessagesController.PeerColor peer = peerColor(user);
         final boolean styled = NebulaAppearance.profileStyle();
         final boolean photo = NebulaAppearance.profilePhotoBanner() && cover.hasImageSet();
