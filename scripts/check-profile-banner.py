@@ -78,7 +78,7 @@ contracts = {
  public final android.graphics.RectF region=new android.graphics.RectF();public android.graphics.RectF getDrawRegion(){return region;}
  public void setImageCoords(float xx,float yy,float ww,float hh){x=xx;y=yy;w=ww;h=hh;}
  public void setImageCoords(android.graphics.RectF r){setImageCoords(r.left,r.top,r.width(),r.height());}
- public void draw(android.graphics.Canvas c,Object ignored){draws++;lastDrawAlpha=alpha;if(throwDraw||draws==failAtDraw)throw new IllegalStateException("test draw failure");}}""",
+ public boolean drawNebulaImage(android.graphics.Canvas c){draws++;lastDrawAlpha=alpha;if(throwDraw||draws==failAtDraw)throw new IllegalStateException("test draw failure");return loaded;}}""",
  'org/telegram/ui/Components/ProfileActionsView.java': """package org.telegram.ui.Components;public class ProfileActionsView extends android.view.View {
   public static final int MODE_MY_PROFILE=6, MODE_BOT=2;public int mode=1;
  public int color;public boolean byId;public ProfileActionsView(android.content.Context c,int h){super(c);}

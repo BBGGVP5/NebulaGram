@@ -50,6 +50,8 @@ assert len(wave_guards) == 2
 program = r"""
 public class NativeRecordingGeometry {
  static float density;
+ static boolean video;
+ static boolean vmVideoMode(){return video;}
  static float lerp(float a,float b,float t){return a+(b-a)*t;}
  static float clamp01(float a){return Math.max(0,Math.min(1,a));}
  static int dp(float d){return (int)Math.ceil(d*density);}
@@ -84,12 +86,14 @@ public class NativeRecordingGeometry {
  public static void main(String[] args) {
   NativeRecordingGeometry checkCenter=new NativeRecordingGeometry();
   int count=0;
+  for(boolean videoMode:new boolean[]{false,true})
   for(float d:new float[]{1f,1.25f,1.5f,2f,2.625f,3f,3.5f,4f})
    for(int width:new int[]{260,320,390,800})
     for(float a:new float[]{0f,.2f,.5f,.8f,1f})
      for(float progress:new float[]{.05f,.25f,.5f,.75f,1f})
       for(float slide:new float[]{.2f,.5f,.7f,1f})
        for(float exit:new float[]{0f,.3f,.6f,1f}) {
+        video=videoMode;
         density=d;
         int w=dp(width), cx=checkCenter.recordingControlCenter(w,0f);
         check(cx==w-AndroidUtilities.dp2(26),"unobstructed native button centre");

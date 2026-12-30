@@ -6,6 +6,12 @@ from pathlib import Path
 
 root = Path(sys.argv[1]) / 'TMessagesProj/src/main/java/org/telegram'
 source = (root / 'messenger/ImageReceiver.java').read_text(encoding="utf-8")
+# Replaying the viewer window into a backdrop can expose the chat behind a SurfaceView.
+viewer = (root / 'ui/PhotoViewer.java').read_text(encoding="utf-8")
+assert 'viewer.windowView.getRootView() == root' in viewer
+for surface in ('NebulaMenuBackdrop.java', 'NebulaSheetSurface.java'):
+    code = (root.parents[1] / 'app/nebulagram/ui' / surface).read_text(encoding="utf-8")
+    assert code.index('PhotoViewer.isViewerWindow(anchor.getRootView())') < code.index('root.draw('), surface
 sheet = (root / 'ui/Components/ChatAttachAlert.java').read_text(encoding="utf-8")
 assert 'super.onStart();\n        keepChatVideo();' in sheet
 assert 'receiver.endNebulaVideoOverlay();\n        nebulaPlaying.clear();' in sheet

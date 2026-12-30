@@ -29,7 +29,7 @@ class PreparationTests(unittest.TestCase):
                 module.fresh_destination(link, root)
 
     def test_rejects_stale_or_missing_version(self):
-        for contents in ['APP_VERSION_NAME=12.10.6', 'APP_VERSION_NAME=13.0.1', 'APP_VERSION_NAME=13.0.2', 'APP_VERSION_NAME=13.0.3', 'APP_VERSION_NAME=12.10.4', 'APP_VERSION_NAME=12.10.5', 'APP_VERSION_NAME=13.1.1', 'APP_VERSION_NAME=13.2.1', 'APP_VERSION_NAME=13.2.2', 'APP_VERSION_NAME=13.4.3', 'APP_VERSION_NAME=13.5.0', 'APP_VERSION_NAME=13.4.6', '# APP_VERSION_NAME=13.5.0', '']:
+        for contents in ['APP_VERSION_NAME=12.10.6', 'APP_VERSION_NAME=13.0.1', 'APP_VERSION_NAME=13.0.2', 'APP_VERSION_NAME=13.0.3', 'APP_VERSION_NAME=12.10.4', 'APP_VERSION_NAME=12.10.5', 'APP_VERSION_NAME=13.1.1', 'APP_VERSION_NAME=13.2.1', 'APP_VERSION_NAME=13.2.2', 'APP_VERSION_NAME=13.4.3', 'APP_VERSION_NAME=13.4.6', '# APP_VERSION_NAME=13.5.0', '']:
             with self.assertRaises(ValueError):
                 module.version(contents)
         self.assertEqual(module.version('APP_VERSION_NAME=13.5.0\nAPP_VERSION_CODE=7494'), '13.5.0')

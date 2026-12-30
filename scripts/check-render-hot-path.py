@@ -222,6 +222,9 @@ class GlassPrefsCheck {
   check(NebulaContrast.legible(-1,0xfefafafa)==0xff000000,"white on white");
   check(NebulaContrast.legible(0xff000000,0xfe242a2f)==-1,"dark on dark");
   check(NebulaContrast.legible(0x99ffffff,0xff121212)==0x99ffffff,"preserve readable ink and fade");
+  check(NebulaContrast.legible(0xfffafafa,0xffb7b7b7)==0xff000000,"bot keyboard on light service fill");
+  check(NebulaContrast.legible(0x99ffffff,0xfff8f8f8)==0x99000000,"disabled inline action keeps its opacity");
+  check(NebulaContrast.legible(0xff95ef89,0xff0f1b0f)==0xff95ef89,"keep readable success button");
   check(NebulaContrast.legible(0,0xff000000)==0,"do not reveal hidden text");
   for(String q:new String[]{"User_Name","@User_Name","https://t.me/User_Name/","telegram.me/User_Name","t.me/User_Name"})
    check("User_Name".equals(NebulaPeerSearch.handle(q)),"handle "+q);
