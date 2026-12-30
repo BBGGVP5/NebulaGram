@@ -164,6 +164,13 @@ public class Check {
 class TLRPC {static class Dialog{long id;int folder_id,pinnedNum,last_message_date;boolean pinned;Dialog(long id,int date){this.id=id;last_message_date=date;}}static class TL_dialogFolder extends Dialog{TL_dialogFolder(){super(-100,0);}}}
 class DialogObject{static long getLastMessageOrDraftDate(TLRPC.Dialog d,Object draft){return d.last_message_date;}}
 class MediaDataController{Object getDraft(long id,int topic){return null;}}
+class NebulaTasks{static long user(int account){return account+1;}}
+class NebulaAwaitReply{
+ static boolean loaded=true;
+ static void index(){throw new AssertionError();}
+ static Set<String> overdue=new HashSet<>();
+ WAITING
+}
 class NebulaLocalPins{
  static Map<Integer,NebulaLocalPinStore.Snapshot> states=new HashMap<>();static NebulaLocalPinStore.Snapshot empty=new NebulaLocalPinStore(new NebulaLocalPinStore.Storage(){public String read(long n){return "";}public boolean write(long n,String v){return true;}}).read(1);
  static NebulaLocalPinStore.Snapshot snapshot(int account){return states.getOrDefault(account,empty);}
@@ -183,6 +190,10 @@ class MessagesController {
  MessagesController m=new MessagesController();List<TLRPC.Dialog>v=new ArrayList<>();v.add(new TLRPC.Dialog(1,40));v.add(new TLRPC.Dialog(2,50));v.add(new TLRPC.Dialog(3,70));v.add(new TLRPC.Dialog(6,100));
  TLRPC.Dialog a=new TLRPC.Dialog(7,1),b=new TLRPC.Dialog(8,1);a.pinned=b.pinned=true;a.pinnedNum=3;b.pinnedNum=2;v.add(a);v.add(b);v.add(new TLRPC.TL_dialogFolder());
  Collections.sort(v,m.dialogComparator);check(ids(v).equals(Arrays.asList(-100L,7L,8L,2L,1L,6L,3L)));
+ NebulaAwaitReply.overdue.add("1:3");
+ Collections.sort(v,m.dialogComparator);check(ids(v).equals(Arrays.asList(-100L,7L,8L,3L,2L,1L,6L)));
+ check(NebulaAwaitReply.compare(1,3,6)==0);
+ NebulaAwaitReply.overdue.clear();
  m.sortingDialogFilter=new DialogFilter(25);m.sortingDialogFilter.pinnedDialogs.put(6L,0);Collections.sort(v,m.dialogDateComparator);check(ids(v).equals(Arrays.asList(-100L,6L,3L,2L,1L,7L,8L)));
  for(TLRPC.Dialog x:v)for(TLRPC.Dialog y:v)for(TLRPC.Dialog z:v){int xy=m.dialogComparator.compare(x,y),yz=m.dialogComparator.compare(y,z);if(xy<0&&yz<0)check(m.dialogComparator.compare(x,z)<0);}
  store.setEnabled(1,false);NebulaLocalPins.states.put(0,store.read(1));Collections.sort(v,m.dialogComparator);check(ids(v).equals(Arrays.asList(-100L,7L,8L,6L,3L,2L,1L)));
@@ -191,6 +202,8 @@ class MessagesController {
  System.out.println("Actual native comparators: native pins first, separate root/filter ranks, unchanged native flags, transitivity, disabled mode and account isolation passed");
  }}
 '''
+        waiting = (ui / 'NebulaAwaitReply.java').read_text(encoding='utf-8')
+        source = source.replace('WAITING', unit(waiting, 'public static synchronized int compare('))
         source = source.replace('SCOPE', unit(adapter, 'public static String scope(')).replace('COMPARE', unit(adapter, 'public static int compare('))
         source = source.replace('DATE', unit(native, 'private final Comparator<TLRPC.Dialog> dialogDateComparator')).replace('ROOT', unit(native, 'private Comparator<TLRPC.Dialog> dialogComparator'))
         path = work / 'MessagesController.java'; path.write_text(source, encoding='utf-8')
