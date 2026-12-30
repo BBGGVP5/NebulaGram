@@ -24,6 +24,11 @@ public final class NebulaMenuReveal {
     private final Rect contentBounds = new Rect();
     private final Rect screen = new Rect();
     private final Path clip = new Path();
+    private final NebulaFlow.Neck neck = new NebulaFlow.Neck();
+    private final Path skin = new Path();
+    private int style;
+    private float growth, closeGrowth;
+    private boolean shaped;
     private final Matrix contentTransform = new Matrix();
     private final Matrix inverseContentTransform = new Matrix();
     private final int[] location = new int[2];
@@ -116,6 +121,7 @@ public final class NebulaMenuReveal {
         began = false;
     }
     public void begin() {
+        style = Math.min(3, NebulaGlass.value("flow", 0));
         stopTouch(); removeOriginListener(); began = true; originResolved = false; progress = 0; clockStart = 0; closing = false;
         clearFocus();
         host.setScaleX(1); host.setScaleY(1); host.setAlpha(0);
@@ -213,6 +219,25 @@ public final class NebulaMenuReveal {
             frame.content = 1;
             return;
         }
+        if (style != 3) {
+            float w = host.getWidth(), h = host.getHeight();
+            float t = closing ? closeGrowth * (1 - closeProgress * closeProgress * (3 - 2 * closeProgress))
+                    : NebulaFlow.response(progress, style);
+            growth = t;
+            float size = style == NebulaFlow.CASCADE ? .92f + .08f*t : t;
+            float travel = style == NebulaFlow.CASCADE ? .93f + .07f*t : t;
+            float drop = style == NebulaFlow.DROP ? .425f : 1;
+            frame.width = NebulaFlow.mix(seedWidth*drop, w, size);
+            frame.height = NebulaFlow.mix(seedHeight*drop, h, size);
+            frame.x = NebulaFlow.mix(originX, w/2, travel);
+            frame.y = NebulaFlow.mix(originY, h/2, travel);
+            frame.radius = NebulaFlow.mix(seedRadius*drop, NebulaMenuStyle.radius(), NebulaFlow.clamp(size));
+            frame.content = closing ? closeFrame.content * NebulaFlow.clamp(1 - closeProgress * 3.5f)
+                    : NebulaFlow.clamp((t - .30f) / .70f);
+            frame.alpha = closing ? closeFrame.alpha * NebulaFlow.clamp(t * 5)
+                    : style == NebulaFlow.CASCADE ? NebulaFlow.clamp(t*3) : 1;
+            return;
+        }
         if (closing) NebulaMenuBubble.closing(frame, closeFrame, closeProgress,
                 host.getWidth(), host.getHeight(), originX, originY, seedWidth,seedHeight,seedRadius);
         else NebulaMenuBubble.openingWithin(frame, progress, host.getWidth(), host.getHeight(),
@@ -235,7 +260,15 @@ public final class NebulaMenuReveal {
         bounds.top -= Math.max(0, -y); bounds.bottom += Math.max(0, y);
         return progress == 1 ? NebulaMenuStyle.radius() : frame.radius;
     }
+    public void drawSurface(Canvas canvas, Drawable drawable) {
+        if (!shaped) { drawable.draw(canvas); return; }
+        int save = canvas.save();
+        canvas.clipPath(skin);
+        drawable.draw(canvas);
+        canvas.restoreToCount(save);
+    }
     public void applyBounds(Rect rect, Drawable material) {
+        shaped = false;
         if (material instanceof BlurredBackgroundDrawable) {
             float pull = (float) Math.hypot(pullX, pullY) / AndroidUtilities.dp(9);
             float lift = Math.min(1f, pull + Math.abs(1f - progress));
@@ -244,6 +277,19 @@ public final class NebulaMenuReveal {
         if (pullX == 0 && pullY == 0 && progress == 1) return;
         float radius = shape(rect);
         rect.set(Math.round(bounds.left), Math.round(bounds.top), Math.round(bounds.right), Math.round(bounds.bottom));
+        if (style == NebulaFlow.DROP && viewportReady && morphEnabled && progress != 1
+                && neck.trace(bounds.centerX(), bounds.centerY(), bounds.width()/2, bounds.height()/2,
+                radius, originX, originY, seedRadius, growth)) {
+            shaped = true;
+            skin.rewind();
+            skin.moveTo(neck.xs[0], neck.ys[0]);
+            for (int i=1; i<NebulaFlow.Neck.COUNT; i++) skin.lineTo(neck.xs[i],neck.ys[i]);
+            skin.close();
+            // The material is a single uninterrupted sample across both lobes.
+            rect.set((int)Math.floor(neck.left), (int)Math.floor(neck.top),
+                    (int)Math.ceil(neck.right), (int)Math.ceil(neck.bottom));
+            radius = 0;
+        }
         setMaterialRadius(material,radius);
         if (material instanceof BlurredBackgroundDrawable) {
             BlurredBackgroundDrawable glass = (BlurredBackgroundDrawable) material;
@@ -264,7 +310,7 @@ public final class NebulaMenuReveal {
         contentBounds.set(padding, padding, host.getMeasuredWidth()-padding, host.getMeasuredHeight()-padding);
         float radius = shape(contentBounds);
         clip.rewind(); clip.addRoundRect(bounds, radius, radius, Path.Direction.CW);
-        canvas.clipPath(clip);
+        canvas.clipPath(shaped ? skin : clip);
         if (frame.content < 1) canvas.saveLayerAlpha(bounds, Math.round(frame.content * 255));
         // Map the content's padded edges to the same stretched edges as the glass.
         // Clipping alone left the labels/icons stationary under a moving surface.
@@ -319,7 +365,7 @@ public final class NebulaMenuReveal {
         // в первом кадре, уводила закрытие в чужой угол.
         locateOrigin(false);
         closeProgress = 0; closeStart = progress;
-        updateFrame(); closeFrame.copy(frame);
+        updateFrame(); closeFrame.copy(frame); closeGrowth = growth;
         closing = true;
     }
     public void setCloseProgress(float value) {

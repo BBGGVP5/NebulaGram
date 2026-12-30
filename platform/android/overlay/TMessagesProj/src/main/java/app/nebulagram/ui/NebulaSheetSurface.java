@@ -168,6 +168,13 @@ public final class NebulaSheetSurface implements View.OnAttachStateChangeListene
         return true;
     }
 
+    public boolean drawFloating(Canvas canvas, Rect bounds, float radius) {
+        if (!LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR)
+                || !GlassEngine.getCurrentGlassSettings().isBlurEnabled) return false;
+        materials[0].setRadius(radius);
+        return draw(canvas, bounds, 0, 0, 255, 0);
+    }
+
     private BlurredBackgroundDrawable tray;
     private float trayRadius = -1;
     private int trayColor;

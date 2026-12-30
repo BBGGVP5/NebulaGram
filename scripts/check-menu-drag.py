@@ -22,6 +22,7 @@ reveal = (ui/'NebulaMenuReveal.java').read_text(encoding='utf-8')
 source = r'''
 import app.nebulagram.ui.NebulaMenuMotion;
 import app.nebulagram.ui.NebulaMenuBubble;
+import app.nebulagram.ui.NebulaFlow;
 public class CheckMenuDrag {
  static void near(float actual,float expected,String why) {
   if(Math.abs(actual-expected)>.001f) throw new AssertionError(why+": "+actual+" != "+expected);
@@ -45,6 +46,7 @@ public class CheckMenuDrag {
   void transform(Matrix matrix){x=matrix.x(x);y=matrix.y(y);}
  }
  static class Reveal {
+  int style; float growth,closeGrowth;
   Host host=new Host();float progress=1,pullX,pullY,originX=240,originY=0,seed=48,seedWidth=48,seedHeight=48,seedRadius=24,closeProgress;
   Rect screen=new Rect();boolean closing,viewportReady=true,morphEnabled=true;NebulaMenuBubble.Frame frame=new NebulaMenuBubble.Frame(),closeFrame=new NebulaMenuBubble.Frame();
   Matrix contentTransform=new Matrix(),inverseContentTransform=new Matrix();
@@ -107,7 +109,7 @@ source = source.replace('METHODS', '\n'.join(method(reveal, signature) for signa
     ['private void updateFrame(', 'private void updateContentTransform(', 'public MotionEvent contentTouchEvent(']))
 target = work / 'CheckMenuDrag.java'
 target.write_text(source, encoding='utf-8')
-subprocess.run(['javac','-encoding','UTF-8','-d',str(work),str(target),str(ui/'NebulaMenuMotion.java'),str(ui/'NebulaMenuBubble.java')],check=True)
+subprocess.run(['javac','-encoding','UTF-8','-d',str(work),str(target),str(ui/'NebulaMenuMotion.java'),str(ui/'NebulaMenuBubble.java'),str(ui/'NebulaFlow.java')],check=True)
 subprocess.run(['java','-cp',str(work),'CheckMenuDrag'],check=True)
 assert 'canvas.concat(contentTransform)' in reveal
 assert 'contentTransform.invert(inverseContentTransform)' in reveal

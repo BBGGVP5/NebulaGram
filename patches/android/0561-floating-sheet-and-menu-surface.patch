@@ -1,0 +1,66 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
+@@ -555,7 +555,7 @@
+                     }
+                     nebulaReveal.applyBounds(AndroidUtilities.rectTmp2, backgroundDrawable);
+                     backgroundDrawable.setBounds(AndroidUtilities.rectTmp2);
+-                    backgroundDrawable.draw(canvas);
++                    nebulaReveal.drawSurface(canvas, backgroundDrawable);
+                     if (clipChildren) {
+                         AndroidUtilities.rectTmp2.left += bgPaddings.left;
+                         AndroidUtilities.rectTmp2.top += bgPaddings.top;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BottomSheet.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BottomSheet.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BottomSheet.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BottomSheet.java
+@@ -1575,9 +1575,17 @@
+             containerView.setBackgroundDrawable(shadowDrawable);
+             containerView.setPadding(backgroundPaddingLeft, (applyTopPadding ? dp(8) : 0) + backgroundPaddingTop - 1, backgroundPaddingLeft, (applyBottomPadding ? dp(8) : 0));
+         }
++        // Standard choices and scrolling forms can share the floating detents.
++        // Custom controllers (camera, editors and IME) keep their own gesture owner.
++        android.app.Activity flowOwner = AndroidUtilities.findActivity(getContext());
++        boolean floating = getClass() == BottomSheet.class && !focusable && useBackgroundTopPadding
++                && canDismissWithSwipe() && flowOwner != null && useNebulaSheetGlass()
++                && app.nebulagram.ui.NebulaMenuStyle.enabled() && containerView.getChildCount() == 0
++                && ((customView == null && items != null && items.length > 0 && !multipleLinesTitle)
++                || (customView instanceof android.widget.ScrollView && title == null));
+         if (useNebulaSheetGlass() && app.nebulagram.ui.NebulaMenuStyle.enabled()
+                 && !(shadowDrawable instanceof app.nebulagram.ui.NebulaSheetDrawable)) {
+-            android.app.Activity owner = AndroidUtilities.findActivity(getContext());
++            android.app.Activity owner = floating ? null : flowOwner;
+             if (owner != null) {
+                 Drawable previous = shadowDrawable;
+                 shadowDrawable = new app.nebulagram.ui.NebulaSheetDrawable(previous, containerView,
+@@ -1673,6 +1681,31 @@
+                     itemViews.add(cell);
+                 }
+             }
++        }
++
++        if (floating) {
++            android.widget.ScrollView scroller;
++            if (customView != null) {
++                containerView.removeView(customView);
++                scroller = (android.widget.ScrollView) customView;
++            } else {
++                scroller = new android.widget.ScrollView(getContext());
++                FrameLayout choices = new FrameLayout(getContext());
++                while (containerView.getChildCount() > 0) {
++                    View row = containerView.getChildAt(0);
++                    containerView.removeViewAt(0);
++                    choices.addView(row);
++                }
++                scroller.addView(choices);
++            }
++            allowNestedScroll = false;
++            canDismissWithSwipe = false;
++            containerView.setBackground(null);
++            containerView.setPadding(backgroundPaddingLeft, 0, backgroundPaddingLeft, 0);
++            containerView.addView(new app.nebulagram.ui.NebulaFloatingSheet(getContext(), scroller,
++                    flowOwner.getWindow().getDecorView(), resourcesProvider,
++                    canDismissWithTouchOutside() ? this::onDismissWithTouchOutside : null),
++                    LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+         }
+ 
+         if (attachedFragment != null) {

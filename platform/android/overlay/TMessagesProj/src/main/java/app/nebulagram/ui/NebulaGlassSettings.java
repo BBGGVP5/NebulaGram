@@ -75,6 +75,19 @@ public final class NebulaGlassSettings {
                 preview.invalidate();
             }).show());
         card.add(quality);
+        String[] motionNames = {NebulaText.text("Капля", "Droplet"), NebulaText.text("Плавно", "Smooth"),
+                NebulaText.text("По очереди", "Staggered"), NebulaText.text("Классика", "Classic")};
+        NebulaRow motion = new NebulaRow(c).icon(R.drawable.nebula_cupertino_sliders);
+        motion.title(NebulaText.text("Раскрытие меню", "Menu motion"))
+                .value(motionNames[Math.min(3, NebulaGlass.value("flow", 0))]);
+        motion.trailing(NebulaRow.TRAIL_CHEVRON).withClick(v -> new NebulaDialog.Builder(c)
+                .setTitle(NebulaText.text("Раскрытие меню", "Menu motion"))
+                .setSelectedIndex(Math.min(3, NebulaGlass.value("flow", 0)))
+                .setItems(motionNames, (dialog, which) -> {
+                    NebulaGlass.setValue("flow", which);
+                    motion.value(motionNames[which]);
+                }).show());
+        card.add(motion);
         card.add(NebulaExtras.toggle(c, R.drawable.nebula_cupertino_sliders,
                 NebulaText.text("Анимации стекла", "Glass animations"), null,
                 NebulaAppearance.liquidAnimations(), value -> { NebulaAppearance.setLiquidAnimations(value); preview.invalidate(); }));

@@ -19,7 +19,7 @@ public final class NebulaMenuCascade {
     static final float SPAN = .7f;
     static final float WAVE = 4f;
 
-    public static boolean enabled() { return NebulaFeatureSettings.enabled(KEY); }
+    public static boolean enabled() { return NebulaGlass.value("flow", 0) == NebulaFlow.CASCADE || NebulaFeatureSettings.enabled(KEY); }
 
     /** Progress 0..1 of item {@code index} of {@code count} at menu progress {@code t}. */
     static float item(float t, int index, int count) {

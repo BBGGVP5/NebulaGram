@@ -26,6 +26,7 @@ source = r'''
 import java.lang.ref.WeakReference;
 import app.nebulagram.ui.NebulaMenuMotion;
 import app.nebulagram.ui.NebulaMenuBubble;
+import app.nebulagram.ui.NebulaFlow;
 public class CheckMenuFeedback {
  static void check(boolean b,String why){if(!b)throw new AssertionError(why);}
  static class Observer {
@@ -51,7 +52,9 @@ public class CheckMenuFeedback {
   Observer getViewTreeObserver(){return observer;} void invalidate(){}
   int getItemsCount(){return 0;}View getItemAt(int i){return this;}Object getParent(){return this;}
  }
+ static class NebulaGlass { static int value(String key,int fallback){return 3;} } // classic reference motion
  static class Reveal {
+  int style; float growth,closeGrowth;
   View host=new View(); WeakReference<View> anchor;
   float anchorX,anchorY;
   float progress=1,originX,originY,originShareX,originShareY,seed,seedWidth,seedHeight,seedRadius,closeProgress,closeStart,clockStart;
@@ -165,7 +168,7 @@ source = source.replace('android.os.SystemClock.uptimeMillis()', 'uptimeMillis()
 source = source.replace('android.graphics.Outline','Outline').replace('android.os.Build.VERSION','Build.VERSION')
 target = work / 'CheckMenuFeedback.java'
 target.write_text(source, encoding='utf-8')
-subprocess.run(['javac', '-encoding', 'UTF-8', '-d', str(work), str(target), str(ui / 'NebulaMenuMotion.java'), str(ui / 'NebulaMenuBubble.java')], check=True)
+subprocess.run(['javac', '-encoding', 'UTF-8', '-d', str(work), str(target), str(ui / 'NebulaMenuMotion.java'), str(ui / 'NebulaMenuBubble.java'),str(ui/'NebulaFlow.java')], check=True)
 subprocess.run(['java', '-cp', str(work), 'CheckMenuFeedback'], check=True)
 
 style = (ui / 'NebulaMenuStyle.java').read_text()
