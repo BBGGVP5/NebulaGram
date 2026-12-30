@@ -1,0 +1,19 @@
+diff --git a/TMessagesProj/src/main/res/raw/liquid_glass_arrow_shader.agsl b/TMessagesProj/src/main/res/raw/liquid_glass_arrow_shader.agsl
+--- a/TMessagesProj/src/main/res/raw/liquid_glass_arrow_shader.agsl
++++ b/TMessagesProj/src/main/res/raw/liquid_glass_arrow_shader.agsl
+@@ -87,6 +87,15 @@
+     // Central differences give the bevel the same slope on opposing corners.
+     float2 g = float2(sdShape(p + float2(0.5, 0.0)) - sdShape(p - float2(0.5, 0.0)), sdShape(p + float2(0.0, 0.5)) - sdShape(p - float2(0.0, 0.5)));
+     float2 n = g / max(length(g), 0.001);
++    // The nearest side flips at the arrow's axis. Gradually steer both
++    // normals along the axis there, or the two sides sample unrelated pixels.
++    float2 q = p - arrow_axis.xy;
++    float2 axis = arrow_axis.zw;
++    float sideways = abs(q.x * axis.y - q.y * axis.x);
++    float span = max(1.0, min(arrow.w, arrow.x + band * 0.5));
++    float tipWeight = (1.0 - smoothstep(0.0, span, sideways))
++                    * smoothstep(-band, 0.0, dot(q, axis));
++    n = mix(n, axis, tipWeight);
+     float edge = clamp(-sd / band, 0.0, 1.0);
+     uv -= n * nebulaLensOffset(edge, band, refract_intensity, refract_index);
+     // A broad lens, with two off-axis reflections inside the surface.
