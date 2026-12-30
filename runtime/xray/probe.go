@@ -257,7 +257,7 @@ func requestThroughHandler(ctx context.Context, handler outbound.Handler, physic
 			downReader, downWriter := pipe.New(pipe.WithSizeLimit(64 * 1024))
 			conn := cnc.NewConnection(cnc.ConnectionInputMulti(upWriter), cnc.ConnectionOutputMulti(downReader))
 			connections.connections = append(connections.connections, conn)
-			streamCtx := session.ContextWithOutbounds(ctx, []*session.Outbound{{Target: destination, OriginalTarget: destination, Tag: tag}})
+			streamCtx := session.ContextWithOutbound(ctx, &session.Outbound{Target: destination, OriginalTarget: destination, Tag: tag})
 			streamCtx = session.ContextWithContent(streamCtx, new(session.Content))
 			connections.workers.Add(1)
 			go func() {

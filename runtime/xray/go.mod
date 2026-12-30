@@ -7,7 +7,7 @@ require (
 	// the repository stays self-contained.
 	github.com/nebulagram/nebulagram/core v0.0.0
 	// Pinned native VLESS/VMess multiplex and embedding APIs.
-	github.com/xtls/xray-core v1.260327.1-0.20261222153708-cb0b20ee851d
+	github.com/xtls/xray-core v1.260327.1-0.20261230062847-d58322b5b82d
 	google.golang.org/protobuf v1.36.12
 )
 

@@ -1,0 +1,127 @@
+diff --git a/submodules/InstantPageUI/Sources/InstantPageInlineButton.swift b/submodules/InstantPageUI/Sources/InstantPageInlineButton.swift
+--- a/submodules/InstantPageUI/Sources/InstantPageInlineButton.swift
++++ b/submodules/InstantPageUI/Sources/InstantPageInlineButton.swift
+@@ -2,6 +2,7 @@ import Foundation
+ import UIKit
+ import CoreText
+ import TelegramCore
++import TelegramPresentationData
+ import TextFormat
+ import RichTextButtonIcons
+ 
+@@ -461,10 +462,8 @@ public func instantPageButtonColors(
+         fill = theme.buttonSuccessBackgroundColor
+         label = theme.buttonSuccessForegroundColor
+     }
+-    if isDisabled {
+-        return (fill, label.withMultipliedAlpha(0.4))
+-    }
+-    return (fill, label)
++    let ink = nebulaReadableInk(label, on: nebulaSurface(fill, over: theme.pageBackgroundColor))
++    return (fill, isDisabled ? ink.withMultipliedAlpha(0.4) : ink)
+ }
+ 
+ /// The fill a pressed pill shows. A plain pill keeps the host's `panelHighlightedBackgroundColor` (a
+diff --git a/submodules/TelegramUI/Components/Chat/ChatButtonKeyboardInputNode/Sources/ChatButtonKeyboardInputNode.swift b/submodules/TelegramUI/Components/Chat/ChatButtonKeyboardInputNode/Sources/ChatButtonKeyboardInputNode.swift
+--- a/submodules/TelegramUI/Components/Chat/ChatButtonKeyboardInputNode/Sources/ChatButtonKeyboardInputNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatButtonKeyboardInputNode/Sources/ChatButtonKeyboardInputNode.swift
+@@ -98,6 +98,8 @@ private final class ChatButtonKeyboardInputButtonNode: HighlightTrackingButtonNo
+             self.backgroundView.tintColor = theme.overallDarkAppearance ? UIColor(white: 1.0, alpha: 0.25) : UIColor(white: 1.0, alpha: 0.85)
+         }
+         
++        let surface = nebulaSurface(self.backgroundView.tintColor, over: theme.chat.inputButtonPanel.panelBackgroundColor)
++        titleColor = nebulaReadableInk(titleColor, on: surface)
+         let title = NSAttributedString(string: button.title, font: Font.regular(16.0), textColor: titleColor, paragraphAlignment: .center)
+         
+         self.textNode.attributedText = title
+@@ -122,6 +124,7 @@ private final class ChatButtonKeyboardInputButtonNode: HighlightTrackingButtonNo
+                 self.addSubnode(iconNode)
+             }
+             self.iconNode?.image = iconImage
++            self.iconNode?.customTintColor = titleColor
+         } else if let iconNode = self.iconNode {
+             iconNode.removeFromSupernode()
+             self.iconNode = nil
+@@ -162,7 +165,7 @@ private final class ChatButtonKeyboardInputButtonNode: HighlightTrackingButtonNo
+                         content: animationContent,
+                         size: iconSize,
+                         placeholderColor: theme.overallDarkAppearance ? UIColor(white: 1.0, alpha: 0.1) : UIColor(white: 0.0, alpha: 0.1),
+-                        themeColor: theme.list.itemPrimaryTextColor,
++                        themeColor: titleColor,
+                         loopMode: .count(0)
+                     ),
+                     isVisibleForAnimations: true,
+diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageActionButtonsNode/Sources/ChatMessageActionButtonsNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageActionButtonsNode/Sources/ChatMessageActionButtonsNode.swift
+--- a/submodules/TelegramUI/Components/Chat/ChatMessageActionButtonsNode/Sources/ChatMessageActionButtonsNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatMessageActionButtonsNode/Sources/ChatMessageActionButtonsNode.swift
+@@ -446,14 +446,24 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
+             let isGlass = !bubbleCorners.bubbleMode
+             
+             var titleColor = bubbleVariableColor(variableColor: messageTheme.actionButtonsTextColor, wallpaper: theme.wallpaper)
+-            if isGlass, let color = button.style?.color {
+-                // A styled capsule is tinted with its colour: on the night theme the accent is white, so a primary
+-                // button takes the colour the theme pairs with its accent.
+-                if case .primary = color {
+-                    titleColor = theme.theme.list.itemCheckColors.foregroundColor
+-                } else {
+-                    titleColor = .white
++            if let color = button.style?.color {
++                let fill: UIColor
++                switch color {
++                case .primary:
++                    fill = theme.theme.list.itemAccentColor
++                    if isGlass {
++                        titleColor = theme.theme.list.itemCheckColors.foregroundColor
++                    }
++                case .danger:
++                    fill = theme.theme.contextMenu.destructiveColor
++                    if isGlass { titleColor = .white }
++                case .success:
++                    fill = theme.theme.list.freeTextSuccessColor
++                    if isGlass { titleColor = .white }
+                 }
++                let tint = fill.withMultipliedAlpha(isGlass ? chatMessageBubblelessGlassTintAlpha : 0.7)
++                let surface = nebulaSurface(tint, over: theme.theme.list.plainBackgroundColor)
++                titleColor = nebulaReadableInk(titleColor, on: surface)
+             }
+             if case .disabled = button.action {
+                 // inlineButtonTypeDisabled reads as present-but-unavailable, not absent.
+@@ -462,7 +472,7 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
+ 
+             var isStarsPayment = false
+             let iconImage: UIImage?
+-            var tintColor: UIColor?
++            var tintColor: UIColor? = button.style?.color == nil ? nil : titleColor
+             if let customIcon = customInfo?.icon {
+                 switch customIcon {
+                 case .suggestedPostReject:
+diff --git a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
+--- a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
+@@ -850,7 +850,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+         
+         self.menuButtonIconNode = MenuIconNode()
+         self.menuButtonIconNode.isUserInteractionEnabled = false
+-        self.menuButtonIconNode.customColor = presentationInterfaceState.theme.chat.inputPanel.actionControlForegroundColor
++        self.menuButtonIconNode.customColor = nebulaReadableInk(presentationInterfaceState.theme.chat.inputPanel.actionControlForegroundColor, on: presentationInterfaceState.theme.list.itemCheckColors.fillColor)
+         self.menuButtonTextNode = ImmediateTextNode()
+         
+         self.startButton = SolidRoundedButtonNode(title: presentationInterfaceState.strings.Bot_Start, theme: SolidRoundedButtonTheme(theme: presentationInterfaceState.theme), glass: true, glassInset: true, height: 50.0, cornerRadius: 50.0 * 0.5, isShimmering: true)
+@@ -2377,7 +2377,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+                 self.menuButtonIconNode.enqueueState(.menu, animated: false)
+             }
+             if themeUpdated || isFirstTime {
+-                self.menuButtonIconNode.customColor = interfaceState.theme.chat.inputPanel.actionControlForegroundColor
++                self.menuButtonIconNode.customColor = nebulaReadableInk(interfaceState.theme.chat.inputPanel.actionControlForegroundColor, on: interfaceState.theme.list.itemCheckColors.fillColor)
+                 self.startButton.updateTheme(SolidRoundedButtonTheme(theme: interfaceState.theme))
+                 
+                 self.sendAsCloseIconView.image = generateImage(CGSize(width: 34.0, height: 34.0), rotatedContext: { size, context in
+@@ -2418,7 +2418,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+             
+             buttonTitleUpdated = self.menuButtonTextNode.attributedText != nil && self.menuButtonTextNode.attributedText?.string != buttonTitle
+             
+-            self.menuButtonTextNode.attributedText = NSAttributedString(string: buttonTitle, font: Font.with(size: 15.0, design: .round, weight: .semibold, traits: []), textColor: interfaceState.theme.chat.inputPanel.actionControlForegroundColor)
++            self.menuButtonTextNode.attributedText = NSAttributedString(string: buttonTitle, font: Font.with(size: 15.0, design: .round, weight: .semibold, traits: []), textColor: nebulaReadableInk(interfaceState.theme.chat.inputPanel.actionControlForegroundColor, on: interfaceState.theme.list.itemCheckColors.fillColor))
+             self.menuButton.accessibilityLabel = self.menuButtonTextNode.attributedText?.string
+             if #available(iOS 18.0, *) {
+                 // The commands list opens and closes under the button (`menuButtonPressed`); a web app button only opens
