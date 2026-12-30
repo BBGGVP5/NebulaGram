@@ -750,6 +750,9 @@ for text in ["", "+123", "id: x", "1.0", "0", "001", "4503599627370496", "999999
         for key in ('floatingChatHeader', 'centeredChatHeader', 'adaptiveChatHeader'):
             assert '!material && NebulaSettingsStore.shared.' + key in title_component
         assert 'self.nebulaWasMaterial != material' in title_component
+        assert 'let containerWidth = nebulaChatTitleWidth(' in title_component
+        assert 'title: titleSize.width + titleLeftIconsWidth + titleRightIconsWidth' in title_component
+        assert 'activityMeasureSubtitleNode' not in title_component
         assert 'availableSize.width - leadingWidth' in title_component
         assert 'host.addSubview(self.containerNode.view)' in avatar and avatar.count('self.addSubnode(self.containerNode)') == 2
         assert 'if self.nebulaShowsMenu { return self.nebulaMore }' in avatar
@@ -820,6 +823,24 @@ for text in ["", "+123", "id: x", "1.0", "0", "001", "4503599627370496", "999999
         assert 'strongSelf.videoNode === owner' in media and 'self.nebulaPendingDetach?.cancel()' in media
         assert 'if nativeLens || meshLens { nebulaSheen.isHidden = true }' in glass
         if args.swift:
+            start = title_component.index('private func nebulaChatTitleWidth(')
+            title_width = title_component[start:title_component.index('\n}', start) + 2]
+            title_test = temp / 'ChatTitleWidthCheck.swift'
+            title_test.write_text('import Foundation\n' + title_width + '''
+for available: CGFloat in [0, 22, 64, 144, 212, 400] {
+    func width(_ title: CGFloat, _ subtitle: CGFloat, _ adaptive: Bool = true) -> CGFloat {
+        return nebulaChatTitleWidth(available: available, title: title, subtitle: subtitle, inset: 14, adaptive: adaptive)
+    }
+    precondition(width(12, 0) == min(available, 64))
+    precondition(width(55, 37) == min(available, 83))
+    precondition(width(55, 96.2) == min(available, 125))
+    precondition(width(155, 44) == min(available, 183))
+    precondition(width(20, 440) == available)
+    precondition(width(80, 60, false) == available)
+}
+''', encoding='utf-8')
+            subprocess.run(['swift', str(title_test)], check=True)
+            print('OK: chat title adapts to name, icons, status and available width')
             curve = mesh[mesh.index('private func a('):mesh.index('private struct GlassMeshCacheKey')]
             distance = mesh[mesh.index('public func roundedRectSDF'):mesh.index('/// Generates a glass mesh')]
             lens_test = temp / 'LensCheck.swift'
