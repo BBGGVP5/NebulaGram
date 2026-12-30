@@ -7,14 +7,13 @@ import tempfile
 
 tree = Path(sys.argv[1])
 shader = (tree/'TMessagesProj/src/main/res/raw/liquid_glass_shader.agsl').read_text(encoding='utf-8')
-start = shader.index('float nebulaEdgeLimit(')
+start = shader.index('float nebulaLensOffset(')
 end = shader.index('\n}', start) + 2
 helper = re.sub(r'(\d+\.\d+)', r'\1f', shader[start:end])
-# Ensure the tested bound is actually consumed, and skip lens work in the center.
-assert 'limit / max(length(displacement), 0.001)' in shader
 arrow = (tree/'TMessagesProj/src/main/res/raw/liquid_glass_arrow_shader.agsl').read_text(encoding='utf-8')
 for program in [shader, arrow]:
     assert shader[start:end] in program
+    assert 'uv -= n * nebulaLensOffset(edge, band, refract_intensity, refract_index);' in program
     assert program.count('img.eval(') == 1
     assert 'if (sd > -band)' in program and 'nebulaLighting * adaptive' in program
     assert 'outColor.rgb' in program and 'float4(sampleColor)' in program
@@ -26,15 +25,17 @@ source = '''class GlassEdgeCheck {
  static void check(boolean b,String why){if(!b)throw new AssertionError(why);}
  public static void main(String[] args){
   int cases=0;
-  for(float thickness:new float[]{1,5,11,22,33})for(int setting=0;setting<=100;setting++){
-   float intensity=setting*.005f,previous=0;
-   check(nebulaEdgeLimit(0,thickness,intensity)==0,"discontinuity at outer edge");
-   check(nebulaEdgeLimit(-thickness,thickness,intensity)==0,"discontinuity at inner edge");
+  for(float band:new float[]{1,5,11,22,33})for(int setting=0;setting<=150;setting++)for(float index:new float[]{1,1.2f,1.5f,2}){
+   float power=setting*.005f,previous=0;
+   check(nebulaLensOffset(0,band,power,index)==0,"outer boundary");
+   check(nebulaLensOffset(1,band,power,index)==0,"inner boundary");
    for(int step=0;step<=1000;step++){
-    float value=nebulaEdgeLimit(-thickness*step/1000,thickness,intensity);
-    check(Float.isFinite(value)&&value>=0&&value<=thickness*.35f+.0001f,"unbounded displacement");
-    check(Math.abs(value-previous)<thickness*.004f,"edge jump");
-    if(setting==0)check(value==0,"zero still distorts");
+    float value=nebulaLensOffset(step*.001f,band,power,index);
+    check(Float.isFinite(value)&&value>=0&&value<=band*.46f+.0001f,"unbounded displacement");
+    check(Math.abs(value-previous)<band*.004f,"edge jump");
+    check(value-previous > -band*.001f,"inverted background");
+    if(setting==0||index==1)check(value==0,"zero still distorts");
+    if(setting==68&&index==1.5f&&step==180)check(value>band*.34f,"flat lens at default setting");
     previous=value;cases++;
    }
   }

@@ -1,0 +1,79 @@
+diff --git a/TMessagesProj/src/main/res/raw/liquid_glass_shader.agsl b/TMessagesProj/src/main/res/raw/liquid_glass_shader.agsl
+--- a/TMessagesProj/src/main/res/raw/liquid_glass_shader.agsl
++++ b/TMessagesProj/src/main/res/raw/liquid_glass_shader.agsl
+@@ -19,10 +19,12 @@
+ // The backdrop is already blurred. Bend only its outer band, leaving the
+ // center stationary and making the slope continuous at both boundaries.
+ uniform float nebulaLighting;
+-float nebulaEdgeLimit(float sd, float thickness, float intensity) {
+-  float edge = clamp(-sd / max(thickness, 1.0), 0.0, 1.0);
+-  float envelope = smoothstep(0.0, 0.24, edge) * (1.0 - smoothstep(0.24, 1.0, edge));
+-  return thickness * 0.35 * clamp(intensity * 2.0, 0.0, 1.0) * envelope;
++float nebulaLensOffset(float edge, float band, float intensity, float ior) {
++  // A convex meniscus compresses the rim and magnifies the inner shoulder.
++  // The maximum return slope is 1.5 * .46 / .82 < 1: no mirrored strip.
++  float power = clamp(4.0 * intensity * max(ior - 1.0, 0.0), 0.0, 1.0);
++  float curve = smoothstep(0.0, 0.18, edge) * (1.0 - smoothstep(0.18, 1.0, edge));
++  return band * 0.46 * power * (1.35 - 0.35 * power) * curve;
+ }
+ 
+ half4 main(in float2 fragCoord) {
+@@ -37,9 +39,7 @@
+     float2 g = float2(sdfRect(p + float2(0.5, 0.0), radius) - sdfRect(p - float2(0.5, 0.0), radius), sdfRect(p + float2(0.0, 0.5), radius) - sdfRect(p - float2(0.0, 0.5), radius));
+     float2 n = g / max(length(g), 0.001);
+     float edge = clamp(-sd / band, 0.0, 1.0);
+-    float limit = nebulaEdgeLimit(sd, band, refract_intensity);
+-    float2 displacement = -n * band * max(refract_index - 1.0, 0.0) * refract_intensity * 2.0;
+-    uv += displacement * min(1.0, limit / max(length(displacement), 0.001));
++    uv -= n * nebulaLensOffset(edge, band, refract_intensity, refract_index);
+     // A broad lens, with two off-axis reflections inside the surface.
+     // The light and the occlusion both reach zero at the silhouette.
+     float2 local = p / max(size, float2(1.0));
+diff --git a/TMessagesProj/src/main/res/raw/liquid_glass_arrow_shader.agsl b/TMessagesProj/src/main/res/raw/liquid_glass_arrow_shader.agsl
+--- a/TMessagesProj/src/main/res/raw/liquid_glass_arrow_shader.agsl
++++ b/TMessagesProj/src/main/res/raw/liquid_glass_arrow_shader.agsl
+@@ -68,10 +68,12 @@
+ // The backdrop is already blurred. Bend only its outer band, leaving the
+ // center stationary and making the slope continuous at both boundaries.
+ uniform float nebulaLighting;
+-float nebulaEdgeLimit(float sd, float thickness, float intensity) {
+-  float edge = clamp(-sd / max(thickness, 1.0), 0.0, 1.0);
+-  float envelope = smoothstep(0.0, 0.24, edge) * (1.0 - smoothstep(0.24, 1.0, edge));
+-  return thickness * 0.35 * clamp(intensity * 2.0, 0.0, 1.0) * envelope;
++float nebulaLensOffset(float edge, float band, float intensity, float ior) {
++  // A convex meniscus compresses the rim and magnifies the inner shoulder.
++  // The maximum return slope is 1.5 * .46 / .82 < 1: no mirrored strip.
++  float power = clamp(4.0 * intensity * max(ior - 1.0, 0.0), 0.0, 1.0);
++  float curve = smoothstep(0.0, 0.18, edge) * (1.0 - smoothstep(0.18, 1.0, edge));
++  return band * 0.46 * power * (1.35 - 0.35 * power) * curve;
+ }
+ 
+ half4 main(in float2 fragCoord) {
+@@ -86,9 +88,7 @@
+     float2 g = float2(sdShape(p + float2(0.5, 0.0)) - sdShape(p - float2(0.5, 0.0)), sdShape(p + float2(0.0, 0.5)) - sdShape(p - float2(0.0, 0.5)));
+     float2 n = g / max(length(g), 0.001);
+     float edge = clamp(-sd / band, 0.0, 1.0);
+-    float limit = nebulaEdgeLimit(sd, band, refract_intensity);
+-    float2 displacement = -n * band * max(refract_index - 1.0, 0.0) * refract_intensity * 2.0;
+-    uv += displacement * min(1.0, limit / max(length(displacement), 0.001));
++    uv -= n * nebulaLensOffset(edge, band, refract_intensity, refract_index);
+     // A broad lens, with two off-axis reflections inside the surface.
+     // The light and the occlusion both reach zero at the silhouette.
+     float2 local = p / max(size, float2(1.0));
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
+@@ -1447,9 +1447,10 @@
+ 
+             if (liquidGlassEffect != null && Build.VERSION.SDK_INT >= 33) {
+                 final RectF body = boundProps.body;
+-                final int thickness = Math.max(Math.min(
+-                    nebulaClearProfile ? dp(4) : boundProps.liquidThickness <= 0 ? dp(14) : boundProps.liquidThickness,
+-                    (int) (Math.min(body.width(), body.height()) * .30f)), 1);
++                // Keep arrow fillets and the lens in the same sampling band.
++                final int requested = nebulaClearProfile ? dp(5)
++                        : boundProps.liquidThickness <= 0 ? dp(17) : Math.round(boundProps.liquidThickness * 1.2f);
++                final int thickness = Math.max(1, Math.min(requested, (int) (Math.min(body.width(), body.height()) * .36f)));
+ 
+                 if (boundProps.hasArrow()) {
+                     // the stripe the arrow changes, with the lens' band past its fillets, but clear of the corners
