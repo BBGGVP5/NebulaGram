@@ -1,0 +1,478 @@
+diff --git a/submodules/TelegramPresentationData/Sources/PresentationTheme.swift b/submodules/TelegramPresentationData/Sources/PresentationTheme.swift
+--- a/submodules/TelegramPresentationData/Sources/PresentationTheme.swift
++++ b/submodules/TelegramPresentationData/Sources/PresentationTheme.swift
+@@ -826,14 +826,15 @@
+         self.highlightedFill = highlightedFill
+         self.stroke = stroke
+         self.shadow = shadow
++        let bubble = fill.first ?? .clear
+         self.reactionInactiveBackground = reactionInactiveBackground
+-        self.reactionInactiveForeground = reactionInactiveForeground
++        self.reactionInactiveForeground = nebulaReadableInk(reactionInactiveForeground, on: nebulaSurface(reactionInactiveBackground, over: bubble))
+         self.reactionActiveBackground = reactionActiveBackground
+-        self.reactionActiveForeground = reactionActiveForeground
++        self.reactionActiveForeground = nebulaReadableInk(reactionActiveForeground, on: nebulaSurface(reactionActiveBackground, over: bubble))
+         self.reactionStarsInactiveBackground = reactionStarsInactiveBackground
+-        self.reactionStarsInactiveForeground = reactionStarsInactiveForeground
++        self.reactionStarsInactiveForeground = nebulaReadableInk(reactionStarsInactiveForeground, on: nebulaSurface(reactionStarsInactiveBackground, over: bubble))
+         self.reactionStarsActiveBackground = reactionStarsActiveBackground
+-        self.reactionStarsActiveForeground = reactionStarsActiveForeground
++        self.reactionStarsActiveForeground = nebulaReadableInk(reactionStarsActiveForeground, on: nebulaSurface(reactionStarsActiveBackground, over: bubble))
+         self.reactionInactiveMediaPlaceholder = reactionInactiveMediaPlaceholder
+         self.reactionActiveMediaPlaceholder = reactionActiveMediaPlaceholder
+     }
+diff --git a/submodules/Components/ReactionButtonListComponent/Sources/ReactionButtonListComponent.swift b/submodules/Components/ReactionButtonListComponent/Sources/ReactionButtonListComponent.swift
+--- a/submodules/Components/ReactionButtonListComponent/Sources/ReactionButtonListComponent.swift
++++ b/submodules/Components/ReactionButtonListComponent/Sources/ReactionButtonListComponent.swift
+@@ -405,7 +405,13 @@
+             fatalError("init(coder:) has not been implemented")
+         }
+         
++        // Background images finish out of order when a count changes during a long press.
++        private var requestedFrame: UInt64 = 0
++        private var presentedFrame: UInt64 = 0
++
+         func reset() {
++            self.presentedFrame = self.requestedFrame
++            self.animationState = nil
+             self.layer.contents = nil
+             self.currentLayout = nil
+         }
+@@ -518,6 +524,8 @@
+                 )
+             }
+             
++            self.requestedFrame &+= 1
++            let frameNumber = self.requestedFrame
+             DispatchQueue.global().async { [weak self] in
+                 let image = generateImage(imageSize, rotatedContext: { size, context in
+                     context.clear(CGRect(origin: CGPoint(), size: size))
+@@ -525,21 +533,22 @@
+                     
+                     func drawContents(colors: Colors) {
+                         let backgroundColor: UIColor
+-                        let foregroundColor: UIColor
++                        let rawForeground: UIColor
+                         if isExtracted {
+                             backgroundColor = UIColor(argb: colors.extractedBackground)
+-                            if layout.colors.isSelected {
+-                                foregroundColor = UIColor(argb: colors.extractedSelectedForeground)
++                            if colors.isSelected {
++                                rawForeground = UIColor(argb: colors.extractedSelectedForeground)
+                             } else {
+-                                foregroundColor = UIColor(argb: colors.extractedForeground)
++                                rawForeground = UIColor(argb: colors.extractedForeground)
+                             }
+                         } else {
+                             backgroundColor = UIColor(argb: colors.background)
+-                            foregroundColor = UIColor(argb: colors.foreground)
++                            rawForeground = UIColor(argb: colors.foreground)
+                         }
+                         
++                        let foregroundColor = nebulaReadableInk(rawForeground, on: backgroundColor)
+                         context.setBlendMode(.copy)
+-                        
++
+                         if layout.isTag {
+                             if let tagImage {
+                                 let rect = CGRect(origin: CGPoint(), size: CGSize(width: size.width, height: size.height))
+@@ -691,7 +700,8 @@
+                 })
+                 
+                 DispatchQueue.main.async {
+-                    if let strongSelf = self, let image = image {
++                    if let strongSelf = self, let image = image, frameNumber > strongSelf.presentedFrame {
++                        strongSelf.presentedFrame = frameNumber
+                         let previousContents = strongSelf.layer.contents
+                         
+                         //ASDisplayNodeSetResizableContents(strongSelf.layer, image)
+diff --git a/submodules/Components/ReactionListContextMenuContent/Sources/ReactionListContextMenuContent.swift b/submodules/Components/ReactionListContextMenuContent/Sources/ReactionListContextMenuContent.swift
+--- a/submodules/Components/ReactionListContextMenuContent/Sources/ReactionListContextMenuContent.swift
++++ b/submodules/Components/ReactionListContextMenuContent/Sources/ReactionListContextMenuContent.swift
+@@ -249,7 +249,10 @@
+                 let iconSize = CGSize(width: 22.0, height: 22.0)
+                 self.iconFrame = CGRect(origin: CGPoint(x: sideInset, y: floorToScreenPixels((constrainedSize.height - iconSize.height) / 2.0)), size: iconSize)
+                 
+-                self.titleLabelNode.attributedText = NSAttributedString(string: "\(count)", font: Font.medium(11.0), textColor: presentationData.theme.contextMenu.primaryColor)
++                let menu = presentationData.theme.contextMenu
++                let panel = nebulaSurface(menu.backgroundColor, over: presentationData.theme.list.plainBackgroundColor)
++                let fill = isSelected ? nebulaSurface(menu.sectionSeparatorColor, over: panel) : panel
++                self.titleLabelNode.attributedText = NSAttributedString(string: "\(count)", font: Font.medium(11.0), textColor: nebulaReadableInk(menu.primaryColor, on: fill))
+                 let titleSize = self.titleLabelNode.updateLayout(constrainedSize)
+                 
+                 let contentSize = CGSize(width: sideInset * 2.0 + titleSize.width + iconSize.width + iconSpacing, height: titleSize.height)
+diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageReplyInfoNode/Sources/ChatMessageReplyInfoNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageReplyInfoNode/Sources/ChatMessageReplyInfoNode.swift
+--- a/submodules/TelegramUI/Components/Chat/ChatMessageReplyInfoNode/Sources/ChatMessageReplyInfoNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatMessageReplyInfoNode/Sources/ChatMessageReplyInfoNode.swift
+@@ -222,8 +222,10 @@
+             var isStory: Bool = false
+             var isPoll: Bool = false
+             
+-            let titleColor: UIColor
+-            let mainColor: UIColor
++            var titleColor: UIColor
++            var mainColor: UIColor
++            var replyPlate: UIColor?
++            var replySurface: UIColor?
+             let dustColor: UIColor
+             var secondaryColor: UIColor?
+             var tertiaryColor: UIColor?
+@@ -282,6 +284,22 @@
+                     }
+                     if dashTertiaryColor != nil {
+                         tertiaryColor = .clear
++                    }
++                }
++                if !arguments.bubbleStyle.isBubbleless {
++                    let theme = arguments.presentationData.theme
++                    let bubble = incoming ? theme.theme.chat.message.incoming.bubble : theme.theme.chat.message.outgoing.bubble
++                    let colors = theme.wallpaper.isEmpty ? bubble.withoutWallpaper : bubble.withWallpaper
++                    if let fill = colors.fill.first {
++                        if let fallback = nebulaReplyPlate(line: mainColor, on: fill) {
++                            mainColor = fallback.ink
++                            titleColor = fallback.ink
++                            replyPlate = fallback.fill
++                        }
++                        let plate = replyPlate ?? mainColor.withMultipliedAlpha(0.1)
++                        let surface = NebulaSettingsStore.shared.replyBackground ? nebulaSurface(plate, over: fill) : fill
++                        replySurface = surface
++                        titleColor = nebulaReadableInk(titleColor, on: surface)
+                     }
+                 }
+                 dustColor = incoming ? arguments.presentationData.theme.theme.chat.message.incoming.secondaryTextColor : arguments.presentationData.theme.theme.chat.message.outgoing.secondaryTextColor
+@@ -449,7 +467,7 @@
+                 isText = false
+             }
+             
+-            let textColor: UIColor
++            var textColor: UIColor
+             switch arguments.type {
+                 case let .bubble(incoming):
+                     if isExpiredStory || isStory {
+@@ -463,6 +481,10 @@
+                     textColor = titleColor
+             }
+             
++            if let replySurface {
++                textColor = nebulaReadableInk(textColor, on: replySurface)
++            }
++            let plateColor = replyPlate
+             var textLeftInset: CGFloat = 0.0
+             var messageText: NSAttributedString
+             var todoItemCompleted: Bool?
+@@ -976,7 +998,7 @@
+                     primaryColor: mainColor,
+                     secondaryColor: secondaryColor,
+                     thirdColor: tertiaryColor,
+-                    backgroundColor: nil,
++                    backgroundColor: isTransparent ? nil : plateColor,
+                     pattern: pattern,
+                     animation: animation
+                 )
+diff --git a/submodules/TelegramUI/Components/Chat/MessageInlineBlockBackgroundView/Sources/MessageInlineBlockBackgroundView.swift b/submodules/TelegramUI/Components/Chat/MessageInlineBlockBackgroundView/Sources/MessageInlineBlockBackgroundView.swift
+--- a/submodules/TelegramUI/Components/Chat/MessageInlineBlockBackgroundView/Sources/MessageInlineBlockBackgroundView.swift
++++ b/submodules/TelegramUI/Components/Chat/MessageInlineBlockBackgroundView/Sources/MessageInlineBlockBackgroundView.swift
+@@ -641,7 +641,7 @@
+         let previousParams = self.params
+         self.params = params
+ 
+-        if previousParams?.primaryColor != params.primaryColor || previousParams?.secondaryColor != params.secondaryColor || previousParams?.backgroundColor != params.backgroundColor {
++        if previousParams?.primaryColor != params.primaryColor || previousParams?.secondaryColor != params.secondaryColor || previousParams?.backgroundColor != params.backgroundColor || previousParams?.isTransparent != params.isTransparent {
+             for patternContentLayer in self.patternContentLayers {
+                 patternContentLayer.layerTintColor = primaryColor.cgColor
+             }
+diff --git a/submodules/TelegramUI/Components/Chat/ChatTextInputActionButtonsNode/Sources/ChatTextInputActionButtonsNode.swift b/submodules/TelegramUI/Components/Chat/ChatTextInputActionButtonsNode/Sources/ChatTextInputActionButtonsNode.swift
+--- a/submodules/TelegramUI/Components/Chat/ChatTextInputActionButtonsNode/Sources/ChatTextInputActionButtonsNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatTextInputActionButtonsNode/Sources/ChatTextInputActionButtonsNode.swift
+@@ -163,7 +163,7 @@
+         }
+         return container.convert(container.bounds, to: self.view)
+     }
+-    private var sendButtonGlassIconCache: (source: UIImage, image: UIImage)?
++    private var sendButtonGlassIconCache: (source: UIImage, ink: UIColor, image: UIImage)?
+     private var sendButtonBackgroundImageDiameter: CGFloat?
+     private var sendButtonBackgroundEffectLayer: StarsParticleEffectLayer?
+     public let sendButton: HighlightTrackingButtonNode
+@@ -393,21 +393,28 @@
+         glassView.update(size: params.size, cornerRadius: min(params.size.width, params.size.height) * 0.5, isDark: params.isDark, tintColor: params.tintColor, isInteractive: false, isVisible: params.isEnabled && self.sendButtonGlassIsVisible, transition: transition)
+     }
+     
+-    /// The send glyph drawn white on the blue glass (a theme's glyph is dark when its accent is white).
++    private func nebulaSendInk(_ interfaceState: ChatPresentationInterfaceState) -> UIColor {
++        let panel = interfaceState.theme.chat.inputPanel
++        if self.usesSendButtonGlass(interfaceState: interfaceState) {
++            let fill = bubblelessSendButtonGlassColor(accentColor: panel.panelControlAccentColor, dark: interfaceState.theme.overallDarkAppearance)
++            return nebulaReadableInk(.white, on: fill)
++        }
++        // The circle or price capsule is drawn with the panel accent, which can differ
++        // from the generic actionControlFillColor on imported themes.
++        return nebulaReadableInk(panel.actionControlForegroundColor, on: self.customSendColor ?? panel.panelControlAccentColor)
++    }
++
+     public func sendButtonGlassIcon(_ image: UIImage?, interfaceState: ChatPresentationInterfaceState) -> UIImage? {
+-        guard let image, self.usesSendButtonGlass(interfaceState: interfaceState) else {
+-            return image
+-        }
+-        if let cache = self.sendButtonGlassIconCache, cache.source === image {
++        guard let image else { return nil }
++        let ink = self.nebulaSendInk(interfaceState)
++        if let cache = self.sendButtonGlassIconCache, cache.source === image, cache.ink == ink {
+             return cache.image
+         }
+-        guard let tinted = generateTintedImage(image: image, color: .white) else {
+-            return image
+-        }
+-        self.sendButtonGlassIconCache = (image, tinted)
++        guard let tinted = generateTintedImage(image: image, color: ink) else { return image }
++        self.sendButtonGlassIconCache = (image, ink, tinted)
+         return tinted
+     }
+-    
++
+     public func updateLayout(size: CGSize, isMediaInputExpanded: Bool, showTitle: Bool, currentMessageEffectId: Int64?, transition: ContainedViewLayoutTransition, interfaceState: ChatPresentationInterfaceState) -> CGSize {
+         self.validLayout = size
+         
+@@ -445,7 +452,8 @@
+             self.textNode.isHidden = false
+             let text = "\(amount)"
+             let font = Font.with(size: 17.0, design: .round, weight: .semibold, traits: .monospacedNumbers)
+-            let badgeString = NSMutableAttributedString(string: "⭐️ ", font: font, textColor: interfaceState.theme.chat.inputPanel.actionControlForegroundColor)
++            let priceInk = self.nebulaSendInk(interfaceState)
++            let badgeString = NSMutableAttributedString(string: "⭐️ ", font: font, textColor: priceInk)
+             if let range = badgeString.string.range(of: "⭐️") {
+                 badgeString.addAttribute(.attachment, value: PresentationResourcesChat.chatPlaceholderStarIcon(interfaceState.theme)!, range: NSRange(range, in: badgeString.string))
+                 badgeString.addAttribute(.baselineOffset, value: 1.0, range: NSRange(range, in: badgeString.string))
+@@ -454,7 +462,7 @@
+             segments.append(.text(0, badgeString))
+             for char in text {
+                 if let intValue = Int(String(char)) {
+-                    segments.append(.number(intValue, NSAttributedString(string: String(char), font: font, textColor: interfaceState.theme.chat.inputPanel.actionControlForegroundColor)))
++                    segments.append(.number(intValue, NSAttributedString(string: String(char), font: font, textColor: priceInk)))
+                 }
+             }
+             self.textNode.segments = segments
+diff --git a/submodules/TelegramUI/Components/HorizontalTabsComponent/Sources/HorizontalTabsComponent.swift b/submodules/TelegramUI/Components/HorizontalTabsComponent/Sources/HorizontalTabsComponent.swift
+--- a/submodules/TelegramUI/Components/HorizontalTabsComponent/Sources/HorizontalTabsComponent.swift
++++ b/submodules/TelegramUI/Components/HorizontalTabsComponent/Sources/HorizontalTabsComponent.swift
+@@ -423,6 +423,7 @@
+     
+     public final class View: UIView, UIScrollViewDelegate, HeaderPanelContainerChildView {
+         private let plainContainer = UIView()
++        private let nebulaViewport = UIView()
+         private let nebulaSelection = UIView()
+         private let lensView: LiquidLensView
+         private let scrollView: ScrollView
+@@ -488,7 +489,10 @@
+             self.addSubview(self.plainContainer)
+             self.plainContainer.clipsToBounds = true
+             self.addSubview(self.lensView)
+-            self.addSubview(self.nebulaSelection)
++            self.addSubview(self.nebulaViewport)
++            self.nebulaViewport.isUserInteractionEnabled = false
++            self.nebulaViewport.clipsToBounds = true
++            self.nebulaViewport.addSubview(self.nebulaSelection)
+             self.nebulaSelection.isUserInteractionEnabled = false
+             
+             self.lensView.contentView.addSubview(self.scrollView)
+@@ -843,11 +847,13 @@
+             self.plainContainer.isHidden = style == 0
+             let scrollParent = style == 0 ? self.lensView.contentView : self.plainContainer
+             if self.scrollView.superview !== scrollParent { scrollParent.addSubview(self.scrollView) }
+-            // Match the native lens viewport. Clamp both ends while scrolling or lifting a tab.
++            // The border and the lens must share a slot even while part of it is offscreen.
++            // Clip the whole pill instead of resizing it to the visible fraction of the label.
++            let viewport = CGRect(origin: CGPoint(x: lensInset, y: lensInset), size: lensSize)
++            transition.setFrame(view: self.nebulaViewport, frame: viewport)
++            self.nebulaViewport.layer.cornerRadius = max(0, lensSize.height * 0.5)
+             let origin = layoutData.selectedItemFrame.minX - self.scrollView.contentOffset.x
+-            let left = max(0, origin)
+-            let right = min(lensSize.width, origin + layoutData.selectedItemFrame.width)
+-            let selectionFrame = CGRect(x: lensInset + left, y: lensInset, width: max(0, right - left), height: max(0, lensSize.height))
++            let selectionFrame = CGRect(x: origin, y: 0.0, width: layoutData.selectedItemFrame.width, height: max(0, lensSize.height))
+             self.nebulaSelection.isHidden = material || layoutData.isSelectionHidden || selectionFrame.width < 2.5
+                 || self.reorderingItem != nil || (style == 0 && (!component.nebulaOutline || isLifted))
+             self.nebulaSelection.backgroundColor = style == 2 ? component.theme.list.itemAccentColor : style == 1 ? component.theme.list.itemAccentColor.withAlphaComponent(0.12) : .clear
+@@ -856,7 +862,7 @@
+             self.nebulaSelection.layer.borderColor = component.theme.list.itemAccentColor.withAlphaComponent(0.88).cgColor
+             transition.setFrame(view: self.nebulaSelection, frame: style == 2 ? CGRect(x: selectionFrame.minX + 8.0, y: selectionFrame.maxY - 3.0, width: max(0, selectionFrame.width - 16.0), height: 3.0) : selectionFrame)
+             if material { return }
+-            self.lensView.update(size: lensSize, selectionOrigin: CGPoint(x:  -self.scrollView.contentOffset.x + layoutData.selectedItemFrame.minX, y: 0.0), selectionSize: CGSize(width: layoutData.selectedItemFrame.width, height: lensSize.height), inset: 0.0, liftedInset: 6.0, isDark: component.theme.overallDarkAppearance, isLifted: isLifted, isCollapsed: layoutData.isSelectionHidden, transition: transition)
++            self.lensView.update(size: lensSize, selectionOrigin: selectionFrame.origin, selectionSize: selectionFrame.size, inset: 0.0, liftedInset: 6.0, isDark: component.theme.overallDarkAppearance, isLifted: isLifted, isCollapsed: layoutData.isSelectionHidden, transition: transition)
+             
+             transition.setPosition(view: self.selectedScrollView, position: CGRect(origin: CGPoint(), size: lensSize).center)
+             transition.setBounds(view: self.selectedScrollView, bounds: CGRect(origin: CGPoint(x: self.scrollView.contentOffset.x, y: 0.0), size: lensSize))
+@@ -1117,7 +1123,7 @@
+                                 }
+                             }
+                             if let pendingItemFrame {
+-                                let fraction = abs(self.tabSwitchFraction)
++                                let fraction = min(1.0, abs(self.tabSwitchFraction))
+                                 selectedItemFrameValue.origin.x = selectedItemFrameValue.minX * (1.0 - fraction) + pendingItemFrame.minX * fraction
+                                 selectedItemFrameValue.size.width = selectedItemFrameValue.width * (1.0 - fraction) + pendingItemFrame.width * fraction
+                             }
+@@ -1489,7 +1495,7 @@
+                     }
+                     badgeTransition.setFrame(view: badgeView, frame: badgeFrame)
+                 }
+-                size.width += badgeSize.width - 2.0
++                size.width += badgeSize.width
+             } else if let badge = self.badge {
+                 self.badge = nil
+                 if let badgeView = badge.view {
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
+@@ -2096,13 +2096,9 @@
+                 
+                 panelSubtitleOffset = (1.0 - effectiveAreaExpansionFraction) * 5.0
+             } else {
+-                if effectiveAreaExpansionFraction == 1.0 {
+-                    subtitleAlpha = 0.0
+-                    panelSubtitleAlpha = 1.0
+-                } else {
+-                    subtitleAlpha = 1.0
+-                    panelSubtitleAlpha = 0.0
+-                }
++                // Replacing identical member text at the end of the pan shifts its baseline.
++                subtitleAlpha = 1.0
++                panelSubtitleAlpha = 0.0
+             }
+         }
+         
+@@ -2383,7 +2379,6 @@
+             
+             var subtitleCenter = rawSubtitleFrame.center
+             subtitleCenter.x = rawTitleFrame.center.x + (subtitleCenter.x - rawTitleFrame.center.x) * subtitleScale
+-            subtitleCenter.y += subtitleOffset
+             transition.updateFrameAdditiveToCenter(node: self.subtitleNodeContainer, frame: CGRect(origin: subtitleCenter, size: CGSize()).offsetBy(dx: 0.0, dy: titleOffset))
+             
+             var usernameCenter = rawUsernameFrame.center
+@@ -2391,7 +2386,7 @@
+             transition.updateFrameAdditiveToCenter(node: self.usernameNodeContainer, frame: CGRect(origin: usernameCenter, size: CGSize()).offsetBy(dx: 0.0, dy: titleOffset))
+         }
+         transition.updatePosition(node: self.subtitleNode, position: CGPoint(x: 0.0, y: subtitleOffset))
+-        transition.updateFrame(node: self.panelSubtitleNode, frame: CGRect(origin: CGPoint(x: 0.0, y: panelSubtitleOffset - 1.0), size: CGSize()))
++        transition.updateFrame(node: self.panelSubtitleNode, frame: CGRect(origin: CGPoint(x: 0.0, y: panelSubtitleOffset + subtitleOffset), size: CGSize()))
+         transition.updateFrame(node: self.usernameNode, frame: CGRect(origin: CGPoint(), size: CGSize()))
+         transition.updateSublayerTransformScaleAdditive(node: self.titleNodeContainer, scale: titleScale)
+         transition.updateSublayerTransformScaleAdditive(node: self.subtitleNodeContainer, scale: subtitleScale)
+diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveMediaNode/Sources/ChatMessageInteractiveMediaNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveMediaNode/Sources/ChatMessageInteractiveMediaNode.swift
+--- a/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveMediaNode/Sources/ChatMessageInteractiveMediaNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveMediaNode/Sources/ChatMessageInteractiveMediaNode.swift
+@@ -508,21 +508,20 @@
+     private var secretTimer: SwiftSignalKit.Timer?
+     
+     public var visibilityPromise = ValuePromise<Bool>(false, ignoreRepeated: true)
+-    // A keyboard-to-picker relayout may report .none and then visible in the
+-    // same pass. Avoid tearing down a playing decoder between those callbacks.
+-    // A real disappearance still detaches on the next main queue turn.
+-    private var nebulaPendingDetach = false
++    // Caption selection and picker layout can hide and restore a bubble in one pass.
++    // Coalesce only active, ordinary on-screen video. A real scroll away still detaches.
++    private var nebulaPendingDetach: DispatchWorkItem?
+     public func nebulaSetBubbleVisibility(_ visible: Bool, behindPicker: Bool) {
+-        if !visible, behindPicker, self.visibility, self.internallyVisible,
++        if !visible, self.visibility, self.internallyVisible, behindPicker || (self.isNodeLoaded && self.view.window != nil),
+            self.message?.containsSecretMedia == false, let file = self.media?._asMedia() as? TelegramMediaFile,
+            file.isVideo, !file.isInstantVideo, !file.isVideoSticker,
+            self.videoNode?.canAttachContent == true, let status = self.playerStatus, case .playing = status.status {
+-            if self.nebulaPendingDetach { return }
+-            self.nebulaPendingDetach = true
+-            DispatchQueue.main.async { [weak self] in
+-                guard let self, self.nebulaPendingDetach else { return }
+-                self.visibility = false
+-            }
++            if self.nebulaPendingDetach != nil { return }
++            let detach = DispatchWorkItem { [weak self] in
++                self?.visibility = false
++            }
++            self.nebulaPendingDetach = detach
++            DispatchQueue.main.async(execute: detach)
+         } else {
+             self.visibility = visible
+         }
+@@ -530,11 +529,12 @@
+ 
+     public var visibility: Bool = false {
+         didSet {
+-            self.nebulaPendingDetach = false
++            self.nebulaPendingDetach?.cancel()
++            self.nebulaPendingDetach = nil
+             self.updateVisibility()
+         }
+     }
+-    
++
+     private var internallyVisible = true
+     private func updateVisibility() {
+         let isPreview = self.themeAndStrings?.3 ?? false
+@@ -2063,6 +2063,11 @@
+                             var updatedPlayerStatusSignal: Signal<MediaPlayerStatus?, NoError>?
+                             if let currentReplaceVideoNode = replaceVideoNode {
+                                 replaceVideoNode = nil
++                                strongSelf.videoNodeReadyDisposable.set(nil)
++                                strongSelf.playerStatusDisposable.set(nil)
++                                if strongSelf.nebulaPendingDetach != nil {
++                                    strongSelf.visibility = false
++                                }
+                                 if let videoNode = strongSelf.videoNode {
+                                     videoNode.canAttachContent = false
+                                     videoNode.removeFromSupernode()
+@@ -2129,14 +2134,14 @@
+                                     let videoNode = UniversalVideoNode(context: context, postbox: context.account.postbox, audioSession: mediaManager.audioSession, manager: mediaManager.universalVideoManager, decoration: decoration, content: videoContent, priority: .embedded)
+                                     videoNode.isUserInteractionEnabled = false
+                                     var firstTime = true
+-                                    videoNode.ownsContentNodeUpdated = { [weak self] owns in
++                                    videoNode.ownsContentNodeUpdated = { [weak self, weak videoNode] owns in
+                                         /*#if DEBUG
+                                         // Debug memory leak
+                                         let _ = videoNode.videoQualityState()
+                                         #endif*/
+                                         
+-                                        if let strongSelf = self, let videoNode = strongSelf.videoNode {
+-                                            if firstTime {
++                                        if let strongSelf = self, let videoNode, strongSelf.videoNode === videoNode {
++                                            if firstTime && owns {
+                                                 firstTime = false
+                                                 if startFromSavedPosition, let videoTimestamp {
+                                                     videoNode.seek(Double(videoTimestamp))
+@@ -2154,8 +2159,8 @@
+                                             }
+                                         }
+                                     }
+-                                    videoNode.playbackCompleted = { [weak self] in
+-                                        guard let self else {
++                                    videoNode.playbackCompleted = { [weak self, weak videoNode] in
++                                        guard let self, let videoNode, self.videoNode === videoNode else {
+                                             return
+                                         }
+                                         
+@@ -2464,22 +2469,22 @@
+                                 }))
+                             }
+                             
+-                            if let updatedVideoNodeReadySignal = updatedVideoNodeReadySignal {
++                            if let updatedVideoNodeReadySignal, let owner = strongSelf.videoNode {
+                                 strongSelf.videoNodeReadyDisposable.set((updatedVideoNodeReadySignal
+-                                |> deliverOnMainQueue).startStrict(next: { [weak strongSelf] status in
++                                |> deliverOnMainQueue).startStrict(next: { [weak strongSelf, weak owner] status in
+                                     displayLinkDispatcher.dispatch {
+-                                        if let strongSelf = strongSelf, let videoNode = strongSelf.videoNode {
++                                        if let strongSelf, let videoNode = owner, strongSelf.videoNode === videoNode {
+                                             strongSelf.pinchContainerNode.contentNode.insertSubnode(videoNode, aboveSubnode: strongSelf.imageNode)
+                                         }
+                                     }
+                                 }))
+                             }
+                             
+-                            if let updatedPlayerStatusSignal = updatedPlayerStatusSignal {
++                            if let updatedPlayerStatusSignal, let owner = strongSelf.videoNode {
+                                 strongSelf.playerStatusDisposable.set((updatedPlayerStatusSignal
+-                                |> deliverOnMainQueue).startStrict(next: { [weak strongSelf] status in
++                                |> deliverOnMainQueue).startStrict(next: { [weak strongSelf, weak owner] status in
+                                     displayLinkDispatcher.dispatch {
+-                                        if let strongSelf = strongSelf {
++                                        if let strongSelf, let owner, strongSelf.videoNode === owner {
+                                             strongSelf.playerStatus = status
+                                         }
+                                     }

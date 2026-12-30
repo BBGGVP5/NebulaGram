@@ -5,6 +5,9 @@
 
 | Патч | Файл апстрима | Якорь | Назначение | Строк |
 |---|---|---|---|---|
+| 0211-convex-glass-edge.patch | `GenerateMesh.swift`, `LegacyGlassView.swift`, `GlassBackgroundComponent.swift` | `computeDisplacement`, `update` | Линза только на фоне. Кэш учитывает форму кривой. На iOS 26+ системный эффект, на совместимых устройствах с iOS 17+ сетка Telegram. | 60 |
+| 0212-chat-contrast-layout-and-video.patch | `PresentationTheme.swift`, `ReactionButtonListComponent.swift`, `ReactionListContextMenuContent.swift`, `ChatMessageReplyInfoNode.swift`, `MessageInlineBlockBackgroundView.swift`, `ChatTextInputActionButtonsNode.swift` | `reactionActiveForeground`, `drawContents`, `sendButtonGlassIcon` | Контраст реакций, предпросмотра, вкладок, цитат, значка и цены отправки. Отсев устаревших кадров счётчика. | 74 |
+| 0212-chat-contrast-layout-and-video.patch | `HorizontalTabsComponent.swift`, `PeerInfoHeaderNode.swift`, `ChatMessageInteractiveMediaNode.swift` | `updateScrolling`, `subtitleOffset`, `nebulaSetBubbleVisibility` | Обводка и линза папки используют общую геометрию. У строки участников одна базовая линия. Отложенные события плеера привязаны к текущему видео. | 47 |
 | 0145-home-screen-widgets.patch | `Telegram/WidgetKitWidget/TodayViewController.swift` | `AvatarItemView.body`; `WidgetView.body`, `chatBottomLine`, `chatsUpdateTimestampView`; `AvatarsWidgetView.body` | Компоненты NebulaWidgetSurface со штатными ссылками на аккаунт/чат, системным тоном и удаляемым фоном. Не меняет провайдеры, интенты и семейства WidgetKit. | 9 |
 | 0001-nebula-settings-bootstrap.patch | `submodules/SettingsUI/BUILD` | `deps` | Зависимость нативного экрана от отдельного Foundation-модуля | 1 |
 | 0001-nebula-settings-bootstrap.patch | `PeerInfoScreen/Sources/PeerInfoScreen.swift` | `PeerInfoSettingsSection.appearance` | Отдельная секция NebulaGram | 1 |

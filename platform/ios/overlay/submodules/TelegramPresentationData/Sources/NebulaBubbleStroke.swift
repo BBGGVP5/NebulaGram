@@ -31,17 +31,44 @@ public func nebulaBubbleStroke(mask: UIImage, color: UIColor, width: CGFloat) ->
     return stroke.resizableImage(withCapInsets: mask.capInsets, resizingMode: .stretch)
 }
 
+/// Composite a translucent chip once when constructing the theme.
+public func nebulaSurface(_ chip: UIColor, over base: UIColor) -> UIColor {
+    let a = chip.cgColor.alpha
+    if a >= 1 { return chip }
+    if a <= 0 { return base }
+    let b = base.cgColor.alpha * (1 - a)
+    var r: CGFloat = 0, g: CGFloat = 0, blue: CGFloat = 0
+    var br: CGFloat = 0, bg: CGFloat = 0, bb: CGFloat = 0
+    guard chip.getRed(&r, green: &g, blue: &blue, alpha: nil),
+          base.getRed(&br, green: &bg, blue: &bb, alpha: nil) else { return chip }
+    let total = a + b
+    return UIColor(red: (r * a + br * b) / total, green: (g * a + bg * b) / total,
+                   blue: (blue * a + bb * b) / total, alpha: total)
+}
+
+// Include the contrast ratio's offset in both terms.
+private func nebulaLuminance(_ color: UIColor) -> CGFloat? {
+    var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+    guard color.getRed(&r, green: &g, blue: &b, alpha: &a), a > 0 else { return nil }
+    func linear(_ v: CGFloat) -> CGFloat {
+        return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
+    }
+    return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b) + 0.05
+}
+
 /// Avoid white ink on a white button in imported themes. Keep the theme's colours when readable.
 public func nebulaReadableInk(_ ink: UIColor, on surface: UIColor) -> UIColor {
-    func luminance(_ color: UIColor) -> CGFloat? {
-        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-        guard color.getRed(&r, green: &g, blue: &b, alpha: &a), a > 0 else { return nil }
-        func linear(_ v: CGFloat) -> CGFloat {
-            return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
-        }
-        return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b) + 0.05
-    }
-    guard surface.cgColor.alpha > 0.6, let text = luminance(ink), let fill = luminance(surface),
+    guard surface.cgColor.alpha > 0.6, let text = nebulaLuminance(ink), let fill = nebulaLuminance(surface),
           max(text, fill) < 3 * min(text, fill) else { return ink }
     return (fill * fill > 0.0525 ? UIColor.black : UIColor.white).withAlphaComponent(ink.cgColor.alpha)
+}
+
+/// A missing or indistinguishable accent should still separate the quote from the message.
+public func nebulaReplyPlate(line: UIColor, on surface: UIColor) -> (ink: UIColor, fill: UIColor)? {
+    guard surface.cgColor.alpha > 0.6, let base = nebulaLuminance(surface),
+          let edge = nebulaLuminance(nebulaSurface(line, over: surface)),
+          max(base, edge) < 1.8 * min(base, edge) else { return nil }
+    let light = base * base > 0.0525
+    let ink = light ? UIColor.black : UIColor.white
+    return (ink, ink.withAlphaComponent(light ? 0.08 : 0.14))
 }

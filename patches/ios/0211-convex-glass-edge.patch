@@ -1,0 +1,218 @@
+diff --git a/submodules/TelegramUI/Components/MeshTransform/Sources/GenerateMesh.swift b/submodules/TelegramUI/Components/MeshTransform/Sources/GenerateMesh.swift
+--- a/submodules/TelegramUI/Components/MeshTransform/Sources/GenerateMesh.swift
++++ b/submodules/TelegramUI/Components/MeshTransform/Sources/GenerateMesh.swift
+@@ -55,6 +55,14 @@
+ 
+ /// Bezier control points for displacement easing curve
+ public struct DisplacementBezier {
++    fileprivate var convexRim = false
++
++    public static var nebulaLens: DisplacementBezier {
++        var curve = DisplacementBezier(x1: 0, y1: 0, x2: 1, y2: 1)
++        curve.convexRim = true
++        return curve
++    }
++
+     var x1: CGFloat
+     var y1: CGFloat
+     var x2: CGFloat
+@@ -73,6 +81,7 @@
+     var edgeDistance: CGFloat
+     var cornerResolution: Int
+     var outerEdgeDistance: CGFloat
++    var convexRim: Bool
+     var bezierX1: CGFloat
+     var bezierY1: CGFloat
+     var bezierX2: CGFloat
+@@ -83,6 +92,7 @@
+         self.edgeDistance = edgeDistance
+         self.cornerResolution = cornerResolution
+         self.outerEdgeDistance = outerEdgeDistance
++        self.convexRim = bezier.convexRim
+         self.bezierX1 = bezier.x1
+         self.bezierY1 = bezier.y1
+         self.bezierX2 = bezier.x2
+@@ -174,7 +184,7 @@
+         let distToEdge = max(0.0, -sdf)
+         let edgeBand = max(0.0, outerEdgeDistance)
+         let edgeBoost: CGFloat
+-        if edgeBand > 0 {
++        if edgeBand > 0 && !bezier.convexRim {
+             let t = max(0.0, min(1.0, (edgeBand - distToEdge) / edgeBand))
+             edgeBoost = 1.0 + t * t * (3 - 2 * t) * 0.5
+         } else {
+@@ -462,6 +472,16 @@
+ 
+     // Distance from edge (positive inside the shape)
+     let distFromEdge = -sdf
++
++    if bezier.convexRim {
++        // Anchor both ends of the rim. The return slope stays below one
++        // after scaling by 0.46 of the band, even on a small round button.
++        let edge = distFromEdge / max(0.001, edgeDistance)
++        guard edge > 0.0, edge < 1.0 else { return (0, 0, sdf) }
++        let t = edge < 0.18 ? edge / 0.18 : (1.0 - edge) / 0.82
++        let strength = t * t * (3.0 - 2.0 * t)
++        return (inwardX * strength, inwardY * strength, sdf)
++    }
+ 
+     // Weight: 1 at edge, 0 at edgeDistance inward (linear falloff)
+     let weight = max(0, min(1, 1.0 - distFromEdge / edgeDistance))
+@@ -580,7 +600,7 @@
+             let edgeBand = max(0.0, outerEdgeDistance)
+             let edgeBoostGain: CGFloat = 0.5
+             let edgeBoost: CGFloat
+-            if edgeBand > 0 {
++            if edgeBand > 0 && !bezier.convexRim {
+                 let t = max(0.0, min(1.0, (edgeBand - distToEdge) / edgeBand))
+                 let eased = t * t * (3 - 2 * t)
+                 edgeBoost = 1.0 + eased * edgeBoostGain
+diff --git a/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/LegacyGlassView.swift b/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/LegacyGlassView.swift
+--- a/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/LegacyGlassView.swift
++++ b/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/LegacyGlassView.swift
+@@ -81,7 +81,15 @@
+ }
+ 
+ final class LegacyGlassView: UIView {
+-    enum Style {
++    var supportsNebulaLens: Bool {
++        if #available(iOS 17.0, *) {
++            return self.backdropLayer != nil && DeviceMetrics.performance.isGraphicallyCapable
++        }
++        return false
++    }
++
++    enum Style: Equatable {
++        case liquid(blur: Int)
+         case normal
+         case clear
+     }
+@@ -145,6 +153,8 @@
+         if previousParams?.style != style {
+             if let blurFilter = CALayer.blur(), let colorMatrixFilter = CALayer.colorMatrix() {
+                 switch style {
++                case let .liquid(blur):
++                    blurFilter.setValue(NSNumber(value: 2.0 + Double(blur) * 0.12), forKey: "inputRadius")
+                 case .clear:
+                     if #available(iOS 17.0, *), DeviceMetrics.performance.isGraphicallyCapable {
+                         blurFilter.setValue(2.0 as NSNumber, forKey: "inputRadius")
+@@ -165,7 +175,7 @@
+                 colorMatrixFilter.setValue(true as NSNumber, forKey: "inputBackdropAware")
+                 
+                 switch style {
+-                case .clear:
++                case .clear, .liquid:
+                     backdropLayer.filters = [blurFilter]
+                 case .normal:
+                     backdropLayer.filters = [colorMatrixFilter, blurFilter]
+@@ -195,28 +205,24 @@
+         }
+         transition.setFrame(layer: backdropLayer, frame: CGRect(origin: CGPoint(), size: size))
+         
+-        if #available(iOS 17.0, *), DeviceMetrics.performance.isGraphicallyCapable {
++        if self.supportsNebulaLens, previousParams?.size != size || previousParams?.shape != shape {
+             let size = CGSize(width: max(1.0, size.width), height: max(1.0, size.height))
+             let cornerRadius = min(min(size.width, size.height) * 0.5, shape.maximumCornerRadius(for: size))
+-            let displacementMagnitudePoints: CGFloat = 20.0
++            let band = max(0.0, min(17.0, cornerRadius, min(size.width, size.height) * 0.36))
++            let displacementMagnitudePoints = band * 0.46
+             let displacementMagnitudeU = displacementMagnitudePoints / size.width
+             let displacementMagnitudeV = displacementMagnitudePoints / size.height
+-            let outerEdgeDistance = 2.0
++            let outerEdgeDistance = band * 0.18
+             
+             let meshTransform = generateGlassMesh(
+                 size: size,
+                 cornerRadius: cornerRadius,
+-                edgeDistance: min(12.0, cornerRadius),
++                edgeDistance: band,
+                 displacementMagnitudeU: displacementMagnitudeU,
+                 displacementMagnitudeV: displacementMagnitudeV,
+                 cornerResolution: 12,
+                 outerEdgeDistance: outerEdgeDistance,
+-                bezier: DisplacementBezier(
+-                    x1: 0.816137566137566,
+-                    y1: 0.20502645502645533,
+-                    x2: 0.5806878306878306,
+-                    y2: 0.873015873015873
+-                )
++                bezier: .nebulaLens
+             ).mesh.makeValue()
+ 
+             if let meshTransform {
+diff --git a/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift b/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
+--- a/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
++++ b/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
+@@ -778,6 +778,8 @@
+         }
+         if let legacyView = self.legacyView {
+             self.addSubview(legacyView)
++            // Tint sits above the refracted backdrop, below the unwarped controls.
++            self.insertSubview(nebulaMaterial, aboveSubview: legacyView)
+             let glassHighlightRecognizer = GlassHighlightGestureRecognizer(target: self, action: #selector(self.onHighlightGesture(_:)))
+             glassHighlightRecognizer.highlightContainerView = self.legacyHighlightContainerView
+             self.glassHighlightRecognizer = glassHighlightRecognizer
+@@ -884,6 +886,15 @@
+             lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
+             hot: ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue,
+             reduceTransparency: UIAccessibility.isReduceTransparencyEnabled) || material
++        let nebulaStyle = NebulaSettingsStore.shared.iosGlassStyle
++        let nebulaCustom = !material && nebulaStyle != 0 && !nebulaInNativeContainer
++        let liquid = nebulaCustom && nebulaStyle == 1 && !reduced && !UIAccessibility.isReduceTransparencyEnabled
++        let meshLens = liquid && self.legacyView?.supportsNebulaLens == true
++        let opacity = UIAccessibility.isReduceTransparencyEnabled ? 1.0 : CGFloat(NebulaSettingsStore.shared.glassOpacity) / 100.0
++        // UIKit needs a fully opaque effect view to sample the live backdrop.
++        // On native glass, adjust the tint instead of fading the entire effect.
++        let nativeLens = liquid && self.nativeView != nil
++        transition.setAlpha(view: nebulaMaterial, alpha: nativeLens && opacity > 0 ? 1.0 : opacity)
+         let animateTouch = isInteractive && isVisible && !reduced && NebulaSettingsStore.shared.liquidAnimations && !UIAccessibility.isReduceMotionEnabled
+         nebulaFeedbackRecognizer.isEnabled = animateTouch && NebulaSettingsStore.shared.glassHaptics
+         if nebulaReduced != reduced { self.params = nil; nebulaReduced = reduced }
+@@ -937,9 +948,12 @@
+                     style = .normal
+                 }
+             }
+-            legacyView.update(size: size, shape: shape, style: style, transition: transition)
++            if !reduced && (!nebulaCustom || meshLens) {
++                let backdropStyle: LegacyGlassView.Style = meshLens ? .liquid(blur: NebulaSettingsStore.shared.glassBlur) : style
++                legacyView.update(size: size, shape: shape, style: backdropStyle, transition: transition)
++            }
+             transition.setFrame(view: legacyView, frame: CGRect(origin: CGPoint(), size: size))
+-            transition.setAlpha(view: legacyView, alpha: isVisible ? 1.0 : 0.0)
++            transition.setAlpha(view: legacyView, alpha: isVisible ? (meshLens ? opacity : 1.0) : 0.0)
+             
+             transition.setPosition(view: self.contentView, position: CGPoint(x: size.width * 0.5, y: size.height * 0.5))
+             transition.setBounds(view: self.contentView, bounds: CGRect(origin: CGPoint(), size: size))
+@@ -1094,12 +1108,9 @@
+             }
+         }
+         
+-        let nebulaStyle = NebulaSettingsStore.shared.iosGlassStyle
+-        let nebulaCustom = !material && nebulaStyle != 0 && !nebulaInNativeContainer
+-        transition.setAlpha(view: nebulaMaterial, alpha: UIAccessibility.isReduceTransparencyEnabled ? 1.0 : CGFloat(NebulaSettingsStore.shared.glassOpacity) / 100.0)
+         nebulaMaterial.isHidden = !nebulaCustom || !isVisible
+         if nebulaCustom || material { nativeView?.effect = nil }
+-        legacyView?.isHidden = nebulaCustom || reduced
++        legacyView?.isHidden = (nebulaCustom && !meshLens) || reduced
+         foregroundView?.isHidden = nebulaCustom || material
+         let nebulaHighlights = NebulaSettingsStore.shared.glassHighlights && !reduced
+         legacyHighlightContainerView?.isHidden = nebulaCustom || !nebulaHighlights || !drawsMaterialBorder
+@@ -1108,7 +1119,7 @@
+         CATransaction.begin()
+         CATransaction.setDisableActions(true)
+         nebulaSheen.isHidden = !nebulaCustom || !isVisible || !drawsMaterialBorder || !nebulaHighlights
+-        if #available(iOS 26.0, *), nebulaStyle == 1 { nebulaSheen.isHidden = true }
++        if nativeLens || meshLens { nebulaSheen.isHidden = true }
+         if !nebulaSheen.isHidden {
+             nebulaSheen.frame = CGRect(origin: .zero, size: size)
+             nebulaSheen.opacity = isDark ? 0.72 : 1.0
+@@ -1141,7 +1152,8 @@
+             case let .custom(_, color): nebulaTintColor = color
+             default: nebulaTintColor = isDark ? UIColor(white: 0.08, alpha: 1) : UIColor(white: 0.96, alpha: 1)
+             }
+-            let state = NebulaGlassMaterialState(style: nebulaStyle, tint: NebulaSettingsStore.shared.iosGlassTint,
++            let state = NebulaGlassMaterialState(style: nebulaStyle, meshLens: meshLens,
++                opacity: nativeLens ? opacity : 1.0, tint: NebulaSettingsStore.shared.iosGlassTint,
+                 blur: NebulaSettingsStore.shared.glassBlur, color: nebulaTintColor,
+                 dark: isDark, reduced: reduced, opaque: UIAccessibility.isReduceTransparencyEnabled, animated: animateTouch)
+             if nebulaMaterialState != state {

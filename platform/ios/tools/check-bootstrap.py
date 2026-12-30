@@ -810,7 +810,40 @@ for text in ["", "+123", "id: x", "1.0", "0", "001", "4503599627370496", "999999
         print('OK: iOS profile full-page edge effects and send-as-video-message hooks verified', flush=True)
 
         print(f'OK: {len(patches)} ordered iOS patch(es), {len(paths)} upstream paths, overlay/hooks, pin {revision}', flush=True)
+        # Run the production displacement function on the Mac runner, including rounded corners.
+        ui_components = temp / 'submodules/TelegramUI/Components'
+        mesh = (ui_components / 'MeshTransform/Sources/GenerateMesh.swift').read_text(encoding='utf-8')
+        assert 'self.convexRim = bezier.convexRim' in mesh
+        assert 'selectionOrigin: selectionFrame.origin, selectionSize: selectionFrame.size' in modern_tabs
+        assert 'size.width += badgeSize.width -' not in modern_tabs
+        assert 'subtitleCenter.y += subtitleOffset' not in profile_header
+        assert 'strongSelf.videoNode === owner' in media and 'self.nebulaPendingDetach?.cancel()' in media
+        assert 'if nativeLens || meshLens { nebulaSheen.isHidden = true }' in glass
         if args.swift:
+            curve = mesh[mesh.index('private func a('):mesh.index('private struct GlassMeshCacheKey')]
+            distance = mesh[mesh.index('public func roundedRectSDF'):mesh.index('/// Generates a glass mesh')]
+            lens_test = temp / 'LensCheck.swift'
+            lens_test.write_text('import Foundation\n' + curve + distance + '''
+for radius: CGFloat in [4, 12, 19, 28, 48] {
+    let band = min(17, radius * 0.72)
+    for angle: CGFloat in [0, .pi / 4, .pi / 2] {
+        let nx = cos(angle), ny = sin(angle)
+        var previous: CGFloat = -1
+        for step in 0...1000 {
+            let d = band * CGFloat(step) / 1000
+            let sample = computeDisplacement(x: radius - nx * (radius - d), y: radius - ny * (radius - d),
+                width: 240, height: 110, cornerRadius: radius, edgeDistance: band, bezier: .nebulaLens)
+            let offset = (nx * sample.dx + ny * sample.dy) * band * 0.46
+            precondition(offset.isFinite && d + offset > previous && d + offset <= band + 0.00001)
+            if step == 0 || step == 1000 { precondition(abs(offset) < 0.00001) }
+            if step == 180 { precondition(offset > band * 0.45) }
+            previous = d + offset
+        }
+    }
+}
+''', encoding='utf-8')
+            subprocess.run(['swift', str(lens_test)], check=True)
+            print('OK: glass rim samples monotone on straight edges and corners')
             for source in sorted(temp.rglob('*.swift')):
                 subprocess.run(['swiftc', '-frontend', '-parse', str(source)], check=True)
             contract = sorted((temp / 'submodules/NebulaSettingsContract/Sources').glob('*.swift'))
@@ -888,6 +921,9 @@ print("OK: 54pt peer actions, narrow/landscape fit and rectangular fallback")
                             '--output-format', 'human-readable-text', str(icon_catalog)], check=True)
             ios_flags = ['-swift-version', '5', '-warnings-as-errors', '-sdk', sdk,
                          '-target', 'arm64-apple-ios' + upstream_minimum + '-simulator']
+            subprocess.run(['swiftc', *ios_flags, '-typecheck',
+                            str(temp / 'submodules/TelegramPresentationData/Sources/NebulaBubbleStroke.swift'),
+                            str(ui_components / 'GlassBackgroundComponent/Sources/NebulaGlassMaterial.swift')], check=True)
             # Compile the actual composer hook against its declared UIView type.
             # Parsing alone cannot detect UIButton-only APIs used on that hook.
             composer = temp / 'submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift'
