@@ -1,11 +1,13 @@
 import UIKit
+import TelegramPresentationData
 
 /// Active-session optical stops and a bounded logarithmic ruler.
 final class NebulaVideoZoomSlider: UIView {
     var onZoomChanged: ((CGFloat, Bool) -> Void)?
 
     private let capsule = UIView()
-    private let material = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterialDark))
+    private let material = UIVisualEffectView(effect: UIBlurEffect(style: .systemMaterial))
+    private var palette = (background: UIColor.black, foreground: UIColor.white, selected: UIColor.white)
     private let compact = CompactView()
     private let ruler = RulerView()
     private var minimum: CGFloat = 1
@@ -32,16 +34,18 @@ final class NebulaVideoZoomSlider: UIView {
         capsule.layer.cornerRadius = 25
         capsule.layer.cornerCurve = .continuous
         capsule.layer.borderWidth = 0.8
-        capsule.layer.borderColor = UIColor(white: 1, alpha: 0.35).cgColor
         capsule.clipsToBounds = true
         capsule.isUserInteractionEnabled = false
         addSubview(capsule)
         capsule.addSubview(material)
-        capsule.addSubview(compact)
-        capsule.addSubview(ruler)
+        for view in [compact, ruler] as [UIView] {
+            view.isOpaque = false
+            view.backgroundColor = .clear
+            view.contentMode = .redraw
+            capsule.addSubview(view)
+        }
         ruler.alpha = 0
-        compact.accent = tintColor
-        ruler.accent = tintColor
+        applyPalette()
         setRange(minimum: 1, maximum: 1, stops: [1], current: 1)
     }
 
@@ -49,8 +53,7 @@ final class NebulaVideoZoomSlider: UIView {
 
     override func tintColorDidChange() {
         super.tintColorDidChange()
-        compact.accent = tintColor
-        ruler.accent = tintColor
+        applyPalette()
     }
 
     override func layoutSubviews() {
@@ -72,12 +75,27 @@ final class NebulaVideoZoomSlider: UIView {
     }
 
     func setColors(background: UIColor, foreground: UIColor, selected: UIColor) {
-        capsule.backgroundColor = background.withAlphaComponent(0.88)
-        material.effect = UIBlurEffect(style: .systemMaterial)
-        compact.foreground = foreground
-        compact.selectedForeground = selected
-        ruler.foreground = foreground
-        capsule.layer.borderColor = foreground.withAlphaComponent(0.18).cgColor
+        palette = (background, foreground, selected)
+        applyPalette()
+    }
+
+    private func applyPalette() {
+        let surface = palette.background.resolvedColor(with: traitCollection).withAlphaComponent(1)
+        func readable(_ ink: UIColor, on fill: UIColor, minimum: CGFloat = 4.5) -> UIColor {
+            let visible = nebulaSurface(ink.resolvedColor(with: traitCollection), over: fill)
+            return nebulaReadableInk(visible, on: fill, minimumContrast: minimum)
+        }
+        // The tint goes above the blur so camera frames cannot wash out the labels.
+        material.contentView.backgroundColor = surface.withAlphaComponent(0.88)
+        let ink = readable(palette.foreground, on: surface)
+        let accent = tintColor ?? UIColor.systemBlue
+        let selection = readable(accent, on: surface, minimum: 3)
+        compact.foreground = ink
+        compact.accent = selection
+        compact.selectedForeground = readable(palette.selected, on: selection)
+        ruler.foreground = ink
+        ruler.accent = readable(accent, on: surface)
+        capsule.layer.borderColor = ink.withAlphaComponent(0.18).cgColor
     }
 
     func setRange(minimum: CGFloat, maximum: CGFloat, stops: [CGFloat], current: CGFloat) {

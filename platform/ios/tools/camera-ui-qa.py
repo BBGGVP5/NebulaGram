@@ -4,7 +4,7 @@ Only the Telegram palette is adapted. This is UIKit widget QA, not camera,
 Telegram account, audio or physical iPhone acceptance.
 """
 from pathlib import Path
-import json, os, platform, plistlib, shutil, subprocess, time
+import json, os, platform, plistlib, shutil, signal, subprocess, time
 
 ROOT = Path(__file__).resolve().parents[3]
 WORK = ROOT / 'build/ios-camera-widget-qa'
@@ -24,6 +24,11 @@ def main():
     assert source.count('import TelegramPresentationData') == 1
     actual = WORK / 'CameraController.swift'
     actual.write_text(source.replace('import TelegramPresentationData\n', '', 1), encoding='utf-8')
+    modules = ROOT / 'platform/ios/overlay/submodules'
+    ink = modules / 'TelegramPresentationData/Sources/NebulaBubbleStroke.swift'
+    slider = WORK / 'NebulaVideoZoomSlider.swift'
+    zoom = (modules / 'TelegramUI/Components/VideoMessageCameraScreen/Sources' / slider.name).read_text(encoding='utf-8')
+    slider.write_text(zoom.replace('import TelegramPresentationData\n', '', 1), encoding='utf-8')
     harness = WORK / 'CameraWidgetApp.swift'
     harness.write_text(r'''import UIKit
 public struct PresentationThemeList {
@@ -51,6 +56,7 @@ final class SceneDelegate:UIResponder,UIWindowSceneDelegate {
   guard let scene=scene as? UIWindowScene else{return}
   let window=UIWindow(windowScene:scene);self.window=window;window.rootViewController=root
   root.view.backgroundColor=theme.overallDarkAppearance ? UIColor(white:0.05,alpha:1):UIColor(white:0.88,alpha:1)
+  if name=="zoom" {window.makeKeyAndVisible();showZoom();return}
   composer.backgroundColor=theme.list.itemAccentColor.withAlphaComponent(0.3);composer.layer.cornerRadius=24
   root.view.addSubview(composer)
   let title=UILabel();title.text="Чат · Предпросмотр выбора камеры";title.textColor=theme.list.itemPrimaryTextColor
@@ -63,6 +69,39 @@ final class SceneDelegate:UIResponder,UIWindowSceneDelegate {
    DispatchQueue.main.asyncAfter(deadline:.now()+2){self.report()}
   }
   _ = Timer.scheduledTimer(timeInterval:0.2,target:self,selector:#selector(checkTrigger),userInfo:nil,repeats:true)
+ }
+ // Both themes deliberately supply the same colour for the selected number and its fill.
+ func showZoom() {
+  let sliders = [NebulaVideoZoomSlider(), NebulaVideoZoomSlider()]
+  for (index, slider) in sliders.enumerated() {
+   let panel = UIView(frame:CGRect(x:0,y:100+CGFloat(index)*200,width:root.view.bounds.width,height:200))
+   panel.backgroundColor = index == 0 ? .white : .black
+   root.view.addSubview(panel)
+   let fill:UIColor = index == 0 ? .black : .white
+   let accent:UIColor = index == 0 ? .white : .black
+   slider.frame = CGRect(x:0,y:74,width:panel.bounds.width,height:52)
+   panel.addSubview(slider)
+   slider.tintColor = accent
+   slider.setColors(background:fill,foreground:fill,selected:accent)
+   slider.setRange(minimum:0.5,maximum:4,stops:[1,2],current:1)
+   slider.onZoomChanged = { [weak self] value, _ in precondition(value == 2); self?.calls += 1 }
+   slider.layoutIfNeeded()
+   precondition(visible(slider))
+  }
+  let trigger=FileManager.default.urls(for:.documentDirectory,in:.userDomainMask)[0].appendingPathComponent("zoom.trigger")
+  save("zoom-ready.json",["case":name])
+  func waitForPinch() {
+   if !FileManager.default.fileExists(atPath:trigger.path) {
+    DispatchQueue.main.asyncAfter(deadline:.now()+0.1){waitForPinch()}
+    return
+   }
+   for slider in sliders {slider.reflectPinch(2)}
+   DispatchQueue.main.asyncAfter(deadline:.now()+2.1) {
+    precondition(self.calls==2 && sliders.allSatisfy{$0.accessibilityValue==String(format:"%.1f×",2.0)})
+    self.save("zoom.json",["case":self.name,"callbacks":self.calls])
+   }
+  }
+  waitForPinch()
  }
  func presentCamera(){nebulaPresentRecordingCamera(from:root,russian:true,theme:theme,inputFrame:{self.composer.frame}){index in
   precondition(index==1,"Incorrect selected camera");self.calls+=1
@@ -134,7 +173,7 @@ final class SceneDelegate:UIResponder,UIWindowSceneDelegate {
 ''', encoding='utf-8')
     sdk = output('xcrun', '--sdk', 'iphonesimulator', '--show-sdk-path').strip()
     run('xcrun', '--sdk', 'iphonesimulator', 'swiftc', '-swift-version', '5', '-warnings-as-errors', '-sdk', sdk,
-        '-target', platform.machine() + '-apple-ios15.0-simulator', actual, harness, '-o', app / 'CameraWidgets')
+        '-target', platform.machine() + '-apple-ios15.0-simulator', actual, ink, slider, harness, '-o', app / 'CameraWidgets')
     info = dict(CFBundleExecutable='CameraWidgets', CFBundleIdentifier=BUNDLE, CFBundleName='Camera widget QA',
                 CFBundlePackageType='APPL', CFBundleVersion='1', CFBundleShortVersionString='1.0', MinimumOSVersion='15.0',
                 UILaunchScreen={}, UIApplicationSceneManifest={'UIApplicationSupportsMultipleScenes': False})
@@ -150,6 +189,29 @@ final class SceneDelegate:UIResponder,UIWindowSceneDelegate {
         run('xcrun', 'simctl', 'boot', device); run('xcrun', 'simctl', 'bootstatus', device, '-b')
         run('xcrun', 'simctl', 'install', device, app)
         container = Path(output('xcrun', 'simctl', 'get_app_container', device, BUNDLE, 'data').strip()) / 'Documents'
+        # Look for contrasting 1×, a centred 2 on the expanded ruler and a settled 2×.
+        run('xcrun', 'simctl', 'launch', device, BUNDLE, 'zoom')
+        wait_report(container / 'zoom-ready.json', 'zoom')
+        run('xcrun', 'simctl', 'io', device, 'screenshot', images / 'zoom-1x.png')
+        with (images / 'zoom-record.log').open('w') as log:
+            recording = subprocess.Popen(['xcrun', 'simctl', 'io', device, 'recordVideo', '--codec=h264',
+                                          '--force', str(images / 'zoom.mp4')], stdout=log, stderr=subprocess.STDOUT)
+            try:
+                for _ in range(60):
+                    if 'Recording started' in (images / 'zoom-record.log').read_text():
+                        break
+                    time.sleep(0.1)
+                time.sleep(0.4)
+                (container / 'zoom.trigger').touch()
+                time.sleep(0.65)
+                run('xcrun', 'simctl', 'io', device, 'screenshot', images / 'zoom-ruler.png')
+                report = wait_report(container / 'zoom.json', 'zoom')
+                assert report['callbacks'] == 2, report
+                run('xcrun', 'simctl', 'io', device, 'screenshot', images / 'zoom-2x.png')
+            finally:
+                recording.send_signal(signal.SIGINT)
+                recording.wait(timeout=30)
+        assert (images / 'zoom.mp4').stat().st_size > 0
         for name in ['dark-front', 'light-rear', 'narrow-large-rear']:
             subprocess.run(['xcrun','simctl','terminate',device,BUNDLE],check=False)
             run('xcrun','simctl','launch',device,BUNDLE,name)

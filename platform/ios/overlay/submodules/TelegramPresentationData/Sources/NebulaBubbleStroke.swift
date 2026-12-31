@@ -57,9 +57,9 @@ private func nebulaLuminance(_ color: UIColor) -> CGFloat? {
 }
 
 /// Avoid white ink on a white button in imported themes. Keep the theme's colours when readable.
-public func nebulaReadableInk(_ ink: UIColor, on surface: UIColor) -> UIColor {
+public func nebulaReadableInk(_ ink: UIColor, on surface: UIColor, minimumContrast: CGFloat = 3) -> UIColor {
     guard surface.cgColor.alpha > 0.6, let text = nebulaLuminance(ink), let fill = nebulaLuminance(surface),
-          max(text, fill) < 3 * min(text, fill) else { return ink }
+          max(text, fill) < minimumContrast * min(text, fill) else { return ink }
     return (fill * fill > 0.0525 ? UIColor.black : UIColor.white).withAlphaComponent(ink.cgColor.alpha)
 }
 

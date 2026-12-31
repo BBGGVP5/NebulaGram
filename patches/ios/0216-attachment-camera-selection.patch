@@ -1,0 +1,100 @@
+diff --git a/submodules/MediaPickerUI/Sources/MediaPickerGridItem.swift b/submodules/MediaPickerUI/Sources/MediaPickerGridItem.swift
+index a30d907..095f4a8 100644
+--- a/submodules/MediaPickerUI/Sources/MediaPickerGridItem.swift
++++ b/submodules/MediaPickerUI/Sources/MediaPickerGridItem.swift
+@@ -435,6 +435,12 @@ final class MediaPickerGridItemNode: GridItemNode {
+     }
+         
+     func setup(interaction: MediaPickerInteraction, fetchResult: PHFetchResult<PHAsset>, index: Int, theme: PresentationTheme, selectable: Bool, enableAnimations: Bool, stories: Bool) {
++        guard index >= 0, index < fetchResult.count else {
++            self.currentAssetState = nil
++            self.currentAsset = nil
++            self._cachedTag = nil
++            return
++        }
+         let isFirstTime = self.currentAssetState == nil
+         
+         self.interaction = interaction
+@@ -458,7 +464,13 @@ final class MediaPickerGridItemNode: GridItemNode {
+             let editingContext = interaction.editingState
+             let asset = fetchResult.object(at: index)
+             
++            self._cachedTag = nil
+             if asset.localIdentifier == self.currentAsset?.localIdentifier {
++                // A library update can move an unchanged thumbnail to a new index.
++                self.currentAssetState = (fetchResult, index)
++                self.currentAsset = asset
++                self.updateSelectionState(isFirstTime: isFirstTime)
++                self.updateHiddenMedia()
+                 return
+             }
+             self.backgroundNode.image = nil
+diff --git a/submodules/MediaPickerUI/Sources/MediaPickerMediaGridHost.swift b/submodules/MediaPickerUI/Sources/MediaPickerMediaGridHost.swift
+index de51bc3..fc31ebe 100644
+--- a/submodules/MediaPickerUI/Sources/MediaPickerMediaGridHost.swift
++++ b/submodules/MediaPickerUI/Sources/MediaPickerMediaGridHost.swift
+@@ -1422,6 +1422,10 @@ final class MediaPickerMediaGridHost: MediaPickerGridHost, MediaPickerGridCellSt
+             return
+         }
+         let cell = self.visibleCell(at: index)
++        if let cell, case let .asset(asset) = content, cell.identifier != asset.localIdentifier {
++            // The grid may still be displaying the previous library snapshot.
++            return
++        }
+         if let cell, cell.decorations.check != nil, let frame = gridView.frameForItem(at: index) {
+             let localPoint = CGPoint(x: point.x - frame.minX, y: point.y - frame.minY)
+             let checkFrame = MediaPickerGridCellLayer.checkFrame(in: CGRect(origin: CGPoint(), size: frame.size)).insetBy(dx: -8.0, dy: -8.0)
+diff --git a/submodules/MediaPickerUI/Sources/MediaPickerScreen.swift b/submodules/MediaPickerUI/Sources/MediaPickerScreen.swift
+index ba090b7..bb32d5d 100644
+--- a/submodules/MediaPickerUI/Sources/MediaPickerScreen.swift
++++ b/submodules/MediaPickerUI/Sources/MediaPickerScreen.swift
+@@ -279,6 +279,8 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
+             switch self {
+             case .assets(_, .files), .assets(_, .passport), .assets(_, .qrCode):
+                 return .noCamera
++            case .assets(_, .default) where NebulaSettingsStore.shared.hideAttachCamera:
++                return .noCamera
+             case .assets(nil, .default):
+                 return .chatAssets
+             case .assets(nil, .createSticker):
+@@ -638,6 +640,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
+             
+             let selectedCollection = controller.selectedCollection.get()
+             let preloadPromise = self.preloadPromise
++            let cameraCellSubject = controller.subject.cameraCellSubject
+             let updatedState: Signal<State, NoError>
+             switch controller.subject {
+             case let .assets(collection, mode):
+@@ -647,7 +650,9 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
+                 } else {
+                     drafts = .single([])
+                 }
+-                updatedState = combineLatest(mediaAssetsContext.mediaAccess(), mediaAssetsContext.cameraAccess())
++                // Keep the hidden chat camera out of both permission prompts and layout state.
++                let cameraAccessSignal: Signal<AVAuthorizationStatus?, NoError> = mode == .default && cameraCellSubject == .noCamera ? .single(nil) : mediaAssetsContext.cameraAccess()
++                updatedState = combineLatest(mediaAssetsContext.mediaAccess(), cameraAccessSignal)
+                 |> mapToSignal { mediaAccess, cameraAccess -> Signal<State, NoError> in
+                     if case .notDetermined = mediaAccess {
+                         return .single(.assets(fetchResult: nil, preload: false, drafts: [], mediaAccess: mediaAccess, cameraAccess: cameraAccess))
+@@ -903,11 +908,6 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
+                 self.avatarEditorPreviewView = avatarEditorPreviewView
+             }
+             
+-            var cameraCellSubject = controller.subject.cameraCellSubject
+-            // NebulaGram: ÐºÐ°Ð¼ÐµÑÑ Ð²Ð¾ Ð²Ð»Ð¾Ð¶ÐµÐ½Ð¸ÑÑ Ð¼Ð¾Ð¶Ð½Ð¾ ÑÐºÑÑÑÑ Ð² Ð½Ð°ÑÑÑÐ¾Ð¹ÐºÐ°Ñ.
+-            if case .chatAssets = cameraCellSubject, NebulaSettingsStore.shared.hideAttachCamera {
+-                cameraCellSubject = .other
+-            }
+             #if targetEnvironment(simulator)
+             let isSimulator = true
+             #else
+@@ -1665,6 +1665,9 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
+         
+         private var openingMedia = false
+         fileprivate func openMedia(fetchResult: PHFetchResult<PHAsset>, index: Int, immediateThumbnail: UIImage?) {
++            guard index >= 0, index < fetchResult.count else {
++                return
++            }
+             guard let controller = self.controller, let interaction = controller.interaction, let (layout, _) = self.validLayout, !self.openingMedia else {
+                 return
+             }

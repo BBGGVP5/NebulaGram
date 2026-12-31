@@ -365,6 +365,17 @@ def main():
         assert 'night.index: PresentationThemeAccentColor(index: -1, baseColor: .blue, accentColor: 0xA8C7FA)' in theme_defaults
         chat_lock = (temp / 'submodules/SettingsUI/Sources/NebulaChatLockController.swift').read_text(encoding='utf-8')
         assert 'private let newCredential = UITextField()' in chat_lock and 'private let next = UITextField()' not in chat_lock
+        picker_dir = temp / 'submodules/MediaPickerUI/Sources'
+        picker = (picker_dir / 'MediaPickerScreen.swift').read_text(encoding='utf-8')
+        assert 'case .assets(_, .default) where NebulaSettingsStore.shared.hideAttachCamera:\n                return .noCamera' in picker
+        assert 'mode == .default && cameraCellSubject == .noCamera ? .single(nil)' in picker
+        opened = picker.split('func openMedia(fetchResult:', 1)[1]
+        assert opened.index('index >= 0, index < fetchResult.count') < opened.index('fetchResult[index]')
+        item = (picker_dir / 'MediaPickerGridItem.swift').read_text(encoding='utf-8')
+        rebound = item.split('if asset.localIdentifier == self.currentAsset?.localIdentifier {', 1)[1].split('return', 1)[0]
+        assert 'self.currentAssetState = (fetchResult, index)' in rebound
+        tapped = (picker_dir / 'MediaPickerMediaGridHost.swift').read_text(encoding='utf-8').split('private func tapped(index:', 1)[1]
+        assert tapped.index('cell.identifier != asset.localIdentifier') < tapped.index('interaction.toggleSelection(')
         round_video = (temp / 'submodules/TelegramUI/Components/VideoMessageCameraScreen/Sources/VideoMessageCameraScreen.swift').read_text(encoding='utf-8')
         assert 'self.nebulaZoomSlider.onZoomChanged' in round_video
         assert (temp / 'submodules/TelegramUI/Components/VideoMessageCameraScreen/Sources/NebulaVideoZoomSlider.swift').is_file()
@@ -1010,6 +1021,7 @@ public final class PresentationTheme {
 ''', encoding='utf-8')
             subprocess.run(['swiftc', *ios_flags, '-emit-module', '-parse-as-library',
                             '-module-name', 'TelegramPresentationData', str(theme_api),
+                            str(temp / 'submodules/TelegramPresentationData/Sources/NebulaBubbleStroke.swift'),
                             '-emit-module-path', str(temp / 'TelegramPresentationData.swiftmodule')], check=True)
             subprocess.run(['swiftc', *ios_flags, '-typecheck', '-I', str(temp),
                             str(settings_ui / 'NebulaRoundCameraController.swift')], check=True)
@@ -1026,10 +1038,9 @@ public class ASDisplayNode: NSObject {
             subprocess.run(['swiftc', *ios_flags, '-typecheck', '-I', str(temp),
                             str(temp / 'submodules/ChatListUI/Sources/NebulaChatListPrivacy.swift')], check=True)
             print('OK: actual opaque chat-row mask and observation lifetime typechecked against UIKit')
-            # These views have no Telegram module dependency. Typecheck them
-            # against UIKit early, including warnings-as-errors, before Bazel.
+            # Compile the slider against the same colour helpers as the full camera target.
             zoom_slider = temp / 'submodules/TelegramUI/Components/VideoMessageCameraScreen/Sources/NebulaVideoZoomSlider.swift'
-            subprocess.run(['swiftc', *ios_flags, '-typecheck', str(zoom_slider)], check=True)
+            subprocess.run(['swiftc', *ios_flags, '-typecheck', '-I', str(temp), str(zoom_slider)], check=True)
             subprocess.run(['swiftc', *ios_flags, '-typecheck', str(particles_path)], check=True)
             subprocess.run(['swiftc', *ios_flags, '-typecheck', str(exit_path)], check=True)
             subprocess.run(['swiftc', *ios_flags, '-typecheck', '-I', str(temp),
