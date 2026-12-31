@@ -50,6 +50,7 @@ class ReferenceHeaderCheck {
 tree=Path(sys.argv[1])
 bar=(tree/'TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java').read_text(encoding='utf-8')
 stories=(tree/'TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java').read_text(encoding='utf-8')
+field=(tree/'TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentSearchField.java').read_text(encoding='utf-8')
 dialogs=(tree/'TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java').read_text(encoding='utf-8')
 
 def method(source, signature):
@@ -94,7 +95,29 @@ class NativeHeaderCheck {
 ''' + actions + '''
  }
  static void check(boolean ok,String why){if(!ok)throw new AssertionError(why);}
+ static class Layer {
+  int alpha=255;
+  int getAlpha(){return alpha;}
+  void setAlpha(int a){alpha=a;}
+ }
+ static class Search {
+  Layer bg=new Layer(),blurredBackgroundDrawable=new Layer();
+  int redraws;
+  void invalidate(){redraws++;}
+  '''+method(field,'public void setBlurredBackgroundVisibility(')+'''
+ }
  public static void main(String[] args){Bar b=new Bar();
+  Search search=new Search();
+  for(int frame=-2;frame<=62;frame++){
+   float progress=frame/60f;
+   search.setBlurredBackgroundVisibility(progress);
+   int open=search.blurredBackgroundDrawable.alpha;
+   check(open>=0 && open<=255 && search.bg.alpha+open==255,"Search cross-fade out of bounds");
+   check((frame>0 || open==0) && (frame<60 || open==255),"Wrong endpoint");
+   int count=search.redraws;
+   search.setBlurredBackgroundVisibility(progress);
+   check(count==search.redraws,"Idle search invalidated");
+  }
   b.setNebulaHomeStories(3,0);check(b.layouts==1,"Count must trigger measurement");b.nebulaHomeVisibleStories=3;
   for(int frame=0;frame<=60;frame++){
    b.setNebulaHomeStories(3,frame/60f);float x=b.titleTextView[0].left+b.titleTextView[0].translation;
@@ -143,6 +166,10 @@ assert 'checkUi_nebulaHomeActions()' in dialogs
 assert 'nebulaHomeEditButton.setOnLongClickListener' in dialogs, 'Home options became inaccessible'
 header_blur = method(dialogs, 'public void drawBlurRect(Canvas canvas, float y, Rect rectTmp, Paint blurScrimPaint)')
 assert 'if (actionBar != null && actionBar.isNebulaSharedHeaderGlass())' in header_blur, 'Home lost its shared rounded header surface'
+assert 'nebulaHeaderGlass = iBlur3FactoryFrostedLiquidGlass.create(' in header_blur
+for target in ('fragmentSearchField', 'searchTabsAndFiltersLayout'):
+    assert 'iBlur3FactoryFrostedLiquidGlass.create(' + target + ',' in dialogs
+assert 'blurredBackgroundDrawable.getAlpha() != 0' in method(field, 'protected void dispatchDraw(')
 assert 'nebulaHeaderGlass.setRadius(0, 0, dp(22), dp(22))' in header_blur
 assert 'glassDrawableHomeLeading != null && !nebulaHomeLayout' in bar, 'Home Edit retains a separate backing'
 assert 'nebulaPlainHeaderButtons = nebulaHomeLayout ||' in bar, 'Home right actions retain material fills'

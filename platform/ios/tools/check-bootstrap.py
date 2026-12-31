@@ -726,6 +726,9 @@ for text in ["", "+123", "id: x", "1.0", "0", "001", "4503599627370496", "999999
         assert 'private let nebulaHeaderGlass = GlassBackgroundView(frame: .zero)' in native_toolbar
         assert 'nebulaHeaderGlass.drawsMaterialBorder = false' in native_toolbar
         assert 'bottomLeft: NebulaExpressive.enabled ? 0 : 22.0, bottomRight: NebulaExpressive.enabled ? 0 : 22.0' in native_toolbar
+        assert 'component.activeSearch?.isExternal != true' in native_toolbar
+        assert 'nebulaHeaderSurface = component.activeSearch == nil ? .home : .search' in native_toolbar
+        assert 'if !self.edgeEffectView.isHidden {' in native_toolbar
         assert 'component.activeSearch == nil' in native_toolbar
         assert 'if !NebulaBehaviorPreferences.shared.homeChatsTitle, NebulaSettingsStore.shared.folderTitle,' in ai_home
         assert '"Chat List/AddStoryIcon"' in ai_home and 'id: "compose"' in ai_home and 'id: "edit"' in ai_home
@@ -838,6 +841,19 @@ for text in ["", "+123", "id: x", "1.0", "0", "001", "4503599627370496", "999999
         assert 'strongSelf.videoNode === owner' in media and 'self.nebulaPendingDetach?.cancel()' in media
         assert 'if nativeLens || meshLens { nebulaSheen.isHidden = true }' in glass
         if args.swift:
+            surface = glass[glass.index('public enum NebulaHeaderSurface'):glass.index('public var nebulaHeaderSurface:')]
+            surface_test = temp / 'HeaderSurfaceCheck.swift'
+            surface_test.write_text('import Foundation\n' + surface + '''
+for i in 0...100 {
+    let value = CGFloat(i) / 100
+    let home = NebulaHeaderSurface.home.density(value)
+    let search = NebulaHeaderSurface.search.density(value)
+    precondition(NebulaHeaderSurface.none.density(value) == value)
+    precondition(value <= home && home <= search && search <= 1)
+    if i == 0 || i == 100 { precondition(search == value) }
+}
+''', encoding='utf-8')
+            subprocess.run(['swift', str(surface_test)], check=True)
             start = title_component.index('private func nebulaChatTitleWidth(')
             title_width = title_component[start:title_component.index('\n}', start) + 2]
             title_test = temp / 'ChatTitleWidthCheck.swift'

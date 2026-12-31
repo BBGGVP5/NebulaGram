@@ -1,0 +1,201 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentSearchField.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentSearchField.java
+index 675afef..7ca9706 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentSearchField.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentSearchField.java
+@@ -184,11 +184,19 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
+     }
+ 
+     private Drawable bg;
++    private boolean nebulaSearchGlass;
++
++    public void setupNebulaSearchBackground(BlurredBackgroundDrawable drawable, float progress) {
++        nebulaSearchGlass = true;
++        setupBlurredBackground(drawable);
++        setBlurredBackgroundVisibility(progress);
++        updateColors();
++    }
+ 
+     @Override
+     protected void dispatchDraw(@NonNull Canvas canvas) {
+         canvas.save();
+-        if (bg != null) {
++        if (bg != null && bg.getAlpha() != 0) {
+             bg.setBounds(
+                 getPaddingLeft(),
+                 getPaddingTop(),
+@@ -197,7 +205,7 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
+             );
+             bg.draw(canvas);
+         }
+-        if (blurredBackgroundDrawable != null) {
++        if (blurredBackgroundDrawable != null && blurredBackgroundDrawable.getAlpha() != 0) {
+             blurredBackgroundDrawable.setBounds(
+                     getPaddingLeft() - dp(4),
+                     getPaddingTop() - dp(4),
+@@ -216,7 +224,7 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
+     }
+ 
+     public void setBlurredBackgroundVisibility(float visibility) {
+-        final int alpha = (int) (255 * visibility);
++        final int alpha = (int) (255 * Math.max(0f, Math.min(1f, visibility)));
+         boolean changed = false;
+         if (blurredBackgroundDrawable != null) {
+             if (blurredBackgroundDrawable.getAlpha() != alpha) {
+@@ -278,10 +286,13 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
+         bg = isSectionBackground ?
+             Theme.createRoundRectDrawableShadowed(dp(20), getThemedColor(Theme.key_windowBackgroundWhite)) :
+             Theme.createRoundRectDrawable(dp(20), isWhiteBackground ? getThemedColor(Theme.key_windowBackgroundWhite) : getThemedColor(Theme.key_windowBackgroundWhiteBlackText, isDark ? 0.07f : 0.05f));
+-        searchIcon.setColorFilter(getThemedColor(Theme.key_windowBackgroundWhiteBlackText, 0.6f), PorterDuff.Mode.MULTIPLY);
+-        closeIcon.setColorFilter(getThemedColor(Theme.key_windowBackgroundWhiteBlackText, 0.6f), PorterDuff.Mode.MULTIPLY);
++        // A theme update creates a new closed background even during an open search.
++        if (nebulaSearchGlass) bg.setAlpha(255 - blurredBackgroundDrawable.getAlpha());
++        final int iconColor = getThemedColor(Theme.key_windowBackgroundWhiteBlackText, nebulaSearchGlass ? .78f : .6f);
++        searchIcon.setColorFilter(iconColor, PorterDuff.Mode.MULTIPLY);
++        closeIcon.setColorFilter(iconColor, PorterDuff.Mode.MULTIPLY);
+         closeIcon.setBackground(Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector), 1, dp(17)));
+-        editText.setHintTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText, 0.5f));
++        editText.setHintTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText, nebulaSearchGlass ? .68f : .5f));
+         editText.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
+         editText.setCursorColor(getThemedColor(Theme.key_groupcreate_cursor));
+         if (blurredBackgroundDrawable != null) {
+@@ -293,7 +304,7 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
+             if (view instanceof ActionBarMenuItem) {
+                 final ActionBarMenuItem item = (ActionBarMenuItem) view;
+                 if (item.getIconView() != null) {
+-                    item.getIconView().setColorFilter(getThemedColor(Theme.key_windowBackgroundWhiteBlackText, 0.6f), PorterDuff.Mode.MULTIPLY);
++                    item.getIconView().setColorFilter(iconColor, PorterDuff.Mode.MULTIPLY);
+                 }
+                 view.setBackground(Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector), 1, dp(17)));
+             }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
+index 3035b00..bca95b5 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
+@@ -78,15 +78,24 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
+     private boolean nebulaInput;
+     private boolean nebulaBar;
+     private boolean nebulaBarOutline;
+-    private boolean nebulaHome;
++    private float nebulaTopOpacity;
+     private Paint nebulaVolume;
+     private Matrix nebulaLightMatrix;
+ 
+     public void setNebulaHomeSurface() {
+-        nebulaHome = true;
++        setNebulaTopSurface(.70f, 12, .21f);
++    }
++
++    public void setNebulaSearchSurface(boolean tabs) {
++        setNebulaTopSurface(tabs ? .76f : .82f, 8, .17f);
++    }
++
++    // Only the perimeter refracts. No moving highlight, gradient or shadow on top of text.
++    private void setNebulaTopSurface(float opacity, int edgeDp, float strength) {
++        nebulaTopOpacity = opacity;
+         setShadowAlpha(0);
+-        setThickness(dp(18));
+-        setIntensity(.16f);
++        setThickness(dp(edgeDp));
++        setIntensity(strength);
+         updateColors();
+     }
+ 
+@@ -369,7 +378,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
+             int opacity = android.graphics.Color.alpha(backgroundColor);
+             if (opacity > 0) {
+                 int limit = Math.round(255f * (app.nebulagram.ui.NebulaGlass.custom()
+-                        ? app.nebulagram.ui.NebulaGlass.opacity() : (nebulaHome ? .61f : nebulaInput ? .72f : nebulaBar ? .68f : .69f)));
++                        ? app.nebulagram.ui.NebulaGlass.opacity() : (nebulaTopOpacity > 0f ? nebulaTopOpacity : nebulaInput ? .72f : nebulaBar ? .68f : .69f)));
+                 backgroundColor = (backgroundColor & 0x00ffffff) | (Math.min(opacity, limit) << 24);
+             }
+         }
+@@ -381,7 +390,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
+         outlineShadowColor = usesNebulaVolume() ? 0 : colorProvider.getOutlineShadowColor();
+         outlineColor = colorProvider.getOutlineColor();
+         outlineWidth = colorProvider.getOutlineWidth();
+-        if (nebulaClearProfile) {
++        if (nebulaClearProfile || nebulaTopOpacity > 0f) {
+             shadowColor = outlineShadowColor = outlineColor = strokeColorTop = strokeColorBottom = 0;
+         }
+         if (colorProvider instanceof BlurredBackgroundProvider) {
+@@ -457,28 +466,28 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
+     private boolean nebulaClearProfile;
+ 
+     private boolean nebulaLighting() {
+-        if (nebulaClearProfile) return false;
++        if (nebulaClearProfile || nebulaTopOpacity > 0f) return false;
+         // The dock already refracts the content below it. A moving specular
+         // stripe competes with the selected tab, especially over dark chats.
+         return !(nebulaBar && nebulaBarOutline) && app.nebulagram.ui.NebulaGlass.highlights();
+     }
+ 
+     private boolean usesNebulaVolume() {
+-        return liquidGlassEffectAllowed || nebulaHome || nebulaBar || nebulaInput
++        return liquidGlassEffectAllowed || nebulaTopOpacity > 0f || nebulaBar || nebulaInput
+                 || colorProvider instanceof app.nebulagram.ui.NebulaMenuStyle.Material;
+     }
+ 
+     // Hardware glass already shades the refracted edge. A second outline
+     // would be visible even on a flat dark background. Use a soft interior
+-    // gradient for the frosted fallback and across the full-width header.
++    // gradient for the frosted fallback outside the list header.
+     private void drawNebulaVolume(Canvas canvas) {
+         if (getAlpha() == 0 || Color.alpha(backgroundColor) == 0 || boundProps.boundsWithPadding.isEmpty()
+                 || !nebulaLighting()
+-                || (!nebulaHome && isLiquidGlassEffectEnabled() && canvas.isHardwareAccelerated())) return;
++                || (isLiquidGlassEffectEnabled() && canvas.isHardwareAccelerated())) return;
+         if (nebulaVolume == null) {
+             nebulaLightMatrix = new Matrix();
+             nebulaVolume = new Paint(Paint.ANTI_ALIAS_FLAG);
+-            nebulaVolume.setShader(new android.graphics.LinearGradient(0, 0, nebulaHome ? .25f : .58f, 1f,
++            nebulaVolume.setShader(new android.graphics.LinearGradient(0, 0, .58f, 1f,
+                     new int[]{0x16c6def9, 0x03a5bad0, 0x00152638, 0x19112030},
+                     new float[]{0f, .34f, .62f, 1f}, Shader.TileMode.CLAMP));
+         }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+index d7c9319..22b4276 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+@@ -991,7 +991,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+                     return;
+                 }
+                 if (nebulaHeaderGlass == null) {
+-                    nebulaHeaderGlass = iBlur3FactoryLiquidGlass.create(this, BlurredBackgroundProviderImpl.topPanel(resourceProvider));
++                    nebulaHeaderGlass = iBlur3FactoryFrostedLiquidGlass.create(this, BlurredBackgroundProviderImpl.topPanelButtons(resourceProvider));
+                     nebulaHeaderGlass.setPadding(0);
+                     nebulaHeaderGlass.setNebulaHomeSurface();
+                     nebulaHeaderGlass.setRadius(0, 0, dp(22), dp(22));
+@@ -4872,9 +4872,16 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+         searchTabsAndFiltersLayout = new SearchTabsAndFiltersLayout(getContext());
+         contentView.addView(searchTabsAndFiltersLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, SEARCH_TABS_HEIGHT, Gravity.TOP, 4, 0, 4, 0));
+ 
+-        BlurredBackgroundDrawable searchTabsViewBackground = iBlur3FactoryLiquidGlass.create(searchTabsAndFiltersLayout, BlurredBackgroundProviderImpl.topPanel(resourceProvider));
++        // Reuse the same downsampled capture as the home header. Keep the two search
++        // surfaces separate so the gap and the existing search transition stay intact.
++        final boolean nebulaSearchGlass = actionBar.isNebulaHomeLayout()
++                && !app.nebulagram.ui.NebulaExpressive.enabled() && !app.nebulagram.ui.NebulaFeatureSettings.materialHeader();
++        BlurredBackgroundDrawable searchTabsViewBackground = nebulaSearchGlass
++                ? iBlur3FactoryFrostedLiquidGlass.create(searchTabsAndFiltersLayout, BlurredBackgroundProviderImpl.topPanelButtons(resourceProvider))
++                : iBlur3FactoryLiquidGlass.create(searchTabsAndFiltersLayout, BlurredBackgroundProviderImpl.topPanel(resourceProvider));
++        if (nebulaSearchGlass) searchTabsViewBackground.setNebulaSearchSurface(true);
+         searchTabsViewBackground.setRadius(dp(18));
+-        searchTabsViewBackground.setPadding(dp(6.666f));
++        searchTabsViewBackground.setPadding(dp(nebulaSearchGlass ? 7f : 6.666f));
+         searchTabsAndFiltersLayout.setPadding(0, dp(7), 0, dp(7));
+         searchTabsAndFiltersLayout.setBlurredBackground(searchTabsViewBackground);
+ 
+@@ -5351,7 +5358,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+         }
+ 
+         if (fragmentSearchField != null) {
+-            fragmentSearchField.setupBlurredBackground(iBlur3FactoryLiquidGlass.create(fragmentSearchField, BlurredBackgroundProviderImpl.topPanel(resourceProvider)));
++            if (nebulaSearchGlass) {
++                BlurredBackgroundDrawable field = iBlur3FactoryFrostedLiquidGlass.create(fragmentSearchField, BlurredBackgroundProviderImpl.topPanelButtons(resourceProvider));
++                field.setNebulaSearchSurface(false);
++                fragmentSearchField.setupNebulaSearchBackground(field, animatorSearchVisible.getFloatValue());
++            } else {
++                fragmentSearchField.setupBlurredBackground(iBlur3FactoryLiquidGlass.create(fragmentSearchField, BlurredBackgroundProviderImpl.topPanel(resourceProvider)));
++            }
+         }
+ 
+         dialogStoriesCell = new DialogStoriesCell(context, this, currentAccount, isArchive() ? DialogStoriesCell.TYPE_ARCHIVE : DialogStoriesCell.TYPE_DIALOGS) {

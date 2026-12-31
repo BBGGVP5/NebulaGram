@@ -1,0 +1,117 @@
+diff --git a/submodules/TelegramUI/Components/ChatListHeaderComponent/Sources/ChatListNavigationBar.swift b/submodules/TelegramUI/Components/ChatListHeaderComponent/Sources/ChatListNavigationBar.swift
+index 75af5a4..1ee3cda 100644
+--- a/submodules/TelegramUI/Components/ChatListHeaderComponent/Sources/ChatListNavigationBar.swift
++++ b/submodules/TelegramUI/Components/ChatListHeaderComponent/Sources/ChatListNavigationBar.swift
+@@ -258,6 +258,11 @@ public final class ChatListNavigationBar: Component {
+             return self.edgeEffectView
+         }
+         private let nebulaHeaderGlass = GlassBackgroundView(frame: .zero)
++
++        private static func usesNebulaHeader(_ component: ChatListNavigationBar) -> Bool {
++            // An external search controller supplies its own surface.
++            return NebulaExpressive.enabled || (NebulaSettingsStore.shared.iosGlassStyle != 0 && component.activeSearch?.isExternal != true)
++        }
+         private var nebulaHeaderObservation: SettingsObservation?
+         
+         private var headerBackgroundContainer: UIView
+@@ -676,25 +681,19 @@ public final class ChatListNavigationBar: Component {
+                 }
+             }
+             
+-            var edgeEffectHeight: CGFloat = currentLayout.size.height + 14.0
+-            if component.search != nil {
+-                if component.activeSearch != nil {
+-                } else {
+-                    edgeEffectHeight -= embeddedSearchBarExpansionHeight
+-                }
+-            } else if component.activeSearch != nil {
+-            }
+-            edgeEffectHeight = max(0.0, edgeEffectHeight)
+-            let edgeEffectFrame = CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: currentLayout.size.width, height: edgeEffectHeight))
+-            transition.setFrame(view: self.edgeEffectView, frame: edgeEffectFrame)
+-            self.edgeEffectView.update(content: nil, blur: true, alpha: ChatListNavigationBar.View.edgeEffectTintAlpha, rect: edgeEffectFrame, edge: .top, edgeSize: min(ChatListNavigationBar.View.edgeEffectEdgeLength, edgeEffectHeight), transition: transition)
+-            
+-            // One native material covers status bar, title, search and folders.
+-            // Reuse the glass component's theme, quality and accessibility policy.
+-            let usesHeaderGlass = NebulaExpressive.enabled || (NebulaSettingsStore.shared.iosGlassStyle != 0 && component.activeSearch == nil)
++            // Keep a single continuous material behind the title, field and search tabs.
++            let usesHeaderGlass = Self.usesNebulaHeader(component)
+             self.nebulaHeaderGlass.isHidden = !usesHeaderGlass
+             self.edgeEffectView.isHidden = usesHeaderGlass || !component.hasEdgeEffect
++            if !self.edgeEffectView.isHidden {
++                let collapsedSearch = component.search != nil && component.activeSearch == nil
++                let edgeEffectHeight = max(0.0, currentLayout.size.height + 14.0 - (collapsedSearch ? embeddedSearchBarExpansionHeight : 0.0))
++                let edgeEffectFrame = CGRect(x: 0.0, y: 0.0, width: currentLayout.size.width, height: edgeEffectHeight)
++                transition.setFrame(view: self.edgeEffectView, frame: edgeEffectFrame)
++                self.edgeEffectView.update(content: nil, blur: true, alpha: ChatListNavigationBar.View.edgeEffectTintAlpha, rect: edgeEffectFrame, edge: .top, edgeSize: min(ChatListNavigationBar.View.edgeEffectEdgeLength, edgeEffectHeight), transition: transition)
++            }
+             if usesHeaderGlass {
++                self.nebulaHeaderGlass.nebulaHeaderSurface = component.activeSearch == nil ? .home : .search
+                 let glassSize = CGSize(width: visibleSize.width, height: max(0.0, visibleSize.height))
+                 transition.setFrame(view: self.nebulaHeaderGlass, frame: CGRect(origin: .zero, size: glassSize))
+                 self.nebulaHeaderGlass.update(size: glassSize,
+@@ -1187,7 +1186,7 @@ public final class ChatListNavigationBar: Component {
+             
+             self.updateEdgeEffectColor(transition: transition)
+             
+-            self.edgeEffectView.isHidden = !component.hasEdgeEffect || (NebulaSettingsStore.shared.iosGlassStyle != 0 && component.activeSearch == nil)
++            self.edgeEffectView.isHidden = !component.hasEdgeEffect || Self.usesNebulaHeader(component)
+ 
+             if self.isContentLifted {
+                 self.transitionContentFrameUpdated?(CGRect(origin: CGPoint(), size: size))
+diff --git a/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift b/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
+index 8d439c6..624f87c 100644
+--- a/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
++++ b/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
+@@ -128,6 +128,20 @@ public class GlassBackgroundView: UIView {
+         return surface.mixedWith(tone, alpha: isDark ? 0.12 : 0.075).withAlphaComponent(1.0)
+     }
+ 
++    public enum NebulaHeaderSurface {
++        case none, home, search
++
++        // Concentrate the tint under text, keeping both ends of the user's slider exact.
++        func density(_ value: CGFloat) -> CGFloat {
++            switch self {
++            case .none: return value
++            case .home: return value + 0.35 * value * (1.0 - value)
++            case .search: return value + 0.8 * value * (1.0 - value)
++            }
++        }
++    }
++
++    public var nebulaHeaderSurface: NebulaHeaderSurface = .none
+     public var drawsMaterialBorder = true
+     private let nebulaFeedbackRecognizer = NebulaGlassFeedbackRecognizer(target: nil, action: nil)
+ 
+@@ -890,7 +904,8 @@ public class GlassBackgroundView: UIView {
+         let nebulaCustom = !material && nebulaStyle != 0 && !nebulaInNativeContainer
+         let liquid = nebulaCustom && nebulaStyle == 1 && !reduced && !UIAccessibility.isReduceTransparencyEnabled
+         let meshLens = liquid && self.legacyView?.supportsNebulaLens == true
+-        let opacity = UIAccessibility.isReduceTransparencyEnabled ? 1.0 : CGFloat(NebulaSettingsStore.shared.glassOpacity) / 100.0
++        let configuredOpacity = CGFloat(NebulaSettingsStore.shared.glassOpacity) / 100.0
++        let opacity = UIAccessibility.isReduceTransparencyEnabled ? 1.0 : self.nebulaHeaderSurface.density(configuredOpacity)
+         // UIKit needs a fully opaque effect view to sample the live backdrop.
+         // On native glass, adjust the tint instead of fading the entire effect.
+         let nativeLens = liquid && self.nativeView != nil
+@@ -1125,7 +1140,7 @@ public class GlassBackgroundView: UIView {
+             nebulaSheen.opacity = isDark ? 0.72 : 1.0
+         }
+         CATransaction.commit()
+-        let nebulaDepth = NebulaSettingsStore.shared.glassDepthEnabled ? CGFloat(NebulaSettingsStore.shared.glassDepth) / 100.0 : 0.0
++        let nebulaDepth = self.nebulaHeaderSurface == .none && NebulaSettingsStore.shared.glassDepthEnabled ? CGFloat(NebulaSettingsStore.shared.glassDepth) / 100.0 : 0.0
+         if let shadowView = self.shadowView {
+             shadowView.alpha = !material && isVisible && !nebulaCustom ? nebulaDepth : 0.0
+         }
+@@ -1152,8 +1167,10 @@ public class GlassBackgroundView: UIView {
+             case let .custom(_, color): nebulaTintColor = color
+             default: nebulaTintColor = isDark ? UIColor(white: 0.08, alpha: 1) : UIColor(white: 0.96, alpha: 1)
+             }
++            let tint = NebulaSettingsStore.shared.iosGlassTint
++            let headerTint = self.nebulaHeaderSurface.density(CGFloat(tint) / 100.0)
+             let state = NebulaGlassMaterialState(style: nebulaStyle, meshLens: meshLens,
+-                opacity: nativeLens ? opacity : 1.0, tint: NebulaSettingsStore.shared.iosGlassTint,
++                opacity: nativeLens ? opacity : 1.0, tint: Int((headerTint * 100.0).rounded()),
+                 blur: NebulaSettingsStore.shared.glassBlur, color: nebulaTintColor,
+                 dark: isDark, reduced: reduced, opaque: UIAccessibility.isReduceTransparencyEnabled, animated: animateTouch)
+             if nebulaMaterialState != state {
