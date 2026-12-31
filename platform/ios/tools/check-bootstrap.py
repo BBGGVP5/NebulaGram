@@ -368,7 +368,11 @@ def main():
         picker_dir = temp / 'submodules/MediaPickerUI/Sources'
         picker = (picker_dir / 'MediaPickerScreen.swift').read_text(encoding='utf-8')
         assert 'case .assets(_, .default) where NebulaSettingsStore.shared.hideAttachCamera:\n                return .noCamera' in picker
-        assert 'mode == .default && cameraCellSubject == .noCamera ? .single(nil)' in picker
+        assert 'private let cameraCellSubject: MediaPickerCameraCellSubject' in picker
+        assert 'self.cameraCellSubject = controller.subject.cameraCellSubject' in picker
+        assert 'mode == .default && self.cameraCellSubject == .noCamera ? .single(nil)' in picker
+        assert picker.count('mediaPickerRequestsCameraAccess(subject: self.cameraCellSubject)') == 2
+        assert 'subject: self.cameraCellSubject,' in picker
         opened = picker.split('func openMedia(fetchResult:', 1)[1]
         assert opened.index('index >= 0, index < fetchResult.count') < opened.index('fetchResult[index]')
         item = (picker_dir / 'MediaPickerGridItem.swift').read_text(encoding='utf-8')
