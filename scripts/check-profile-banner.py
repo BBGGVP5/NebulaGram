@@ -12,6 +12,18 @@ ui = root / 'platform/android/overlay/TMessagesProj/src/main/java/app/nebulagram
 tree = Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'vendor/telegram-android'
 
 native = (tree / 'TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java').read_text(encoding='utf-8')
+profile_ui = tree / 'TMessagesProj/src/main/java/org/telegram/ui'
+bio = (profile_ui / 'Cells/AboutLinkCell.java').read_text(encoding='utf-8')
+assert 'nebulaMoreFade.draw(canvas, nebulaFadeRect, GradientClip.RIGHT, viewAlpha)' in bio
+assert 'showMoreBackgroundDrawable.setAlpha(nebulaSectionSurface ? 0' in bio
+assert 'nebulaSurfaceColor' not in bio and 'if (!nebulaSectionSurface && viewAlpha > 0)' in bio
+gifts = (profile_ui / 'Gifts/ProfileGiftsContainer.java').read_text(encoding='utf-8')
+for binding in ('setProfileGlass(giftGlass)', 'setProfileGlass(null)', 'new ButtonWithCounterView(context, !nebulaGiftGlass,'):
+    assert binding in gifts, binding
+card = (profile_ui / 'Gifts/GiftSheet.java').read_text(encoding='utf-8')
+assert 'profileGlass != null && backdrop == null && strokeColors == null' in card
+assert '1f - liftedOnGlassProgress' in card
+assert 'tabsFactory.setLiquidGlassEffectAllowed(true)' in (profile_ui / 'Components/ProfileButtonsGlass.java').read_text(encoding='utf-8')
 check_native_order(native)
 check_animation(native)
 start = native.index('        avatarContainer2 = new FrameLayout(context) {')

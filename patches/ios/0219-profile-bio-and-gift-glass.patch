@@ -1,0 +1,169 @@
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/ListItems/PeerInfoScreenLabeledValueItem.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/ListItems/PeerInfoScreenLabeledValueItem.swift
+index 921bd09..9678da5 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/ListItems/PeerInfoScreenLabeledValueItem.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/ListItems/PeerInfoScreenLabeledValueItem.swift
+@@ -130,22 +130,6 @@ final class PeerInfoScreenLabeledValueItem: PeerInfoScreenItem {
+     }
+ }
+ 
+-private func generateExpandBackground(size: CGSize, color: UIColor) -> UIImage? {
+-    return generateImage(size, rotatedContext: { size, context in
+-        context.clear(CGRect(origin: CGPoint(), size: size))
+-        
+-        var locations: [CGFloat] = [0.0, 1.0]
+-        let colors: [CGColor] = [color.withAlphaComponent(0.0).cgColor, color.cgColor]
+-        
+-        let colorSpace = CGColorSpaceCreateDeviceRGB()
+-        let gradient = CGGradient(colorsSpace: colorSpace, colors: colors as CFArray, locations: &locations)!
+-        
+-        context.drawLinearGradient(gradient, start: CGPoint(x: 0.0, y: 0.0), end: CGPoint(x: 40.0, y: size.height), options: CGGradientDrawingOptions())
+-        context.setFillColor(color.cgColor)
+-        context.fill(CGRect(origin: CGPoint(x: 40.0, y: 0.0), size: CGSize(width: size.width - 40.0, height: size.height)))
+-    })
+-}
+-
+ private final class PeerInfoScreenLabeledValueItemNode: PeerInfoScreenItemNode {
+     private weak var context: AccountContext?
+     
+@@ -167,7 +151,6 @@ private final class PeerInfoScreenLabeledValueItemNode: PeerInfoScreenItemNode {
+     private let measureTextNode: ImmediateTextNode
+     private let bottomSeparatorNode: ASDisplayNode
+     
+-    private let expandBackgroundNode: ASImageNode
+     private let expandNode: ImmediateTextNode
+     private let expandButonNode: HighlightTrackingButtonNode
+     
+@@ -231,8 +214,6 @@ private final class PeerInfoScreenLabeledValueItemNode: PeerInfoScreenItemNode {
+         self.bottomSeparatorNode = ASDisplayNode()
+         self.bottomSeparatorNode.isLayerBacked = true
+         
+-        self.expandBackgroundNode = ASImageNode()
+-        self.expandBackgroundNode.displaysAsynchronously = false
+         
+         self.expandNode = ImmediateTextNode()
+         self.expandNode.displaysAsynchronously = false
+@@ -270,7 +251,6 @@ private final class PeerInfoScreenLabeledValueItemNode: PeerInfoScreenItemNode {
+         self.contextSourceNode.contentNode.addSubnode(self.textNode)
+         self.contextSourceNode.contentNode.addSubnode(self.additionalTextNode)
+         
+-        self.contextSourceNode.contentNode.addSubnode(self.expandBackgroundNode)
+         self.contextSourceNode.contentNode.addSubnode(self.expandNode)
+         self.contextSourceNode.contentNode.addSubnode(self.expandButonNode)
+         
+@@ -632,7 +612,6 @@ private final class PeerInfoScreenLabeledValueItemNode: PeerInfoScreenItemNode {
+         case .singleLine:
+             maxNumberOfLines = 1
+             self.textNode.maximumNumberOfLines = maxNumberOfLines
+-            self.textNode.cutout = nil
+             self.textNode.attributedText = NSAttributedString(string: item.text, font: Font.regular(17.0), textColor: textColorValue)
+             
+             let fontSize: CGFloat = 15.0
+@@ -699,8 +678,10 @@ private final class PeerInfoScreenLabeledValueItemNode: PeerInfoScreenItemNode {
+ 
+         let labelSize = self.labelNode.updateLayout(CGSize(width: width - sideInset - sideInsetRight, height: .greatestFiniteMagnitude))
+         let rightLabelSize = self.rightLabelNode.updateLayout(CGSize(width: width - sideInset - sideInsetRight, height: .greatestFiniteMagnitude))
+-        let textLayout = self.textNode.updateLayoutInfo(CGSize(width: width - sideInset - sideInsetRight - additionalSideInset, height: .greatestFiniteMagnitude))
+-        let textSize = textLayout.size
++        let textConstraint = CGSize(width: width - sideInset - sideInsetRight - additionalSideInset, height: .greatestFiniteMagnitude)
++        self.textNode.cutout = nil
++        let textLayout = self.textNode.updateLayoutInfo(textConstraint)
++        var textSize = textLayout.size
+         
+         let additionalTextSize = self.additionalTextNode.updateLayout(CGSize(width: width - sideInset - sideInsetRight, height: .greatestFiniteMagnitude))
+         
+@@ -712,11 +693,13 @@ private final class PeerInfoScreenLabeledValueItemNode: PeerInfoScreenItemNode {
+         }
+         
+         if case .multiLine = item.textBehavior, displayMore {
+-            self.expandBackgroundNode.isHidden = false
++            // Reserve the localized label's space in the final line, leaving the profile surface visible.
++            let reserved = min(max(0.0, textConstraint.width - 1.0), expandSize.width + 8.0)
++            self.textNode.cutout = TextNodeCutout(bottomRight: CGSize(width: reserved, height: expandSize.height))
++            textSize = self.textNode.updateLayoutInfo(textConstraint).size
+             self.expandNode.isHidden = false
+             self.expandButonNode.isHidden = false
+         } else {
+-            self.expandBackgroundNode.isHidden = true
+             self.expandNode.isHidden = true
+             self.expandButonNode.isHidden = true
+         }
+@@ -770,12 +753,6 @@ private final class PeerInfoScreenLabeledValueItemNode: PeerInfoScreenItemNode {
+         self.expandNode.frame = expandFrame
+         self.expandButonNode.frame = expandFrame.insetBy(dx: -8.0, dy: -8.0)
+         
+-        var expandBackgroundFrame = expandFrame
+-        expandBackgroundFrame.origin.x -= 50.0
+-        expandBackgroundFrame.size.width += 50.0
+-        self.expandBackgroundNode.frame = expandBackgroundFrame
+-        self.expandBackgroundNode.image = generateExpandBackground(size: expandBackgroundFrame.size, color: presentationData.theme.list.itemBlocksBackgroundColor)
+-        
+         transition.updateFrame(node: self.labelNode, frame: labelFrame)
+         transition.updateFrame(node: self.rightLabelNode, frame: rightLabelFrame)
+         
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoVisualMediaPaneNode/BUILD b/submodules/TelegramUI/Components/PeerInfo/PeerInfoVisualMediaPaneNode/BUILD
+index 3310326..7b8db9d 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoVisualMediaPaneNode/BUILD
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoVisualMediaPaneNode/BUILD
+@@ -11,6 +11,7 @@ swift_library(
+     ],
+     deps = [
+         "//submodules/SSignalKit/SwiftSignalKit",
++        "//submodules/NebulaSettingsContract:NebulaSettingsContract",
+         "//submodules/TelegramUI/Components/AlertComponent",
+         "//submodules/AsyncDisplayKit",
+         "//submodules/TelegramCore",
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoVisualMediaPaneNode/Sources/GiftsListView.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoVisualMediaPaneNode/Sources/GiftsListView.swift
+index 0801156..7311936 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoVisualMediaPaneNode/Sources/GiftsListView.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoVisualMediaPaneNode/Sources/GiftsListView.swift
+@@ -19,6 +19,7 @@ import BalancedTextComponent
+ import Markdown
+ import PeerInfoPaneNode
+ import GiftItemComponent
++import NebulaSettingsContract
+ import PlainButtonComponent
+ import GiftViewScreen
+ import SolidRoundedButtonNode
+@@ -35,6 +36,7 @@ final class GiftsListView: UIView {
+     /// v2 (the profile's look switch): the cells' colours animate through the update's transition
+     /// (`GiftItemComponent.tintsColors`), their avatars drawn in the theme of every look (`baseTheme`).
+     var tintsColors = false
++    private var nebulaGiftGlass = false
+     var baseTheme: (() -> PresentationTheme?)?
+     private let context: AccountContext
+     private let peerId: EnginePeer.Id
+@@ -531,11 +533,14 @@ final class GiftsListView: UIView {
+             
+             if isVisible {
+                 let info: String
++                let glassTile: Bool
+                 switch product.gift {
+                 case let .generic(gift):
+                     info = "g_\(gift.id)"
++                    glassTile = self.tintsColors || self.nebulaGiftGlass
+                 case let .unique(gift):
+                     info = "u_\(gift.id)"
++                    glassTile = self.tintsColors
+                 }
+                 let stableId = product.reference?.stringValue ?? "\(index)"
+                 let id = "\(stableId)_\(info)"
+@@ -628,9 +633,7 @@ final class GiftsListView: UIView {
+                             mode: self.canSelect && !isAdded ? .select : .profile,
+                             tintsColors: self.tintsColors,
+                             baseTheme: self.tintsColors ? self.baseTheme?() : nil,
+-                            // v2 (its look switch is on only there): glass tiles, as iOS 27's coloured glass buttons (the user,
+-                            // 2026-11-16).
+-                            glassBackground: self.tintsColors,
++                            glassBackground: glassTile,
+                             action: { [weak self] in
+                                 guard let self, !isAdded, let presentationData = self.currentParams?.presentationData else {
+                                     return
+@@ -1145,6 +1148,8 @@ final class GiftsListView: UIView {
+     }
+         
+     func update(size: CGSize, sideInset: CGFloat, bottomInset: CGFloat, deviceMetrics: DeviceMetrics, visibleHeight: CGFloat, isScrollingLockedAtTop: Bool, expandProgress: CGFloat, presentationData: PresentationData, synchronous: Bool, visibleBounds: CGRect, transition: ContainedViewLayoutTransition) -> CGFloat {
++        let preferences = NebulaSettingsStore.shared
++        self.nebulaGiftGlass = !self.canSelect && preferences.profileStyle && preferences.liquidAnimations && !NebulaExpressive.enabled
+         self.currentParams = (size, sideInset, bottomInset, deviceMetrics, visibleHeight, isScrollingLockedAtTop, expandProgress, presentationData)
+         self.presentationDataPromise.set(.single(presentationData))
+         

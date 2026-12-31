@@ -1,0 +1,272 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.java
+index b1422c8..68cb24f 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/AboutLinkCell.java
+@@ -21,7 +21,8 @@ import android.graphics.Path;
+ import android.graphics.PointF;
+ import android.graphics.Region;
+ import android.graphics.PorterDuff;
+-import android.graphics.PorterDuffColorFilter;
++import android.graphics.PorterDuffXfermode;
++import android.graphics.RectF;
+ import android.graphics.drawable.Drawable;
+ import android.net.Uri;
+ import android.os.Build;
+@@ -56,6 +57,7 @@ import org.telegram.messenger.browser.Browser;
+ import org.telegram.ui.ActionBar.BaseFragment;
+ import org.telegram.ui.ActionBar.BottomSheet;
+ import org.telegram.ui.ActionBar.Theme;
++import org.telegram.ui.GradientClip;
+ import org.telegram.ui.ActionBar.ThemeBind;
+ import org.telegram.ui.Components.AlertsCreator;
+ import org.telegram.ui.Components.BulletinFactory;
+@@ -185,7 +187,6 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
+         );
+         showMoreTextBackgroundView.addView(showMoreTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+         addView(showMoreTextBackgroundView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.RIGHT | Gravity.BOTTOM, 18 - showMoreTextBackgroundView.getPaddingLeft() / AndroidUtilities.density, 0, 18 - showMoreTextBackgroundView.getPaddingRight() / AndroidUtilities.density, 6));
+-        backgroundPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
+ 
+         setWillNotDraw(false);
+     }
+@@ -205,7 +206,6 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
+                 lastRippleColor = rippleColor;
+                 Theme.setSelectorDrawableColor(rippleBackground, rippleColor, true);
+             }
+-            backgroundPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
+         } catch (Exception e) {
+             FileLog.e(e);
+         }
+@@ -263,46 +263,61 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
+         return false;
+     }
+ 
+-    private Paint backgroundPaint = new Paint();
+-
+     private boolean nebulaSectionSurface;
+-    private Integer nebulaSurfaceColor;
+-    public void setNebulaSectionSurface(boolean value) { nebulaSectionSurface = value; nebulaSurfaceColor = null; invalidate(); }
++    private GradientClip nebulaMoreFade;
++    private final RectF nebulaFadeRect = new RectF();
++    private final Paint nebulaErase = new Paint();
++
++    public void setNebulaSectionSurface(boolean value) {
++        if (nebulaSectionSurface == value) return;
++        nebulaSectionSurface = value;
++        if (value && nebulaMoreFade == null) {
++            nebulaMoreFade = new GradientClip();
++            nebulaErase.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_OUT));
++        }
++        invalidate();
++    }
++
+     @Override
+     public void draw(Canvas canvas) {
+-        if (nebulaSectionSurface) {
+-            int color = app.nebulagram.ui.NebulaAppearance.profileStyle()
+-                    ? app.nebulagram.ui.NebulaProfileArt.sectionColor(getContext(), resourcesProvider)
+-                    : Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider);
+-            if (nebulaSurfaceColor == null || nebulaSurfaceColor != color) {
+-                nebulaSurfaceColor = color;
+-                showMoreBackgroundDrawable.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
+-                backgroundPaint.setColor(color);
+-            }
+-        }
+         super.draw(canvas);
++        float viewAlpha = Math.min(1f, showMoreTextBackgroundView.getAlpha());
++        boolean showMore = shouldExpand && showMoreTextView.getVisibility() == VISIBLE && viewAlpha > 0;
++        int left = showMoreTextBackgroundView.getLeft();
++        int top = showMoreTextBackgroundView.getTop();
++        int right = showMoreTextBackgroundView.getRight();
++        int bottom = showMoreTextBackgroundView.getBottom();
++        if (nebulaSectionSurface && showMore && right > left && bottom > top) {
++            // The profile behind the bio can be translucent. Erase only the end of
++            // the last line, never cover the page or a pressed link with a solid swatch.
++            int layer = canvas.saveLayer(0, 0, getWidth(), getHeight(), null);
++            drawText(canvas);
++            int end = left + showMoreTextView.getLeft();
++            int lineTop = top + showMoreTextView.getTop();
++            nebulaFadeRect.set(Math.max(dp(18), end - dp(22)), lineTop, end, bottom);
++            nebulaMoreFade.draw(canvas, nebulaFadeRect, GradientClip.RIGHT, viewAlpha);
++            nebulaErase.setAlpha(Math.round(255 * viewAlpha));
++            canvas.drawRect(end, lineTop, right, bottom, nebulaErase);
++            canvas.restoreToCount(layer);
++        } else {
++            drawText(canvas);
++        }
+ 
+-        View parent = (View) getParent();
+-        float alpha = parent == null ? 1f : (float) Math.pow(parent.getAlpha(), 2f);
+-
+-        drawText(canvas);
+-
+-        float viewAlpha = showMoreTextBackgroundView.getAlpha();
+-        if (viewAlpha > 0) {
+-            canvas.save();
+-            canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), (int) (viewAlpha * 255), Canvas.ALL_SAVE_FLAG);
+-            showMoreBackgroundDrawable.setAlpha((int) (alpha * 255));
+-            canvas.translate(showMoreTextBackgroundView.getLeft(), showMoreTextBackgroundView.getTop());
++        if (showMore) {
++            View parent = (View) getParent();
++            float alpha = parent == null ? 1f : parent.getAlpha() * parent.getAlpha();
++            int layer = canvas.saveLayerAlpha(left, top, right, bottom, Math.round(viewAlpha * 255));
++            showMoreBackgroundDrawable.setAlpha(nebulaSectionSurface ? 0 : (int) (alpha * 255));
++            canvas.translate(left, top);
+             showMoreTextBackgroundView.draw(canvas);
+-            canvas.restore();
++            canvas.restoreToCount(layer);
+         }
+         viewAlpha = bottomShadow.getAlpha();
+-        if (viewAlpha > 0) {
+-            canvas.save();
+-            canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), (int) (viewAlpha * 255), Canvas.ALL_SAVE_FLAG);
++        if (!nebulaSectionSurface && viewAlpha > 0) {
++            int layer = canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), (int) (viewAlpha * 255));
+             canvas.translate(bottomShadow.getLeft(), bottomShadow.getTop());
+             bottomShadow.draw(canvas);
+-            canvas.restore();
++            canvas.restoreToCount(layer);
+         }
+ 
+         container.draw(canvas);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileButtonsGlass.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileButtonsGlass.java
+index 1462bb6..4e23504 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileButtonsGlass.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileButtonsGlass.java
+@@ -136,6 +136,10 @@ public final class ProfileButtonsGlass {
+         menuFactory.setLiquidGlassEffectAllowed(true);
+ 
+         tabsFactory = createFactory(engine, new SettingsSource(simpleGlass.factory));
++        if (app.nebulagram.ui.NebulaProfileControl.enabled() && app.nebulagram.ui.NebulaGlass.animations()) {
++            tabsFactory.setLiquidGlassEffectAllowed(true);
++            tabsFactory.setOutset(org.telegram.messenger.AndroidUtilities.dp(12));
++        }
+     }
+ 
+     private BlurredBackgroundDrawableViewFactory createFactory(GlassEngine engine, GlassSource source) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Gifts/GiftSheet.java b/TMessagesProj/src/main/java/org/telegram/ui/Gifts/GiftSheet.java
+index 1abaf98..7877afd 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Gifts/GiftSheet.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Gifts/GiftSheet.java
+@@ -3236,6 +3236,12 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
+         private int themedPaintColor;
+ 
+         private float liftedOnGlassProgress;
++        private app.nebulagram.ui.NebulaSectionGlass.GiftTile profileGlass;
++
++        void setProfileGlass(app.nebulagram.ui.NebulaSectionGlass glass) {
++            profileGlass = glass == null ? null : glass.new GiftTile();
++            invalidateSelf();
++        }
+ 
+         /** A card lifted for its menu onto the menu's glass (by progress): its own fill goes. */
+         public void setLiftedOnGlass(float progress) {
+@@ -3278,13 +3284,18 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
+                 && shadowColor == Theme.getColor(Theme.key_dialogCardShadow)
+                 && filledColor == Theme.getColor(Theme.key_windowBackgroundWhite);
+ 
+-            checkShadow(withShadow && !canUseShared);
++            // Collectible artwork and custom fills own their palette.
++            boolean glassTile = profileGlass != null && backdrop == null && strokeColors == null
++                    && paint.getColor() == themedPaintColor && app.nebulagram.ui.NebulaSectionGlass.enabled();
++            checkShadow(withShadow && !canUseShared && !glassTile);
+             // the backdrop is opaque whatever the fill's alpha (the fill going on the menu's glass)
+             final int fillColor = paint.getColor();
+             if (backdrop != null) {
+                 paint.setAlpha(0xFF);
+             }
+-            if (canUseShared) {
++            if (glassTile) {
++                profileGlass.draw(canvas, view, rect, 1f - liftedOnGlassProgress, resourcesProvider);
++            } else if (canUseShared) {
+                 if (staticSharedBackgroundDrawables == null) {
+                     staticSharedBackgroundDrawables = new SharedBackgroundDrawables();
+                 }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Gifts/ProfileGiftsContainer.java b/TMessagesProj/src/main/java/org/telegram/ui/Gifts/ProfileGiftsContainer.java
+index 9da5d24..ddcfccf 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Gifts/ProfileGiftsContainer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Gifts/ProfileGiftsContainer.java
+@@ -138,6 +138,7 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
+     private final CharSequence sendGiftsToFriendsText, addGiftsText;
+     private final ButtonWithCounterView button;
+     private ProfileActivity.Button2 button2;
++    private final boolean nebulaGiftGlass;
+ 
+     /** The send button on another glass, e.g. the one of the media's tabs: the pill around the button. */
+     public void setButtonGlass(BlurredBackgroundDrawableViewFactory factory, BlurredBackgroundProvider colors) {
+@@ -265,7 +266,26 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
+             this.currentAccount = currentAccount;
+             this.resourcesProvider = resourcesProvider;
+ 
++            View profileList = parent.nebulaGiftGlass ? ((ProfileActivity) parent.fragment).getListView() : null;
++            app.nebulagram.ui.NebulaSectionGlass giftGlass = profileList == null ? null
++                    : new app.nebulagram.ui.NebulaSectionGlass(profileList);
+             listView = new UniversalRecyclerView(context, currentAccount, 0, false, this::fillItems, this::onItemClick, this::onItemLongPress, resourcesProvider, 3, LinearLayoutManager.VERTICAL) {
++                @Override
++                public void onChildAttachedToWindow(View child) {
++                    super.onChildAttachedToWindow(child);
++                    if (giftGlass != null && child instanceof GiftSheet.GiftCell) {
++                        ((GiftSheet.GiftCell) child).cardBackground.setProfileGlass(giftGlass);
++                    }
++                }
++
++                @Override
++                public void onChildDetachedFromWindow(View child) {
++                    if (child instanceof GiftSheet.GiftCell) {
++                        ((GiftSheet.GiftCell) child).cardBackground.setProfileGlass(null);
++                    }
++                    super.onChildDetachedFromWindow(child);
++                }
++
+                 @Override
+                 protected void onLayout(boolean changed, int l, int t, int r, int b) {
+                     super.onLayout(changed, l, t, r, b);
+@@ -1089,6 +1109,8 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
+     ) {
+         super(context);
+         this.fragment = fragment;
++        nebulaGiftGlass = fragment instanceof ProfileActivity && app.nebulagram.ui.NebulaProfileControl.enabled()
++                && app.nebulagram.ui.NebulaGlass.animations();
+ 
+         this.currentAccount = currentAccount;
+         if (DialogObject.isEncryptedDialog(did)) {
+@@ -1450,7 +1472,9 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
+         sb2.setSpan(span2, 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+         addGiftsText = sb2;
+ 
+-        button = new ButtonWithCounterView(context, resourcesProvider);
++        // The parent pill already draws the live glass and owns the click.
++        button = new ButtonWithCounterView(context, !nebulaGiftGlass, resourcesProvider);
++        if (nebulaGiftGlass) button.setTextColorKey(Theme.key_windowBackgroundWhiteBlackText);
+         button.setUseWrapContent(true);
+         button.setPadding(dp(16), 0, dp(16), 0);
+         button.setRoundRadius(dp(19));
+@@ -1977,7 +2001,9 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
+ //        tabsView.setBackgroundColor(backgroundColor);
+         button.updateColors();
+         final int buttonColor = processColor(Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider));
+-        if (button.getBackground() instanceof android.graphics.drawable.ShapeDrawable) {
++        if (nebulaGiftGlass) {
++            button.setBackground(null);
++        } else if (button.getBackground() instanceof android.graphics.drawable.ShapeDrawable) {
+             if (((android.graphics.drawable.ShapeDrawable) button.getBackground()).getPaint().getColor() != buttonColor) {
+                 Theme.setDrawableColor(button.getBackground(), buttonColor);
+                 button.invalidate();
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+index c849214..3cb172a 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -8524,8 +8524,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+         final BaseFragmentSimpleGlass glass = getBaseSimpleGlass();
+         buttonsGlass = new ProfileButtonsGlass(glassEngine, glass);
+         // the media's tabs and the pills of the buttons over the media are of the simple screens' glass
+-        final BlurredBackgroundProvider tabsGlassColors = BlurredBackgroundProviderImpl.simpleActionBar(resourcesProvider);
+-        if (newDesign) {
++        final boolean nebulaMediaGlass = app.nebulagram.ui.NebulaProfileControl.enabled()
++                && app.nebulagram.ui.NebulaGlass.animations();
++        final BlurredBackgroundProvider tabsGlassColors = nebulaMediaGlass
++                ? BlurredBackgroundProviderImpl.topPanelButtons(resourcesProvider)
++                : BlurredBackgroundProviderImpl.simpleActionBar(resourcesProvider);
++        if (newDesign || nebulaMediaGlass) {
+             sharedMediaLayout.setTabsGlass(buttonsGlass.tabsFactory, tabsGlassColors);
+         }
+         if (newDesign && bottomButtonGlass != null) {

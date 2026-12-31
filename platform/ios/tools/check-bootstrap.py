@@ -137,6 +137,13 @@ def main():
         row_geometry = row_path.read_text(encoding='utf-8')
         assert 'diameter: CGFloat = 54.0' in row_geometry and 'glassHeight: CGFloat = 80.0' in row_geometry
         assert 'min(slot - 2.0, titleY - 3.0)' in row_geometry
+        peer_components = temp / 'submodules/TelegramUI/Components/PeerInfo'
+        bio = (peer_components / 'PeerInfoScreen/Sources/ListItems/PeerInfoScreenLabeledValueItem.swift').read_text(encoding='utf-8')
+        assert 'TextNodeCutout(bottomRight:' in bio and 'expandBackgroundNode' not in bio
+        assert 'spoilerTextNode.cutout = self.textNode.cutout' in bio
+        profile_gifts = (peer_components / 'PeerInfoVisualMediaPaneNode/Sources/GiftsListView.swift').read_text(encoding='utf-8')
+        assert 'glassTile = self.tintsColors || self.nebulaGiftGlass' in profile_gifts
+        assert 'glassBackground: glassTile' in profile_gifts and '!self.canSelect && preferences.profileStyle' in profile_gifts
         profile_header = (temp / 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift').read_text(encoding='utf-8')
         profile_screen = (temp / 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift').read_text(encoding='utf-8')
         profile_menu = (temp / 'submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenPerformButtonAction.swift').read_text(encoding='utf-8')

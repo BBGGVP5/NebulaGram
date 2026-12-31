@@ -49,6 +49,42 @@ public final class NebulaSectionGlass {
 
     public void draw(Canvas canvas, RectF bounds, float top, float bottom, float alpha,
                      int page, int surface, boolean dark) {
+        draw(canvas, bounds, top, bottom, alpha, page, surface, dark, null);
+    }
+
+    /** Gift children retain their own RenderNodes when the parent list scrolls.
+     * Each needs a stable lens, but all tiles can sample the same page recording. */
+    public final class GiftTile {
+        private BlurredBackgroundDrawable lens;
+        private int color;
+
+        public void draw(Canvas canvas, View child, RectF bounds, float alpha, Theme.ResourcesProvider provider) {
+            if (alpha <= 0f || bounds.isEmpty()) return;
+            int page = NebulaProfileStyle.pageColor(owner);
+            if (page == 0) page = Theme.getColor(Theme.key_windowBackgroundGray, provider);
+            boolean dark = provider == null ? Theme.isCurrentThemeDark() : provider.isDark();
+            float x = 0f, y = 0f;
+            for (View v = child; v != owner; ) {
+                if (!(v.getParent() instanceof View)) { x = y = 0f; break; }
+                x += v.getX();
+                y += v.getY();
+                v = (View) v.getParent();
+                x -= v.getScrollX();
+                y -= v.getScrollY();
+            }
+            int save = canvas.save();
+            canvas.translate(-x, -y);
+            cardBounds.set(bounds);
+            cardBounds.offset(x, y);
+            float corner = Math.min(AndroidUtilities.dp(18), Math.min(bounds.width(), bounds.height()) * .5f);
+            NebulaSectionGlass.this.draw(canvas, cardBounds, corner, corner, alpha, page,
+                    Theme.getColor(Theme.key_windowBackgroundWhite, provider), dark, this);
+            canvas.restoreToCount(save);
+        }
+    }
+
+    private void draw(Canvas canvas, RectF bounds, float top, float bottom, float alpha,
+                      int page, int surface, boolean dark, GiftTile tile) {
         if (bounds.isEmpty() || alpha <= 0f) return;
         // RecyclerListView may lend AndroidUtilities.rectTmp; the blur stack uses it too.
         cardBounds.set(bounds);
@@ -68,6 +104,8 @@ public final class NebulaSectionGlass {
             if (startedAt < 0) startedAt = now;
             float t = Math.min(1f, (now - startedAt) / 420f);
             progress = t * t * (3f - 2f * t);
+            // Tiles are recorded by child views; never restart the reveal as they are recycled.
+            if (tile != null) progress = 1f;
             if (progress < 1f && owner.isShown()) owner.postInvalidateOnAnimation();
         } else if (reduced) {
             // Restart the reveal if the user later re-enables live glass.
@@ -79,12 +117,16 @@ public final class NebulaSectionGlass {
                 || NebulaProfileStyle.pageColor(owner) != 0) && NebulaProfileArt.iosProfile()
                 ? ColorUtils.blendARGB(page | 0xff000000, dark ? Color.BLACK : Color.WHITE, dark ? .54f : .91f) | 0xff000000
                 : sectionTint(page, surface, dark);
+        if (tile != null) {
+            int base = ColorUtils.blendARGB(page | 0xff000000, surface | 0xff000000, .35f);
+            tint = ColorUtils.blendARGB(base, Color.WHITE, dark ? .15f : .76f);
+        }
         float opacity = NebulaGlass.custom() ? Math.max(.32f, NebulaGlass.opacity()) : dark ? .55f : .76f;
         if (reduced) opacity = Math.max(opacity, .88f);
         boolean painted = false;
         if (live) {
             if (hardware == null) hardware = new Hardware(12);
-            painted = hardware.draw(canvas, owner, bounds, top, bottom, page, tint, dark, opacity, alpha, progress);
+            painted = hardware.draw(canvas, owner, bounds, top, bottom, page, tint, dark, opacity, alpha, progress, tile);
         }
 
         radii[0] = radii[1] = radii[2] = radii[3] = top;
@@ -129,14 +171,14 @@ public final class NebulaSectionGlass {
         private float blur = -1;
 
         boolean draw(Canvas canvas, View owner, RectF bounds, float top, float bottom,
-                     int page, int tint, boolean dark, float opacity, float alpha, float progress) {
+                     int page, int tint, boolean dark, float opacity, float alpha, float progress, GiftTile tile) {
             long frame = owner.getDrawingTime();
             if (frame == 0) frame = SystemClock.uptimeMillis();
             if (frameTime != frame) {
                 frameTime = frame;
                 index = 0;
             }
-            if (index >= cards.length) return false;
+            if (tile == null && index >= cards.length) return false;
             int width = owner.getWidth(), height = owner.getHeight();
             Drawable background = owner.getBackground();
             float blur = AndroidUtilities.dpf2(NebulaGlass.blur());
@@ -163,17 +205,20 @@ public final class NebulaSectionGlass {
                     source.endRecording();
                 }
             }
-            final int slot = index++;
-            BlurredBackgroundDrawable card = cards[slot];
+            final int slot = tile == null ? index++ : -1;
+            BlurredBackgroundDrawable card = tile == null ? cards[slot] : tile.lens;
             boolean newCard = card == null;
             if (newCard) {
                 factory.setLiquidGlassEffectAllowed(true);
-                cards[slot] = card = factory.create();
+                card = factory.create();
+                if (tile == null) cards[slot] = card;
+                else tile.lens = card;
                 card.setThickness(AndroidUtilities.dp(6));
             }
             int fill = Theme.multAlpha(tint, 1f - (1f - opacity) * progress);
-            if (newCard || colors[slot] != fill) {
-                colors[slot] = fill;
+            if (newCard || (tile == null ? colors[slot] : tile.color) != fill) {
+                if (tile == null) colors[slot] = fill;
+                else tile.color = fill;
                 card.setColorProvider(new NebulaMenuStyle.Material(null)
                         .setBackgroundColor((provider, isDark) -> fill)
                         .setStrokeColorTop(Color.TRANSPARENT, Color.TRANSPARENT)
