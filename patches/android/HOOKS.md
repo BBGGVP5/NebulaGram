@@ -2294,3 +2294,7 @@ LaunchActivity проверяет расписание при возвращен
 ### 0565-media-selection-round-contrast.patch
 
 В галерее номер фотографии вычисляется по фактическому началу списка у каждого адаптера. Скрытая камера не сдвигает фотографии. При касании проверяются привязка ячейки и соответствие текущему объекту из GalleryPhotoPool. В NebulaZoomSlider цвет цифр зависит от заливки выбранного масштаба и оттенка стекла. Проверки находятся в scripts/check-chat-native.py и scripts/check-camera-zoom-colors.py.
+
+### 0566-rounded-recipient-sections.patch
+
+В GiftRecipientSheet и UsernameAssign.TargetsSheet после подключения стеклянной шапки вызывается BottomSheetWithRecyclerListView.configureNebulaRecipientSections. Края строк обрезаются по скруглению карточек. Секции получают штатный фон темы без второго полупрозрачного слоя и чёрной маски в углах. Поиск, выбор получателей и поведение списков без стекла сохраняются.

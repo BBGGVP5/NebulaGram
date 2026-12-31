@@ -21,6 +21,15 @@ if len(sys.argv) > 1:
     assert 'installSettingsBackdrop' not in recycler
     guards = [line for line in recycler.splitlines() if 'NebulaSectionGlass.enabled()' in line]
     assert len(guards) == 2 and all('!nebulaSettingsRows' in line for line in guards)
+    # Simple glass enables a page-coloured corner bitmap. A sheet has no flat page behind it.
+    sheet = (tree / 'Components/BottomSheetWithRecyclerListView.java').read_text(encoding='utf-8')
+    sections = sheet.split('void configureNebulaRecipientSections() {', 1)[1].split('\n    }', 1)[0]
+    assert 'setLegacySections(true)' in sections and 'setSectionsBackgroundDrawer(' in sections
+    assert 'RecyclerListView.drawBackgroundRect(canvas, rect, top, bottom, alpha, resourcesProvider)' in sections
+    for name in ('Gifts/GiftRecipientSheet.java', 'UsernameAssign.java'):
+        body = (tree / name).read_text(encoding='utf-8')
+        assert body.index('recyclerListView.setSections();') < body.index('glass.setViews((FrameLayout) containerView, recyclerListView,') < body.index('configureNebulaRecipientSections();'), name
+    print('Gift and username recipient sheets use clipped theme cards after glass header setup')
 print('Telegram row selectors, button masks and opaque settings groups passed')
 
 # Release and re-press mid-animation must not reset the light to full brightness.

@@ -1,0 +1,46 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/BottomSheetWithRecyclerListView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/BottomSheetWithRecyclerListView.java
+index bb54cf4..4b7d33b 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/BottomSheetWithRecyclerListView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/BottomSheetWithRecyclerListView.java
+@@ -535,6 +535,17 @@ public abstract class BottomSheetWithRecyclerListView extends BottomSheet {
+         recyclerListView.setClipToPadding(true);
+     }
+ 
++    // Call after BaseFragmentSimpleGlass.setViews, which enables flat bitmap corner masks.
++    protected final void configureNebulaRecipientSections() {
++        if (!app.nebulagram.ui.NebulaMenuStyle.enabled() && !app.nebulagram.ui.NebulaSectionGlass.enabled()) {
++            return;
++        }
++        // Clip the rows to their own outline. A solid page-coloured mask shows up on a translucent sheet.
++        recyclerListView.setLegacySections(true);
++        recyclerListView.setSectionsBackgroundDrawer((canvas, rect, top, bottom, alpha) ->
++                RecyclerListView.drawBackgroundRect(canvas, rect, top, bottom, alpha, resourcesProvider));
++    }
++
+     public boolean reverseLayout;
+ 
+     protected RecyclerListView createRecyclerView(Context context) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Gifts/GiftRecipientSheet.java b/TMessagesProj/src/main/java/org/telegram/ui/Gifts/GiftRecipientSheet.java
+index fd9c1c2..38c4f36 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Gifts/GiftRecipientSheet.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Gifts/GiftRecipientSheet.java
+@@ -349,6 +349,7 @@ public class GiftRecipientSheet extends BottomSheetWithRecyclerListView implemen
+         });
+         simpleActionBar.setSearchFieldHint(getString(R.string.Search));
+         glass.setViews((FrameLayout) containerView, recyclerListView, simpleActionBar, resourcesProvider);
++        configureNebulaRecipientSections();
+         // the sheet is wider than the screen by its shadow
+         AndroidUtilities.setViewLayoutMargins(simpleActionBar, backgroundPaddingLeft, 0, backgroundPaddingLeft, 0);
+         headerFade = glass.createActionBarFadeDrawable(simpleActionBar);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/UsernameAssign.java b/TMessagesProj/src/main/java/org/telegram/ui/UsernameAssign.java
+index 622aa10..75544b8 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/UsernameAssign.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/UsernameAssign.java
+@@ -805,6 +805,7 @@ public class UsernameAssign {
+                 }
+             });
+             glass.setViews((FrameLayout) containerView, recyclerListView, simpleActionBar, resourcesProvider);
++            configureNebulaRecipientSections();
+             // the sheet is wider than the screen by its shadow
+             AndroidUtilities.setViewLayoutMargins(simpleActionBar, backgroundPaddingLeft, 0, backgroundPaddingLeft, 0);
+             headerFade = glass.createActionBarFadeDrawable(simpleActionBar);
