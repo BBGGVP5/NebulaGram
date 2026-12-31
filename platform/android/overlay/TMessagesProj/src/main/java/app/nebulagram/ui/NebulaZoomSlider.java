@@ -218,6 +218,8 @@ public final class NebulaZoomSlider extends View {
             glass.setBounds(Math.round(capsule.left) - dp(6), Math.round(capsule.top) - dp(6),
                     Math.round(capsule.right) + dp(6), Math.round(capsule.bottom) + dp(6));
             glass.draw(canvas);
+            int tint = glass.getBackgroundTint();
+            surface = blend(surface, tint, (tint >>> 24) / 255f);
         } else {
             paint.setShader(new LinearGradient(0, capsule.top, 0, capsule.bottom,
                     blend(surface, Color.WHITE, NebulaGlass.highlights() ? .05f + depth * .12f : 0f),
@@ -234,11 +236,13 @@ public final class NebulaZoomSlider extends View {
             paint.setStyle(Paint.Style.FILL);
         }
 
-        if (expansion < 1f) drawPresets(canvas, capsule, accent, 1f - expansion);
+        ink = zoomInk(ink, surface);
+        if (expansion < 1f) drawPresets(canvas, capsule, accent, ink, 1f - expansion);
 
         if (expansion > 0f) {
             canvas.save();
             canvas.clipRect(capsule.left + dp(15), capsule.top + dp(3), capsule.right - dp(15), capsule.bottom - dp(3));
+            int rulerInk = zoomInk(accent, surface);
             int alpha = (int) (255 * expansion);
             int ticks = (int) Math.ceil(Math.log(maximum / minimum) / Math.log(2) * 8);
             float markTolerance = (float) Math.pow(2, dp(3) / pixelsPerOctave());
@@ -256,7 +260,7 @@ public final class NebulaZoomSlider extends View {
                 paint.setStrokeWidth(dp(1));
                 canvas.drawLine(x, middle - dp(13), x, middle - dp(3), paint);
             }
-            paint.setColor(accent);
+            paint.setColor(rulerInk);
             paint.setAlpha(alpha);
             paint.setStrokeWidth(dp(2));
             for (float value : rulerMarks) {
@@ -269,7 +273,7 @@ public final class NebulaZoomSlider extends View {
             paint.setTextAlign(Paint.Align.CENTER);
             paint.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
             paint.setTextSize(dp(12));
-            paint.setColor(accent);
+            paint.setColor(rulerInk);
             paint.setAlpha(alpha);
             float previousX = -Float.MAX_VALUE;
             for (float value : rulerMarks) {
@@ -279,7 +283,7 @@ public final class NebulaZoomSlider extends View {
                 drawMark(canvas, label(value).replace("×", ""), value, capsule, middle);
                 previousX = markX;
             }
-            paint.setColor(accent);
+            paint.setColor(rulerInk);
             paint.setAlpha(alpha);
             paint.setStrokeCap(Paint.Cap.ROUND);
             paint.setStrokeWidth(dp(5));
@@ -293,7 +297,12 @@ public final class NebulaZoomSlider extends View {
         return Math.abs(value - Math.round(value)) < .04f ? Math.round(value) + "×"
                 : (Math.round(value * 10f) / 10f) + "×";
     }
-    private void drawPresets(Canvas canvas, RectF capsule, int accent, float opacity) {
+    // Small numerals sit on two distinct fills. The expansion animation owns alpha.
+    private static int zoomInk(int ink, int fill) {
+        return NebulaContrast.hasContrast(ink, fill, 4.5f) ? ink : NebulaContrast.foreground(fill);
+    }
+
+    private void drawPresets(Canvas canvas, RectF capsule, int accent, int ink, float opacity) {
         float[] values = cameraStops;
         int selected = 0;
         for (int i = 1; i < values.length; i++) if (current >= values[i] - .04f) selected = i;
@@ -306,8 +315,9 @@ public final class NebulaZoomSlider extends View {
         canvas.drawCircle(x, capsule.centerY(), radius, paint);
         paint.clearShadowLayer();
         paint.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); paint.setTextAlign(Paint.Align.CENTER);
+        int selectedInk = zoomInk(Theme.getColor(Theme.key_chat_messagePanelVoicePressed, resourcesProvider), accent);
         for (int i = 0; i < values.length; i++) {
-            paint.setColor(Theme.getColor(i == selected ? Theme.key_chat_messagePanelVoicePressed : Theme.key_chat_messagePanelText, resourcesProvider));
+            paint.setColor(i == selected ? selectedInk : ink);
             paint.setAlpha(Math.round(255 * opacity));
             String text = i == selected ? label(current) : label(values[i]).replace("×", "");
             paint.setTextSize(dp(14));

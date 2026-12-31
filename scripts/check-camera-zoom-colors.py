@@ -18,10 +18,11 @@ def method(signature):
 methods = '\n'.join(method(s) for s in [
     'private float compactWidth()', 'private float fullWidth()', 'private float widthForProgress()',
     'private RectF capsuleBounds()', 'private float pixelsPerOctave()', 'private float xForZoom(',
-    'protected void onDraw(Canvas canvas)', 'private String label(', 'private void drawPresets(',
+    'protected void onDraw(Canvas canvas)', 'private String label(', 'private void drawPresets(', 'private static int zoomInk(',
     'private void drawMark(', 'private static int blend('])
 java = r'''
 import java.util.*;
+import app.nebulagram.ui.NebulaContrast;
 class ZoomColorsCheck {
  static void check(boolean v,String s){if(!v)throw new AssertionError(s);}
  static class Theme {
@@ -50,7 +51,7 @@ class ZoomColorsCheck {
   float measureText(String text){return text.length()*size*.5f;}FontMetrics getFontMetrics(){return new FontMetrics(size);}void setStrokeCap(Cap c){}
  }
  static class RectF {float left,top,right,bottom;RectF(float l,float t,float r,float b){left=l;top=t;right=r;bottom=b;}float width(){return right-left;}float centerY(){return (top+bottom)/2;}}
- static class Glass {void setBounds(int l,int t,int r,int b){}void draw(Canvas c){}}
+ static class Glass {int tint;int getBackgroundTint(){return tint;}void setBounds(int l,int t,int r,int b){}void draw(Canvas c){}}
  static class Canvas {
   List<Integer> circles=new ArrayList<>(),texts=new ArrayList<>(),lines=new ArrayList<>(),backgrounds=new ArrayList<>();
   List<float[]> tickPositions=new ArrayList<>(),labelPositions=new ArrayList<>();
@@ -81,6 +82,28 @@ class ZoomColorsCheck {
     if(progress>0){check(hasRgb(canvas.lines,palette[1])&&hasRgb(canvas.lines,palette[2]),"ruler majors, indicator and minor ticks must use chat palette");}
    }
   }
+  int[] saved=provider.colors;
+  for(int accent:new int[]{0xffffffff,0xfffcfcfc,0xff111111,0xff787878})for(int fill:new int[]{0xff111111,0xfffefefe}){
+   // Matching ink/fill pairs used to hide both the selected zoom and the inactive numbers.
+   provider.colors=new int[]{0,accent,fill,fill,accent};
+   for(boolean glass:new boolean[]{false,true}){
+    slider.glass=glass?new Glass():null;
+    int surface=glass?(fill^0xffffff):fill;
+    if(glass)slider.glass.tint=surface;
+    for(float current:new float[]{1,2})for(float progress:new float[]{0,.5f,1}){
+     slider.current=current;slider.expansion=progress;
+     Canvas c=new Canvas();slider.onDraw(c);
+     check(c.texts.size()>(progress<1?1:0),"missing zoom labels");
+     for(int i=0;i<c.texts.size();i++){
+      boolean active=progress<1 && i==(current==1?0:1);
+      int label=c.texts.get(i);
+      check(NebulaContrast.hasContrast(label,active?accent:surface,4.5f),"zoom label lost contrast");
+      check((label>>>24)==(progress==.5f?(i<2?128:127):255),"zoom alpha changed");
+     }
+    }
+   }
+  }
+  slider.glass=null;provider.colors=saved;
   slider.expansion=1;slider.minimum=.6f;slider.maximum=30;slider.rulerMarks=new float[]{.6f,1,2,3.2f,5,10,20,30};
   for(float density:new float[]{1,1.5f,3})for(int width:new int[]{280,352,480})for(float zoom:slider.rulerMarks){
    Slider.density=density;slider.width=width;slider.current=zoom;Canvas canvas=new Canvas();slider.onDraw(canvas);
@@ -98,12 +121,12 @@ class ZoomColorsCheck {
   Slider.density=1;
   slider.resourcesProvider=null;slider.expansion=0;Canvas fallback=new Canvas();slider.onDraw(fallback);
   check(hasRgb(fallback.circles,Theme.global[1]),"null provider retains native global fallback");
-  System.out.println("Zoom palette: actual draw methods follow two chat themes in compact/expanded modes; global fallback passed");
+  System.out.println("Zoom palette: chat palettes, white/black accents, glass, both stops, animation and ruler contrast passed");
  }
 }
 '''.replace('METHODS', methods)
 with tempfile.TemporaryDirectory(prefix='nebula-zoom-colors-') as temp:
     file = Path(temp) / 'ZoomColorsCheck.java'
     file.write_text(java, encoding='utf-8')
-    subprocess.run(['javac', '-encoding', 'UTF-8', '-d', temp, str(file)], check=True)
+    subprocess.run(['javac', '-encoding', 'UTF-8', '-d', temp, str(file), str(root / 'platform/android/overlay/TMessagesProj/src/main/java/app/nebulagram/ui/NebulaContrast.java')], check=True)
     subprocess.run(['java', '-cp', temp, 'ZoomColorsCheck'], check=True)

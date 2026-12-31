@@ -53,7 +53,15 @@ status_draw += '\n' + method(draw[start:], 'if (rightDrawable2 != null && rightD
 header_methods = header_methods.replace('app.nebulagram.ui.NebulaAppearance.chatHeader()', 'floating').replace('app.nebulagram.ui.NebulaHeaderCounter.backWidth()', 'dp(58)')
 header_methods = header_methods.replace('app.nebulagram.ui.NebulaChatStyle.headerWidth', 'headerWidth').replace('app.nebulagram.ui.NebulaChatStyle.headerLeft', 'headerLeft').replace('app.nebulagram.ui.NebulaChatStyle.headerTextLeft', 'headerTextLeft')
 camera_methods = '\n'.join(method(adapter, signature) for signature in [
-    'public int getItemCount()', 'public int getItemViewType(', 'private MediaController.PhotoEntry getPhoto('])
+    'public int getItemCount()', 'public int getItemViewType(', 'int photoIndexOf(', 'private int adapterPositionOf(',
+    'private int gridPositionOf(', 'Object[] itemKeys()', 'private MediaController.PhotoEntry getPhoto('])
+# Run the actual guards from the checkbox delegate, before permissions or selection change.
+guard = adapter[adapter.index('final Object tag = v.getTag();', adapter.index('cell.setDelegate(v -> {')):]
+guard = guard[:guard.index('if (checkSendMediaEnabled(')]
+camera_methods += '\nvoid tap(Cell v) { ' + guard + ' tapped = index; }'
+assert 'position = photoIndexOf(position);' in method(adapter, 'public void onBindViewHolder(')
+assert 'getPhotoEntryAtPosition((Integer) cell.getTag())' not in camera
+assert 'int tag = (Integer) view.getTag();' not in camera
 camera_methods = camera_methods.replace('MediaController.PhotoEntry', 'Integer')
 if 'private boolean isCameraTileEnabled()' in adapter:
     camera_methods += '\n' + method(adapter, 'private boolean isCameraTileEnabled()').replace('app.nebulagram.ui.NebulaAppearance.hideAttachCamera()', 'hidden')
@@ -117,13 +125,26 @@ static class StatusTitle {
 static class Icon {int left,right; int getIntrinsicWidth(){return 24;}int getIntrinsicHeight(){return 24;}
  void setBounds(int l,int t,int r,int b){left=l;right=r;}void draw(Object canvas){}
 }
+static class RecyclerView {static final int NO_POSITION = -1;}
+static class Cell {
+ Object tag; Integer entry;
+ Cell(Object t,Integer e){tag=t;entry=e;}
+ Object getTag(){return tag;}
+ Integer getPhotoEntry(){return entry;}
+}
 static class Camera {
  boolean hidden,mediaEnabled=true,noGalleryPermissions,noCameraPermissions,showAvatarConstructor;
  int itemsPerRow=3;
  Album galleryAlbumEntry=new Album(),selectedAlbumEntry=galleryAlbumEntry;
  ArrayList<Integer> cameraPhotos=new ArrayList<>();
  Adapter adapter=new Adapter(true);
- Integer getPhotoEntryAtPosition(int p){return p;}
+ int tapped=-1;
+ Integer getPhotoEntryAtPosition(int p){
+  if(p<0)return null;
+  if(p<cameraPhotos.size())return cameraPhotos.get(p);
+  int index=p-cameraPhotos.size();
+  return index<selectedAlbumEntry.photos.size()?selectedAlbumEntry.photos.get(index):null;
+ }
  class Adapter {
   final boolean needCamera; boolean hasCamera,hasCameraSpaceRow;
   int itemsCount,photosStartRow,photosEndRow;
@@ -171,22 +192,41 @@ public static void main(String[] args){
    headers++;
   }
  }
- for(boolean hidden:new boolean[]{false,true})for(boolean gallery:new boolean[]{false,true})for(boolean permission:new boolean[]{false,true})for(int photos=0;photos<15;photos++)for(int columns:new int[]{3,4}){
-  Camera c=new Camera();c.hidden=hidden;c.noCameraPermissions=!permission;c.itemsPerRow=columns;
+ for(boolean hidden:new boolean[]{false,true})for(boolean gallery:new boolean[]{false,true})
+ for(boolean permission:new boolean[]{false,true})for(boolean avatar:new boolean[]{false,true})
+ for(int photos=0;photos<15;photos++)for(int columns:new int[]{2,3,4,6})for(int captures:new int[]{0,2}){
+  Camera c=new Camera();c.hidden=hidden;c.noCameraPermissions=!permission;c.itemsPerRow=columns;c.showAvatarConstructor=avatar;
   if(!gallery)c.selectedAlbumEntry=new Album();
+  for(int i=0;i<captures;i++)c.cameraPhotos.add(900+i);
   c.selectedAlbumEntry.items=new int[photos];
-  for(int i=0;i<photos;i++){c.selectedAlbumEntry.photos.add(i);c.selectedAlbumEntry.items[i]=i;}
-  int count=c.adapter.getItemCount(),photo=0;
-  for(int i=0;i<count;i++){
-   int type=c.adapter.getItemViewType(i);
-   if(hidden)check(type!=1&&type!=5&&type!=8,"hidden camera leaves a tile, spacer or permission row");
-   if(type==0)check(c.adapter.getPhoto(i)==photo++,"camera visibility shifted a photo index");
+  for(int i=0;i<photos;i++){c.selectedAlbumEntry.photos.add(300+i);c.selectedAlbumEntry.items[i]=300+i;}
+  Camera.Adapter strip=c.new Adapter(false);
+  for(Camera.Adapter a:new Camera.Adapter[]{c.adapter,strip}){
+   Object[] keys=a.itemKeys();int photo=0;
+   for(int i=0;i<keys.length;i++){
+    int type=a.getItemViewType(i);
+    if(hidden||a==strip)check(type!=1&&type!=5&&type!=8,"unexpected camera tile, spacer or permission row");
+    if(type!=0)continue;
+    int index=a.photoIndexOf(i);
+    check(index==photo,"binding shifted a photo index");
+    check(a.adapterPositionOf(index)==i,"selection updates wrong row");
+    check(a.gridPositionOf(index)==index+(avatar?1:0)+(a.hasCamera&&permission?1:0),"wrong corner mask");
+    Integer entry=c.getPhotoEntryAtPosition(index);
+    check(entry!=null&&a.getPhoto(i)==entry&&entry.equals(keys[i]),"diff, drag and binding disagree");
+    c.tapped=-1;
+    for(Cell bad:new Cell[]{new Cell(null,entry),new Cell("other",entry),new Cell(index,null),new Cell(index,789),new Cell(-1,entry)})
+     a.tap(bad);
+    check(c.tapped==-1,"unbound or recycled cell was selected");
+    a.tap(new Cell(index,entry));check(c.tapped==index,"valid photo tap lost");
+    photo++;
+   }
+   check(photo==photos+captures,"camera row mapping lost a photo");
+   if(hidden)check(keys.length==photo+(avatar?1:0)+(a==c.adapter?1:0),"hidden camera still reserves grid space");
+   check(a.getPhoto(-1)==null,"detached cell must have no photo");
+   cameras++;
   }
-  check(photo==photos,"camera row mapping lost a photo");
-  if(hidden)check(count==photos+1,"hidden camera still reserves grid space");
   c.hidden=true;c.adapter.getItemCount();check(!c.adapter.hasCamera&&!c.adapter.hasCameraSpaceRow,"toggle leaves camera state cached");
   c.hidden=false;c.adapter.getItemCount();check(c.adapter.hasCamera==gallery,"toggle fails to restore camera in all-media album");
-  cameras++;
  }
  System.out.println(headers+" header measurements and "+cameras+" camera-grid cases plus 24 status-icon cases passed");
 }}
