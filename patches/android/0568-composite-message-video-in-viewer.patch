@@ -1,0 +1,32 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
+index 7a716d7..1ddafce 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
+@@ -11135,6 +11135,18 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+         }
+     }
+ 
++    private boolean useSeparateVideoSurface() {
++        if (!ALLOW_USE_SURFACE || injectingVideoPlayerSurface != null) return false;
++        if (currentMessageObject == null || !currentMessageObject.isVideo()) return true;
++
++        // A SurfaceView punches through our translucent window. During popup
++        // transitions the chat can show through that hole. Composite message
++        // video with the viewer from the first frame, without rebinding on taps.
++        final View host = windowView != null && windowView.isAttachedToWindow()
++                ? windowView : parentActivity.getWindow().getDecorView();
++        return !host.isHardwareAccelerated();
++    }
++
+     private void createVideoTextureView(MediaController.SavedFilterState savedFilterState) {
+         if (videoTextureView != null) {
+             return;
+@@ -11185,7 +11197,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+         usedSurfaceView = false;
+ 
+         if (imagesArrLocals.isEmpty()) {
+-            if (ALLOW_USE_SURFACE && injectingVideoPlayerSurface == null) {
++            if (useSeparateVideoSurface()) {
+                 videoSurfaceView = new SurfaceView(parentActivity);
+                 usedSurfaceView = true;
+             } else {

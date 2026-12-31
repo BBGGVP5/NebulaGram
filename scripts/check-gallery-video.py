@@ -12,6 +12,63 @@ assert 'viewer.windowView.getRootView() == root' in viewer
 for surface in ('NebulaMenuBackdrop.java', 'NebulaSheetSurface.java'):
     code = (root.parents[1] / 'app/nebulagram/ui' / surface).read_text(encoding="utf-8")
     assert code.index('PhotoViewer.isViewerWindow(anchor.getRootView())') < code.index('root.draw('), surface
+# The hole in a translucent viewer can expose the chat even without a backdrop
+# capture. Exercise the production decision before ExoPlayer binds its output.
+start = viewer.index('    private boolean useSeparateVideoSurface()')
+end = viewer.index('    private void createVideoTextureView(', start)
+factory = viewer[end:viewer.index('        firstFrameView = new FirstFrameView(', end)]
+assert factory.index('if (imagesArrLocals.isEmpty())') < factory.index('if (useSeparateVideoSurface())')
+assert factory.index('if (useSeparateVideoSurface())') < factory.index('new SurfaceView(') < factory.index('new TextureView(')
+assert 'new VideoEditTextureView(' in factory and 'setSurfaceTexture(injectingVideoPlayerSurface)' in factory
+surface_test = """
+class ViewerOutput {
+    static class View {
+        boolean attached, accelerated;
+        boolean isAttachedToWindow() { return attached; }
+        boolean isHardwareAccelerated() { return accelerated; }
+    }
+    static class Activity {
+        View decor = new View();
+        Activity getWindow() { return this; }
+        View getDecorView() { return decor; }
+    }
+    static class Message {
+        boolean video;
+        boolean isVideo() { return video; }
+    }
+    Activity parentActivity = new Activity();
+    View windowView = new View();
+    Message currentMessageObject;
+    Object injectingVideoPlayerSurface;
+    boolean ALLOW_USE_SURFACE = true;
+""" + viewer[start:end] + """
+    public static void main(String[] args) {
+        ViewerOutput v = new ViewerOutput();
+        v.parentActivity.decor.accelerated = true;
+        assert v.useSeparateVideoSurface(); // non-message viewer
+        v.currentMessageObject = new Message();
+        assert v.useSeparateVideoSurface(); // non-video
+        v.currentMessageObject.video = true;
+        assert !v.useSeparateVideoSurface(); // opened before first layout
+        v.windowView.attached = true;
+        assert v.useSeparateVideoSurface(); // software window
+        v.windowView.accelerated = true;
+        assert !v.useSeparateVideoSurface(); // message video with popup
+        v.currentMessageObject = null;
+        v.injectingVideoPlayerSurface = new Object();
+        assert !v.useSeparateVideoSurface(); // preserve injected texture
+        v.injectingVideoPlayerSurface = null;
+        v.ALLOW_USE_SURFACE = false;
+        assert !v.useSeparateVideoSurface(); // pre-Android 11
+    }
+}
+"""
+with tempfile.TemporaryDirectory() as folder:
+    Path(folder, "ViewerOutput.java").write_text(surface_test, encoding="utf-8")
+    subprocess.run(["javac", "-encoding", "UTF-8", "ViewerOutput.java"], cwd=folder, check=True)
+    subprocess.run(["java", "-ea", "ViewerOutput"], cwd=folder, check=True)
+print("Video viewer: message composition, window attachment, software and injected outputs passed")
+
 sheet = (root / 'ui/Components/ChatAttachAlert.java').read_text(encoding="utf-8")
 assert 'super.onStart();\n        keepChatVideo();' in sheet
 assert 'receiver.endNebulaVideoOverlay();\n        nebulaPlaying.clear();' in sheet
