@@ -1,0 +1,23 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+index d987d31..d7c9319 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+@@ -1174,7 +1174,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+             updateContextViewPosition();
+             updateStoriesViewAlpha(storiesAlpha);
+             super.dispatchDraw(canvas);
+-            app.nebulagram.ui.NebulaSnow.draw(this, canvas);
+             drawHeaderShadow(canvas, top + actionBarHeight);
+ 
+             /*if (fragmentContextView != null && fragmentContextView.isCallStyle()) {
+@@ -5841,6 +5840,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+         checkUi_forwardCommentFieldVisible();
+         checkUi_searchFieldStyle();
+ 
++        // Weather has its own display list. A particle tick must not re-record the
++        // header, list and blur captures through ContentView.dispatchDraw().
++        contentView.addView(new app.nebulagram.ui.NebulaSnow.Layer(context), LayoutHelper.createFrameMatchParent());
++
+         glassEngine.setGlassInvalidationListener(this::invalidateBlurCaptures);
+ 
+         ViewCompat.setOnApplyWindowInsetsListener(fragmentView, this::onApplyWindowInsets);

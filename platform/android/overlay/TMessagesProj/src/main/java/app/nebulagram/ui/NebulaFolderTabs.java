@@ -3,7 +3,6 @@ package app.nebulagram.ui;
 import android.content.SharedPreferences;
 
 import org.telegram.messenger.AndroidUtilities;
-import org.telegram.messenger.ApplicationLoader;
 
 /**
  * Где стоят вкладки папок — над списком чатов или под ним.
@@ -18,8 +17,6 @@ import org.telegram.messenger.ApplicationLoader;
  * окажется под вкладками.
  */
 public final class NebulaFolderTabs {
-    private static final String PREFS = "nebulagram";
-    private static final String KEY = "folder_tabs_bottom";
 
     /** Высота панели вкладок вместе с её внутренними отступами, в точках. */
     public static final int HEIGHT_DP = 36 + 7 + 7;
@@ -29,11 +26,11 @@ public final class NebulaFolderTabs {
     private NebulaFolderTabs() { }
 
     public static boolean bottom() {
-        return preferences().getBoolean(KEY, false);
+        return NebulaListSettings.get().bottom;
     }
 
     public static void setBottom(boolean value) {
-        preferences().edit().putBoolean(KEY, value).apply();
+        preferences().edit().putBoolean(NebulaListSettings.BOTTOM, value).apply();
         // Список чатов — корневой экран, его никто не пересоздаёт при возврате
         // из настроек. Без этого переключатель оживал бы только после полного
         // перезапуска приложения, и выглядел бы сломанным.
@@ -103,6 +100,6 @@ public final class NebulaFolderTabs {
     }
 
     private static SharedPreferences preferences() {
-        return ApplicationLoader.applicationContext.getSharedPreferences(PREFS, 0);
+        return NebulaListSettings.get().prefs;
     }
 }

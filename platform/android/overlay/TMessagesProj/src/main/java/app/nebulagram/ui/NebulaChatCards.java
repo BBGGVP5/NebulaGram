@@ -7,7 +7,6 @@ import android.graphics.RectF;
 import android.view.View;
 
 import org.telegram.messenger.AndroidUtilities;
-import org.telegram.messenger.ApplicationLoader;
 import org.telegram.ui.ActionBar.Theme;
 
 /**
@@ -23,8 +22,6 @@ import org.telegram.ui.ActionBar.Theme;
  * размеры, и анимации свайпа считаются от нынешних координат.
  */
 public final class NebulaChatCards {
-    private static final String PREFS = "nebulagram";
-    private static final String KEY = "chat_cards";
 
     private static final Paint PAINT = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final RectF RECT = new RectF();
@@ -32,11 +29,11 @@ public final class NebulaChatCards {
     private NebulaChatCards() { }
 
     public static boolean enabled() {
-        return prefs().getBoolean(KEY, false);
+        return NebulaListSettings.get().cards;
     }
 
     public static void setEnabled(boolean value) {
-        prefs().edit().putBoolean(KEY, value).apply();
+        prefs().edit().putBoolean(NebulaListSettings.CARDS, value).apply();
     }
 
     /**
@@ -63,6 +60,6 @@ public final class NebulaChatCards {
     }
 
     private static SharedPreferences prefs() {
-        return ApplicationLoader.applicationContext.getSharedPreferences(PREFS, 0);
+        return NebulaListSettings.get().prefs;
     }
 }

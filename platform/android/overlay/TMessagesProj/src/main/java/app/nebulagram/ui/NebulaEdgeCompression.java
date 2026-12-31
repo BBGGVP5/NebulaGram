@@ -4,8 +4,9 @@ import android.content.SharedPreferences;
 import android.view.View;
 import android.view.ViewGroup;
 
+import java.util.WeakHashMap;
+
 import org.telegram.messenger.AndroidUtilities;
-import org.telegram.messenger.ApplicationLoader;
 
 /**
  * Строки плавно уходят за верхний край вместо того, чтобы обрезаться.
@@ -20,22 +21,24 @@ import org.telegram.messenger.ApplicationLoader;
  * уползающая вниз последняя строка выглядела бы поломкой, а не эффектом.
  */
 public final class NebulaEdgeCompression {
-    private static final String PREFS = "nebulagram";
-    private static final String KEY = "edge_compression";
 
     /** На какой высоте от края эффект уже полностью набран. */
     private static final int RANGE_DP = 56;
     /** Насколько строка ужимается у самого края. */
     private static final float MINIMUM_SCALE = .92f;
 
+    // Views can leave the viewport still scaled and return from the pool much later.
+    // Track only the rows we transformed, never reset unrelated RecyclerView effects.
+    private static final WeakHashMap<View, Boolean> compressed = new WeakHashMap<>();
+
     private NebulaEdgeCompression() { }
 
     public static boolean enabled() {
-        return prefs().getBoolean(KEY, false);
+        return NebulaListSettings.get().edge;
     }
 
     public static void setEnabled(boolean value) {
-        prefs().edit().putBoolean(KEY, value).apply();
+        prefs().edit().putBoolean(NebulaListSettings.EDGE, value).apply();
     }
 
     /**
@@ -45,11 +48,12 @@ public final class NebulaEdgeCompression {
     public static void apply(ViewGroup list) {
         if (list == null) return;
         final boolean on = enabled();
+        if (!on && compressed.isEmpty()) return;
         // Пока список проигрывает свою анимацию, строки принадлежат ей: она
         // ведёт их прозрачность при добавлении и удалении. Перебивать её на
         // каждой прокрутке значит гасить исчезающий чат на середине. Строки
         // вернутся под сжатие со следующей прокруткой или вёрсткой.
-        if (on && list instanceof androidx.recyclerview.widget.RecyclerView) {
+        if (list instanceof androidx.recyclerview.widget.RecyclerView) {
             androidx.recyclerview.widget.RecyclerView.ItemAnimator animator =
                     ((androidx.recyclerview.widget.RecyclerView) list).getItemAnimator();
             if (animator != null && animator.isRunning()) return;
@@ -58,23 +62,24 @@ public final class NebulaEdgeCompression {
         final float range = AndroidUtilities.dp(RANGE_DP);
         for (int i = 0, count = list.getChildCount(); i < count; i++) {
             final View child = list.getChildAt(i);
-            if (!on) {
-                // Возврат к исходному состоянию обязателен: иначе строки,
-                // сжатые до выключения настройки, останутся такими навсегда —
-                // список переиспользует виды, а не создаёт их заново.
-                if (child.getScaleX() != 1f) {
+            final float distance = on ? child.getY() - top : 0f;
+            if (distance >= 0f || range <= 0f) {
+                if (!compressed.isEmpty() && compressed.remove(child) != null) {
                     child.setScaleX(1f);
                     child.setScaleY(1f);
                     child.setAlpha(1f);
+                    if (android.os.Build.VERSION.SDK_INT >= 28) child.resetPivot();
+                    else child.setPivotY(child.getHeight() / 2f);
                 }
                 continue;
             }
-            final float distance = child.getY() - top;
-            final float progress = distance >= 0 || range <= 0
-                    ? 1f : Math.max(0f, 1f + distance / range);
+            final float progress = Math.max(0f, 1f + distance / range);
             final float scale = MINIMUM_SCALE + (1f - MINIMUM_SCALE) * progress;
-            child.setPivotX(child.getWidth() / 2f);
-            child.setPivotY(child.getHeight());
+            if (compressed.put(child, Boolean.TRUE) == null || child.getPivotX() != child.getWidth() / 2f
+                    || child.getPivotY() != child.getHeight()) {
+                child.setPivotX(child.getWidth() / 2f);
+                child.setPivotY(child.getHeight());
+            }
             child.setScaleX(scale);
             child.setScaleY(scale);
             child.setAlpha(progress);
@@ -82,6 +87,6 @@ public final class NebulaEdgeCompression {
     }
 
     private static SharedPreferences prefs() {
-        return ApplicationLoader.applicationContext.getSharedPreferences(PREFS, 0);
+        return NebulaListSettings.get().prefs;
     }
 }

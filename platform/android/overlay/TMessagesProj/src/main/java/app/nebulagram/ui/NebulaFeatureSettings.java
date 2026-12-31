@@ -13,7 +13,7 @@ import java.util.*;
 public final class NebulaFeatureSettings {
     private NebulaFeatureSettings() { }
     private static SharedPreferences prefs() {
-        return ApplicationLoader.applicationContext.getSharedPreferences("nebulagram", 0);
+        return NebulaListSettings.get().prefs;
     }
     public static boolean enabled(String key) {
         return prefs().getBoolean(key, "predictive_back".equals(key) || "custom_chat_wallpaper".equals(key)
@@ -34,7 +34,8 @@ public final class NebulaFeatureSettings {
     public static String mentionSelection(int account) { return prefs().getString(accountKey("ignored_mention_peers", account), "*"); }
     public static void setMentionSelection(int account, String value) { prefs().edit().putString(accountKey("ignored_mention_peers", account), value).apply(); }
     public static boolean ignoreMention(int account, long dialog) {
-        return NebulaFeaturePolicy.ignoreMention(enabled("ignore_mentions"), mentionSelection(account), dialog);
+        if (!enabled("ignore_mentions")) return false;
+        return NebulaFeaturePolicy.ignoreMention(true, mentionSelection(account), dialog);
     }
     public static long savedTarget(int account) {
         return prefs().getLong(accountKey("saved_destination", account), UserConfig.getInstance(account).getClientUserId());

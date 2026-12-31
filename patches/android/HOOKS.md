@@ -2298,3 +2298,7 @@ LaunchActivity проверяет расписание при возвращен
 ### 0566-rounded-recipient-sections.patch
 
 В GiftRecipientSheet и UsernameAssign.TargetsSheet после подключения стеклянной шапки вызывается BottomSheetWithRecyclerListView.configureNebulaRecipientSections. Края строк обрезаются по скруглению карточек. Секции получают штатный фон темы без второго полупрозрачного слоя и чёрной маски в углах. Поиск, выбор получателей и поведение списков без стекла сохраняются.
+
+### 0567-isolate-chat-list-weather.patch
+
+В DialogsActivity погода рисуется в отдельном слое поверх списка. Кадры частиц обновляют только этот слой. Шапка и стеклянные панели больше не получают вызов ContentView.dispatchDraw от таймера снега. При выключенной погоде слой скрыт.

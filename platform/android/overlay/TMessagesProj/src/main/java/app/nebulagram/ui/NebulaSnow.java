@@ -23,8 +23,84 @@ public final class NebulaSnow {
     }
     static int mode(Context c) {
         SharedPreferences sp=c.getApplicationContext().getSharedPreferences("nebulagram",0);
+        return mode(sp);
+    }
+    private static int mode(SharedPreferences sp) {
         return sp.getBoolean(NebulaWinter.SNOW,false) ? Math.min(4,Math.max(1,sp.getInt(MODE,1))) : 0;
     }
+    /** A non-interactive child, so each particle tick dirties only this display list. */
+    public static final class Layer extends View implements SharedPreferences.OnSharedPreferenceChangeListener {
+        private final SharedPreferences prefs;
+        private int kind;
+        private NebulaSnow scene;
+        private boolean scheduled;
+        private final Runnable tick = () -> {
+            scheduled = false;
+            invalidate();
+        };
+
+        public Layer(Context context) {
+            super(context);
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            prefs = context.getApplicationContext().getSharedPreferences("nebulagram", 0);
+            setVisibility(GONE);
+        }
+
+        @Override protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            prefs.registerOnSharedPreferenceChangeListener(this);
+            updateMode();
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            prefs.unregisterOnSharedPreferenceChangeListener(this);
+            stop();
+            super.onDetachedFromWindow();
+        }
+
+        @Override public void onSharedPreferenceChanged(SharedPreferences p, String key) {
+            if (key == null || NebulaWinter.SNOW.equals(key) || MODE.equals(key)) updateMode();
+        }
+
+        private void updateMode() {
+            kind = mode(prefs);
+            setVisibility(kind == 0 ? GONE : VISIBLE);
+            if (kind == 0) stop();
+            else invalidate();
+        }
+
+        @Override public void onWindowFocusChanged(boolean focused) {
+            super.onWindowFocusChanged(focused);
+            if (focused && kind != 0) invalidate();
+            else stop();
+        }
+
+        @Override public void onVisibilityAggregated(boolean visible) {
+            super.onVisibilityAggregated(visible);
+            if (visible && kind != 0) invalidate();
+            else stop();
+        }
+
+        private void stop() {
+            if (scheduled) removeCallbacks(tick);
+            scheduled = false;
+            scene = null;
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            if (kind == 0 || !NebulaWinter.moving(this) || getWidth() == 0 || getHeight() == 0) {
+                stop();
+                return;
+            }
+            if (scene == null) scene = new NebulaSnow();
+            scene.frame(this, canvas, false, kind);
+            if (scheduled) return;
+            scheduled = true;
+            if (NebulaExpressive.light()) postOnAnimationDelayed(tick, 32);
+            else postOnAnimation(tick);
+        }
+    }
+
     static void release(View view) { effects.remove(view); }
     static void sample(View view, Canvas canvas) { render(view,canvas,true); }
     public static void draw(View view, Canvas canvas) { render(view,canvas,false); }
@@ -50,6 +126,7 @@ public final class NebulaSnow {
             }
             return;
         }
+        p.setShader(null);
         boolean snow=mode==1;
         p.setColor(preview && !NebulaTheme.of(view.getContext()).isDark()?0xff578ac4:0xffe6f4ff);
         p.setStrokeCap(Paint.Cap.ROUND);

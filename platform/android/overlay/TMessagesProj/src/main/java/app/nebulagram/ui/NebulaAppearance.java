@@ -1,14 +1,13 @@
 package app.nebulagram.ui;
 
 import android.content.SharedPreferences;
-import org.telegram.messenger.ApplicationLoader;
 
 /** Presentation preferences, independent from Telegram's messaging settings. */
 public final class NebulaAppearance {
     private NebulaAppearance() {}
 
     private static SharedPreferences preferences() {
-        return ApplicationLoader.applicationContext.getSharedPreferences("nebulagram", 0);
+        return NebulaListSettings.get().prefs;
     }
 
     public static boolean iosComposer() {
@@ -108,12 +107,16 @@ public final class NebulaAppearance {
      * плотностью, а не чертой; линия остаётся полезной там, где строки
      * одинаковые по высоте, поэтому это выбор, а не умолчание.
      */
+    static boolean readHideDividers(SharedPreferences source) {
+        return source.getBoolean("hide_dividers", false);
+    }
+
     public static boolean hideDividers() {
-        return preferences().getBoolean("hide_dividers", false);
+        return NebulaListSettings.get().hideDividers;
     }
 
     public static void setHideDividers(boolean enabled) {
-        preferences().edit().putBoolean("hide_dividers", enabled).apply();
+        preferences().edit().putBoolean(NebulaListSettings.DIVIDERS, enabled).apply();
     }
 
     /**
