@@ -3,14 +3,15 @@
 </p>
 
 <p align="center">
-  <a href="#скачать"><img src="docs/images/download.svg" width="176" alt="Скачать APK или IPA"></a>
+  <a href="https://github.com/BBGGVP5/NebulaGram/releases/latest"><img src="docs/images/download.svg" width="176" alt="Скачать APK или IPA"></a>
   <a href="https://t.me/ngram_official"><img src="docs/images/telegram.svg" width="176" alt="Канал NebulaGram"></a>
   <a href="https://nebulaguard.org/systems/nebulagram/#changes"><img src="docs/images/changes.svg" width="176" alt="Что нового"></a>
 </p>
 
 <p align="center">
+  <a href="https://github.com/BBGGVP5/NebulaGram/releases/latest"><img src="https://img.shields.io/github/v/release/BBGGVP5/NebulaGram?label=release&amp;labelColor=132644&amp;color=2572e6" alt="NebulaGram · последняя версия"></a>
   <a href="docs/BUILD-ANDROID.md"><img src="https://img.shields.io/badge/Android-7.0%2B-2572e6?labelColor=132644" alt="Android 7.0+"></a>
-  <a href="platform/ios/BUILD-IPA.md"><img src="https://img.shields.io/badge/iOS-unsigned_IPA-2572e6?labelColor=132644" alt="iOS · unsigned IPA"></a>
+  <a href="platform/ios/BUILD-IPA.md"><img src="https://img.shields.io/badge/iOS_15%2B-unsigned_IPA-2572e6?labelColor=132644" alt="iOS 15+ · unsigned IPA"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--2.0%2B-2572e6?labelColor=132644" alt="GPL-2.0-or-later"></a>
 </p>
 
@@ -30,7 +31,7 @@
 
 **Подпись Android.** Для установки и обновлений используйте **[GitHub Releases](https://github.com/BBGGVP5/NebulaGram/releases)**. Проверочные APK из Actions подписаны общедоступным тестовым ключом. У релизных APK отдельная подпись. Перед переходом с тестовой сборки сохраните локальные данные и проверьте доступ к аккаунтам. Понадобится переустановка. [Проверить сертификат](docs/BUILD-ANDROID.md#подпись)
 
-**iPhone и iPad.** Файл `NebulaGram-unsigned.ipa` нужно подписать перед установкой. [Как устроена сборка iOS](platform/ios/BUILD-IPA.md)
+**iPhone и iPad с iOS или iPadOS 15 и новее.** Файл `NebulaGram-unsigned.ipa` нужно подписать перед установкой. [Как устроена сборка iOS](platform/ios/BUILD-IPA.md)
 
 <details>
 <summary>Чем отличаются четыре APK</summary>

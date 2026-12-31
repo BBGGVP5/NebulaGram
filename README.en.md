@@ -3,14 +3,15 @@
 </p>
 
 <p align="center">
-  <a href="#download"><img src="docs/images/download.svg" width="176" alt="Download APK or IPA"></a>
+  <a href="https://github.com/BBGGVP5/NebulaGram/releases/latest"><img src="docs/images/download.svg" width="176" alt="Download APK or IPA"></a>
   <a href="https://t.me/ngram_official"><img src="docs/images/telegram.svg" width="176" alt="NebulaGram on Telegram"></a>
   <a href="https://nebulaguard.org/systems/nebulagram/#changes"><img src="docs/images/changes-en.svg" width="176" alt="What’s new"></a>
 </p>
 
 <p align="center">
+  <a href="https://github.com/BBGGVP5/NebulaGram/releases/latest"><img src="https://img.shields.io/github/v/release/BBGGVP5/NebulaGram?label=release&amp;labelColor=132644&amp;color=2572e6" alt="NebulaGram release"></a>
   <a href="docs/BUILD-ANDROID.md"><img src="https://img.shields.io/badge/Android-7.0%2B-2572e6?labelColor=132644" alt="Android 7.0+"></a>
-  <a href="platform/ios/BUILD-IPA.md"><img src="https://img.shields.io/badge/iOS-unsigned_IPA-2572e6?labelColor=132644" alt="iOS · unsigned IPA"></a>
+  <a href="platform/ios/BUILD-IPA.md"><img src="https://img.shields.io/badge/iOS_15%2B-unsigned_IPA-2572e6?labelColor=132644" alt="iOS 15+ · unsigned IPA"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--2.0%2B-2572e6?labelColor=132644" alt="GPL-2.0-or-later"></a>
 </p>
 
@@ -30,7 +31,7 @@
 
 **Android signing.** Install and update from **[GitHub Releases](https://github.com/BBGGVP5/NebulaGram/releases)**. Test APKs from Actions use a public test key. Release builds have a dedicated signing certificate. Switching from a test build requires a reinstall. Save local data and check access to your accounts before uninstalling. [Certificate fingerprint](docs/BUILD-ANDROID.md#подпись)
 
-**iPhone and iPad.** Sign `NebulaGram-unsigned.ipa` before installing it on your device. [iOS build guide](platform/ios/BUILD-IPA.md)
+**iPhone and iPad running iOS or iPadOS 15 or later.** Sign `NebulaGram-unsigned.ipa` before installing it on your device. [iOS build guide](platform/ios/BUILD-IPA.md)
 
 <details>
 <summary>Which Android package should I download?</summary>
