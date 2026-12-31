@@ -99,21 +99,25 @@ cd vendor/telegram-android && ./gradlew :TMessagesProj_AppStandalone:assembleAfa
 
 ## Подпись
 
-Отдельно ничего заводить не нужно: Telegram кладёт в репозиторий отладочный
-keystore `TMessagesProj/config/release.keystore` с паролем `android` и алиасом
-`androidkey` (`gradle.properties`). Для своих сборок и sideload этого хватает.
+Начиная с выпуска **v1.0.0**, [релизные APK NebulaGram](https://github.com/BBGGVP5/NebulaGram/releases) подписаны отдельным ключом проекта. У всех четырёх вариантов один сертификат.
 
-Свой ключ — когда захотите, чтобы обновления ставились поверх ваших же сборок:
+**SHA-256 сертификата NebulaGram**
 
-```bash
-keytool -genkeypair -v -keystore nebulagram.keystore \
-  -alias nebulagram -keyalg RSA -keysize 4096 -validity 10000
+```text
+02d5e1526fb261e7a60755bd50216626b6902872ad75076e0cfde927a70a9e05
 ```
 
-Дальше положите файл в `TMessagesProj/config/release.keystore` (шагом сборки,
-не коммитом) и передайте `RELEASE_KEY_ALIAS`/`RELEASE_KEY_PASSWORD` через
-`-P` или `gradle.properties`. **Потеряете keystore — обновлять установленные
-сборки станет нечем**, придётся переустанавливать с потерей данных.
+В [Android SDK Build Tools](https://developer.android.com/tools/apksigner) проверьте скачанный APK. Подставьте имя своего файла.
+
+```bash
+apksigner verify --verbose --print-certs NebulaGram-1.0.0-TG-13.5.0-arm64-v8a.apk
+```
+
+Сверьте значение `Signer #1 certificate SHA-256 digest` с отпечатком выше. Контрольные суммы отдельных файлов в `SHA256SUMS.txt` меняются при каждом выпуске.
+
+**Переход с тестовой сборки.** В GitHub Actions получаются промежуточные APK с общедоступной подписью из исходников Telegram. Релизные файлы подписываются после сборки и проверяются повторно. Android [сверяет сертификаты при обновлении](https://developer.android.com/studio/publish/app-signing). Если установлена версия с тестовым ключом, сохраните локальные данные, проверьте доступ к аккаунтам и только потом переустановите приложение. При удалении можно потерять секретные чаты на устройстве.
+
+**Для своего форка.** Используйте собственное имя пакета и постоянный ключ подписи. Храните закрытый ключ и пароль вне репозитория и обеспечьте резервное копирование. Пересоберите APK или подпишите его через `apksigner`, затем проверьте сертификат и выравнивание. Изменение APK после подписи нарушает её.
 
 ## Почему именно `assembleAfatStandalone`
 

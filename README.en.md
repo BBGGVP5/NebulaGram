@@ -28,6 +28,8 @@
 
 **Android 7.0 or later.** Choose `arm64-v8a` for most recent phones or `universal` if you’re unsure. NebulaGram installs alongside Telegram under the package name `app.nebulagram.messenger`.
 
+**Android signing.** Install and update from **[GitHub Releases](https://github.com/BBGGVP5/NebulaGram/releases)**. Test APKs from Actions use a public test key. Release builds have a dedicated signing certificate. Switching from a test build requires a reinstall. Save local data and check access to your accounts before uninstalling. [Certificate fingerprint](docs/BUILD-ANDROID.md#подпись)
+
 **iPhone and iPad.** Sign `NebulaGram-unsigned.ipa` before installing it on your device. [iOS build guide](platform/ios/BUILD-IPA.md)
 
 <details>
