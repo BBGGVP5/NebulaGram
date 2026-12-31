@@ -1,0 +1,958 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
+index bbfa28c..b72cef7 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/InstantCameraView2.java
+@@ -108,7 +108,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+     private final FrameLayout previewContainer;
+     private final TextureView textureView;
+     private final BackupImageView textureOverlayView;
+-    private final LinearLayout buttonsLayout;
++    private final CameraButtons buttonsLayout;
+     private final FlashViews.ImageViewInvertable switchCameraButton;
+     private final FlashViews.ImageViewInvertable flashButton;
+     private final ImageView muteImageView;
+@@ -318,16 +318,9 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+         addView(genieView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL));
+ 
+         app.nebulagram.ui.NebulaExposureControl.attach(this, value -> { if (session != null) session.setExposure(value); });
+-        buttonsLayout = new LinearLayout(context) {
+-            @Override
+-            public void setAlpha(float alpha) {
+-                super.setAlpha(alpha);
+-                if (shapeIsland != null) shapeIsland.setAlpha(alpha * lockGateK); // the shapes island is in the row
+-            }
+-        };
++        buttonsLayout = new CameraButtons(context);
++        buttonsLayout.setPadding(dp(9), 0, dp(9), 0);
+         buttonsLayout.setOrientation(LinearLayout.HORIZONTAL);
+-        // no shared pill: each button is its own glass island (+3 dp for the glass's shadow), in a row on the stop's
+-        // centre line: flash, then flip
+         buttonsLayout.setClipChildren(false);
+         buttonsLayout.setClipToPadding(false);
+         addView(buttonsLayout, LayoutHelper.createFrame(
+@@ -350,8 +343,8 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+         flashButton.setOnLongClickListener(v -> startFlashLevel());
+         flashButton.setOnTouchListener((v, e) -> handleFlashLevelTouch(e));
+         final int island = ISLAND + 6;
+-        buttonsLayout.addView(flashButton, LayoutHelper.createLinear(island, island));
+-        buttonsLayout.addView(switchCameraButton, LayoutHelper.createLinear(island, island, ROW_GAP - 6, 0, 0, 0));
++        buttonsLayout.addView(switchCameraButton, LayoutHelper.createLinear(island, island));
++        buttonsLayout.addView(flashButton, LayoutHelper.createLinear(island, island, 6, 0, 0, 0));
+         ScaleStateListAnimator.apply(flashButton, .08f, 1.4f);
+         ScaleStateListAnimator.apply(switchCameraButton, .08f, 1.4f);
+         // dual: the other camera as a circle in the corner; dimmed and inert until both cameras run
+@@ -370,12 +363,12 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+         dualButton.setContentDescription("Dual camera");
+         setDualEnabled(false, false);
+         dualButton.setOnClickListener(v -> toggleDual());
+-        buttonsLayout.addView(dualButton, LayoutHelper.createLinear(island, island, ROW_GAP - 6, 0, 0, 0));
++        buttonsLayout.addView(dualButton, LayoutHelper.createLinear(island, island, 6, 0, 0, 0));
+         ScaleStateListAnimator.apply(dualButton, .08f, 1.4f);
+         // shapes: an island before the stop, opening to the left into the shapes
+         shapeIsland = new VideoMessageShapeIsland(context);
+         if (resourcesProvider != null && resourcesProvider.isDark()) shapeIsland.setColors(0xFFD0D0D0, 0xFFF2F2F2);
+-        currentShape = MessagesController.getGlobalMainSettings().getInt("vm_last_shape", 0);
++        currentShape = rememberedShape();
+         shapeIsland.setSelected(currentShape);
+         shapeIsland.setListener(new VideoMessageShapeIsland.Listener() {
+             @Override
+@@ -387,12 +380,9 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+             }
+ 
+             @Override
+-            public void onOpenChanged(float openWidthPx, boolean open) {
+-                // the islands on its left make room (the flash partly off the edge), on the island's own spring
+-                final float shift = open ? -(openWidthPx - dp(VideoMessageShapeIsland.CLOSED_DP)) : 0f;
+-                buttonsLayout.animate().translationXBy(0).cancel();
+-                buttonsLayout.animate().translationX(rowBaseX + shift).setDuration(380)
+-                        .setInterpolator(CubicBezierInterpolator.EASE_OUT_BACK).start();
++            public void onExpansionChanged(float fraction) {
++                placeShape(fraction);
++                buttonsLayout.setExpansion(fraction);
+             }
+         });
+         addView(shapeIsland, LayoutHelper.createFrame(VideoMessageShapeIsland.OPEN_DP + 6, ISLAND + 6, Gravity.LEFT | Gravity.TOP));
+@@ -435,7 +425,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+             BlurredBackgroundColorProvider colorProvider
+     ) {
+         nebulaZoomSlider.setGlass(factory, colorProvider);
+-        // one glass island per button: a mostly opaque fixed surface, a light rim and a hairline
++        // The camera row and its shape picker share the same glass treatment.
+         final boolean dark = resourcesProvider != null && resourcesProvider.isDark();
+         final BlurredBackgroundColorProvider base = colorProvider;
+         colorProvider = new BlurredBackgroundColorProvider() {
+@@ -451,12 +441,10 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+         shapeGlass = factory.create(shapeIsland, colorProvider);
+         shapeGlass.setPadding(0);
+         shapeIsland.setGlass(shapeGlass);
+-        for (View button : new View[]{flashButton, switchCameraButton, dualButton}) {
+-            BlurredBackgroundDrawable island = factory.create(button, colorProvider);
+-            island.setPadding(dp(3));
+-            island.setRadius(dp(ISLAND / 2f));
+-            button.setBackground(island);
+-        }
++        BlurredBackgroundDrawable controls = factory.create(buttonsLayout, colorProvider);
++        controls.setPadding(dp(3));
++        controls.setRadius(dp(ISLAND / 2f));
++        buttonsLayout.setBackground(controls);
+     }
+ 
+     @Override
+@@ -672,13 +660,11 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+         zoomRatioShown = 1f;
+         zoomDial.setShown(false);
+         zoomDial.setRatio(1f);
+-        if (plainRound) {
+-            currentShape = RoundVideoShapes.CIRCLE;
+-        }
++        currentShape = plainRound ? RoundVideoShapes.CIRCLE : rememberedShape();
+         session.setDisplayShape(currentShape);
+         shapeIsland.setVisibility(plainRound ? GONE : VISIBLE);
+-        shapeIsland.setOpen(false);
+-        shapeIsland.setSelected(currentShape);
++        stopShapeLoop();
++        shapeIsland.resetForRecording(currentShape);
+         shapeIsland.animate().cancel();
+         shapeIsland.setAlpha(1f);
+         shapeIsland.setScaleX(1f);
+@@ -702,6 +688,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+         placeRow();
+         rowShown = true;
+         sentHidden = false;
++        buttonsLayout.showRow(fromPaused && lockGateK > 0f, false);
+         for (int i = 0; i < buttonsLayout.getChildCount(); i++) {
+             View child = buttonsLayout.getChildAt(i);
+             child.animate().cancel();
+@@ -982,10 +969,8 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+             final float y = event.getY() - (shapeIsland.getParent() == this ? 0 : ((View) shapeIsland.getParent()).getTop());
+             if (!shapeHit.contains((int) x, (int) y)) {
+                 shapeIsland.setOpen(false);
+-                if (!hitsChild(buttonsLayout, event.getX(), event.getY())) {
+-                    shapeCloseGesture = true;
+-                    return true;
+-                }
++                shapeCloseGesture = true;
++                return true;
+             }
+         }
+         if (shapeCloseGesture) {
+@@ -998,18 +983,6 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+ 
+     private final Rect shapeHit = new Rect();
+ 
+-    private static boolean hitsChild(ViewGroup g, float x, float y) {
+-        if (g == null || g.getVisibility() != VISIBLE || g.getAlpha() <= 0.01f) return false;
+-        final float gx = x - g.getLeft() - g.getTranslationX(), gy = y - g.getTop() - g.getTranslationY();
+-        for (int i = 0; i < g.getChildCount(); i++) {
+-            final View c = g.getChildAt(i);
+-            if (c.getVisibility() != VISIBLE || c.getAlpha() <= 0.01f) continue;
+-            if (gx >= c.getLeft() + c.getTranslationX() && gx < c.getRight() + c.getTranslationX()
+-                    && gy >= c.getTop() + c.getTranslationY() && gy < c.getBottom() + c.getTranslationY()) return true;
+-        }
+-        return false;
+-    }
+-
+     /** A drag anywhere off the circle and the controls turns the dial (the hand off the frame); a tap there still does
+      *  nothing. */
+     private void vmAnywhereZoom(MotionEvent event) {
+@@ -1045,6 +1018,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+ 
+     @Override
+     protected void onDetachedFromWindow() {
++        stopShapeLoop();
+         super.onDetachedFromWindow();
+         setScreenFlashEnabled(false);
+     }
+@@ -1086,10 +1060,16 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+             rowTop = lockCy - anchorLoc[1] - dp(ISLAND) / 2;
+             columnLeft = lockCx - anchorLoc[0] - dp(ISLAND) / 2;
+         }
++        // Reserve room above the lock row for our zoom and manual lens strips on short screens.
++        boolean lenses = nebulaLensBar != null && nebulaLensBar.getVisibility() == VISIBLE;
++        boolean zoom = nebulaZoomSlider != null && nebulaZoomSlider.getVisibility() == VISIBLE;
++        if (anchored && (zoom || lenses)) {
++            controlsTop = Math.min(controlsTop, rowTop + dp(ISLAND / 2f) - dp(lenses ? 136 : 84));
++        }
+         int roomBottom = controlsTop - dp(16);
+         int newSize = Math.max(dp(160), Math.min(dp(370), Math.min(width - dp(32), roomBottom - roomTop)));
+         int top = Math.min(Math.max(roomTop, (int) (height * 0.4f) - newSize / 2), Math.max(roomTop, roomBottom - newSize));
+-        if (anchored) {
++        if (anchored && !lenses && !zoom) {
+             // short of room (the keyboard is up): a circle narrow enough to clear the stop's column may reach down to
+             // the islands' row, centred between the top and the row
+             final int rowRoomBottom = rowTop - dp(16);
+@@ -1125,14 +1105,12 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+         ((LayoutParams) muteImageView.getLayoutParams()).gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+         ((LayoutParams) muteImageView.getLayoutParams()).topMargin = top + newSize / 2 - dp(24);
+         boolean lenses = nebulaLensBar != null && nebulaLensBar.getVisibility() == VISIBLE;
+-        LayoutParams buttons = (LayoutParams) buttonsLayout.getLayoutParams();
+-        buttons.gravity = Gravity.BOTTOM | (lenses ? Gravity.CENTER_HORIZONTAL : Gravity.LEFT);
+-        LayoutParams zoom = (LayoutParams) nebulaZoomSlider.getLayoutParams();
+-        zoom.bottomMargin = dp(lenses ? 40 : 116);
++        // Place both rows from the same lock anchor in onLayout. The zoom pill sits between + and –.
+         int panelWidth = MeasureSpec.getSize(widthMeasureSpec);
+-        int barWidth = Math.min(panelWidth, dp(404));
+-        nebulaLensBar.getLayoutParams().width = barWidth;
+-        zoom.width = lenses ? Math.max(dp(48), barWidth - dp(80)) : LayoutParams.MATCH_PARENT;
++        int lockLeft = controlRight(panelWidth);
++        int zoomWidth = Math.min(dp(404), Math.max(dp(48), lockLeft - dp(8)));
++        nebulaLensBar.getLayoutParams().width = zoomWidth;
++        nebulaZoomSlider.getLayoutParams().width = lenses ? Math.max(dp(48), zoomWidth - dp(80)) : zoomWidth;
+         if (textureViewSize != newSize) {
+             textureViewSize = newSize;
+             cameraContainer.getLayoutParams().width = newSize + inset * 2;
+@@ -1602,7 +1580,18 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+     // shapes: each radius is its own spring from where it is, with its speed: a new shape mid-morph carries on with
+     // the inertia, each shape slightly overshoots itself and settles
+     private VideoMessageShapeIsland shapeIsland;
+-    private float rowBaseX;
++    private float closedShapeRight, openShapeRight, expansion;
++
++    private static int rememberedShape() {
++        int selected = MessagesController.getGlobalMainSettings().getInt("vm_last_shape", 0);
++        return selected >= 0 && selected < RoundVideoShapes.COUNT ? selected : RoundVideoShapes.CIRCLE;
++    }
++
++    private void stopShapeLoop() {
++        removeCallbacks(shapeTick);
++        shapeLoopPosted = false;
++        shapeLastMs = 0;
++    }
+     private int currentShape;
+     private final float[] shapeR = new float[RoundVideoShapes.SAMPLES];
+     private final float[] shapeV = new float[RoundVideoShapes.SAMPLES];
+@@ -1626,8 +1615,8 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+             Arrays.fill(shapeR, 1f);
+             shapeInit = true;
+         }
+-        shapeLastMs = 0;
+         if (!shapeLoopPosted) {
++            shapeLastMs = android.view.animation.AnimationUtils.currentAnimationTimeMillis();
+             shapeLoopPosted = true;
+             postOnAnimation(shapeTick);
+         }
+@@ -1638,16 +1627,22 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+         public void run() {
+             shapeLoopPosted = false;
+             if (session == null) return;
+-            final long now = SystemClock.uptimeMillis();
+-            final float dt = shapeLastMs == 0 ? 1f / 60f : Math.min(0.033f, (now - shapeLastMs) / 1000f);
++            final long now = android.view.animation.AnimationUtils.currentAnimationTimeMillis();
++            final float dt = Math.max(0, now - shapeLastMs) / 1000f;
+             shapeLastMs = now;
+             final float[] target = RoundVideoShapes.profile(currentShape);
+-            final float w0 = (float) (2 * Math.PI / 0.46f), z = 1f;
++            // Closed form of a damped spring. A second tap retargets the current velocity even at 120 Hz.
++            final float omega = 18f;
++            final float decay = Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled()
++                    ? 0f : (float) Math.exp(-omega * dt);
+             boolean moving = false;
++            // The GL thread can still be sampling the previous array.
+             final float[] out = new float[shapeR.length];
+             for (int i = 0; i < shapeR.length; i++) {
+-                shapeV[i] += (w0 * w0 * (target[i] - shapeR[i]) - 2f * z * w0 * shapeV[i]) * dt;
+-                shapeR[i] += shapeV[i] * dt;
++                final float error = shapeR[i] - target[i];
++                final float slope = shapeV[i] + omega * error;
++                shapeR[i] = target[i] + (error + slope * dt) * decay;
++                shapeV[i] = (shapeV[i] - omega * slope * dt) * decay;
+                 if (Math.abs(target[i] - shapeR[i]) > 0.0015f || Math.abs(shapeV[i]) > 0.01f) moving = true;
+                 out[i] = Math.min(1f, shapeR[i]); // receivers crop to the circle
+             }
+@@ -2068,6 +2063,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+         }
+         // nothing is deleted on stop: the islands fade where they are
+         final float to = show ? lockGateK : 0f;
++        buttonsLayout.showRow(to > 0, true);
+         for (int i = 0; i < buttonsLayout.getChildCount(); i++) {
+             View child = buttonsLayout.getChildAt(i);
+             child.animate().cancel();
+@@ -2080,7 +2076,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+         if (shapeIsland.getVisibility() == VISIBLE) {
+             shapeIsland.setOpen(false);
+             shapeIsland.animate().cancel();
+-            shapeIsland.animate().alpha(show ? buttonsLayout.getAlpha() * lockGateK : 0f).scaleX(show ? 1f : 0.6f).scaleY(show ? 1f : 0.6f).setStartDelay(0)
++            shapeIsland.animate().alpha(show ? buttonsLayout.cameraAlpha * lockGateK : 0f).scaleX(show ? 1f : 0.6f).scaleY(show ? 1f : 0.6f).setStartDelay(0)
+                     .setDuration(show ? 320L : 200L).setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT).start();
+         }
+     }
+@@ -2095,6 +2091,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+         if (lockGateK == to) return;
+         lockGateK = to;
+         if (!rowShown) return;
++        buttonsLayout.showRow(on, animated);
+         final int n = buttonsLayout.getChildCount();
+         for (int i = 0; i < n; i++) {
+             View child = buttonsLayout.getChildAt(i);
+@@ -2116,47 +2113,116 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+         if (shapeIsland.getVisibility() == VISIBLE) {
+             shapeIsland.animate().cancel();
+             if (animated) {
+-                shapeIsland.animate().alpha(buttonsLayout.getAlpha() * to).setStartDelay(on ? 50L : 0).setDuration(on ? 240L : 160L)
++                shapeIsland.animate().alpha(buttonsLayout.cameraAlpha * to).setStartDelay(on ? 50L : 0).setDuration(on ? 240L : 160L)
+                         .setInterpolator(on ? CubicBezierInterpolator.EASE_OUT : CubicBezierInterpolator.EASE_OUT_QUINT).start();
+             } else {
+-                shapeIsland.setAlpha(buttonsLayout.getAlpha() * to);
++                shapeIsland.setAlpha(buttonsLayout.cameraAlpha * to);
+             }
+         }
+     }
+ 
+-    /** The row of islands sits on the stop's (lock's) centre line, from the composer's left edge. */
+-    private void placeRow() {
+-        if (!delegate.getRecordControlsAnchor(anchorLoc)) {
+-            buttonsLayout.setTranslationX(dp(16) - dp(3));
+-            buttonsLayout.setTranslationY(getMeasuredHeight() - getPaddingBottom() - dp(ISLAND + 3 + 40));
+-            shapeIsland.setVisibility(GONE);
+-            return;
++    // Compose the recorder fade, lock transition and picker transition independently.
++    private final class CameraButtons extends LinearLayout {
++        private final ValueAnimator gate = new ValueAnimator();
++        private float cameraAlpha = 1f, rowAlpha, reveal = 1f;
++
++        CameraButtons(Context context) {
++            super(context);
++            gate.setInterpolator(CubicBezierInterpolator.EASE_OUT);
++            gate.addUpdateListener(a -> {
++                rowAlpha = (float) a.getAnimatedValue();
++                refresh();
++            });
+         }
+-        final int lockCx = anchorLoc[0], lockCy = anchorLoc[1];
+-        getLocationInWindow(anchorLoc);
+-        final int y = lockCy - anchorLoc[1] - dp(ISLAND / 2f + 3);
+-        final int rowLeft = dp(16);
+-        rowBaseX = rowLeft - dp(3);
+-        buttonsLayout.setTranslationX(rowBaseX + (shapeIsland.isOpen() ? -(dp(VideoMessageShapeIsland.OPEN_DP) - dp(VideoMessageShapeIsland.CLOSED_DP)) : 0));
+-        buttonsLayout.setTranslationY(y);
+-        // equal gaps along the row up to the stop: the islands spread out when there are fewer of them
+-        final int lockLeft = lockCx - anchorLoc[0] - dp(ISLAND / 2f);
+-        int n = 0;
+-        for (int i = 0; i < buttonsLayout.getChildCount(); i++) {
+-            if (buttonsLayout.getChildAt(i).getVisibility() != GONE) n++;
++
++        @Override public void setAlpha(float alpha) {
++            cameraAlpha = alpha;
++            refresh();
++            if (shapeIsland != null) shapeIsland.setAlpha(alpha * lockGateK);
+         }
+-        final int gap = Math.max(dp(12), (lockLeft - rowLeft - (n + 1) * dp(ISLAND)) / Math.max(1, n + 1));
+-        // the shapes island's closed circle right before the stop, the view reaching left for the open one
+-        shapeIsland.setTranslationX(lockLeft - gap - shapeIsland.getLayoutParams().width + dp(3));
+-        shapeIsland.setTranslationY(buttonsLayout.getTranslationY());
+-        for (int i = 1; i < buttonsLayout.getChildCount(); i++) {
+-            final View child = buttonsLayout.getChildAt(i);
+-            final LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) child.getLayoutParams();
+-            if (lp.leftMargin != gap - dp(6)) {
+-                lp.leftMargin = gap - dp(6);
+-                child.setLayoutParams(lp);
++
++        void showRow(boolean show, boolean animate) {
++            gate.cancel();
++            float target = show ? 1f : 0f;
++            if (animate && rowAlpha != target) {
++                gate.setFloatValues(rowAlpha, target);
++                gate.setDuration(show ? 230 : 160);
++                gate.start();
++            } else {
++                rowAlpha = target;
++                refresh();
+             }
+         }
++
++        void setExpansion(float t) {
++            // Dissolve the other controls before the shapes pass over them.
++            float f = Math.max(0f, 1f - 2.8f * t);
++            reveal = f * f * (3f - 2f * f);
++            refresh();
++        }
++
++        private void refresh() {
++            float k = rowAlpha * reveal;
++            super.setAlpha(cameraAlpha * k);
++            setScaleX(.88f + .12f * k);
++            setScaleY(.88f + .12f * k);
++            int mode = k < .5f ? IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS : IMPORTANT_FOR_ACCESSIBILITY_AUTO;
++            if (getImportantForAccessibility() != mode) setImportantForAccessibility(mode);
++        }
++
++        @Override public boolean dispatchTouchEvent(MotionEvent event) {
++            if (event.getActionMasked() == MotionEvent.ACTION_DOWN && getAlpha() < .5f) return false;
++            return super.dispatchTouchEvent(event);
++        }
++
++        @Override protected void onDetachedFromWindow() {
++            gate.cancel();
++            super.onDetachedFromWindow();
++        }
++    }
++
++    private int controlRight(int width) {
++        if (!delegate.getRecordControlsAnchor(anchorLoc)) return width - dp(68);
++        int lockX = anchorLoc[0];
++        getLocationInWindow(anchorLoc);
++        return Math.min(width - dp(8), lockX - anchorLoc[0] - dp(ISLAND / 2f + 8));
++    }
++
++    private void placeShape(float fraction) {
++        expansion = fraction;
++        float right = closedShapeRight + (openShapeRight - closedShapeRight) * fraction;
++        shapeIsland.setTranslationX(right + dp(3) - shapeIsland.getLayoutParams().width - shapeIsland.getLeft());
++    }
++
++    private void placeRow() {
++        int width = getMeasuredWidth();
++        int right = controlRight(width);
++        int cy = getMeasuredHeight() - getPaddingBottom() - dp(68);
++        if (delegate.getRecordControlsAnchor(anchorLoc)) {
++            int lockY = anchorLoc[1];
++            getLocationInWindow(anchorLoc);
++            cy = lockY - anchorLoc[1];
++        }
++        // All coordinates are local to the same parent. A layout during a transition keeps its current fraction.
++        int rowWidth = buttonsLayout.getMeasuredWidth() - 2 * dp(3);
++        int total = rowWidth + (plainRound ? 0 : dp(8 + VideoMessageShapeIsland.CLOSED_DP));
++        int left = Math.max(dp(6), Math.min((width - total) / 2, right - total));
++        buttonsLayout.setTranslationX(left - dp(3) - buttonsLayout.getLeft());
++        buttonsLayout.setTranslationY(cy - buttonsLayout.getHeight() / 2f - buttonsLayout.getTop());
++        closedShapeRight = left + total;
++        openShapeRight = Math.min(right, (width + dp(VideoMessageShapeIsland.OPEN_DP)) / 2f);
++        placeShape(expansion);
++        shapeIsland.setTranslationY(cy - shapeIsland.getHeight() / 2f - shapeIsland.getTop());
++
++        int zoomCy = cy - dp(60);
++        float zoomHalf = nebulaLensBar.getVisibility() == VISIBLE
++                ? nebulaLensBar.getWidth() / 2f
++                : Math.min(dp(140), Math.max(dp(24), nebulaZoomSlider.getWidth() / 2f - dp(16)));
++        float zoomCx = Math.min(width / 2f, right - zoomHalf);
++        nebulaZoomSlider.setTranslationX(zoomCx - nebulaZoomSlider.getWidth() / 2f - nebulaZoomSlider.getLeft());
++        nebulaZoomSlider.setTranslationY(zoomCy - nebulaZoomSlider.getHeight() / 2f - nebulaZoomSlider.getTop());
++        nebulaLensBar.setTranslationX(zoomCx - nebulaLensBar.getWidth() / 2f - nebulaLensBar.getLeft());
++        nebulaLensBar.setTranslationY(zoomCy + dp(24) - nebulaLensBar.getHeight() - nebulaLensBar.getTop());
+     }
+ 
+     private boolean isRecordingState() {
+@@ -2706,10 +2772,9 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
+             progressView.setFlashK(frontLight.getAlpha());
+             ChatActivityEnterView.vmIslandFlashK = frontLight.getAlpha();
+             ChatActivityEnterView.vmOnFlashChanged();
+-            for (int i = 0; i < buttonsLayout.getChildCount(); i++) {
+-                final View b = buttonsLayout.getChildAt(i);
+-                if (b.getBackground() instanceof BlurredBackgroundDrawable) ((BlurredBackgroundDrawable) b.getBackground()).updateColors();
+-                b.invalidate();
++            if (buttonsLayout.getBackground() instanceof BlurredBackgroundDrawable) {
++                ((BlurredBackgroundDrawable) buttonsLayout.getBackground()).updateColors();
++                buttonsLayout.invalidate();
+             }
+             if (shapeGlass != null) shapeGlass.updateColors();
+             shapeIsland.invalidate();
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/RoundVideoProgressView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/RoundVideoProgressView.java
+index 113a385..47cbd58 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/RoundVideoProgressView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/RoundVideoProgressView.java
+@@ -6,14 +6,14 @@ import android.graphics.Color;
+ import android.graphics.Paint;
+ import android.graphics.Path;
+ import android.graphics.PathMeasure;
+-import android.graphics.RectF;
++import org.telegram.utils.roundvideo.RoundVideoShapes;
+ import android.widget.FrameLayout;
+ 
+ import androidx.core.graphics.ColorUtils;
+ 
+ import org.telegram.messenger.AndroidUtilities;
+ 
+-/** Draws the round-video recording progress: an arc under the circle, concentric with it, filling left → right. */
++/** Clockwise recording timer sharing the live camera mask, including frames between two shapes. */
+ public final class RoundVideoProgressView extends FrameLayout {
+     private final Paint backgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+     private final Paint progressPaint = new Paint(Paint.ANTI_ALIAS_FLAG) {
+@@ -24,8 +24,8 @@ public final class RoundVideoProgressView extends FrameLayout {
+             invalidate();
+         }
+     };
+-    private final Paint marker = new Paint(Paint.ANTI_ALIAS_FLAG);
+-    private final RectF arcBounds = new RectF();
++    private final Paint active = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private boolean pathDirty = true;
+ 
+     private float progress;
+ 
+@@ -39,7 +39,7 @@ public final class RoundVideoProgressView extends FrameLayout {
+         configureStroke(progressPaint, 1f);
+         arcShadowPaint.setStyle(Paint.Style.STROKE);
+         arcShadowPaint.setStrokeCap(Paint.Cap.ROUND);
+-        arcShadowPaint.setStrokeWidth(AndroidUtilities.dp(4) + AndroidUtilities.dpf2(1.5f));
++        arcShadowPaint.setStrokeWidth(AndroidUtilities.dpf2(4.5f));
+         setWillNotDraw(false);
+     }
+ 
+@@ -70,6 +70,7 @@ public final class RoundVideoProgressView extends FrameLayout {
+ 
+     /** {@code inset}: the circle's inset in this view. */
+     public void setArcInset(float inset) {
++        pathDirty = true;
+         arcInset = inset;
+         invalidate();
+     }
+@@ -79,19 +80,18 @@ public final class RoundVideoProgressView extends FrameLayout {
+     private final PathMeasure arcMeasure = new PathMeasure();
+     private final Path arcSeg = new Path();
+ 
+-    /** The recorder's shape (radii as RoundVideoShapes, null: the circle): the arc runs along its bottom edge, the same
+-     *  gap under it, springing with it. */
++    /** The recorder publishes a new immutable mask for each frame of the morph. */
+     public void setShapeRadii(float[] radii) {
++        if (shapeRadii == radii) return;
++        pathDirty = true;
+         shapeRadii = radii;
+         invalidate();
+     }
+ 
+-    private static float radiusAt(float[] radii, float deg) {
+-        final int n = radii.length;
+-        float f = (float) (((deg % 360f) + 360f) % 360f / 360f * n);
+-        final int i0 = (int) f % n, i1 = (i0 + 1) % n;
+-        f -= (int) f;
+-        return radii[i0] + (radii[i1] - radii[i0]) * f;
++    @Override
++    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
++        super.onSizeChanged(w, h, oldw, oldh);
++        pathDirty = true;
+     }
+ 
+     private float arcFade = 1f;
+@@ -103,7 +103,7 @@ public final class RoundVideoProgressView extends FrameLayout {
+         invalidate();
+     }
+ 
+-    /** 0..1: the arc draws out from its middle to its ends (on open). */
++    /** 0..1: the track draws out clockwise from twelve o’clock. */
+     public void setArcReveal(float reveal) {
+         if (arcReveal == reveal) return;
+         arcReveal = reveal;
+@@ -121,89 +121,59 @@ public final class RoundVideoProgressView extends FrameLayout {
+     @Override
+     protected void dispatchDraw(Canvas canvas) {
+         super.dispatchDraw(canvas);
+-        if (arcFade <= 0.004f) return;
+-        if (arcFade < 1f) {
+-            final int sc = canvas.saveLayerAlpha(0, getHeight() / 2f, getWidth(), getHeight(), Math.round(255 * arcFade));
+-            drawArc(canvas);
+-            canvas.restoreToCount(sc);
+-        } else {
+-            drawArc(canvas);
++        float reveal = clamp(arcReveal, 0f, 1f);
++        int alpha = Math.round(progressPaint.getAlpha() * clamp(arcFade, 0f, 1f));
++        if (alpha == 0 || reveal == 0f) return;
++        if (pathDirty) rebuildTrack();
++        float length = arcMeasure.getLength();
++        if (length <= 0f) return;
++        Path track = segment(length, reveal);
++        if (!day) {
++            arcShadowPaint.setColor(Color.BLACK);
++            arcShadowPaint.setAlpha(Math.round(alpha * .09f));
++            canvas.drawPath(track, arcShadowPaint);
++        }
++        backgroundPaint.setAlpha(Math.round(alpha * ((day ? .30f : .23f) - .08f * flashK)));
++        canvas.drawPath(track, backgroundPaint);
++        if (progress > 0) {
++            active.set(progressPaint);
++            active.setAlpha(alpha);
++            canvas.drawPath(segment(length, Math.min(progress, reveal)), active);
+         }
+     }
+ 
+-    /** The same arc along the shape's bottom: points at the shape's radius + the gap, from right to left (as the arc). */
+-    private void drawShapeArc(Canvas canvas, float[] radii, float cx, float cy, float circleR, float span, float shown) {
+-        final float gap = AndroidUtilities.dp(20) + AndroidUtilities.dp(2);
+-        final float from = 90f + span / 2f, to = 90f - span / 2f;
+-        arcPath.rewind();
+-        final int steps = 48;
+-        for (int k = 0; k <= steps; k++) {
+-            final float deg = from + (to - from) * k / steps;
+-            final double a = Math.toRadians(deg);
+-            final float rr = radiusAt(radii, deg) * circleR + gap;
+-            final float x = cx + (float) Math.cos(a) * rr, y = cy + (float) Math.sin(a) * rr;
+-            if (k == 0) arcPath.moveTo(x, y); else arcPath.lineTo(x, y);
+-        }
+-        arcMeasure.setPath(arcPath, false);
+-        final float len = arcMeasure.getLength();
+-        final float k0 = 0.5f - 0.5f * shown / span, k1 = 0.5f + 0.5f * shown / span;
+-        final int a = progressPaint.getAlpha();
++    private Path segment(float length, float fraction) {
++        if (fraction >= 1f) return arcPath;
+         arcSeg.rewind();
+-        arcMeasure.getSegment(len * k0, len * k1, arcSeg, true);
+-        arcShadowPaint.setColor(Color.BLACK);
+-        arcShadowPaint.setAlpha(day ? 0 : Math.round(a * 0.06f));
+-        canvas.drawPath(arcSeg, arcShadowPaint);
+-        backgroundPaint.setAlpha(Math.round(a * ((day ? 0.30f : 0.25f) - 0.10f * flashK)));
+-        canvas.drawPath(arcSeg, backgroundPaint);
+-        final float filledEnd = Math.min(k1, Math.max(k0, progress));
+-        if (filledEnd > k0) {
+-            arcSeg.rewind();
+-            arcMeasure.getSegment(len * k0, len * filledEnd, arcSeg, true);
+-            canvas.drawPath(arcSeg, progressPaint);
+-        }
++        arcMeasure.getSegment(0, length * fraction, arcSeg, true);
++        return arcSeg;
+     }
+ 
+-    /** The bottom arc: 20 dp under the circle's edge, 120 dp long. */
+-    private void drawArc(Canvas canvas) {
+-        final float cx = getWidth() / 2f, cy = getHeight() / 2f;
+-        final float circleR = Math.min(getWidth(), getHeight()) / 2f - arcInset;
+-        final float r = circleR + AndroidUtilities.dp(20) + AndroidUtilities.dp(2);
+-        final float span = (float) Math.toDegrees(AndroidUtilities.dp(120) / r);
+-        final float shown = span * Math.max(0f, Math.min(1f, arcReveal));
+-        if (shown <= 0.01f) return;
+-        final float[] radii = shapeRadii;
+-        if (radii != null) {
+-            drawShapeArc(canvas, radii, cx, cy, circleR, span, shown);
+-            return;
+-        }
+-        arcBounds.set(cx - r, cy - r, cx + r, cy + r);
+-        final int a = progressPaint.getAlpha();
+-        // a hairline of shade so the white arc reads over a light backdrop too
+-        arcShadowPaint.setColor(Color.BLACK);
+-        arcShadowPaint.setAlpha(day ? 0 : Math.round(a * 0.06f));
+-        canvas.drawArc(arcBounds, 90f + shown / 2f, -shown, false, arcShadowPaint);
+-        backgroundPaint.setAlpha(Math.round(a * ((day ? 0.30f : 0.25f) - 0.10f * flashK)));
+-        canvas.drawArc(arcBounds, 90f + shown / 2f, -shown, false, backgroundPaint);
+-        final float filled = span * progress;
+-        final float start = 90f + span / 2f;
+-        // clipped to the revealed middle part
+-        final float lo = 90f - shown / 2f, hi = 90f + shown / 2f;
+-        final float from = Math.min(hi, start), to = Math.max(lo, start - filled);
+-        if (from - to > 0.01f) {
+-            final int original = progressPaint.getColor();
+-            progressPaint.setColor(app.nebulagram.ui.NebulaExpressive.accent(getContext()));
+-            progressPaint.setAlpha(a);
+-            progressPaint.setStrokeCap(Paint.Cap.ROUND);
+-            canvas.drawArc(arcBounds, from, -(from - to), false, progressPaint);
+-            progressPaint.setColor(original);
++    private void rebuildTrack() {
++        pathDirty = false;
++        arcPath.rewind();
++        float cx = getWidth() * .5f, cy = getHeight() * .5f;
++        float radius = Math.max(0, Math.min(cx, cy) - arcInset);
++        float gap = AndroidUtilities.dpf2(6f);
++        int count = RoundVideoShapes.SAMPLES;
++        // Start at twelve. Measure the actual perimeter so the timer never speeds up at the corners.
++        for (int j = 0; j < count; ++j) {
++            int i = (j + count * 3 / 4) % count;
++            float r = gap + radius * (shapeRadii == null ? 1f : shapeRadii[i]);
++            float x = cx + r * RoundVideoShapes.cos(i), y = cy + r * RoundVideoShapes.sin(i);
++            if (j == 0) arcPath.moveTo(x, y);
++            else arcPath.lineTo(x, y);
+         }
++        arcPath.close();
++        arcMeasure.setPath(arcPath, true);
+     }
+ 
+     private static void configureStroke(Paint paint, float alpha) {
+         paint.setColor(Color.WHITE);
+         paint.setAlpha(Math.round(255f * alpha));
+         paint.setStyle(Paint.Style.STROKE);
+-        paint.setStrokeWidth(AndroidUtilities.dp(4));
++        paint.setStrokeWidth(AndroidUtilities.dpf2(2.6f));
++        paint.setStrokeJoin(Paint.Join.ROUND);
+         paint.setStrokeCap(Paint.Cap.ROUND);
+     }
+ 
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/VideoMessageShapeIsland.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/VideoMessageShapeIsland.java
+index 705920d..457155b 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/VideoMessageShapeIsland.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/VideoMessageShapeIsland.java
+@@ -4,7 +4,8 @@ import android.content.Context;
+ import android.graphics.Canvas;
+ import android.graphics.Paint;
+ import android.graphics.Path;
+-import android.os.SystemClock;
++import android.animation.ValueAnimator;
++import android.view.animation.LinearInterpolator;
+ import android.view.HapticFeedbackConstants;
+ import android.view.MotionEvent;
+ import android.view.View;
+@@ -15,32 +16,30 @@ import org.telegram.messenger.AndroidUtilities;
+ import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
+ import org.telegram.utils.roundvideo.RoundVideoShapes;
+ 
+-/**
+- * The shapes island: closed, a 52 dp glass circle with the
+- * chosen shape's outline (lines 1.66); a tap opens it to the left into a 184 dp capsule with the four shapes (40 dp
+- * each, inset 6), the chosen one filled blue, the others outlines coming out from behind it (spring 0.38 s, bounce
+- * 0.2). A tap on a shape chooses it; the island closes 3 s after a choice, 4 s without one, or on a tap elsewhere.
+- * The view itself is as wide as the open island; it draws its glass at the current width from its right edge.
+- */
++/** One expanding glass capsule. The row, hit targets and glyphs share the same expansion. */
+ public class VideoMessageShapeIsland extends View {
+ 
+     public interface Listener {
+         void onShapeSelected(int shape);
+ 
+-        void onOpenChanged(float openWidthPx, boolean open);
++        void onExpansionChanged(float fraction);
+     }
+ 
+     public static final int CLOSED_DP = 44, OPEN_DP = 160;
+ 
+     private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+-    private final Path path = new Path();
++    private final Path[] glyphs = new Path[RoundVideoShapes.COUNT];
++    private final float[] weights = new float[RoundVideoShapes.COUNT];
++    private final float[] fromWeights = new float[RoundVideoShapes.COUNT];
++    private final ValueAnimator expand = ValueAnimator.ofFloat(0f, 1f);
++    private final ValueAnimator choose = ValueAnimator.ofFloat(0f, 1f);
+     private BlurredBackgroundDrawable glass;
+     private Listener listener;
+     private int selected;
+     private boolean open;
+-    private float openK, openV;
+-    private long lastMs;
++    private float openK, fromOpen;
++    private int pressedShape = -1;
+     private int idle = 0xFF404040, accent = 0xFF2C9BF0;
+     private final Runnable closeRunnable = () -> setOpen(false);
+ 
+@@ -49,6 +48,28 @@ public class VideoMessageShapeIsland extends View {
+         stroke.setStyle(Paint.Style.STROKE);
+         stroke.setStrokeWidth(AndroidUtilities.dpf2(1.6f));
+         stroke.setStrokeJoin(Paint.Join.ROUND);
++        for (int i = 0; i < glyphs.length; i++) {
++            glyphs[i] = new Path();
++            RoundVideoShapes.outline(glyphs[i], RoundVideoShapes.profile(i), 0, 0,
++                    AndroidUtilities.dpf2(i == RoundVideoShapes.HEXAGON ? 8f : 8.7f));
++        }
++        weights[0] = 1f;
++        expand.setInterpolator(new LinearInterpolator());
++        expand.addUpdateListener(a -> {
++            float t = a.getAnimatedFraction();
++            // Critically damped response, normalized so the last frame lands exactly on its endpoint.
++            float k = (float) ((1 - (1 + 7 * t) * Math.exp(-7 * t)) / (1 - 8 * Math.exp(-7)));
++            applyExpansion(fromOpen + ((open ? 1f : 0f) - fromOpen) * k);
++        });
++        choose.setDuration(190);
++        choose.setInterpolator(CubicBezierInterpolator.EASE_OUT);
++        choose.addUpdateListener(a -> {
++            float k = a.getAnimatedFraction();
++            for (int i = 0; i < weights.length; ++i) {
++                weights[i] = fromWeights[i] + ((i == selected ? 1f : 0f) - fromWeights[i]) * k;
++            }
++            invalidate();
++        });
+     }
+ 
+     public void setGlass(BlurredBackgroundDrawable glass) {
+@@ -66,7 +87,9 @@ public class VideoMessageShapeIsland extends View {
+     }
+ 
+     public void setSelected(int shape) {
+-        selected = shape;
++        choose.cancel();
++        selected = shape >= 0 && shape < glyphs.length ? shape : RoundVideoShapes.CIRCLE;
++        for (int i = 0; i < weights.length; ++i) weights[i] = i == selected ? 1f : 0f;
+         invalidate();
+     }
+ 
+@@ -78,100 +101,131 @@ public class VideoMessageShapeIsland extends View {
+         return open;
+     }
+ 
+-    public void setOpen(boolean open) {
+-        if (this.open == open) return;
+-        this.open = open;
++    public void setOpen(boolean value) {
++        if (open == value) return;
++        expand.cancel();
++        open = value;
+         removeCallbacks(closeRunnable);
+         if (open) postDelayed(closeRunnable, 4000);
+-        lastMs = 0;
++        fromOpen = openK;
++        float distance = Math.abs((open ? 1f : 0f) - openK);
++        if (!isAttachedToWindow() || distance < .001f) {
++            applyExpansion(open ? 1f : 0f);
++            return;
++        }
++        expand.setDuration(Math.round((open ? 410 : 340) * (.45f + .55f * distance)));
++        expand.start();
++    }
++
++    private void applyExpansion(float value) {
++        openK = Math.max(0f, Math.min(1f, value));
++        if (listener != null) listener.onExpansionChanged(openK);
+         invalidate();
+-        if (listener != null) listener.onOpenChanged(AndroidUtilities.dp(OPEN_DP), open);
+     }
+ 
+-    /** The island's current width (the row makes room for it). */
++    void resetForRecording(int shape) {
++        removeCallbacks(closeRunnable);
++        expand.cancel();
++        open = false;
++        pressedShape = -1;
++        setSelected(shape);
++        applyExpansion(0f);
++    }
++
++    @Override
++    protected void onDetachedFromWindow() {
++        resetForRecording(selected);
++        super.onDetachedFromWindow();
++    }
++
+     public float currentWidth() {
+         return AndroidUtilities.dp(CLOSED_DP) + (AndroidUtilities.dp(OPEN_DP) - AndroidUtilities.dp(CLOSED_DP)) * openK;
+     }
+ 
++    private float rightEdge() {
++        return getWidth() - AndroidUtilities.dp(3);
++    }
++
++    private float slotCenter(int i) {
++        float pad = AndroidUtilities.dp(CLOSED_DP) * .5f;
++        float step = (AndroidUtilities.dp(OPEN_DP) - pad * 2f) / (glyphs.length - 1);
++        return rightEdge() - pad - (glyphs.length - 1 - i) * step * openK;
++    }
++
++    private int hit(float x, float y) {
++        float slop = AndroidUtilities.dp(3);
++        if (x < rightEdge() - currentWidth() - slop || x > getWidth() || y < 0 || y > getHeight()) return -1;
++        if (!open || openK < .25f) return selected;
++        for (int i = 0; i < glyphs.length - 1; i++) {
++            if (x < (slotCenter(i) + slotCenter(i + 1)) * .5f) return i;
++        }
++        return glyphs.length - 1;
++    }
++
+     @Override
+     protected void onDraw(Canvas canvas) {
+-        final long now = SystemClock.uptimeMillis();
+-        final float dt = lastMs == 0 ? 1f / 60f : Math.min(0.033f, (now - lastMs) / 1000f);
+-        lastMs = now;
+-        // spring 0.38 s, bounce 0.2 (damping 0.8)
+-        final float w0 = (float) (2 * Math.PI / 0.38f), target = open ? 1f : 0f;
+-        openV += (w0 * w0 * (target - openK) - 2f * 0.8f * w0 * openV) * dt;
+-        openK += openV * dt;
+-        final boolean moving = Math.abs(openK - target) > 0.001f || Math.abs(openV) > 0.01f;
+-        if (!moving) {
+-            openK = target;
+-            openV = 0;
+-        }
+-        final float h = AndroidUtilities.dp(CLOSED_DP), inset = AndroidUtilities.dp(3);
+-        final float width = currentWidth();
+-        final float right = getWidth() - inset, left = right - width + inset * 0f;
+-        final float top = (getHeight() - h) / 2f;
++        float h = AndroidUtilities.dp(CLOSED_DP), cy = getHeight() * .5f;
+         if (glass != null) {
+             glass.setRadius(h / 2f);
+-            glass.setBounds((int) (right - width), (int) top, (int) right, (int) (top + h));
++            glass.setBounds(Math.round(rightEdge() - currentWidth()), Math.round(cy - h / 2f),
++                    Math.round(rightEdge()), Math.round(cy + h / 2f));
+             glass.draw(canvas);
+         }
+-        final float cy = top + h / 2f;
+-        final float slot = AndroidUtilities.dp(34), pad = AndroidUtilities.dp(5);
+-        // the shapes: the chosen one at the right end when closed; open, all four from the left, each 40 dp + room
+-        final float glyphR = AndroidUtilities.dpf2(8.7f);
+         for (int pass = 0; pass < 2; pass++) {
+-            for (int i = 0; i < RoundVideoShapes.COUNT; i++) {
+-                final boolean isSel = i == selected;
+-                if ((pass == 1) != isSel) continue; // the chosen one on top
+-                final float openX = right - width + pad + slot / 2f + (width - pad * 2 - slot) * (RoundVideoShapes.COUNT == 1 ? 0 : (float) i / (RoundVideoShapes.COUNT - 1));
+-                final float closedX = right - h / 2f;
+-                final float x = closedX + (openX - closedX) * openK;
+-                final float alpha = isSel ? 1f : Math.max(0f, Math.min(1f, openK * 1.4f - 0.2f));
+-                if (alpha <= 0) continue;
+-                RoundVideoShapes.outline(path, RoundVideoShapes.profile(i), x, cy, i == RoundVideoShapes.HEXAGON ? glyphR * 0.9f : glyphR);
+-                if (isSel && openK > 0.02f) {
++            for (int i = 0; i < glyphs.length; ++i) {
++                boolean chosen = i == selected;
++                if ((pass == 1) != chosen) continue;
++                float visible = chosen ? 1f : Math.max(0f, Math.min(1f, (openK - .21f - .04f * i) * 2.3f));
++                if (visible <= 0) continue;
++                float k = weights[i] * openK;
++                float scale = .68f + .32f * visible + .10f * (float) Math.sin(Math.PI * k);
++                int save = canvas.save();
++                canvas.translate(slotCenter(i), cy);
++                canvas.scale(scale, scale);
++                if (k > 0) {
+                     fill.setColor(accent);
+-                    fill.setAlpha((int) (255 * openK));
+-                    canvas.drawPath(path, fill);
++                    fill.setAlpha(Math.round(255f * visible * k));
++                    canvas.drawPath(glyphs[i], fill);
+                 }
+-                stroke.setColor(isSel ? ColorUtils.blendARGB(idle, accent, openK) : idle);
+-                stroke.setAlpha((int) (255 * alpha));
+-                canvas.drawPath(path, stroke);
++                stroke.setColor(ColorUtils.blendARGB(idle, accent, k));
++                stroke.setAlpha(Math.round(255f * visible));
++                canvas.drawPath(glyphs[i], stroke);
++                canvas.restoreToCount(save);
+             }
+         }
+-        if (moving) invalidate();
+     }
+ 
+     @Override
+     public boolean onTouchEvent(MotionEvent event) {
+-        final float h = AndroidUtilities.dp(CLOSED_DP);
+-        final float right = getWidth() - AndroidUtilities.dp(3), width = currentWidth();
+-        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+-            return event.getX() >= right - width - AndroidUtilities.dp(4);
+-        }
+-        if (event.getActionMasked() == MotionEvent.ACTION_UP) {
+-            if (!open) {
+-                setOpen(true);
+-            } else {
+-                final float pad = AndroidUtilities.dp(5), slot = AndroidUtilities.dp(34);
+-                final float rel = (event.getX() - (right - width + pad)) / Math.max(1f, width - pad * 2);
+-                final int i = Math.max(0, Math.min(RoundVideoShapes.COUNT - 1, Math.round(rel * (RoundVideoShapes.COUNT - 1))));
+-                if (i != selected) {
+-                    selected = i;
+-                    if (listener != null) listener.onShapeSelected(i);
+-                    try {
++        switch (event.getActionMasked()) {
++            case MotionEvent.ACTION_DOWN:
++                if (getAlpha() < .1f || !isEnabled()) return false;
++                pressedShape = hit(event.getX(), event.getY());
++                if (pressedShape < 0) return false;
++                removeCallbacks(closeRunnable);
++                return true;
++            case MotionEvent.ACTION_CANCEL:
++                pressedShape = -1;
++                if (open) postDelayed(closeRunnable, 2800);
++                return true;
++            case MotionEvent.ACTION_UP:
++                int i = hit(event.getX(), event.getY());
++                if (pressedShape >= 0 && i >= 0) {
++                    if (!open || i == selected) {
++                        setOpen(!open);
++                    } else {
++                        choose.cancel();
++                        System.arraycopy(weights, 0, fromWeights, 0, weights.length);
++                        selected = i;
++                        choose.start();
++                        if (listener != null) listener.onShapeSelected(i);
+                         performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+-                    } catch (Exception ignore) {
+                     }
+-                    removeCallbacks(closeRunnable);
+-                    postDelayed(closeRunnable, 2800);
+-                } else {
+-                    setOpen(false);
+                 }
+-            }
+-            invalidate();
+-            return true;
++                pressedShape = -1;
++                removeCallbacks(closeRunnable);
++                if (open) postDelayed(closeRunnable, 3000);
++                return true;
+         }
+         return true;
+     }
