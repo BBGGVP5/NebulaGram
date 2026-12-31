@@ -62,11 +62,14 @@ final class NebulaVideoZoomSlider: UIView {
     }
 
     private func layoutCapsule() {
-        let width = expanded ? min(280, bounds.width) : min(bounds.width, CGFloat(stops.count) * 48 + 8)
+        let compactWidth = min(bounds.width, CGFloat(stops.count) * 48 + 8)
+        let rulerWidth = min(280, bounds.width)
+        let width = expanded ? rulerWidth : compactWidth
         capsule.frame = CGRect(x: (bounds.width - width) / 2, y: 2, width: width, height: 48)
         material.frame = capsule.bounds
-        compact.frame = capsule.bounds
-        ruler.frame = capsule.bounds
+        // Only the mask changes width. Keep both sets of glyphs at their native scale during the fade.
+        compact.frame = CGRect(x: (width - compactWidth) / 2, y: 0, width: compactWidth, height: capsule.bounds.height)
+        ruler.frame = CGRect(x: (width - rulerWidth) / 2, y: 0, width: rulerWidth, height: capsule.bounds.height)
         layer.shadowPath = UIBezierPath(roundedRect: capsule.frame, cornerRadius: 25).cgPath
     }
 
