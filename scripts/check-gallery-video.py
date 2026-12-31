@@ -199,3 +199,74 @@ with tempfile.TemporaryDirectory() as folder:
     subprocess.run(["javac", "-encoding", "UTF-8", "AnimatedFileBuffer.java"], cwd=folder, check=True)
     subprocess.run(["java", "-ea", "BufferCheck"], cwd=folder, check=True)
 print("Video shaders: 180 frames, three reused buffers, generation tracking and unchanged-frame reuse passed")
+
+# Reuse the same cell for a video, a GIF, and an animated web preview. A removed
+# menu must not consume a tap at the previous video's three-dot coordinates.
+cell = (root / 'ui/Cells/ChatMessageCell.java').read_text(encoding="utf-8")
+assert cell.count('Theme.chat_msgMediaMenuDrawable.draw(canvas)') == 1
+assert 'DOCUMENT_ATTACH_TYPE_VIDEO && !isGifMedia() && !isCompactMode()' in cell
+assert 'delegate.didPressOther(this, photoImage.getCenterX(), photoImage.getCenterY())' in cell
+methods = cell[cell.index('    private boolean isGifMedia()'):cell.index('    void setInstantButtonPressed(')]
+test = '''
+class MenuCheck {
+    static final int DOCUMENT_ATTACH_TYPE_GIF=1, DOCUMENT_ATTACH_TYPE_VIDEO=2,
+        DOCUMENT_ATTACH_TYPE_MUSIC=3, DOCUMENT_ATTACH_TYPE_DOCUMENT=4;
+    static class MessageObject {
+        static final int TYPE_GIF=10, TYPE_PHONE_CALL=11, TYPE_CONTACT=12, POSITION_FLAG_TOP=1;
+        int type, flags; boolean isVideoCall(){return false;}
+    }
+    static class MotionEvent {
+        static final int ACTION_DOWN=0, ACTION_MOVE=1, ACTION_UP=2;
+        int action; int getAction(){return action;}
+    }
+    static class Icon {
+        int getIntrinsicWidth(){return 18;} int getIntrinsicHeight(){return 18;}
+        void setBounds(int... bounds){} void setHotspot(int x,int y){} void setState(int[] state){}
+    }
+    static class Theme {static Icon[] chat_msgInCallDrawable={new Icon(),new Icon()};}
+    static class LocaleController {static boolean isRTL;}
+    static class StateSet {static int[] NOTHING;}
+    static class SoundEffectConstants {static int CLICK;}
+    final int[] selectorDrawableMaskType={0}, pressedState={1};
+    final Icon[] selectorDrawable={new Icon()};
+    final MessageObject currentMessageObject=new MessageObject();
+    MessageObject currentPosition;
+    int documentAttachType, backgroundWidth=280, otherX=260, otherY=90, hits, x,y;
+    boolean hasGamePreview,hasInvoicePreview,otherPressed,compact;
+    MenuCheck delegate=this;
+    void didPressOther(MenuCheck c, float x,float y){hits++;}
+    boolean isCompactMode(){return compact;}
+    int dp(int value){return value;}
+    int getEventX(MotionEvent e){return x;} int getEventY(MotionEvent e){return y;}
+    void invalidate(){} void playSoundEffect(int effect){}
+''' + methods + '''
+    void tap(int type, int attachment, boolean expected) {
+        currentMessageObject.type=type;
+        documentAttachType=attachment;
+        int start=hits;
+        MotionEvent e=new MotionEvent();
+        boolean down=checkOtherButtonMotionEvent(e);
+        e.action=MotionEvent.ACTION_UP;
+        boolean up=checkOtherButtonMotionEvent(e);
+        assert down==expected && up==expected && hits-start==(expected?1:0) && !otherPressed;
+    }
+    public static void main(String[] args) {
+        MenuCheck c=new MenuCheck();
+        for(c.x=240;c.x<=280;c.x++) for(c.y=86;c.y<=120;c.y++){
+            c.tap(0,DOCUMENT_ATTACH_TYPE_VIDEO,true);
+            c.tap(MessageObject.TYPE_GIF,DOCUMENT_ATTACH_TYPE_GIF,false);
+            c.tap(0,DOCUMENT_ATTACH_TYPE_GIF,false);
+            c.tap(MessageObject.TYPE_GIF,DOCUMENT_ATTACH_TYPE_VIDEO,false);
+            c.tap(0,DOCUMENT_ATTACH_TYPE_MUSIC,true);
+            c.tap(0,DOCUMENT_ATTACH_TYPE_DOCUMENT,true);
+            c.compact=true;
+            c.tap(0,DOCUMENT_ATTACH_TYPE_VIDEO,false);
+            c.compact=false;
+        }
+    }
+}'''
+with tempfile.TemporaryDirectory() as folder:
+    Path(folder, 'MenuCheck.java').write_text(test, encoding='utf-8')
+    subprocess.run(['javac', '-encoding', 'UTF-8', 'MenuCheck.java'], cwd=folder, check=True)
+    subprocess.run(['java', '-ea', 'MenuCheck'], cwd=folder, check=True)
+print('GIF corners pass taps through, video and file menus still work in recycled cells')

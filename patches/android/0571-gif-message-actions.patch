@@ -1,0 +1,65 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+index 241a979..42cf012 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+@@ -3329,7 +3329,14 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+         return closeSponsoredBounce != null && closeSponsoredBounce.isPressed();
+     }
+ 
++    private boolean isGifMedia() {
++        return documentAttachType == DOCUMENT_ATTACH_TYPE_GIF || currentMessageObject.type == MessageObject.TYPE_GIF;
++    }
++
+     private boolean checkOtherButtonMotionEvent(MotionEvent event) {
++        // GIFs use tap to play and long press for message actions. A recycled video
++        // cell can still have otherX/otherY from the previous item's menu.
++        if (isGifMedia()) return false;
+         if (isCompactMode() && currentMessageObject.type != MessageObject.TYPE_PHONE_CALL) {
+             // compact mode has no media/document menu button, the message's long press menu covers it
+             return false;
+@@ -3343,9 +3350,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+                 documentAttachType != DOCUMENT_ATTACH_TYPE_DOCUMENT &&
+                 currentMessageObject.type != MessageObject.TYPE_CONTACT &&
+                 documentAttachType != DOCUMENT_ATTACH_TYPE_MUSIC &&
+-                documentAttachType != DOCUMENT_ATTACH_TYPE_VIDEO &&
+-                documentAttachType != DOCUMENT_ATTACH_TYPE_GIF &&
+-                currentMessageObject.type != MessageObject.TYPE_GIF
++                documentAttachType != DOCUMENT_ATTACH_TYPE_VIDEO
+                 || hasGamePreview || hasInvoicePreview
+             );
+         }
+@@ -14009,15 +14014,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+                 }
+             }
+         }
+-        if (documentAttachType == DOCUMENT_ATTACH_TYPE_GIF && !isCompactMode()) {
+-            if (drawPhotoImage && !currentMessageObject.isRepostPreview && !currentMessageObject.isSponsored() && photoImage.getVisible() && !hasGamePreview && !currentMessageObject.needDrawBluredPreview() && !currentMessageObject.preview && !isSmallImage && !currentMessageObject.isSponsored()) {
+-                int oldAlpha = ((BitmapDrawable) Theme.chat_msgMediaMenuDrawable).getPaint().getAlpha();
+-                Theme.chat_msgMediaMenuDrawable.setAlpha((int) (oldAlpha * controlsAlpha));
+-                setDrawableBounds(Theme.chat_msgMediaMenuDrawable, otherX = (int) (photoImage.getImageX() + photoImage.getImageWidth() - dp(14)), otherY = (int) (photoImage.getImageY() + dp(8.1f)));
+-                Theme.chat_msgMediaMenuDrawable.draw(canvas);
+-                Theme.chat_msgMediaMenuDrawable.setAlpha(oldAlpha);
+-            }
+-        } else if (documentAttachType == DOCUMENT_ATTACH_TYPE_MUSIC) {
++        if (documentAttachType == DOCUMENT_ATTACH_TYPE_MUSIC) {
+             ensureAudio().drawMusic(canvas, buttonX, buttonY);
+         } else if (documentAttachType == DOCUMENT_ATTACH_TYPE_AUDIO || documentAttachType == DOCUMENT_ATTACH_TYPE_ROUND) {
+             if (currentMessageObject.isOutOwner()) {
+@@ -24089,7 +24086,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+         } else if (currentMessageObject.type == MessageObject.TYPE_VIDEO || currentMessageObject.type == MessageObject.TYPE_PHOTO || currentMessageObject.type == MessageObject.TYPE_EXTENDED_MEDIA_PREVIEW || documentAttachType == DOCUMENT_ATTACH_TYPE_VIDEO || documentAttachType == DOCUMENT_ATTACH_TYPE_GIF) {
+             if (photoImage.getVisible() && !currentMessageObject.isRepostPreview) {
+                 if (!currentMessageObject.needDrawBluredPreview() && !currentMessageObject.isSponsored() && !currentMessageObject.isRepostPreview && !currentMessageObject.preview && !isSmallImage) {
+-                    if (documentAttachType == DOCUMENT_ATTACH_TYPE_VIDEO && !isCompactMode()) {
++                    if (documentAttachType == DOCUMENT_ATTACH_TYPE_VIDEO && !isGifMedia() && !isCompactMode()) {
+                         int oldAlpha = ((BitmapDrawable) Theme.chat_msgMediaMenuDrawable).getPaint().getAlpha();
+                         if (drawMediaCheckBox) {
+                             Theme.chat_msgMediaMenuDrawable.setAlpha((int) (oldAlpha * controlsAlpha * (1.0f - checkBoxAnimationProgress)));
+@@ -24869,6 +24866,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+             if (delegate != null) {
+                 if (currentMessageObject.type == MessageObject.TYPE_PHONE_CALL) {
+                     delegate.didLongPress(this, 0, 0);
++                } else if (isGifMedia()) {
++                    delegate.didPressOther(this, photoImage.getCenterX(), photoImage.getCenterY());
+                 } else {
+                     delegate.didPressOther(this, otherX, otherY);
+                 }
