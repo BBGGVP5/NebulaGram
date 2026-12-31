@@ -126,6 +126,7 @@ final class NebulaAvatarSettingsController: UITableViewController {
     }
     @objc private func cardsChanged(_ toggle: NebulaSwitchControl) {
         NebulaShapePreferences.setChatCards(toggle.isOn)
+        store.refreshPresentation()
     }
     @objc private func tailsChanged(_ toggle: NebulaSwitchControl) {
         NebulaShapePreferences.setMessageTails(toggle.isOn)

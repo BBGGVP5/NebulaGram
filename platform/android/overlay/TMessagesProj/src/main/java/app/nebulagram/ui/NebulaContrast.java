@@ -28,6 +28,12 @@ public final class NebulaContrast {
         return b * b > .0525f ? 0xff000000 : 0xffffffff;
     }
 
+    /** Keep Telegram's white-on-blue badge. Monochrome themes can supply the
+     * same color for both layers, including during header interpolation. */
+    public static int verifiedCheck(int check, int fill) {
+        return (check >>> 24) >= 128 && hasContrast(check, fill, 2f) ? check : foreground(fill);
+    }
+
     public static int legible(int ink, int fill) {
         if ((ink >>> 24) == 0 || hasContrast(ink, fill, 3f)) return ink;
         return (ink & 0xff000000) | (foreground(fill) & 0xffffff);

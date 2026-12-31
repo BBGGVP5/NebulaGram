@@ -1,0 +1,156 @@
+diff --git a/submodules/ChatListUI/Sources/Node/ChatListItem.swift b/submodules/ChatListUI/Sources/Node/ChatListItem.swift
+index 62dbadb..d2e7186 100644
+--- a/submodules/ChatListUI/Sources/Node/ChatListItem.swift
++++ b/submodules/ChatListUI/Sources/Node/ChatListItem.swift
+@@ -1639,6 +1639,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+     private var nebulaBehaviorObservation: NSObjectProtocol?
+     private var nebulaSettingsObservation: SettingsObservation?
+     private var nebulaHidePremiumStatus = NebulaSettingsStore.shared.hidePremiumStatus
++    private var nebulaHideDividers = NebulaSettingsStore.shared.hideDividers
++    private var nebulaShowCards = NebulaShapePreferences.chatCards()
+     let statusNode: ChatListStatusNode
+     let badgeNode: ChatListBadgeNode
+     let mentionBadgeNode: ChatListBadgeNode
+@@ -2037,10 +2039,13 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+         }
+         self.nebulaSettingsObservation = NebulaSettingsStore.shared.observe { [weak self] in
+             guard let self else { return }
+-            self.separatorNode.isHidden = self.nebulaSeparatorBaseHidden || NebulaSettingsStore.shared.hideDividers || NebulaShapePreferences.chatCards()
++            self.nebulaHideDividers = NebulaSettingsStore.shared.hideDividers
++            self.separatorNode.isHidden = self.nebulaSeparatorBaseHidden || self.nebulaHideDividers || !self.nebulaCardNode.isHidden
+             let hidePremiumStatus = NebulaSettingsStore.shared.hidePremiumStatus
+-            if self.nebulaHidePremiumStatus != hidePremiumStatus {
++            let showCards = NebulaShapePreferences.chatCards()
++            if self.nebulaHidePremiumStatus != hidePremiumStatus || self.nebulaShowCards != showCards {
+                 self.nebulaHidePremiumStatus = hidePremiumStatus
++                self.nebulaShowCards = showCards
+                 if let layoutParams = self.layoutParams {
+                     let (_, apply) = self.asyncLayout()(layoutParams.0, layoutParams.6, layoutParams.1, layoutParams.2, layoutParams.3, layoutParams.4, layoutParams.5)
+                     let _ = apply(false, false)
+@@ -2608,6 +2613,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+     }
+     
+     func asyncLayout() -> (_ item: ChatListItem, _ params: ListViewItemLayoutParams, _ first: Bool, _ last: Bool, _ firstWithHeader: Bool, _ nextIsPinned: Bool, _ nextHasActiveRevealControls: Bool) -> (ListViewItemNodeLayout, (Bool, Bool) -> Void) {
++        let nebulaHidePremium = self.nebulaHidePremiumStatus
+         let dateLayout = TextNode.asyncLayout(self.dateNode)
+         let textLayout = TextNodeWithEntities.asyncLayout(self.textNode)
+         let makeTrailingTextBadgeLayout = TextNode.asyncLayout(self.trailingTextBadgeNode)
+@@ -3983,12 +3989,12 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+                                 currentCredibilityIconContent = .text(color: item.presentationData.theme.chat.message.incoming.scamColor, string: item.presentationData.strings.Message_ScamAccount.uppercased())
+                             } else if peer.isFake {
+                                 currentCredibilityIconContent = .text(color: item.presentationData.theme.chat.message.incoming.scamColor, string: item.presentationData.strings.Message_FakeAccount.uppercased())
+-                            } else if !NebulaSettingsStore.shared.hidePremiumStatus, let emojiStatus = peer.emojiStatus {
++                            } else if !nebulaHidePremium, let emojiStatus = peer.emojiStatus {
+                                 currentStatusIconContent = .animation(content: .customEmoji(fileId: emojiStatus.fileId), size: CGSize(width: 32.0, height: 32.0), placeholderColor: item.presentationData.theme.list.mediaPlaceholderColor, themeColor: item.presentationData.theme.list.itemAccentColor, loopMode: .count(2))
+                                 if let color = emojiStatus.color {
+                                     currentStatusIconParticleColor = UIColor(rgb: UInt32(bitPattern: color))
+                                 }
+-                            } else if peer.isPremium && !NebulaSettingsStore.shared.hidePremiumStatus && !premiumConfiguration.isPremiumDisabled {
++                            } else if peer.isPremium && !nebulaHidePremium && !premiumConfiguration.isPremiumDisabled {
+                                 currentCredibilityIconContent = .premium(color: item.presentationData.theme.list.itemAccentColor)
+                             }
+                             
+@@ -4016,12 +4022,12 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+                         currentCredibilityIconContent = .text(color: item.presentationData.theme.chat.message.incoming.scamColor, string: item.presentationData.strings.Message_ScamAccount.uppercased())
+                     } else if peer.isFake {
+                         currentCredibilityIconContent = .text(color: item.presentationData.theme.chat.message.incoming.scamColor, string: item.presentationData.strings.Message_FakeAccount.uppercased())
+-                    } else if !NebulaSettingsStore.shared.hidePremiumStatus, let emojiStatus = peer.emojiStatus {
++                    } else if !nebulaHidePremium, let emojiStatus = peer.emojiStatus {
+                         currentStatusIconContent = .animation(content: .customEmoji(fileId: emojiStatus.fileId), size: CGSize(width: 32.0, height: 32.0), placeholderColor: item.presentationData.theme.list.mediaPlaceholderColor, themeColor: item.presentationData.theme.list.itemAccentColor, loopMode: .count(2))
+                         if let color = emojiStatus.color {
+                             currentStatusIconParticleColor = UIColor(rgb: UInt32(bitPattern: color))
+                         }
+-                    } else if peer.isPremium && !NebulaSettingsStore.shared.hidePremiumStatus && !premiumConfiguration.isPremiumDisabled {
++                    } else if peer.isPremium && !nebulaHidePremium && !premiumConfiguration.isPremiumDisabled {
+                         currentCredibilityIconContent = .premium(color: item.presentationData.theme.list.itemAccentColor)
+                     }
+                     
+@@ -5982,18 +5988,20 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+                         strongSelf.separatorNode.isHidden = true
+                     }
+                     strongSelf.nebulaSeparatorBaseHidden = strongSelf.separatorNode.isHidden
+-                    var nebulaCards = NebulaShapePreferences.chatCards()
++                    var nebulaCards = strongSelf.nebulaShowCards
+                     if case .groupReference = item.content {
+                         nebulaCards = false
+                     }
+-                    strongSelf.separatorNode.isHidden = strongSelf.nebulaSeparatorBaseHidden || NebulaSettingsStore.shared.hideDividers || nebulaCards
++                    strongSelf.separatorNode.isHidden = strongSelf.nebulaSeparatorBaseHidden || strongSelf.nebulaHideDividers || nebulaCards
+                     strongSelf.separatorBaseIsHidden = strongSelf.separatorNode.isHidden
+                     strongSelf.updateSideListSeparatorVisibility()
+                     
+                     transition.updateFrame(node: strongSelf.backgroundNode, frame: CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: layout.contentSize.width, height: itemHeight)))
+                     strongSelf.nebulaCardNode.isHidden = !nebulaCards
+-                    strongSelf.nebulaCardNode.backgroundColor = item.presentationData.theme.list.itemPrimaryTextColor.withAlphaComponent(0.05)
+-                    transition.updateFrame(node: strongSelf.nebulaCardNode, frame: CGRect(x: params.leftInset + 8.0, y: 3.0, width: max(0.0, layout.contentSize.width - params.leftInset - params.rightInset - 16.0), height: max(0.0, itemHeight - 6.0)))
++                    if nebulaCards {
++                        strongSelf.nebulaCardNode.backgroundColor = item.presentationData.theme.list.itemPrimaryTextColor.withAlphaComponent(0.05)
++                        transition.updateFrame(node: strongSelf.nebulaCardNode, frame: CGRect(x: params.leftInset + 8.0, y: 3.0, width: max(0.0, layout.contentSize.width - params.leftInset - params.rightInset - 16.0), height: max(0.0, itemHeight - 6.0)))
++                    }
+                     let backgroundColor: UIColor
+                     let highlightedBackgroundColor: UIColor
+                     if item.selected {
+diff --git a/submodules/GalleryUI/Sources/Items/UniversalVideoGalleryItem.swift b/submodules/GalleryUI/Sources/Items/UniversalVideoGalleryItem.swift
+index 1386e14..8f0998c 100644
+--- a/submodules/GalleryUI/Sources/Items/UniversalVideoGalleryItem.swift
++++ b/submodules/GalleryUI/Sources/Items/UniversalVideoGalleryItem.swift
+@@ -1536,6 +1536,7 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
+             let _ = isAdaptive
+                
+             if let videoNode = self.videoNode {
++                videoNode.ownsContentNodeUpdated = nil
+                 videoNode.canAttachContent = false
+                 videoNode.removeFromSupernode()
+             }
+@@ -1556,11 +1557,11 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
+             let videoSize = CGSize(width: item.content.dimensions.width * videoScale, height: item.content.dimensions.height * videoScale)
+             let actualVideoSize = CGSize(width: item.content.dimensions.width, height: item.content.dimensions.height)
+             videoNode.updateLayout(size: videoSize, actualSize: actualVideoSize, transition: .immediate)
+-            videoNode.ownsContentNodeUpdated = { [weak self] value in
+-                if let strongSelf = self {
++            videoNode.ownsContentNodeUpdated = { [weak self, weak videoNode] value in
++                if let strongSelf = self, let videoNode, strongSelf.videoNode === videoNode {
+                     strongSelf.updateDisplayPlaceholder(!value)
+                     
+-                    if strongSelf.playOnContentOwnership {
++                    if value && strongSelf.isCentral == true && strongSelf.playOnContentOwnership {
+                         strongSelf.playOnContentOwnership = false
+                         strongSelf.initiallyActivated = true
+                         strongSelf.skipInitialPause = true
+@@ -1600,9 +1601,9 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
+                             }
+                         }
+ 
+-                        Queue.mainQueue().after(0.1) {
+-                            if let playbackRate = strongSelf.playbackRate {
+-                                strongSelf.videoNode?.setBaseRate(playbackRate)
++                        Queue.mainQueue().after(0.1) { [weak strongSelf, weak videoNode] in
++                            if let strongSelf, let videoNode, strongSelf.videoNode === videoNode, videoNode.ownsContentNode, let playbackRate = strongSelf.playbackRate {
++                                videoNode.setBaseRate(playbackRate)
+                             }
+                         }
+                     }
+@@ -2295,6 +2296,7 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
+                         }
+                     }
+                 } else {
++                    self.playOnContentOwnership = false
+                     self.resetLivePhotoPlayback()
+                     self.isPlayingPromise.set(false)
+                     self.isPlaying = false
+diff --git a/submodules/TelegramPresentationData/Sources/PresentationTheme.swift b/submodules/TelegramPresentationData/Sources/PresentationTheme.swift
+index f635ecb..b2954a1 100644
+--- a/submodules/TelegramPresentationData/Sources/PresentationTheme.swift
++++ b/submodules/TelegramPresentationData/Sources/PresentationTheme.swift
+@@ -539,7 +539,10 @@ public final class PresentationThemeList {
+         self.freeMonoIconColor = freeMonoIconColor
+         self.itemSwitchColors = itemSwitchColors
+         self.itemDisclosureActions = itemDisclosureActions
+-        self.itemCheckColors = itemCheckColors.withUpdated(foregroundColor: nebulaReadableInk(itemCheckColors.foregroundColor, on: itemCheckColors.fillColor))
++        // The small list badge and the regular profile badge use this same
++        // palette. The expanded profile uses an independent transparent cutout.
++        let checkInk = nebulaReadableInk(itemCheckColors.foregroundColor, on: itemCheckColors.fillColor, minimumContrast: 2)
++        self.itemCheckColors = checkInk == itemCheckColors.foregroundColor ? itemCheckColors : itemCheckColors.withUpdated(foregroundColor: checkInk).withUpdated(foregroundColor: nebulaReadableInk(itemCheckColors.foregroundColor, on: itemCheckColors.fillColor))
+         self.controlSecondaryColor = controlSecondaryColor
+         self.freeInputField = freeInputField
+         self.freePlainInputField = freePlainInputField

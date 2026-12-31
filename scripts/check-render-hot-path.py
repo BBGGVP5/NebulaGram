@@ -219,6 +219,14 @@ class GlassPrefsCheck {
    check(p.reads==reads && c.lookups==lookups,"outline draw polls preferences");
   }
   p.edit().clear().apply();check(!NebulaBubbleOutline.enabled(),"reset outlines");
+  check(NebulaContrast.verifiedCheck(-1,-1)==0xff000000,"white check on white badge");
+  check(NebulaContrast.verifiedCheck(0xff000000,0xff121212)==-1,"dark check on dark badge");
+  check(NebulaContrast.verifiedCheck(-1,0xff33a8e6)==-1,"preserve Telegram blue");
+  check(NebulaContrast.verifiedCheck(0xff163053,0xffa6ceff)==0xff163053,"readable custom badge");
+  for(int gray=0;gray<256;gray++){
+   int badge=0xff000000|gray*0x010101;
+   check(NebulaContrast.hasContrast(NebulaContrast.verifiedCheck(badge,badge),badge,3f),"header transition");
+  }
   check(NebulaContrast.legible(-1,0xfefafafa)==0xff000000,"white on white");
   check(NebulaContrast.legible(0xff000000,0xfe242a2f)==-1,"dark on dark");
   check(NebulaContrast.legible(0x99ffffff,0xff121212)==0x99ffffff,"preserve readable ink and fade");

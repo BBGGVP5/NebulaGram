@@ -1,0 +1,118 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
+index d7d4513..5f56ced 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
+@@ -8721,6 +8721,10 @@ public class Theme {
+                 }
+             }
+             int value = provider.getColor(key);
++            if (key == key_profile_verifiedCheck || key == key_chats_verifiedCheck) {
++                int fill = provider.getColor(key == key_profile_verifiedCheck ? key_profile_verifiedBackground : key_chats_verifiedBackground);
++                return app.nebulagram.ui.NebulaContrast.verifiedCheck(value, fill);
++            }
+             return key == key_featuredStickers_buttonText
+                     ? app.nebulagram.ui.NebulaContrast.legible(value, provider.getColor(key_featuredStickers_addButton))
+                     : value;
+@@ -8742,6 +8746,10 @@ public class Theme {
+ 
+     public static int getColor(int key, boolean[] isDefault, boolean ignoreAnimation) {
+         int value = rawThemeColor(key, isDefault, ignoreAnimation);
++        if (key == key_profile_verifiedCheck || key == key_chats_verifiedCheck) {
++            int fill = rawThemeColor(key == key_profile_verifiedCheck ? key_profile_verifiedBackground : key_chats_verifiedBackground, null, ignoreAnimation);
++            return app.nebulagram.ui.NebulaContrast.verifiedCheck(value, fill);
++        }
+         return key == key_featuredStickers_buttonText
+                 ? app.nebulagram.ui.NebulaContrast.legible(value, rawThemeColor(key_featuredStickers_addButton, null, ignoreAnimation))
+                 : value;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+index c74d49b..c849214 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -8348,17 +8348,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+             topView.invalidate();
+             // the icons of the header's buttons are the glass header's, see updateHeaderButtonsColors
+ 
+-            if (verifiedDrawable != null) {
+-                color1 = peerColor != null ? Theme.adaptHSV(ColorUtils.blendARGB(peerColor.getColor2(), peerColor.hasColor6(Theme.isCurrentThemeDark()) ? peerColor.getColor5() : peerColor.getColor3(), .4f), +.1f, Theme.isCurrentThemeDark() ? -.1f : -.08f) : getThemedColor(Theme.key_profile_verifiedBackground);
+-                color2 = getThemedColor(Theme.key_player_actionBarTitle);
+-                verifiedDrawable.setColorFilter(AndroidUtilities.getOffsetColor(color1, color2, value, 1.0f), PorterDuff.Mode.MULTIPLY);
+-            }
+-
+-            if (verifiedCheckDrawable != null) {
+-                color1 = peerColor != null ? Color.WHITE : dontApplyPeerColor(getThemedColor(Theme.key_profile_verifiedCheck));
+-                color2 = getThemedColor(Theme.key_windowBackgroundWhite);
+-                verifiedCheckDrawable.setColorFilter(AndroidUtilities.getOffsetColor(color1, color2, value, 1.0f), PorterDuff.Mode.MULTIPLY);
+-            }
++            updateVerifiedBadgeColors(value);
+ 
+             if (premiumStarDrawable != null) {
+                 color1 = dontApplyPeerColor(getThemedColor(Theme.key_profile_verifiedBackground));
+@@ -12183,16 +12173,25 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+         return lockIconDrawable;
+     }
+ 
++    private void updateVerifiedBadgeColors(float progress) {
++        if (verifiedDrawable == null || verifiedCheckDrawable == null) return;
++        final boolean dark = Theme.isCurrentThemeDark();
++        final int base = peerColor != null
++                ? Theme.adaptHSV(ColorUtils.blendARGB(peerColor.getColor2(),
++                    peerColor.hasColor6(dark) ? peerColor.getColor5() : peerColor.getColor3(), .4f), +.1f, dark ? -.1f : -.08f)
++                : getThemedColor(Theme.key_profile_verifiedBackground);
++        final int check = peerColor != null ? Color.WHITE : dontApplyPeerColor(getThemedColor(Theme.key_profile_verifiedCheck));
++        final int fill = AndroidUtilities.getOffsetColor(base, getThemedColor(Theme.key_player_actionBarTitle), progress, 1f);
++        final int ink = AndroidUtilities.getOffsetColor(check, getThemedColor(Theme.key_windowBackgroundWhite), progress, 1f);
++        verifiedDrawable.setColorFilter(fill, PorterDuff.Mode.MULTIPLY);
++        verifiedCheckDrawable.setColorFilter(app.nebulagram.ui.NebulaContrast.verifiedCheck(ink, fill), PorterDuff.Mode.MULTIPLY);
++    }
++
+     private Drawable getVerifiedCrossfadeDrawable() {
+         if (verifiedCrossfadeDrawable == null) {
+             verifiedDrawable = Theme.profile_verifiedDrawable.getConstantState().newDrawable().mutate();
+             verifiedCheckDrawable = Theme.profile_verifiedCheckDrawable.getConstantState().newDrawable().mutate();
+-            if (peerColor != null) {
+-                int color = Theme.adaptHSV(peerColor.hasColor6(Theme.isCurrentThemeDark()) ? peerColor.getColor5() : peerColor.getColor3(), +.1f, Theme.isCurrentThemeDark() ? -.1f : -.08f);
+-                verifiedDrawable.setColorFilter(AndroidUtilities.getOffsetColor(color, getThemedColor(Theme.key_player_actionBarTitle), mediaHeaderAnimationProgress, 1.0f), PorterDuff.Mode.MULTIPLY);
+-                color = Color.WHITE;
+-                verifiedCheckDrawable.setColorFilter(AndroidUtilities.getOffsetColor(color, getThemedColor(Theme.key_windowBackgroundWhite), mediaHeaderAnimationProgress, 1.0f), PorterDuff.Mode.MULTIPLY);
+-            }
++            updateVerifiedBadgeColors(mediaHeaderAnimationProgress);
+             verifiedCrossfadeDrawable = new CrossfadeDrawable(
+                     new CombinedDrawable(verifiedDrawable, verifiedCheckDrawable),
+                     ContextCompat.getDrawable(getParentActivity(), R.drawable.verified_profile)
+@@ -12950,16 +12949,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+             actionBar.setItemsColor(ColorUtils.blendARGB(peerColor != null ? Color.WHITE : getThemedColor(Theme.key_actionBarDefaultIcon), getThemedColor(Theme.key_actionBarActionModeDefaultIcon), mediaHeaderAnimationProgress), false);
+             actionBar.setItemsBackgroundColor(ColorUtils.blendARGB(peerColor != null ? Theme.ACTION_BAR_WHITE_SELECTOR_COLOR : peerColor != null ? 0x20ffffff : getThemedColor(Theme.key_avatar_actionBarSelectorBlue), getThemedColor(Theme.key_actionBarActionModeDefaultSelector), mediaHeaderAnimationProgress), false);
+         }
+-        if (verifiedDrawable != null) {
+-            final int color1 = peerColor != null ? Theme.adaptHSV(ColorUtils.blendARGB(peerColor.getColor2(), peerColor.hasColor6(Theme.isCurrentThemeDark()) ? peerColor.getColor5() : peerColor.getColor3(), .4f), +.1f, Theme.isCurrentThemeDark() ? -.1f : -.08f) : getThemedColor(Theme.key_profile_verifiedBackground);
+-            final int color2 = getThemedColor(Theme.key_player_actionBarTitle);
+-            verifiedDrawable.setColorFilter(AndroidUtilities.getOffsetColor(color1, color2, mediaHeaderAnimationProgress, 1.0f), PorterDuff.Mode.MULTIPLY);
+-        }
+-        if (verifiedCheckDrawable != null) {
+-            final int color1 = peerColor != null ? Color.WHITE : dontApplyPeerColor(getThemedColor(Theme.key_profile_verifiedCheck));
+-            final int color2 = getThemedColor(Theme.key_windowBackgroundWhite);
+-            verifiedCheckDrawable.setColorFilter(AndroidUtilities.getOffsetColor(color1, color2, mediaHeaderAnimationProgress, 1.0f), PorterDuff.Mode.MULTIPLY);
+-        }
++        updateVerifiedBadgeColors(mediaHeaderAnimationProgress);
+         if (nameTextView != null) {
+             nameTextView.setTextColor(ColorUtils.blendARGB(ColorUtils.blendARGB(peerColor != null ? Color.WHITE : getThemedColor(Theme.key_profile_title), getThemedColor(Theme.key_player_actionBarTitle), mediaHeaderAnimationProgress), Color.WHITE, currentExpandAnimatorValue));
+         }
+@@ -16395,13 +16385,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+ 
+ 
+ 
+-        if (mediaHeaderVisible) {
+-            arrayList.add(new ThemeDescription(nameTextView, 0, null, null, new Drawable[] { verifiedCheckDrawable }, null, Theme.key_player_actionBarTitle));
+-            arrayList.add(new ThemeDescription(nameTextView, 0, null, null, new Drawable[] { verifiedDrawable }, null, Theme.key_windowBackgroundWhite));
+-        } else {
+-            arrayList.add(new ThemeDescription(nameTextView, 0, null, null, new Drawable[] { verifiedCheckDrawable }, null, Theme.key_profile_verifiedCheck));
+-            arrayList.add(new ThemeDescription(nameTextView, 0, null, null, new Drawable[] { verifiedDrawable }, null, Theme.key_profile_verifiedBackground));
+-        }
++        ThemeDescription.ThemeDescriptionDelegate badgeColors = () -> updateVerifiedBadgeColors(mediaHeaderAnimationProgress);
++        arrayList.add(new ThemeDescription(nameTextView, 0, null, null, null, badgeColors,
++                mediaHeaderVisible ? Theme.key_player_actionBarTitle : Theme.key_profile_verifiedBackground));
++        arrayList.add(new ThemeDescription(nameTextView, 0, null, null, null, badgeColors,
++                mediaHeaderVisible ? Theme.key_windowBackgroundWhite : Theme.key_profile_verifiedCheck));
+ 
+         return arrayList;
+     }
