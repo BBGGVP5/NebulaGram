@@ -57,13 +57,15 @@ scripts/sync-upstream.sh android            # свежий коммит master
 scripts/sync-upstream.sh android 62b56a07   # конкретный коммит
 ```
 
-Актуальная проверка официальных веток от 2026-12-10:
+## Ревизии в сборках Android №942 и iOS №198
+
+- Android **13.5.0 (7494)** — `6121048fa20114a8a44534ffad0758a5587be63d`. Перенесены 417 патчей, обновлены вызовы сгенерированных методов Telegram и интеграция с видеодекодером.
+- iOS **13.5** — `4334a025cfdfcbf10ed5d98d5f07914797e7c19f`. Проверены 189 патчей. Подпись IPA выполняется отдельно.
+- Xray-core для обеих платформ — `v1.260327.1-0.20261230062847-d58322b5b82d`. Версия закреплена в `runtime/xray/go.mod` и `bind/go.mod`.
+
+### Предыдущие обновления
 
 - Android **13.4.6 (7421)** — `4a0740dc2a41e53bbb563eee9dafdcf3999bb8d7`. Перенесены хуки NebulaGram для загрузки папок, меню и эффектов профиля.
-- iOS **13.5** — `4334a025cfdfcbf10ed5d98d5f07914797e7c19f`, текущая опубликованная ревизия.
-
-Предыдущие обновления:
-
 - Android **13.4.3 (7403)** — `ac44f6f261e74c46f0775e87860fd06669e61b09` (до этого 13.2.2 `21f7d109`). Апстрим перешёл на AGP 9.5.2 / Gradle 9.9.2 (`TelegramBuildAppPlugin.kt`), перенёс `jlatexmath` в `TMessagesProj_Modules/jlatexmath`, удалил устаревшие `InstantCameraView.java` и `Camera2Session.java` (сняты 3 устаревших патча `0123`, `0140`, `0159`), добавил встроенную живую расшифровку голоса (`VoiceLive` / `VoiceFieldOverlay`) и `tinyasr`. Серия из 302 патчей (включая новый `0402-deduplicate-repeated-notifications.patch`) перенесена ребейзом.
 - iOS **13.5** — `4334a025cfdfcbf10ed5d98d5f07914797e7c19f` (до этого 13.2 `24638bc6`). Xcode 27.1 / macOS 27. Все 136 патчей перенесены ребейзом; `PeerInfoPaneContainerNode.swift` вынесен апстримом в отдельный модуль `PeerInfoPanes` (хуки `0126` и `0135` перенесены туда же с зависимостью на `NebulaSettingsContract`).
 - Android **13.2.2 (7303)** — `21f7d109da6ab3506c9e9577f98c6a38771ab335` (с 12 ноября; до этого 13.2.1 `7be672ea`, с 8 ноября).
