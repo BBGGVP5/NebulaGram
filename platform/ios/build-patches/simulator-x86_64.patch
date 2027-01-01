@@ -1,3 +1,14 @@
+diff --git a/submodules/AsyncDisplayKit/Source/PublicHeaders/AsyncDisplayKit/ASRecursiveUnfairLock.h b/submodules/AsyncDisplayKit/Source/PublicHeaders/AsyncDisplayKit/ASRecursiveUnfairLock.h
+index cc1b910..48d0619 100644
+--- a/submodules/AsyncDisplayKit/Source/PublicHeaders/AsyncDisplayKit/ASRecursiveUnfairLock.h
++++ b/submodules/AsyncDisplayKit/Source/PublicHeaders/AsyncDisplayKit/ASRecursiveUnfairLock.h
+@@ -12,5 +12,5 @@
+ #import <pthread/pthread.h>
+ 
+-#if defined(__aarch64__)
++#if defined(__aarch64__) || defined(__x86_64__)
+     #define AS_USE_OS_LOCK true
+ #else
 diff --git a/submodules/ffmpeg/BUILD b/submodules/ffmpeg/BUILD
 index b5f95d5..b3791cf 100644
 --- a/submodules/ffmpeg/BUILD
@@ -85,6 +96,54 @@ index 1ebdf75..2d9c0bb 100644
 +  make
  elif [ "$ARCH" = "sim_arm64" ]; then
    IOS_PLATFORMDIR="$(xcode-select -p)/Platforms/iPhoneSimulator.platform"
+diff --git a/third-party/subcodec/src/mbs_mux_common.cpp b/third-party/subcodec/src/mbs_mux_common.cpp
+index c3bb6c9..eec48c8 100644
+--- a/third-party/subcodec/src/mbs_mux_common.cpp
++++ b/third-party/subcodec/src/mbs_mux_common.cpp
+@@ -6,5 +6,7 @@
+ #include <algorithm>
+ #include <vector>
++#if defined(__ARM_NEON) || defined(__ARM_NEON__)
+ #include <arm_neon.h>
++#endif
+ 
+ namespace subcodec::mux {
+@@ -391,4 +393,5 @@ void RbspWriter::copy_blob(const uint8_t* src, int nbits) {
+         /* NEON bulk shift+write for interior */
+         if (i < full_bytes) {
++#if defined(__ARM_NEON) || defined(__ARM_NEON__)
+             int8x16_t rshift = vdupq_n_s8(static_cast<int8_t>(-bits));
+             int8x16_t lshift = vdupq_n_s8(static_cast<int8_t>(8 - bits));
+@@ -406,4 +409,5 @@ void RbspWriter::copy_blob(const uint8_t* src, int nbits) {
+             /* Sync partial with last processed byte */
+             if (i > 1) partial = src[i - 1];
++#endif
+ 
+             /* Scalar tail */
+@@ -448,4 +452,5 @@ size_t rbsp_to_ebsp_neon(const uint8_t* rbsp, size_t rbsp_size,
+     size_t i = 0;
+ 
++#if defined(__ARM_NEON) || defined(__ARM_NEON__)
+     uint8x16_t vzero = vdupq_n_u8(0);
+ 
+@@ -499,4 +504,5 @@ size_t rbsp_to_ebsp_neon(const uint8_t* rbsp, size_t rbsp_size,
+         }
+     }
++#endif
+ 
+     /* Scalar tail */
+@@ -952,4 +958,5 @@ void EbspWriter::copy_blob(const uint8_t* src, int nbits,
+             int remaining = full_bytes - i;
+ 
++#if defined(__ARM_NEON) || defined(__ARM_NEON__)
+             /* Set up NEON shift vectors (constant across all iterations).
+              * vshlq_u8 with negative shift = shift right. */
+@@ -968,4 +975,5 @@ void EbspWriter::copy_blob(const uint8_t* src, int nbits,
+                 remaining -= 16;
+             }
++#endif
+ 
+             /* Sync partial with last source byte before scalar tail.
 diff --git a/third-party/svt-av1/BUILD b/third-party/svt-av1/BUILD
 index a709e2e..60e6dcc 100644
 --- a/third-party/svt-av1/BUILD
@@ -150,6 +209,26 @@ index fc6f43b..a11c349 100644
 +fi
  echo "set(CMAKE_C_COMPILER $(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang)" >> toolchain.cmake
  
+diff --git a/third-party/wamr/BUILD b/third-party/wamr/BUILD
+index 5b41529..06b40be 100644
+--- a/third-party/wamr/BUILD
++++ b/third-party/wamr/BUILD
+@@ -42,6 +42,6 @@ wamr_copts = [
+     "-DBH_MALLOC=wasm_runtime_malloc",
+     "-DBH_FREE=wasm_runtime_free",
+-    "-DBUILD_TARGET_AARCH64=1",
+-    "-DBUILD_TARGET=\\\"AARCH64\\\"",
++    "-DBUILD_TARGET_X86_64=1",
++    "-DBUILD_TARGET=\\\"X86_64\\\"",
+     "-w",
+ ] + select({
+@@ -66,5 +66,5 @@ cc_library(
+         "core/iwasm/interpreter/wasm_loader.c",
+         "core/iwasm/interpreter/wasm_runtime.c",
+-        "core/iwasm/common/arch/invokeNative_aarch64.s",
++        "core/iwasm/common/arch/invokeNative_em64.s",
+     ] + select({
+         "@platforms//os:linux": ["core/shared/platform/linux/platform_init.c"],
 diff --git a/third-party/webp/build-webp-bazel.sh b/third-party/webp/build-webp-bazel.sh
 index dcbb665..64c0a1b 100644
 --- a/third-party/webp/build-webp-bazel.sh
