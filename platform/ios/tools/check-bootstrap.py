@@ -201,7 +201,7 @@ def main():
             fixture = temp / 'section-corners.swift'
             fixture.write_text('''import Foundation
 func corner(_ hasCorners: Bool, _ inset: Bool, _ usesGlass: Bool, _ profileTint: Int?, _ width: CGFloat, _ height: CGFloat) -> CGFloat {
-    let backgroundFrame = CGRect(x: 0, y: 0, width: width, height: height)
+    let backgroundFrame = (width: width, height: height)
     ''' + geometry + '''return radius
 }
 precondition(corner(true, false, true, nil, 360, 140) == 22)
