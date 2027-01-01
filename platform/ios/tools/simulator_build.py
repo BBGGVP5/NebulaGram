@@ -5,7 +5,6 @@ import importlib.util
 import json
 from pathlib import Path
 import plistlib
-import subprocess
 import tempfile
 import zipfile
 
@@ -41,7 +40,12 @@ def configure(command):
     command.set_configuration('release_sim_arm64')
     i = command.configuration_args.index('--ios_multi_cpus=sim_arm64')
     command.configuration_args[i] = '--ios_multi_cpus=x86_64'
-    command.common_build_args += ['--features=dead_strip', '--features=swift.opt_uses_osize']
+    command.common_build_args += [
+        '--features=dead_strip', '--features=swift.opt_uses_osize',
+        # WebRTC selects these implementations at runtime. Keep the rest of the
+        # x86_64 app on the baseline instruction set, including the dispatcher.
+        '--per_file_copt=third-party/webrtc/webrtc/.*_avx2[.]cc$@-mavx2,-mfma',
+    ]
 
 
 def package(archive, destination, bundle_id, build_number, versions):

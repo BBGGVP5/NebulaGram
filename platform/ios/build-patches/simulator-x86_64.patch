@@ -241,10 +241,10 @@ index dcbb665..64c0a1b 100644
  
    cd "$BUILD_DIR"
 diff --git a/third-party/webrtc/BUILD b/third-party/webrtc/BUILD
-index b103ef7..97b11e8 100644
+index b103ef7..f06339d 100644
 --- a/third-party/webrtc/BUILD
 +++ b/third-party/webrtc/BUILD
-@@ -2907,4 +2907,10 @@ arm64_specific_sources = ["webrtc/" + path for path in [
+@@ -2907,4 +2907,18 @@ arm64_specific_sources = ["webrtc/" + path for path in [
  
  arch_specific_sources = select({
 +    "@build_bazel_rules_apple//apple:ios_x86_64": [
@@ -252,13 +252,21 @@ index b103ef7..97b11e8 100644
 +        "webrtc/common_audio/fir_filter_sse.cc",
 +        "webrtc/common_audio/resampler/sinc_resampler_sse.cc",
 +        "webrtc/common_audio/third_party/ooura/fft_size_128/ooura_fft_sse2.cc",
++        "webrtc/common_audio/fir_filter_avx2.cc",
++        "webrtc/common_audio/resampler/sinc_resampler_avx2.cc",
++        "webrtc/modules/audio_processing/aec3/adaptive_fir_filter_avx2.cc",
++        "webrtc/modules/audio_processing/aec3/adaptive_fir_filter_erl_avx2.cc",
++        "webrtc/modules/audio_processing/aec3/fft_data_avx2.cc",
++        "webrtc/modules/audio_processing/aec3/matched_filter_avx2.cc",
++        "webrtc/modules/audio_processing/aec3/vector_math_avx2.cc",
++        "webrtc/modules/audio_processing/agc2/rnn_vad/vector_math_avx2.cc",
 +    ],
      "@build_bazel_rules_apple//apple:ios_arm64": common_arm_specific_sources + arm64_specific_sources,
      "//build-system:ios_sim_arm64": common_arm_specific_sources + arm64_specific_sources,
-@@ -2962,4 +2968,5 @@ arm64_specific_flags = [
+@@ -2962,4 +2976,5 @@ arm64_specific_flags = [
  # Flatten platform + arch flags into a single select to avoid nested selects
  arch_specific_cflags = select({
-+    "@build_bazel_rules_apple//apple:ios_x86_64": platform_shared_flags + [flag for flag in apple_specific_flags if flag != "-DWEBRTC_ENABLE_AVX2"],
++    "@build_bazel_rules_apple//apple:ios_x86_64": platform_shared_flags + apple_specific_flags,
      "@build_bazel_rules_apple//apple:ios_arm64": platform_shared_flags + apple_specific_flags + arm64_specific_flags,
      "//build-system:ios_sim_arm64": platform_shared_flags + apple_specific_flags + arm64_specific_flags,
 diff --git a/third-party/webrtc/libsrtp/BUILD b/third-party/webrtc/libsrtp/BUILD
