@@ -1,0 +1,66 @@
+diff --git a/submodules/AuthorizationUI/Sources/AuthorizationSequenceCodeEntryControllerNode.swift b/submodules/AuthorizationUI/Sources/AuthorizationSequenceCodeEntryControllerNode.swift
+index 5ed7cc6..d267bd9 100644
+--- a/submodules/AuthorizationUI/Sources/AuthorizationSequenceCodeEntryControllerNode.swift
++++ b/submodules/AuthorizationUI/Sources/AuthorizationSequenceCodeEntryControllerNode.swift
+@@ -721,7 +721,7 @@ final class AuthorizationSequenceCodeEntryControllerNode: ASDisplayNode, UITextF
+                 case .word, .phrase:
+                     self.codeInputView.isHidden = true
+                     self.textField.isHidden = false
+-                    self.textSeparatorNode.isHidden = false
++                    self.textSeparatorNode.isHidden = self.nebulaStyleEnabled
+                     items.append(AuthorizationLayoutItem(node: self.textField, size: CGSize(width: maximumWidth - 88.0, height: 44.0), spacingBefore: AuthorizationLayoutItemSpacing(weight: 18.0, maxValue: 30.0), spacingAfter: AuthorizationLayoutItemSpacing(weight: 0.0, maxValue: 0.0)))
+                     items.append(AuthorizationLayoutItem(node: self.textSeparatorNode, size: CGSize(width: maximumWidth - 48.0, height: UIScreenPixel), spacingBefore: AuthorizationLayoutItemSpacing(weight: 0.0, maxValue: 0.0), spacingAfter: AuthorizationLayoutItemSpacing(weight: 0.0, maxValue: 0.0)))
+                 default:
+diff --git a/submodules/AuthorizationUI/Sources/AuthorizationSequencePasswordEntryControllerNode.swift b/submodules/AuthorizationUI/Sources/AuthorizationSequencePasswordEntryControllerNode.swift
+index 673094b..cd0f8b2 100644
+--- a/submodules/AuthorizationUI/Sources/AuthorizationSequencePasswordEntryControllerNode.swift
++++ b/submodules/AuthorizationUI/Sources/AuthorizationSequencePasswordEntryControllerNode.swift
+@@ -134,6 +134,7 @@ final class AuthorizationSequencePasswordEntryControllerNode: ASDisplayNode, UIT
+         self.codeField.textField.delegate = self
+         self.codeField.textField.addTarget(self, action: #selector(self.textDidChange), for: .editingChanged)
+         
++        self.codeSeparatorNode.isHidden = self.nebulaStyleEnabled
+         self.addSubnode(self.codeSeparatorNode)
+         self.addSubnode(self.codeField)
+         self.addSubnode(self.titleNode)
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenItemSectionContainerNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenItemSectionContainerNode.swift
+index 328617b..9307526 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenItemSectionContainerNode.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenItemSectionContainerNode.swift
+@@ -132,7 +132,9 @@ final class PeerInfoScreenItemSectionContainerNode: ASDisplayNode {
+                 bottomItem = items[i + 1]
+             }
+             
+-            let itemHeight = itemNode.update(context: context, width: width, safeInsets: safeInsets, presentationData: presentationData, item: item, topItem: topItem, bottomItem: bottomItem, hasCorners: hasCorners, transition: itemTransition)
++            // The section clips the rows together. Telegram’s row images would paint
++            // the list background into the corners on top of a tinted or glass surface.
++            let itemHeight = itemNode.update(context: context, width: width, safeInsets: safeInsets, presentationData: presentationData, item: item, topItem: topItem, bottomItem: bottomItem, hasCorners: false, transition: itemTransition)
+             let itemFrame = CGRect(origin: CGPoint(x: 0.0, y: contentHeight), size: CGSize(width: width, height: itemHeight))
+             itemTransition.updateFrame(node: itemNode, frame: itemFrame)
+             if wasAdded {
+@@ -170,7 +172,15 @@ final class PeerInfoScreenItemSectionContainerNode: ASDisplayNode {
+         transition.updateFrame(node: self.itemContainerNode, frame: CGRect(origin: CGPoint(), size: CGSize(width: width, height: contentHeight)))
+         let backgroundFrame = CGRect(x: 0.0, y: contentWithBackgroundOffset, width: width,
+             height: max(0.0, contentWithBackgroundHeight - contentWithBackgroundOffset))
+-        let radius: CGFloat = hasCorners && (inset || profileTint != nil) ? min(inset ? 30.0 : 26.0, backgroundFrame.height * 0.5) : 0.0
++        let preferredRadius: CGFloat
++        if hasCorners && inset {
++            preferredRadius = 30.0
++        } else if usesGlass && (!hasCorners || profileTint == nil) {
++            preferredRadius = 22.0
++        } else {
++            preferredRadius = hasCorners ? 26.0 : 0.0
++        }
++        let radius = min(preferredRadius, backgroundFrame.height * 0.5, backgroundFrame.width * 0.5)
+         self.updateSectionClip(frame: backgroundFrame, height: contentHeight, radius: radius)
+         self.backgroundNode.cornerRadius = radius
+         transition.updateFrame(node: self.backgroundNode, frame: backgroundFrame)
+@@ -190,7 +200,7 @@ final class PeerInfoScreenItemSectionContainerNode: ASDisplayNode {
+             glassTransition.updateFrame(view: glass, frame: backgroundFrame)
+             let theme = presentationData.theme
+             let opacity: CGFloat = profileTint != nil ? 0.88 : (theme.overallDarkAppearance ? 0.48 : 0.72)
+-            glass.update(size: backgroundFrame.size, cornerRadius: radius > 0.0 ? radius : min(22.0, backgroundFrame.height * 0.5),
++            glass.update(size: backgroundFrame.size, cornerRadius: radius,
+                 isDark: theme.overallDarkAppearance,
+                 tintColor: .init(kind: .custom(style: .default, color: surface.withAlphaComponent(opacity))),
+                 isInteractive: false, isVisible: true, transition: ComponentTransition(glassTransition))

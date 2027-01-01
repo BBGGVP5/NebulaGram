@@ -50,6 +50,13 @@ def check(temp, vendor, revision):
             if re.search(r'\bfunc ' + handler + r'\(', old):
                 assert function(old, handler) == function(new, handler), (step, handler)
     code = patched('AuthorizationSequenceCodeEntryControllerNode.swift')
+    password = patched('AuthorizationSequencePasswordEntryControllerNode.swift')
+    # The standard sign-in still uses the line. A frosted field already has its own edge.
+    assert 'self.codeSeparatorNode.isHidden = self.nebulaStyleEnabled' in password
+    assert 'self.codeField.textField.isSecureTextEntry = true' in password
+    assert 'self.codeField.textField.accessibilityLabel = self.strings.Login_VoiceOver_Password' in password
+    assert 'self.textSeparatorNode.isHidden = self.nebulaStyleEnabled' in code
+    assert 'self.textSeparatorNode.isHidden = false' not in code
     for label in ['Login_EnterWordTitle', 'Login_EnterPhraseTitle', 'Login_EnterCodeTelegramTitle', 'Login_EnterCodeSMSTitle']:
         assert label in code
     presentation = patched('NebulaAuthPresentation.swift')

@@ -188,6 +188,34 @@ def main():
         assert 'UIAccessibility.isReduceTransparencyEnabled' in section
         assert 'UIAccessibility.isReduceMotionEnabled ? .immediate : transition' in section
         assert 'self.updateSectionClip(frame: backgroundFrame' in section
+        # Coloured settings must not get opaque corner images from individual rows.
+        assert 'bottomItem: bottomItem, hasCorners: false, transition: itemTransition)' in section
+        assert 'self.backgroundNode.cornerRadius = radius' in section
+        assert 'glass.update(size: backgroundFrame.size, cornerRadius: radius,' in section
+        assert 'height: contentHeight, radius: radius)' in section
+        assert 'self.itemContainerNode.clipsToBounds = true' in section
+        assert 'height: frame.minY' in section and 'height: height - frame.maxY' in section
+        if args.swift:
+            # Exercise the actual radius calculation, including the default untinted settings page.
+            geometry = section[section.index('let preferredRadius: CGFloat'):section.index('self.updateSectionClip(frame:')]
+            fixture = temp / 'section-corners.swift'
+            fixture.write_text('''import Foundation
+func corner(_ hasCorners: Bool, _ inset: Bool, _ usesGlass: Bool, _ profileTint: Int?, _ width: CGFloat, _ height: CGFloat) -> CGFloat {
+    let backgroundFrame = CGRect(x: 0, y: 0, width: width, height: height)
+    ''' + geometry + '''return radius
+}
+precondition(corner(true, false, true, nil, 360, 140) == 22)
+precondition(corner(true, true, true, nil, 360, 46) == 23)
+precondition(corner(true, true, false, nil, 360, 140) == 30)
+precondition(corner(true, false, true, 1, 360, 140) == 26)
+precondition(corner(true, false, false, nil, 360, 140) == 26)
+precondition(corner(false, false, false, nil, 360, 140) == 0)
+precondition(corner(false, false, true, nil, 360, 140) == 22)
+precondition(corner(true, true, true, nil, 36, 140) == 18)
+precondition(corner(true, true, true, nil, 360, 0) == 0)
+''', encoding='utf-8')
+            subprocess.run(['swift', str(fixture)], check=True)
+            print('OK: iOS settings and profile corners in nine layouts')
         assert 'profileTint.map' in section and 'color: surface.withAlphaComponent(opacity)' in section
         assert 'self.headerNode.nebulaUsesPeerArtwork ? page :' in profile_screen
         assert 'hasPhoto: nebulaHasPhoto && (bannerImage != nil || self.isAvatarExpanded)' in profile_header
