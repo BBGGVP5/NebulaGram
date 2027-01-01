@@ -2,7 +2,8 @@
 """Build a device IPA for user signing. No Apple keys, certificates or profiles.
 
 API configuration is read only from environment and never included in evidence.
-This builds the full Telegram application plus Nebula overlay, not a simulator.
+The default CLI always produces the device archive. The simulator entry point
+reuses the validated full target and configuration with a separate packager.
 """
 import argparse
 import hashlib
@@ -133,12 +134,15 @@ def inspect_archive(path, bundle_id):
                 requires_user_signing=True, device_tested=False, push_delivery_verified=False)
 
 
-def build(tree, destination, jobs, bundle_id, build_number):
+def build(tree, destination, jobs, bundle_id, build_number, *, simulator=False):
     config_values = configuration(os.environ, bundle_id)
     if not re.fullmatch(r'[1-9][0-9]{0,9}', build_number): raise ValueError('Invalid build number')
     destination = native.require_fresh(destination)
     tree, _ = native.validate_tree(tree)
     prepare_unsigned_rules(tree)
+    if simulator:
+        import simulator_build
+        simulator_build.prepare_simulator(tree)
     versions = json.loads((tree / 'versions.json').read_text(encoding='utf-8'))
     native.select_xcode(versions['xcode'])
     os.chdir(tree)
@@ -165,16 +169,21 @@ def build(tree, destination, jobs, bundle_id, build_number):
     command.common_build_args += ['--features=disable_legacy_signing', '--features=nebula_unsigned_ipa', '--jobs=' + str(jobs),
                                   '--local_resources=memory=HOST_RAM*0.65', '--color=no', '--keep_going']
     command.common_args.remove('--verbose_failures')  # Avoid generated configuration command dumps.
-    command.set_configuration('release_arm64')
+    if simulator:
+        simulator_build.configure(command)
+    else:
+        command.set_configuration('release_arm64')
     command.set_disable_provisioning_profiles()
     command.set_build_number(build_number)
     command.set_custom_target(TARGET)
-    print('Building full device application; no Apple signing identity is used', flush=True)
+    print('Building full Telegram application; no Apple signing identity is used', flush=True)
     try:
         command.invoke_build()
     finally:
         variables.unlink()  # Only our generated config; never upload it or a build cache.
     archive = tree / 'bazel-bin/Telegram/Telegram.ipa'
+    if simulator:
+        return simulator_build.package(archive, destination, bundle_id, build_number, versions)
     report = inspect_archive(archive, bundle_id)
     report.update(upstream_revision=native.pin(), source_revision=native.output('git', '-C', str(native.ROOT), 'rev-parse', 'HEAD'),
                   versions=versions, build_number=build_number)

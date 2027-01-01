@@ -1,0 +1,45 @@
+name: iOS Simulator x86_64
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-x86-simulator-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  simulator:
+    runs-on: xcode-27
+    timeout-minutes: 330
+    env:
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Check that the selected SDK can link UIKit for Intel simulators
+        run: |
+          python platform/ios/tools/simulator_build.py --preflight
+          echo "NEBULA_IOS_TREE=$RUNNER_TEMP/nebula-simulator-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_ENV"
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: bind/go.mod
+          cache-dependency-path: |
+            bind/go.sum
+            runtime/xray/go.sum
+      - name: Prepare Telegram, NebulaGram and NebulaLink
+        run: python platform/ios/tools/native-build.py prepare --destination "$NEBULA_IOS_TREE"
+      - name: Build and verify the full simulator application
+        env:
+          TELEGRAM_APP_ID: ${{ secrets.TELEGRAM_APP_ID }}
+          TELEGRAM_APP_HASH: ${{ secrets.TELEGRAM_APP_HASH }}
+        run: python platform/ios/tools/simulator_build.py --tree "$NEBULA_IOS_TREE" --output "$GITHUB_WORKSPACE/sim-output" --build-number "$GITHUB_RUN_NUMBER"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NebulaGram-iOS-Simulator-x86_64
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+          path: |
+            sim-output/NebulaGram-iOS-Simulator-x86_64.zip
+            sim-output/build-result.json
