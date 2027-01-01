@@ -42,7 +42,7 @@ final class NebulaAuthBackdropNode: ASDisplayNode {
             if let old = countryLens { old.removeFromSuperview() }
             if let control = country as? ASButtonNode, country.view.effectiveUserInterfaceLayoutDirection == .rightToLeft {
                 control.contentHorizontalAlignment = .right
-                control.contentEdgeInsets = UIEdgeInsets(top: 0, left: 44, bottom: 0, right: 28)
+                control.contentEdgeInsets = UIEdgeInsets(top: 0, left: 44, bottom: 0, right: 16)
             }
             let plate = NebulaEntryLens(surface: fieldSurface, accent: fieldTint)
             plate.translatesAutoresizingMaskIntoConstraints = false
@@ -63,10 +63,10 @@ final class NebulaAuthBackdropNode: ASDisplayNode {
         container.insertSubview(lens, at: 0)
         phoneLens = lens
         NSLayoutConstraint.activate([
-            lens.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: -10),
-            lens.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: 10),
-            lens.topAnchor.constraint(equalTo: container.topAnchor, constant: 1),
-            lens.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -1)
+            lens.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            lens.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            lens.topAnchor.constraint(equalTo: container.topAnchor, constant: 2),
+            lens.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -2)
         ])
     }
 }

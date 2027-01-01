@@ -1,0 +1,367 @@
+diff --git a/submodules/AuthorizationUI/Sources/AuthorizationSequenceCodeEntryControllerNode.swift b/submodules/AuthorizationUI/Sources/AuthorizationSequenceCodeEntryControllerNode.swift
+index d267bd9..1dd6f1b 100644
+--- a/submodules/AuthorizationUI/Sources/AuthorizationSequenceCodeEntryControllerNode.swift
++++ b/submodules/AuthorizationUI/Sources/AuthorizationSequenceCodeEntryControllerNode.swift
+@@ -542,6 +542,7 @@ final class AuthorizationSequenceCodeEntryControllerNode: ASDisplayNode, UITextF
+         
+         var insets = layout.insets(options: [])
+         insets.top = layout.statusBarHeight ?? 20.0
++        let compactForm = layout.size.width <= 320.0 || layout.size.height - insets.top - (layout.inputHeight ?? 0.0) < 412.0
+                 
+         var animationName = "IntroMessage"
+         var animationPlaybackMode: AnimatedStickerPlaybackMode = .once
+@@ -549,14 +550,14 @@ final class AuthorizationSequenceCodeEntryControllerNode: ASDisplayNode, UITextF
+         if let codeType = self.codeType {
+             switch codeType {
+             case .missedCall:
+-                self.titleNode.attributedText = NSAttributedString(string: self.strings.Login_EnterMissingDigits, font: self.nebulaStyleEnabled ? NebulaAuthTypography.title() : Font.semibold(28.0), textColor: self.theme.list.itemPrimaryTextColor)
++                self.titleNode.attributedText = NSAttributedString(string: self.strings.Login_EnterMissingDigits, font: self.nebulaStyleEnabled ? NebulaAuthTypography.title(compact: compactForm) : Font.semibold(28.0), textColor: self.theme.list.itemPrimaryTextColor)
+             case .email:
+-                self.titleNode.attributedText = NSAttributedString(string: self.strings.Login_EnterCodeEmailTitle, font: self.nebulaStyleEnabled ? NebulaAuthTypography.title() : Font.semibold(28.0), textColor: self.theme.list.itemPrimaryTextColor)
++                self.titleNode.attributedText = NSAttributedString(string: self.strings.Login_EnterCodeEmailTitle, font: self.nebulaStyleEnabled ? NebulaAuthTypography.title(compact: compactForm) : Font.semibold(28.0), textColor: self.theme.list.itemPrimaryTextColor)
+                 animationName = "IntroLetter"
+             case .sms:
+-                self.titleNode.attributedText = NSAttributedString(string: self.strings.Login_EnterCodeSMSTitle, font: self.nebulaStyleEnabled ? NebulaAuthTypography.title() : Font.semibold(28.0), textColor: self.theme.list.itemPrimaryTextColor)
++                self.titleNode.attributedText = NSAttributedString(string: self.strings.Login_EnterCodeSMSTitle, font: self.nebulaStyleEnabled ? NebulaAuthTypography.title(compact: compactForm) : Font.semibold(28.0), textColor: self.theme.list.itemPrimaryTextColor)
+             case .fragment:
+-                self.titleNode.attributedText = NSAttributedString(string: self.strings.Login_EnterCodeFragmentTitle, font: self.nebulaStyleEnabled ? NebulaAuthTypography.title() : Font.semibold(28.0), textColor: self.theme.list.itemPrimaryTextColor)
++                self.titleNode.attributedText = NSAttributedString(string: self.strings.Login_EnterCodeFragmentTitle, font: self.nebulaStyleEnabled ? NebulaAuthTypography.title(compact: compactForm) : Font.semibold(28.0), textColor: self.theme.list.itemPrimaryTextColor)
+                
+                 self.proceedNode.title = self.strings.Login_OpenFragment
+                 self.proceedNode.updateTheme(SolidRoundedButtonTheme(backgroundColor: UIColor(rgb: 0x37475a), foregroundColor: .white))
+@@ -566,16 +567,16 @@ final class AuthorizationSequenceCodeEntryControllerNode: ASDisplayNode, UITextF
+                 animationPlaybackMode = .count(3)
+                 self.proceedNode.animation = "anim_fragment"
+             case .word:
+-                self.titleNode.attributedText = NSAttributedString(string: self.strings.Login_EnterWordTitle, font: self.nebulaStyleEnabled ? NebulaAuthTypography.title() : Font.semibold(28.0), textColor: self.theme.list.itemPrimaryTextColor)
++                self.titleNode.attributedText = NSAttributedString(string: self.strings.Login_EnterWordTitle, font: self.nebulaStyleEnabled ? NebulaAuthTypography.title(compact: compactForm) : Font.semibold(28.0), textColor: self.theme.list.itemPrimaryTextColor)
+                 textFieldPlaceholder = self.strings.Login_EnterWordPlaceholder
+             case .phrase:
+-                self.titleNode.attributedText = NSAttributedString(string: self.strings.Login_EnterPhraseTitle, font: self.nebulaStyleEnabled ? NebulaAuthTypography.title() : Font.semibold(28.0), textColor: self.theme.list.itemPrimaryTextColor)
++                self.titleNode.attributedText = NSAttributedString(string: self.strings.Login_EnterPhraseTitle, font: self.nebulaStyleEnabled ? NebulaAuthTypography.title(compact: compactForm) : Font.semibold(28.0), textColor: self.theme.list.itemPrimaryTextColor)
+                 textFieldPlaceholder = self.strings.Login_EnterPhrasePlaceholder
+             default:
+-                self.titleNode.attributedText = NSAttributedString(string: self.strings.Login_EnterCodeTelegramTitle, font: self.nebulaStyleEnabled ? NebulaAuthTypography.title() : Font.semibold(28.0), textColor: self.theme.list.itemPrimaryTextColor)
++                self.titleNode.attributedText = NSAttributedString(string: self.strings.Login_EnterCodeTelegramTitle, font: self.nebulaStyleEnabled ? NebulaAuthTypography.title(compact: compactForm) : Font.semibold(28.0), textColor: self.theme.list.itemPrimaryTextColor)
+             }
+         } else {
+-            self.titleNode.attributedText = NSAttributedString(string: self.strings.Login_EnterCodeTelegramTitle, font: self.nebulaStyleEnabled ? NebulaAuthTypography.title() : Font.semibold(40.0), textColor: self.theme.list.itemPrimaryTextColor)
++            self.titleNode.attributedText = NSAttributedString(string: self.strings.Login_EnterCodeTelegramTitle, font: self.nebulaStyleEnabled ? NebulaAuthTypography.title(compact: compactForm) : Font.semibold(40.0), textColor: self.theme.list.itemPrimaryTextColor)
+         }
+         
+         self.textField.textField.attributedPlaceholder = NSAttributedString(string: textFieldPlaceholder, font: Font.regular(20.0), textColor: self.theme.list.itemPlaceholderTextColor)
+@@ -599,8 +600,9 @@ final class AuthorizationSequenceCodeEntryControllerNode: ASDisplayNode, UITextF
+             self.animationNode.visibility = false
+         }
+         
+-        let animationSize = CGSize(width: self.nebulaStyleEnabled ? min(260.0, max(100.0, layout.size.width - 64.0)) : 100.0, height: 100.0)
+-        let titleSize = self.titleNode.updateLayout(CGSize(width: maximumWidth, height: CGFloat.greatestFiniteMagnitude))
++        let artSide: CGFloat = self.nebulaStyleEnabled ? (compactForm ? 60.0 : 80.0) : 100.0
++        let animationSize = CGSize(width: artSide, height: artSide)
++        let titleSize = self.titleNode.updateLayout(CGSize(width: self.nebulaStyleEnabled ? maximumWidth - 40.0 : maximumWidth, height: CGFloat.greatestFiniteMagnitude))
+         
+         let currentOptionSize = self.currentOptionNode.updateLayout(CGSize(width: maximumWidth - 48.0, height: CGFloat.greatestFiniteMagnitude))
+         let currentOptionInfoSize = self.currentOptionInfoNode.measure(CGSize(width: maximumWidth - 48.0, height: CGFloat.greatestFiniteMagnitude))
+@@ -847,7 +849,7 @@ final class AuthorizationSequenceCodeEntryControllerNode: ASDisplayNode, UITextF
+         let _ = layoutAuthorizationItems(bounds: CGRect(origin: CGPoint(x: bandMinX, y: insets.top), size: CGSize(width: bandWidth, height: layout.size.height - insets.top - insets.bottom - additionalBottomInset)), items: items, transition: transition, failIfDoesNotFit: false)
+         
+         if let codeType = self.codeType {
+-            let yOffset: CGFloat = layout.size.width > 320.0 ? 18.0 : 5.0
++            let yOffset: CGFloat = layout.size.width > 320.0 ? 18.0 : (self.nebulaStyleEnabled ? 10.0 : 5.0)
+             if let previousCodeType = self.previousCodeType, !self.isPrevious {
+                 self.hintButtonNode.alpha = 1.0
+                 self.hintButtonNode.isUserInteractionEnabled = true
+@@ -932,7 +934,8 @@ final class AuthorizationSequenceCodeEntryControllerNode: ASDisplayNode, UITextF
+             self.nextOptionArrowNode.frame = CGRect(origin: CGPoint(x: self.nextOptionTitleNode.frame.maxX + 7.0, y: self.nextOptionTitleNode.frame.midY - icon.size.height / 2.0), size: icon.size)
+         }
+         
+-        self.nebulaBackdrop.setFieldFrame((self.codeInputView.isHidden ? self.textField.frame : self.codeInputView.frame).insetBy(dx: -8, dy: -6))
++        // Numeric codes already have individual boxes with their own validation states.
++        self.nebulaBackdrop.setFieldFrame(self.codeInputView.isHidden ? self.textField.frame.insetBy(dx: -20, dy: -5) : .zero)
+         self.titleActivateAreaNode.frame = self.titleNode.frame
+         self.currentOptionActivateAreaNode.frame = self.currentOptionNode.frame
+         self.currentOptionInfoActivateAreaNode.frame = self.currentOptionInfoNode.frame
+diff --git a/submodules/AuthorizationUI/Sources/AuthorizationSequencePasswordEntryControllerNode.swift b/submodules/AuthorizationUI/Sources/AuthorizationSequencePasswordEntryControllerNode.swift
+index cd0f8b2..7675da0 100644
+--- a/submodules/AuthorizationUI/Sources/AuthorizationSequencePasswordEntryControllerNode.swift
++++ b/submodules/AuthorizationUI/Sources/AuthorizationSequencePasswordEntryControllerNode.swift
+@@ -84,7 +84,7 @@ final class AuthorizationSequencePasswordEntryControllerNode: ASDisplayNode, UIT
+         self.noticeNode.isUserInteractionEnabled = false
+         self.noticeNode.displaysAsynchronously = false
+         self.noticeNode.lineSpacing = 0.1
+-        self.noticeNode.attributedText = NSAttributedString(string: strings.TwoStepAuth_EnterPasswordHelp, font: Font.regular(17.0), textColor: self.theme.list.itemPrimaryTextColor, paragraphAlignment: .center)
++        self.noticeNode.attributedText = NSAttributedString(string: strings.TwoStepAuth_EnterPasswordHelp, font: Font.regular(self.nebulaStyleEnabled ? 16.0 : 17.0), textColor: self.nebulaStyleEnabled ? self.theme.list.itemPrimaryTextColor.withAlphaComponent(0.75) : self.theme.list.itemPrimaryTextColor, paragraphAlignment: .center)
+         
+         self.noticeActivateAreaNode = AccessibilityAreaNode()
+         self.noticeActivateAreaNode.accessibilityTraits = .staticText
+@@ -202,6 +202,7 @@ final class AuthorizationSequencePasswordEntryControllerNode: ASDisplayNode, UIT
+         
+         var insets = layout.insets(options: [])
+         insets.top = layout.statusBarHeight ?? 20.0
++        let compactForm = layout.size.width <= 320.0 || layout.size.height - insets.top - (layout.inputHeight ?? 0.0) < 412.0
+         if let inputHeight = layout.inputHeight, !inputHeight.isZero {
+             insets.bottom = max(inputHeight, insets.bottom)
+         }
+@@ -209,25 +210,27 @@ final class AuthorizationSequencePasswordEntryControllerNode: ASDisplayNode, UIT
+         let titleInset: CGFloat = layout.size.width > 320.0 ? 18.0 : 0.0
+         let additionalBottomInset: CGFloat = layout.size.width > 320.0 ? 110.0 : 20.0
+         
+-        self.titleNode.attributedText = NSAttributedString(string: self.nebulaStyleEnabled ? NebulaAuthCopy(self.strings.baseLanguageCode).password : self.strings.LoginPassword_Title, font: self.nebulaStyleEnabled ? NebulaAuthTypography.title() : Font.semibold(28.0), textColor: self.theme.list.itemPrimaryTextColor)
++        self.titleNode.attributedText = NSAttributedString(string: self.nebulaStyleEnabled ? NebulaAuthCopy(self.strings.baseLanguageCode).password : self.strings.LoginPassword_Title, font: self.nebulaStyleEnabled ? NebulaAuthTypography.title(compact: compactForm) : Font.semibold(28.0), textColor: self.theme.list.itemPrimaryTextColor, paragraphAlignment: self.nebulaStyleEnabled ? .center : .natural)
+         
+-        let animationSize = CGSize(width: 100.0, height: 100.0)
+-        let titleSize = self.titleNode.measure(CGSize(width: maximumWidth, height: CGFloat.greatestFiniteMagnitude))
++        let artSide: CGFloat = self.nebulaStyleEnabled ? (compactForm ? 60.0 : 80.0) : 100.0
++        let animationSize = CGSize(width: artSide, height: artSide)
++        let titleSize = self.titleNode.measure(CGSize(width: self.nebulaStyleEnabled ? maximumWidth - 40.0 : maximumWidth, height: CGFloat.greatestFiniteMagnitude))
+         
+-        let noticeSize = self.noticeNode.measure(CGSize(width: maximumWidth - 28.0, height: CGFloat.greatestFiniteMagnitude))
++        let noticeSize = self.noticeNode.measure(CGSize(width: self.nebulaStyleEnabled ? maximumWidth - 48.0 : maximumWidth - 28.0, height: CGFloat.greatestFiniteMagnitude))
+         let forgotSize = self.forgotNode.measure(CGSize(width: maximumWidth, height: CGFloat.greatestFiniteMagnitude))
+         let resetSize = self.resetNode.measure(CGSize(width: maximumWidth, height: CGFloat.greatestFiniteMagnitude))
+         let proceedHeight = self.proceedNode.updateLayout(width: bottomMaximumWidth - inset * 2.0, transition: transition)
+         let proceedSize = CGSize(width: bottomMaximumWidth - inset * 2.0, height: proceedHeight)
+         
++        let captionGap: CGFloat = self.nebulaStyleEnabled ? 10.0 : 18.0
+         var items: [AuthorizationLayoutItem] = []
+         items.append(AuthorizationLayoutItem(node: self.titleNode, size: titleSize, spacingBefore: AuthorizationLayoutItemSpacing(weight: titleInset, maxValue: titleInset), spacingAfter: AuthorizationLayoutItemSpacing(weight: 0.0, maxValue: 0.0)))
+-        items.append(AuthorizationLayoutItem(node: self.noticeNode, size: noticeSize, spacingBefore: AuthorizationLayoutItemSpacing(weight: 18.0, maxValue: 18.0), spacingAfter: AuthorizationLayoutItemSpacing(weight: 0.0, maxValue: 0.0)))
++        items.append(AuthorizationLayoutItem(node: self.noticeNode, size: noticeSize, spacingBefore: AuthorizationLayoutItemSpacing(weight: captionGap, maxValue: captionGap), spacingAfter: AuthorizationLayoutItemSpacing(weight: 0.0, maxValue: 0.0)))
+         
+-        items.append(AuthorizationLayoutItem(node: self.codeField, size: CGSize(width: maximumWidth - 80.0, height: 44.0), spacingBefore: AuthorizationLayoutItemSpacing(weight: 32.0, maxValue: 60.0), spacingAfter: AuthorizationLayoutItemSpacing(weight: 0.0, maxValue: 0.0)))
++        items.append(AuthorizationLayoutItem(node: self.codeField, size: CGSize(width: maximumWidth - 80.0, height: 44.0), spacingBefore: AuthorizationLayoutItemSpacing(weight: self.nebulaStyleEnabled ? 26.0 : 32.0, maxValue: self.nebulaStyleEnabled ? 30.0 : 60.0), spacingAfter: AuthorizationLayoutItemSpacing(weight: 0.0, maxValue: 0.0)))
+         items.append(AuthorizationLayoutItem(node: self.codeSeparatorNode, size: CGSize(width: maximumWidth - 48.0, height: UIScreenPixel), spacingBefore: AuthorizationLayoutItemSpacing(weight: 0.0, maxValue: 0.0), spacingAfter: AuthorizationLayoutItemSpacing(weight: 0.0, maxValue: 0.0)))
+         
+-        items.append(AuthorizationLayoutItem(node: self.forgotNode, size: forgotSize, spacingBefore: AuthorizationLayoutItemSpacing(weight: 48.0, maxValue: 100.0), spacingAfter: AuthorizationLayoutItemSpacing(weight: 0.0, maxValue: 0.0)))
++        items.append(AuthorizationLayoutItem(node: self.forgotNode, size: forgotSize, spacingBefore: AuthorizationLayoutItemSpacing(weight: self.nebulaStyleEnabled ? 24.0 : 48.0, maxValue: self.nebulaStyleEnabled ? 24.0 : 100.0), spacingAfter: AuthorizationLayoutItemSpacing(weight: 0.0, maxValue: 0.0)))
+         
+         if self.didForgotWithNoRecovery || self.suggestReset {
+             self.resetNode.isHidden = false
+@@ -268,7 +271,7 @@ final class AuthorizationSequencePasswordEntryControllerNode: ASDisplayNode, UIT
+         self.titleActivateAreaNode.accessibilityLabel = self.titleNode.attributedText?.string ?? ""
+         self.noticeActivateAreaNode.accessibilityLabel = self.noticeNode.attributedText?.string ?? ""
+         
+-        self.nebulaBackdrop.setFieldFrame(self.codeField.frame.insetBy(dx: -12, dy: -6))
++        self.nebulaBackdrop.setFieldFrame(self.codeField.frame.insetBy(dx: -16, dy: -5))
+         self.titleActivateAreaNode.frame = self.titleNode.frame
+         self.noticeActivateAreaNode.frame = self.noticeNode.frame
+     }
+diff --git a/submodules/AuthorizationUI/Sources/AuthorizationSequencePhoneEntryControllerNode.swift b/submodules/AuthorizationUI/Sources/AuthorizationSequencePhoneEntryControllerNode.swift
+index d7f9c59..7518bf2 100644
+--- a/submodules/AuthorizationUI/Sources/AuthorizationSequencePhoneEntryControllerNode.swift
++++ b/submodules/AuthorizationUI/Sources/AuthorizationSequencePhoneEntryControllerNode.swift
+@@ -21,6 +21,7 @@ private final class PhoneAndCountryNode: ASDisplayNode {
+     let strings: PresentationStrings
+     let theme: PresentationTheme
+     
++    private let nebulaFields: Bool
+     let countryButton: CountryButtonNode
+     let countryButtonArrow: ASImageNode
+     let phoneBackground: ASImageNode
+@@ -35,7 +36,8 @@ private final class PhoneAndCountryNode: ASDisplayNode {
+     
+     var hasCountry = false
+     
+-    init(strings: PresentationStrings, theme: PresentationTheme) {
++    init(strings: PresentationStrings, theme: PresentationTheme, nebulaFields: Bool) {
++        self.nebulaFields = nebulaFields
+         self.strings = strings
+         self.theme = theme
+         
+@@ -63,7 +65,9 @@ private final class PhoneAndCountryNode: ASDisplayNode {
+         self.countryButton.displaysAsynchronously = false
+         self.countryButton.clipsToBounds = true
+         self.countryButton.cornerRadius = 20.0
+-        self.countryButton.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
++        if !nebulaFields {
++            self.countryButton.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
++        }
+         self.countryButton.titleNode.maximumNumberOfLines = 1
+         self.countryButton.titleNode.truncationMode = .byTruncatingTail
+         self.countryButton.setBackgroundImage(countryButtonHighlightedBackground, for: .highlighted)
+@@ -72,7 +76,7 @@ private final class PhoneAndCountryNode: ASDisplayNode {
+         self.countryButtonArrow.image = generateTintedImage(image: UIImage(bundleImageName: "Item List/DisclosureArrow"), color: theme.list.disclosureArrowColor)
+         
+         self.phoneBackground = ASImageNode()
+-        self.phoneBackground.image = phoneInputBackground
++        self.phoneBackground.image = nebulaFields ? nil : phoneInputBackground
+         self.phoneBackground.displaysAsynchronously = false
+         self.phoneBackground.displayWithoutProcessing = true
+         self.phoneBackground.isLayerBacked = true
+@@ -104,7 +108,7 @@ private final class PhoneAndCountryNode: ASDisplayNode {
+         self.phoneInputNode.countryCodeField.textField.disableAutomaticKeyboardHandling = [.forward]
+         self.phoneInputNode.numberField.textField.disableAutomaticKeyboardHandling = [.forward]
+         
+-        self.countryButton.contentEdgeInsets = UIEdgeInsets(top: 0.0, left: 28.0, bottom: 0.0, right: 44.0)
++        self.countryButton.contentEdgeInsets = UIEdgeInsets(top: 0.0, left: nebulaFields ? 16.0 : 28.0, bottom: 0.0, right: 44.0)
+         self.countryButton.contentHorizontalAlignment = .left
+         
+         self.countryButton.addTarget(self, action: #selector(self.countryPressed), forControlEvents: .touchUpInside)
+@@ -224,18 +228,21 @@ private final class PhoneAndCountryNode: ASDisplayNode {
+         let size = self.bounds.size
+         let inset: CGFloat = 24.0
+         
+-        self.countryButton.frame = CGRect(x: 12.0, y: 0.0, width: max(0.0, size.width - 24.0), height: 57.0)
++        let margin: CGFloat = self.nebulaFields ? inset : 12.0
++        self.countryButton.frame = CGRect(x: margin, y: 0.0, width: max(0.0, size.width - 2.0 * margin), height: 57.0)
+         self.phoneBackground.frame = CGRect(origin: CGPoint(x: 0.0, y: size.height - 57.0), size: CGSize(width: size.width - inset, height: 57.0))
+         
+         if let image = self.countryButtonArrow.image {
+             self.countryButtonArrow.frame = CGRect(x: max(0.0, self.countryButton.bounds.width - image.size.width - 16.0), y: floor((57.0 - image.size.height) / 2.0), width: image.size.width, height: image.size.height)
+         }
+         
+-        let countryCodeFrame = CGRect(origin: CGPoint(x: 18.0, y: size.height - 58.0), size: CGSize(width: 71.0, height: 57.0))
+-        let numberFrame = CGRect(origin: CGPoint(x: 107.0, y: size.height - 58.0), size: CGSize(width: size.width - 96.0 - 8.0 - 24.0, height: 57.0))
++        let countryCodeFrame = CGRect(origin: CGPoint(x: self.nebulaFields ? inset : 18.0, y: size.height - 58.0), size: CGSize(width: 71.0, height: 57.0))
++        let numberFrame = CGRect(origin: CGPoint(x: 107.0, y: size.height - 58.0), size: CGSize(width: size.width - (self.nebulaFields ? 143.0 : 128.0), height: 57.0))
+         let placeholderFrame = numberFrame.offsetBy(dx: 0.0, dy: 17.0 - UIScreenPixel)
+         
+-        let phoneInputFrame = countryCodeFrame.union(numberFrame)
++        let phoneInputFrame = self.nebulaFields
++            ? CGRect(x: inset, y: countryCodeFrame.minY, width: size.width - inset * 2.0, height: 57.0)
++            : countryCodeFrame.union(numberFrame)
+         
+         self.phoneInputNode.frame = phoneInputFrame
+         self.phoneInputNode.countryCodeField.frame = countryCodeFrame.offsetBy(dx: -phoneInputFrame.minX, dy: -phoneInputFrame.minY)
+@@ -407,7 +414,7 @@ final class AuthorizationSequencePhoneEntryControllerNode: ASDisplayNode {
+         
+         self.contactSyncNode = ContactSyncNode(theme: theme, strings: strings)
+         
+-        self.phoneAndCountryNode = PhoneAndCountryNode(strings: strings, theme: theme)
++        self.phoneAndCountryNode = PhoneAndCountryNode(strings: strings, theme: theme, nebulaFields: self.nebulaStyleEnabled)
+         
+         self.proceedNode = SolidRoundedButtonNode(title: self.strings.Login_Continue, theme: SolidRoundedButtonTheme(theme: self.theme), glass: false, height: 50.0, cornerRadius: 50 * 0.5)
+         self.proceedNode.progressType = .embedded
+@@ -509,13 +516,21 @@ final class AuthorizationSequencePhoneEntryControllerNode: ASDisplayNode {
+         self.proceedNode.title = buttonTitle
+         
+         self.animationSnapshotView = animationSnapshot
+-        self.view.insertSubview(animationSnapshot, at: 0)
++        if self.nebulaStyleEnabled {
++            self.view.insertSubview(animationSnapshot, aboveSubview: self.nebulaBackdrop.view)
++        } else {
++            self.view.insertSubview(animationSnapshot, at: 0)
++        }
+         
+         self.textSnapshotView = textSnapshot
+-        self.view.insertSubview(textSnapshot, at: 0)
++        if self.nebulaStyleEnabled {
++            self.view.insertSubview(textSnapshot, aboveSubview: self.nebulaBackdrop.view)
++        } else {
++            self.view.insertSubview(textSnapshot, at: 0)
++        }
+         
+         let nodes: [ASDisplayNode] = [
+-            self.animationNode,
++            self.nebulaStyleEnabled ? self.nebulaArtwork : self.animationNode,
+             self.titleNode,
+             self.noticeNode,
+             self.phoneAndCountryNode,
+@@ -529,6 +544,22 @@ final class AuthorizationSequencePhoneEntryControllerNode: ASDisplayNode {
+     
+     func animateIn(buttonFrame: CGRect, buttonTitle: String, animationSnapshot: UIView, textSnapshot: UIView) {
+         self.proceedNode.animateTitle(to: self.strings.Login_Continue)
++        if self.nebulaStyleEnabled {
++            // Crossfade the old heading and illustration together. Keep the native
++            // phone controls and their actual hit targets at their final positions.
++            let previous = [self.animationSnapshotView, self.textSnapshotView].compactMap { $0 }
++            self.animationSnapshotView = nil
++            self.textSnapshotView = nil
++            let nodes: [ASDisplayNode] = [self.nebulaArtwork, self.titleNode, self.noticeNode, self.phoneAndCountryNode, self.contactSyncNode]
++            let duration: TimeInterval = UIAccessibility.isReduceMotionEnabled ? 0 : 0.2
++            UIView.animate(withDuration: duration, animations: {
++                for snapshot in previous { snapshot.alpha = 0 }
++                for node in nodes { node.alpha = 1 }
++            }, completion: { _ in
++                for snapshot in previous { snapshot.removeFromSuperview() }
++            })
++            return
++        }
+                 
+         self.animationSnapshotView?.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.2, removeOnCompletion: false, completion: { [weak self] _ in
+             self?.animationSnapshotView?.removeFromSuperview()
+@@ -590,6 +621,7 @@ final class AuthorizationSequencePhoneEntryControllerNode: ASDisplayNode {
+         transition.updateFrame(node: self.nebulaBackdrop, frame: CGRect(origin: .zero, size: layout.size))
+         var insets = layout.insets(options: [])
+         insets.top = layout.statusBarHeight ?? 20.0
++        let compactForm = layout.size.width <= 320.0 || layout.size.height - insets.top - (layout.inputHeight ?? 0.0) < 412.0
+         if let inputHeight = layout.inputHeight, !inputHeight.isZero {
+             insets.bottom = max(inputHeight, insets.bottom)
+         }
+@@ -597,7 +629,7 @@ final class AuthorizationSequencePhoneEntryControllerNode: ASDisplayNode {
+         let titleInset: CGFloat = layout.size.width > 320.0 ? 18.0 : 0.0
+         let additionalBottomInset: CGFloat = layout.size.width > 320.0 ? 80.0 : 10.0
+         
+-        self.titleNode.attributedText = NSAttributedString(string: self.account == nil ? self.strings.Login_NewNumber : (self.nebulaStyleEnabled ? NebulaAuthCopy(self.strings.baseLanguageCode).phone : self.strings.Login_PhoneTitle), font: self.nebulaStyleEnabled ? NebulaAuthTypography.title() : Font.bold(28.0), textColor: self.theme.list.itemPrimaryTextColor)
++        self.titleNode.attributedText = NSAttributedString(string: self.account == nil ? self.strings.Login_NewNumber : (self.nebulaStyleEnabled ? NebulaAuthCopy(self.strings.baseLanguageCode).phone : self.strings.Login_PhoneTitle), font: self.nebulaStyleEnabled ? NebulaAuthTypography.title(compact: compactForm) : Font.bold(28.0), textColor: self.theme.list.itemPrimaryTextColor, paragraphAlignment: self.nebulaStyleEnabled ? .center : .natural)
+         self.titleActivateAreaNode.accessibilityLabel = self.titleNode.attributedText?.string ?? ""
+         
+         // iPhone Duo: beside a side strip the content keeps to the band between the side insets; on the unfolded screen it
+@@ -613,19 +645,21 @@ final class AuthorizationSequencePhoneEntryControllerNode: ASDisplayNode {
+         let (bottomBandMinX, bottomBandWidth) = authorizationBottomBand(layout: layout)
+         let bottomMaximumWidth: CGFloat = min(430.0, bottomBandWidth)
+         
+-        let animationSize = CGSize(width: self.nebulaStyleEnabled ? min(260.0, max(100.0, layout.size.width - 64.0)) : 100.0, height: 100.0)
+-        let titleSize = self.titleNode.measure(CGSize(width: maximumWidth, height: CGFloat.greatestFiniteMagnitude))
++        let artSide: CGFloat = self.nebulaStyleEnabled ? (compactForm ? 60.0 : 80.0) : 100.0
++        let animationSize = CGSize(width: artSide, height: artSide)
++        let titleSize = self.titleNode.measure(CGSize(width: self.nebulaStyleEnabled ? maximumWidth - 40.0 : maximumWidth, height: CGFloat.greatestFiniteMagnitude))
+         
+         let noticeInset: CGFloat = self.account == nil ? 32.0 : 0.0
+         
+-        let noticeSize = self.noticeNode.updateLayout(CGSize(width: min(274.0 + noticeInset, maximumWidth - 28.0), height: CGFloat.greatestFiniteMagnitude))
++        let noticeSize = self.noticeNode.updateLayout(CGSize(width: self.nebulaStyleEnabled ? maximumWidth - 48.0 : min(274.0 + noticeInset, maximumWidth - 28.0), height: CGFloat.greatestFiniteMagnitude))
+         let proceedHeight = self.proceedNode.updateLayout(width: bottomMaximumWidth - inset * 2.0, transition: transition)
+         let proceedSize = CGSize(width: bottomMaximumWidth - inset * 2.0, height: proceedHeight)
+         
++        let captionGap: CGFloat = self.nebulaStyleEnabled ? 10.0 : 18.0
+         var items: [AuthorizationLayoutItem] = [
+             AuthorizationLayoutItem(node: self.titleNode, size: titleSize, spacingBefore: AuthorizationLayoutItemSpacing(weight: titleInset, maxValue: titleInset), spacingAfter: AuthorizationLayoutItemSpacing(weight: 0.0, maxValue: 0.0)),
+-            AuthorizationLayoutItem(node: self.noticeNode, size: noticeSize, spacingBefore: AuthorizationLayoutItemSpacing(weight: 18.0, maxValue: 18.0), spacingAfter: AuthorizationLayoutItemSpacing(weight: 0.0, maxValue: 0.0)),
+-            AuthorizationLayoutItem(node: self.phoneAndCountryNode, size: CGSize(width: maximumWidth, height: 115.0), spacingBefore: AuthorizationLayoutItemSpacing(weight: 30.0, maxValue: 30.0), spacingAfter: AuthorizationLayoutItemSpacing(weight: 0.0, maxValue: 0.0)),
++            AuthorizationLayoutItem(node: self.noticeNode, size: noticeSize, spacingBefore: AuthorizationLayoutItemSpacing(weight: captionGap, maxValue: captionGap), spacingAfter: AuthorizationLayoutItemSpacing(weight: 0.0, maxValue: 0.0)),
++            AuthorizationLayoutItem(node: self.phoneAndCountryNode, size: CGSize(width: maximumWidth, height: self.nebulaStyleEnabled ? 121.0 : 115.0), spacingBefore: AuthorizationLayoutItemSpacing(weight: 30.0, maxValue: 30.0), spacingAfter: AuthorizationLayoutItemSpacing(weight: 0.0, maxValue: 0.0)),
+         ]
+         
+         if layout.size.width > 320.0 {
+diff --git a/submodules/AuthorizationUI/Sources/AuthorizationSequenceSplashController.swift b/submodules/AuthorizationUI/Sources/AuthorizationSequenceSplashController.swift
+index 8c64c16..c3215a3 100644
+--- a/submodules/AuthorizationUI/Sources/AuthorizationSequenceSplashController.swift
++++ b/submodules/AuthorizationUI/Sources/AuthorizationSequenceSplashController.swift
+@@ -52,21 +52,15 @@ public final class AuthorizationSequenceSplashController: ViewController {
+         
+         self.statusBar.statusBarStyle = theme.intro.statusBarStyle.style
+         
+-        self.controller.startMessaging = { [weak self] in
++        self.controller.configureLink = { [weak self] in
+             self?.openNebulaLink()
+         }
+-        self.controller.startMessagingInAlternativeLanguage = { [weak self] code in
+-            if let code = code {
+-                self?.activateLocalization(code)
+-            }
+-        }
+-        
+         self.startButton.pressed = { [weak self] in
+-            self?.controller.advance()
++            guard let self = self, self.presentedViewController == nil else { return }
++            self.activateLocalization(self.controller.selectedLanguage)
+         }
+-
+         self.controller.languageChanged = { [weak self] language in
+-            self?.startButton.title = NebulaAuthCopy(language).next
++            self?.startButton.title = NebulaAuthCopy(language).start
+         }
+         self.controller.requestLanguagePicker = { [weak self] in
+             guard let self = self, self.presentedViewController == nil else { return }
+@@ -76,10 +70,6 @@ public final class AuthorizationSequenceSplashController: ViewController {
+             navigation.view.tintColor = self.theme.list.itemAccentColor
+             self.present(navigation, animated: true)
+         }
+-        self.controller.pageChanged = { [weak self] page, language in
+-            let copy = NebulaAuthCopy(language)
+-            self?.startButton.title = page == 4 ? copy.start : copy.next
+-        }
+         self.controller.createStartButton = { [weak self] width in
+             let _ = self?.startButton.updateLayout(width: width, transition: .immediate)
+             return self?.startButton.view

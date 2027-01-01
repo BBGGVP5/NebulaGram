@@ -17,7 +17,7 @@ def function(source, name):
     return source[match.start():end]
 
 
-def check(temp, vendor, revision):
+def check(temp, vendor, revision, swift=False):
     folder = 'submodules/AuthorizationUI/Sources/'
     def original(name):
         return subprocess.check_output(['git', '-C', str(vendor), 'show', revision + ':' + folder + name], text=True, encoding='utf-8')
@@ -71,6 +71,59 @@ def check(temp, vendor, revision):
     assert 'previousButton' in welcome_ui and 'requestLanguagePicker?()' in welcome_ui
     assert 'self.controller.requestLanguagePicker' in patched('AuthorizationSequenceSplashController.swift')
     assert 'NebulaWelcomeLanguageController(selected:' in patched('AuthorizationSequenceSplashController.swift')
+    # A direct login and the optional connection setup are separate actions.
+    assert 'self.controller.configureLink' in welcome and 'self?.openNebulaLink()' in welcome
+    start = welcome.split('self.startButton.pressed =', 1)[1].split('self.controller.languageChanged', 1)[0]
+    assert 'self.activateLocalization(self.controller.selectedLanguage)' in start
+    assert 'openNebulaLink' not in start
+    assert 'CADisplayLink' not in welcome_ui and 'Timer(' not in presentation
+    assert 'self.codeInputView.isHidden ? self.textField.frame.insetBy(dx: -20, dy: -5) : .zero' in code
+    phone = patched('AuthorizationSequencePhoneEntryControllerNode.swift')
+    assert 'self.phoneBackground.image = nebulaFields ? nil : phoneInputBackground' in phone
+    assert 'aboveSubview: self.nebulaBackdrop.view' in phone
+    assert 'self.codeField.frame.insetBy(dx: -16, dy: -5)' in password
+    if swift:
+        layout = welcome_ui[welcome_ui.index('struct NebulaWelcomeLayout'):welcome_ui.index('final class NebulaWelcomeController')]
+        copy = presentation[presentation.index('struct NebulaAuthCopy'):presentation.index('enum NebulaAuthTypography')]
+        fixture = temp / 'welcome-layout.swift'
+        fixture.write_text('''import Foundation
+import CoreGraphics
+''' + layout + copy + '''
+for language in ["ru", "en"] {
+    let copy = NebulaAuthCopy(language)
+    precondition(copy.tourTitle(0) == "NebulaGram" && copy.tourTitle(4) == "NebulaLink")
+    for page in 0..<NebulaAuthCopy.pageCount {
+        precondition(!copy.tourTitle(page).isEmpty && !copy.tourSubtitle(page).isEmpty)
+    }
+}
+let screens: [[CGFloat]] = [
+    [320, 568, 20, 0, 0, 0], [375, 667, 20, 0, 0, 0], [393, 852, 59, 34, 0, 0],
+    [430, 932, 59, 34, 0, 0], [844, 390, 0, 21, 47, 47], [667, 375, 0, 0, 0, 0],
+    [768, 1024, 24, 20, 0, 0], [1194, 834, 24, 20, 0, 0], [375, 760, 40, 20, 20, 0]
+]
+for s in screens {
+    for rtl in [true, false] {
+        let v = NebulaWelcomeLayout(width: s[0], height: s[1], topInset: s[2], bottomInset: s[3],
+                                    left: s[4], right: s[5], rtl: rtl)
+        precondition(v.columnX >= s[4] && v.columnX + v.width <= s[0] - s[5])
+        precondition(v.primaryY + 100 <= s[1] - s[3])
+        precondition(v.viewportY >= s[2] + 44 && v.viewportY + v.viewportHeight <= v.primaryY - 44)
+        if v.split {
+            precondition(abs(v.artX - v.columnX) >= v.width + 24)
+            precondition((v.artX > v.columnX) == rtl)
+        }
+        for height: CGFloat in [96, 123, 216, 520, 800] {
+            let stack = v.stack(textHeight: height)
+            precondition(stack.titleY + height <= stack.contentHeight)
+            precondition(v.split || stack.artY + stack.artHeight < stack.titleY)
+            if height <= 123 { precondition(stack.contentHeight == v.viewportHeight) }
+            if height > v.viewportHeight { precondition(stack.contentHeight > v.viewportHeight) }
+        }
+    }
+}
+print("OK: 90 welcome layouts, RU/EN copy, compact, large text, split and RTL")
+''', encoding='utf-8')
+        subprocess.run(['swift', str(fixture)], check=True)
     service = (temp / 'submodules/NebulaLinkUI/Sources/NebulaLinkService.swift').read_text(encoding='utf-8')
     for required in ['NebulalinkCall(method, json)', 'updateProxySettingsInteractively', '127.0.0.1',
                      'kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly', 'current.activeServer == owned',

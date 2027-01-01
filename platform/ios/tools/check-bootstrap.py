@@ -363,7 +363,7 @@ precondition(corner(true, true, true, nil, 360, 0) == 0)
         assert 'entries.append(.footer(warning))' in controller[save_warning:list_sort]
         assert 'case .search: return 19' in controller and 'case .empty: return 20' in controller
         assert 'ItemListDisclosureItem(' in controller
-        check_onboarding(temp, tree, revision)
+        check_onboarding(temp, tree, revision, swift=args.swift)
         # All add-account routes must agree. Logout/deactivation used to retain
         # the upstream 3/4-account gate even after the profile limit was raised.
         account_paths = [
@@ -1149,13 +1149,15 @@ public class ASDisplayNode: NSObject {
                                                                'NebulaLinkService.swift', 'NebulaServerSortController.swift']]], check=True)
             print('OK: NebulaLink server list, auto row and routing screen parsed')
             auth = temp / 'submodules/AuthorizationUI/Sources'
-            # The welcome screen imports the actual winter controls from NebulaLinkUI.
+            # The phone number and country picker still use the NebulaLinkUI input effects.
             subprocess.run(['swiftc', *ios_flags, '-I', str(temp), '-emit-module', '-module-name', 'NebulaLinkUI',
                             str(link_ui / 'NebulaWinter.swift'),
                             '-emit-module-path', str(temp / 'NebulaLinkUI.swiftmodule')], check=True)
             subprocess.run(['swiftc', *ios_flags, '-typecheck', '-I', str(temp),
                             str(auth / 'NebulaAuthPresentation.swift'),
+                            str(auth / 'NebulaWelcomeLanguageController.swift'),
                             str(auth / 'NebulaWelcomeController.swift')], check=True)
+            print('OK: sign-in artwork and welcome UI typechecked against the iOS simulator SDK')
             print('OK: UIKit file-transfer adapter typechecked against the real iOS simulator SDK')
             print('Native hooks parsed only. Full Telegram/Bazel build and iPhone acceptance remain required.')
 

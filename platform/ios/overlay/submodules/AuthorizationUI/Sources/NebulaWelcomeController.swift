@@ -1,243 +1,286 @@
 import UIKit
-import NebulaLinkUI
 
-// Same transition surface as the native intro, with Nebula artwork and copy.
+// The art and copy can scroll together at accessibility sizes. The three
+// navigation actions stay reachable even when the text exceeds the viewport.
+struct NebulaWelcomeLayout {
+    let split: Bool
+    let columnX: CGFloat
+    let artX: CGFloat
+    let width: CGFloat
+    let top: CGFloat
+    let primaryY: CGFloat
+    let viewportY: CGFloat
+    let viewportHeight: CGFloat
+    let safeHeight: CGFloat
+
+    init(width screenWidth: CGFloat, height: CGFloat, topInset: CGFloat, bottomInset: CGFloat,
+         left: CGFloat, right: CGFloat, rtl: Bool) {
+        let span = max(1, screenWidth - left - right - 40)
+        let sideBySide = span >= 552 && screenWidth > height * 1.25
+        let cell = sideBySide ? (span - 24) / 2 : span
+        let column = min(382, cell)
+        let origin = left + 20 + (cell - column) / 2
+        let y = topInset + 4
+        let bottom = height - bottomInset - 8
+        split = sideBySide
+        width = column
+        columnX = origin + (sideBySide && !rtl ? cell + 24 : 0)
+        artX = origin + (sideBySide && rtl ? cell + 24 : 0)
+        top = y
+        safeHeight = max(1, bottom - y)
+        primaryY = bottom - 100
+        viewportY = y + 44
+        viewportHeight = max(1, bottom - 100 - 44 - (y + 44))
+    }
+
+    func stack(textHeight: CGFloat) -> (artY: CGFloat, artHeight: CGFloat, titleY: CGFloat, contentHeight: CGFloat) {
+        if split {
+            let top = max(0, floor((viewportHeight - textHeight) / 2))
+            return (0, safeHeight, top, max(viewportHeight, top + textHeight))
+        }
+        let gap: CGFloat = viewportHeight < 380 ? 12 : 22
+        let illustration = min(width * 0.84, max(128, viewportHeight - textHeight - gap - 24))
+        let stackHeight = illustration + gap + textHeight
+        let top = max(0, floor((viewportHeight - stackHeight) * 0.46))
+        return (top, illustration, top + illustration + gap, max(viewportHeight, top + stackHeight + 8))
+    }
+}
+
 final class NebulaWelcomeController: UIViewController {
-    var startMessaging: (() -> Void)?
-    var startMessagingInAlternativeLanguage: ((String?) -> Void)?
+    var configureLink: (() -> Void)?
     var createStartButton: ((CGFloat) -> UIView?)?
     var languageChanged: ((String) -> Void)?
     var requestLanguagePicker: (() -> Void)?
-    var selectedLanguage = Locale.preferredLanguages.first?.hasPrefix("ru") == true ? "ru" : "en"
+    private(set) var selectedLanguage = Locale.preferredLanguages.first?.hasPrefix("ru") == true ? "ru" : "en"
     var defaultFrame = CGRect.zero
     var isEnabled = true { didSet { view.isUserInteractionEnabled = isEnabled } }
-    private let backdrop: NebulaOrbitSky
-    private let art: NebulaWelcomeSceneView
+    private let art = NebulaWelcomeSceneView(frame: .zero)
     private let titleLabel = UILabel()
     private let subtitleLabel = UILabel()
     private let progress = UIPageControl()
     private let scroll = UIScrollView()
     private let languageButton = UIButton(type: .system)
-    private let skipButton = UIButton(type: .system)
+    private let nextButton = UIButton(type: .system)
     private let previousButton = UIButton(type: .system)
+    private let linkButton = UIButton(type: .system)
     private var primary: UIView?
-    private weak var primaryRim: NebulaWinterEdge?
+    private var primaryWidth: CGFloat = 0
+    private let surface: UIColor
     private let accent: UIColor
     private let textColor: UIColor
     private var page = 0
-    var pageChanged: ((Int, String) -> Void)?
+    private var readingDirection: Int { view.effectiveUserInterfaceLayoutDirection == .rightToLeft ? -1 : 1 }
 
     init(backgroundColor: UIColor, primaryColor: UIColor, accentColor: UIColor) {
-        // Use the same PresentationTheme tokens as the native form and CTA.
+        surface = backgroundColor
         accent = accentColor
         textColor = primaryColor
-        let scene = NebulaWelcomeSceneView(frame: .zero)
-        art = scene
-        backdrop = NebulaOrbitSky(scene: scene, surface: backgroundColor, tint: accentColor, ink: primaryColor)
         super.init(nibName: nil, bundle: nil)
     }
+
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
     override func loadView() {
         view = UIView(frame: defaultFrame)
-        view.backgroundColor = backdrop.backgroundColor
-        view.addSubview(backdrop)
+        view.backgroundColor = surface
         view.addSubview(scroll)
-        scroll.alwaysBounceVertical = false
         scroll.contentInsetAdjustmentBehavior = .never
+        scroll.isDirectionalLockEnabled = true
+        scroll.addSubview(art)
         for label in [titleLabel, subtitleLabel] {
             label.numberOfLines = 0
             label.textAlignment = .center
+            label.lineBreakStrategy = .pushOut
             label.textColor = textColor
             label.adjustsFontForContentSizeCategory = true
             scroll.addSubview(label)
         }
         titleLabel.accessibilityTraits = .header
-        subtitleLabel.alpha = 0.8
-        progress.numberOfPages = 5
+        progress.numberOfPages = NebulaAuthCopy.pageCount
         progress.currentPageIndicatorTintColor = accent
-        progress.pageIndicatorTintColor = textColor.withAlphaComponent(0.32)
+        progress.pageIndicatorTintColor = textColor.withAlphaComponent(0.23)
         progress.addTarget(self, action: #selector(selectedStep), for: .valueChanged)
         view.addSubview(progress)
-        scroll.addSubview(art)
-        languageButton.accessibilityIdentifier = "Nebula.Welcome.Language"
-        languageButton.addTarget(self, action: #selector(changeLanguage), for: .touchUpInside)
-        view.addSubview(languageButton)
-        skipButton.accessibilityIdentifier = "Nebula.Welcome.Skip"
-        skipButton.addTarget(self, action: #selector(skipTour), for: .touchUpInside)
-        skipButton.tintColor = accent
-        view.addSubview(skipButton)
-        previousButton.accessibilityIdentifier = "Nebula.Welcome.Back"
-        previousButton.addTarget(self, action: #selector(previousPage), for: .touchUpInside)
-        previousButton.tintColor = accent
-        view.addSubview(previousButton)
-        for control in [languageButton, previousButton, skipButton] {
-            NebulaWinterEdge.decorate(control, color: accent)
+
+        for (button, name, action) in [
+            (languageButton, "Language", #selector(changeLanguage)),
+            (previousButton, "Back", #selector(previousPage)),
+            (nextButton, "Next", #selector(nextPage)),
+            (linkButton, "Link", #selector(openLink))
+        ] {
+            button.accessibilityIdentifier = "Nebula.Welcome." + name
+            button.addTarget(self, action: action, for: .touchUpInside)
+            view.addSubview(button)
         }
-        let left = UISwipeGestureRecognizer(target: self, action: #selector(swipedLeft))
-        left.direction = .left
-        view.addGestureRecognizer(left)
-        let right = UISwipeGestureRecognizer(target: self, action: #selector(swipedRight))
-        right.direction = .right
-        view.addGestureRecognizer(right)
+        for (direction, action) in [(UISwipeGestureRecognizer.Direction.left, #selector(swipedLeft)),
+                                    (.right, #selector(swipedRight))] {
+            let swipe = UISwipeGestureRecognizer(target: self, action: action)
+            swipe.direction = direction
+            view.addGestureRecognizer(swipe)
+        }
+        let center = NotificationCenter.default
+        for event in [UIContentSizeCategory.didChangeNotification, UIAccessibility.reduceTransparencyStatusDidChangeNotification,
+                      UIAccessibility.reduceMotionStatusDidChangeNotification, UIAccessibility.darkerSystemColorsStatusDidChangeNotification,
+                      Notification.Name.NSProcessInfoPowerStateDidChange] {
+            center.addObserver(self, selector: #selector(refreshAppearance), name: event, object: nil)
+        }
         updateCopy()
     }
-    private func updateCopy() {
+
+    deinit { NotificationCenter.default.removeObserver(self) }
+
+    private func style(_ button: UIButton, _ title: String, _ symbol: String, trailing: Bool = false) {
+        var config = UIButton.Configuration.plain()
+        config.title = title
+        config.image = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .medium))
+        config.imagePlacement = trailing ? .trailing : .leading
+        config.imagePadding = 6
+        config.contentInsets = .zero
+        config.baseForegroundColor = button === languageButton ? textColor : accent
+        let font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(
+            for: .systemFont(ofSize: 16, weight: .medium), maximumPointSize: 21)
+        config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
+            var attributes = incoming
+            attributes.font = font
+            return attributes
+        }
+        button.configuration = config
+        button.titleLabel?.adjustsFontSizeToFitWidth = true
+        button.titleLabel?.minimumScaleFactor = 0.76
+        button.contentHorizontalAlignment = button === linkButton ? .center : (trailing ? .trailing : .leading)
+    }
+
+    @objc private func refreshAppearance() {
         let copy = NebulaAuthCopy(selectedLanguage)
-        let titleText = page == 0 ? (copy.russian ? "Добро пожаловать в NebulaGram" : "Welcome to NebulaGram") : copy.tourTitle(page)
-        let title = NSMutableAttributedString(string: titleText)
-        let brand = page == 4 ? "NebulaLink" : "NebulaGram"
-        let range = (titleText as NSString).range(of: brand)
-        if range.location != NSNotFound { title.addAttribute(.foregroundColor, value: accent, range: range) }
-        titleLabel.attributedText = title
-        subtitleLabel.text = copy.tourSubtitle(page)
-        languageButton.setTitle(copy.russian ? "Язык · Русский / English" : "Language · English / Русский", for: .normal)
-        languageButton.tintColor = accent
-        skipButton.setTitle(page == 0 ? (copy.russian ? "Войти" : "Sign in") : copy.skip, for: .normal)
-        skipButton.backgroundColor = page == 0 ? accent.withAlphaComponent(0.16) : .clear
-        skipButton.layer.cornerRadius = 22
-        previousButton.setTitle(copy.russian ? "Назад" : "Back", for: .normal)
-        languageButton.isHidden = page != 0
-        skipButton.isHidden = page == 4
-        previousButton.isHidden = page == 0
-        backdrop.setPage(page)
-        progress.currentPage = page
-        progress.accessibilityValue = titleText + ", \(page + 1) / 5"
-        languageChanged?(selectedLanguage)
-        pageChanged?(page, selectedLanguage)
+        style(languageButton, copy.russian ? "Русский" : "English", "globe")
+        languageButton.accessibilityLabel = copy.russian ? "Выбрать язык, Русский" : "Choose language, English"
+        style(previousButton, copy.russian ? "Назад" : "Back", "chevron.backward")
+        style(nextButton, page == 0 ? (copy.russian ? "Обзор" : "Tour") : copy.next, "chevron.forward", trailing: true)
+        style(linkButton, copy.russian ? "Настроить NebulaLink" : "Set up NebulaLink", "link")
+        subtitleLabel.alpha = UIAccessibility.isDarkerSystemColorsEnabled ? 1 : 0.7
+        subtitleLabel.font = .preferredFont(forTextStyle: .body)
+        for item in [art, titleLabel, subtitleLabel] { item.layer.removeAnimation(forKey: "nebula.reveal") }
+        art.setNeedsDisplay()
         view.setNeedsLayout()
     }
-    @objc private func changeLanguage() {
-        requestLanguagePicker?()
+
+    private func updateCopy() {
+        let copy = NebulaAuthCopy(selectedLanguage)
+        titleLabel.text = copy.tourTitle(page)
+        subtitleLabel.text = copy.tourSubtitle(page)
+        languageButton.isHidden = page != 0
+        previousButton.isHidden = page == 0
+        nextButton.isHidden = page == progress.numberOfPages - 1
+        art.page = page
+        progress.currentPage = page
+        progress.accessibilityValue = "\(copy.tourTitle(page)), \(page + 1) / \(progress.numberOfPages)"
+        refreshAppearance()
     }
+
+    @objc private func changeLanguage() { requestLanguagePicker?() }
+    @objc private func openLink() { configureLink?() }
+
     func setLanguage(_ code: String) {
         guard code == "ru" || code == "en" else { return }
         selectedLanguage = code
+        languageChanged?(selectedLanguage)
         updateCopy()
     }
-    @objc private func skipTour() { startMessaging?() }
+
     @objc private func previousPage() { move(to: page - 1) }
-    private var readingDirection: Int { view.effectiveUserInterfaceLayoutDirection == .rightToLeft ? -1 : 1 }
+    @objc private func nextPage() { move(to: page + 1) }
     @objc private func selectedStep() { move(to: progress.currentPage) }
     @objc private func swipedLeft() { move(to: page + readingDirection) }
     @objc private func swipedRight() { move(to: page - readingDirection) }
+
     private func move(to index: Int) {
-        guard (0...4).contains(index), index != page else { return }
+        guard (0..<progress.numberOfPages).contains(index), index != page else { return }
+        let direction = index > page ? readingDirection : -readingDirection
         scroll.setContentOffset(.zero, animated: false)
         page = index
         updateCopy()
-        if !UIAccessibility.isReduceMotionEnabled && !ProcessInfo.processInfo.isLowPowerModeEnabled {
-            // Animate the caption layers, never the ScrollView, hitboxes or sky.
-            for (position, label) in [titleLabel, subtitleLabel].enumerated() {
-                let rise = CABasicAnimation(keyPath: "transform.translation.y")
-                rise.fromValue = 10
-                rise.toValue = 0
-                let fade = CABasicAnimation(keyPath: "opacity")
-                fade.fromValue = 0.22
-                fade.toValue = label.alpha
-                let group = CAAnimationGroup()
-                group.animations = [rise, fade]
-                group.duration = 0.38
-                group.timingFunction = CAMediaTimingFunction(name: .easeOut)
-                group.beginTime = label.layer.convertTime(CACurrentMediaTime(), from: nil) + 0.055 * Double(position)
-                group.fillMode = .backwards
-                label.layer.add(group, forKey: "orbit.caption")
-            }
-        }
+        view.layoutIfNeeded()
+        reveal(direction: CGFloat(direction))
         UIAccessibility.post(notification: .screenChanged, argument: titleLabel)
     }
-    func advance() {
-        primaryRim?.pulse()
-        if page < 4 {
-            move(to: page + 1)
-        } else {
-            startMessaging?()
+
+    // Only the illustration and caption move. No per-frame drawing or moving tap targets.
+    private func reveal(direction: CGFloat) {
+        guard !UIAccessibility.isReduceMotionEnabled, !ProcessInfo.processInfo.isLowPowerModeEnabled else { return }
+        for (index, item) in [art, titleLabel, subtitleLabel].enumerated() {
+            let layer = item.layer
+            let shift = CABasicAnimation(keyPath: "transform")
+            let distance: CGFloat = index == 0 ? 24 : 12
+            let scale: CGFloat = index == 0 ? 0.93 : 1
+            let origin = CATransform3DMakeTranslation(direction * distance, direction == 0 ? 8 : 0, 0)
+            shift.fromValue = NSValue(caTransform3D: CATransform3DScale(origin, scale, scale, 1))
+            shift.toValue = NSValue(caTransform3D: CATransform3DIdentity)
+            let fade = CABasicAnimation(keyPath: "opacity")
+            fade.fromValue = 0
+            fade.toValue = item.alpha
+            fade.duration = 0.16
+            let group = CAAnimationGroup()
+            group.duration = 0.26
+            shift.duration = group.duration
+            group.animations = [shift, fade]
+            group.timingFunction = CAMediaTimingFunction(controlPoints: 0.22, 0.74, 0.26, 1)
+            group.beginTime = layer.convertTime(CACurrentMediaTime(), from: nil) + 0.022 * Double(index)
+            group.fillMode = .backwards
+            layer.add(group, forKey: "nebula.reveal")
         }
     }
-    override func viewWillAppear(_ animated: Bool) {
-        super.viewWillAppear(animated)
-        backdrop.setPresented(true)
-    }
-    override func viewDidDisappear(_ animated: Bool) {
-        super.viewDidDisappear(animated)
-        backdrop.setPresented(false)
-    }
+
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        let bounds = view.bounds
-        backdrop.frame = bounds
-        let left = view.safeAreaInsets.left + 20
-        let span = max(1, bounds.width - left - 20 - view.safeAreaInsets.right)
-        let split = span > 510 && bounds.width > bounds.height * 1.32
-        let cell = split ? (span - 12) / 2 : span
-        let width = min(430, cell)
-        let contentX = left + (split && readingDirection > 0 ? cell + 12 : 0) + (cell - width) / 2
-        let top = view.safeAreaInsets.top + 6
-        let bottom = bounds.height - view.safeAreaInsets.bottom - 6
-        let secondaryY = bottom - 44
-        languageButton.frame = CGRect(x: contentX, y: secondaryY, width: max(1, (width - 8) / 2), height: 44)
+        let layout = NebulaWelcomeLayout(width: view.bounds.width, height: view.bounds.height,
+            topInset: view.safeAreaInsets.top, bottomInset: view.safeAreaInsets.bottom,
+            left: view.safeAreaInsets.left, right: view.safeAreaInsets.right, rtl: readingDirection < 0)
+        let x = layout.columnX, width = layout.width
         let half = max(1, (width - 8) / 2)
-        previousButton.frame = CGRect(x: contentX, y: secondaryY, width: page == 4 ? width : half, height: 44)
-        skipButton.frame = CGRect(x: contentX + half + 8, y: secondaryY, width: half, height: 44)
-        for button in [languageButton, previousButton, skipButton] {
-            button.titleLabel?.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(
-                for: .systemFont(ofSize: 14, weight: .semibold), maximumPointSize: 21)
-            button.titleLabel?.adjustsFontSizeToFitWidth = true
-            button.titleLabel?.minimumScaleFactor = 0.78
-            button.titleLabel?.numberOfLines = 2
-            button.titleLabel?.textAlignment = .center
-        }
-        let primaryY = secondaryY - 55
-        if let button = createStartButton?(width), primary == nil {
-            if let control = button as? UIControl {
-                NebulaWinterEdge.decorate(control, color: accent)
-            } else {
-                // Telegram may supply an ASDisplayNode host instead of UIControl.
-                // Keep its action intact; advance() is the existing activation hook.
-                let rim = NebulaWinterEdge(color: accent)
-                rim.frame = button.bounds
-                rim.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-                button.addSubview(rim)
-                primaryRim = rim
+        let leading = readingDirection > 0 ? x : x + width - half
+        let trailing = readingDirection > 0 ? x + width - half : x
+        languageButton.frame = CGRect(x: leading, y: layout.top, width: half, height: 44)
+        previousButton.frame = languageButton.frame
+        nextButton.frame = CGRect(x: trailing, y: layout.top, width: half, height: 44)
+        if primary == nil || primaryWidth != width {
+            primaryWidth = width
+            if let button = createStartButton?(width), primary == nil {
+                primary = button
+                view.addSubview(button)
             }
-            primary = button
-            view.addSubview(button)
         }
-        primary?.frame = CGRect(x: contentX, y: primaryY, width: width, height: 50)
-        progress.frame = CGRect(x: contentX, y: primaryY - 42, width: width, height: 40)
-        let visibleHeight = max(1, progress.frame.minY - top)
-        scroll.frame = CGRect(x: contentX, y: top, width: width, height: visibleHeight)
-        titleLabel.font = NebulaAuthTypography.title()
-        subtitleLabel.font = UIFont.preferredFont(forTextStyle: .body)
+        primary?.frame = CGRect(x: x, y: layout.primaryY, width: width, height: 50)
+        linkButton.frame = CGRect(x: x, y: layout.primaryY + 54, width: width, height: 46)
+        progress.frame = CGRect(x: x, y: layout.primaryY - 44, width: width, height: 44)
+        scroll.frame = CGRect(x: x, y: layout.viewportY, width: width, height: layout.viewportHeight)
+
+        titleLabel.font = NebulaAuthTypography.welcome(brand: page == 0, width: width)
         let measure = CGSize(width: width, height: .greatestFiniteMagnitude)
         let titleHeight = ceil(titleLabel.sizeThatFits(measure).height)
-        let detailHeight = max(ceil(subtitleLabel.sizeThatFits(measure).height), ceil(subtitleLabel.font.lineHeight * 4))
-        let typeHeight = titleHeight + detailHeight + 10
-        var y: CGFloat = 0
-        if split {
+        let bodyWidth = min(334, max(1, width - 8))
+        let detailHeight = ceil(subtitleLabel.sizeThatFits(CGSize(width: bodyWidth, height: measure.height)).height)
+        let stack = layout.stack(textHeight: titleHeight + 10 + detailHeight)
+        if layout.split {
             if art.superview !== view { view.insertSubview(art, belowSubview: scroll) }
-            art.frame = CGRect(x: left + (readingDirection < 0 ? cell + 12 : 0),
-                               y: top, width: cell, height: max(1, bottom - top))
-            y = max(0, (visibleHeight - typeHeight) / 2)
+            art.frame = CGRect(x: layout.artX, y: layout.top, width: width, height: stack.artHeight)
         } else {
             if art.superview !== scroll { scroll.addSubview(art) }
-            let artHeight = max(min(165, width * 0.63), visibleHeight - typeHeight - 22)
-            art.frame = CGRect(x: 0, y: 0, width: width, height: artHeight)
-            y = artHeight + 16
+            art.frame = CGRect(x: 0, y: stack.artY, width: width, height: stack.artHeight)
         }
-        titleLabel.frame = CGRect(x: 0, y: y, width: width, height: titleHeight)
-        subtitleLabel.frame = CGRect(x: 0, y: y + titleHeight + 10, width: width, height: detailHeight)
-        scroll.contentSize = CGSize(width: width, height: y + typeHeight + 6)
+        titleLabel.frame = CGRect(x: 0, y: stack.titleY, width: width, height: titleHeight)
+        subtitleLabel.frame = CGRect(x: (width - bodyWidth) / 2, y: stack.titleY + titleHeight + 10,
+                                     width: bodyWidth, height: detailHeight)
+        scroll.contentSize = CGSize(width: width, height: stack.contentHeight)
     }
-    func animateIn() {
-        guard !UIAccessibility.isReduceMotionEnabled else { return }
-        view.alpha = 0
-        UIView.animate(withDuration: 0.25) { self.view.alpha = 1 }
-    }
+
+    func animateIn() { reveal(direction: 0) }
+
     func createAnimationSnapshot() -> UIView? {
         guard let snapshot = art.snapshotView(afterScreenUpdates: false) else { return nil }
         snapshot.frame = art.convert(art.bounds, to: view)
         return snapshot
     }
+
     func createTextSnapshot() -> UIView? {
         guard let snapshot = titleLabel.snapshotView(afterScreenUpdates: false) else { return nil }
         snapshot.frame = titleLabel.convert(titleLabel.bounds, to: view)
@@ -245,8 +288,6 @@ final class NebulaWelcomeController: UIViewController {
     }
 }
 
-// MARK: - Orbit
-// Static atmosphere and a single frame clock for the bounded illustration.
 private enum OrbitPaint {
     static func rgb(_ hex: UInt32, _ alpha: CGFloat = 1) -> UIColor {
         return UIColor(red: CGFloat((hex >> 16) & 255) / 255,
@@ -265,10 +306,6 @@ private enum OrbitPaint {
     static func fade(_ color: UIColor) -> CGGradient? {
         gradient([color, color.withAlphaComponent(0)])
     }
-    static func ease(_ t: CGFloat) -> CGFloat {
-        let clamped = max(0, min(1, t))
-        return clamped * clamped * (3 - 2 * clamped)
-    }
     static func star(_ x: CGFloat, _ y: CGFloat, _ size: CGFloat, _ color: UIColor) {
         let shape = UIBezierPath()
         let center = CGPoint(x: x, y: y)
@@ -283,132 +320,13 @@ private enum OrbitPaint {
     }
 }
 
-private final class NebulaOrbitTick: NSObject {
-    weak var owner: NebulaOrbitSky?
-    @objc func advance(_ sender: CADisplayLink) {
-        guard let owner = owner else { sender.invalidate(); return }
-        owner.renderFrame(sender.timestamp)
-    }
-}
-
-private final class NebulaOrbitSky: UIView {
-    private weak var scene: NebulaWelcomeSceneView?
-    private let tick = NebulaOrbitTick()
-    private var display: CADisplayLink?
-    private var presenting = true
-    private var active = true
-    private var lastTimestamp: CFTimeInterval?
-    private var elapsed: CGFloat = 0
-    private var pageStart: CGFloat = 0
-    private var page = 0
-    private let surface: UIColor
-    private let ink: UIColor
-    private let light: CGGradient?
-    private let cloud = OrbitPaint.fade(OrbitPaint.blueLight.withAlphaComponent(0.13))
-
-    init(scene: NebulaWelcomeSceneView, surface: UIColor, tint: UIColor, ink: UIColor) {
-        self.scene = scene
-        self.surface = surface
-        self.ink = ink
-        self.light = OrbitPaint.fade(tint.withAlphaComponent(0.17))
-        super.init(frame: .zero)
-        tick.owner = self
-        backgroundColor = surface
-        isOpaque = true
-        isUserInteractionEnabled = false
-        isAccessibilityElement = false
-        contentMode = .redraw
-        let center = NotificationCenter.default
-        for event in [UIApplication.willResignActiveNotification, UIApplication.didEnterBackgroundNotification] {
-            center.addObserver(self, selector: #selector(pause), name: event, object: nil)
-        }
-        center.addObserver(self, selector: #selector(resume), name: UIApplication.didBecomeActiveNotification, object: nil)
-        for event in [UIAccessibility.reduceMotionStatusDidChangeNotification, UIAccessibility.reduceTransparencyStatusDidChangeNotification, Notification.Name.NSProcessInfoPowerStateDidChange] {
-            center.addObserver(self, selector: #selector(sync), name: event, object: nil)
-        }
-    }
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-    deinit { display?.invalidate(); NotificationCenter.default.removeObserver(self) }
-    override func didMoveToWindow() { super.didMoveToWindow(); sync() }
-    override var isHidden: Bool { didSet { sync() } }
-    func setPresented(_ value: Bool) { presenting = value; sync() }
-    @objc private func pause() { active = false; sync() }
-    @objc private func resume() { active = true; sync() }
-    @objc private func sync() {
-        let running = window != nil && presenting && active && !isHidden && !UIAccessibility.isReduceMotionEnabled
-            && !ProcessInfo.processInfo.isLowPowerModeEnabled
-        if !running {
-            display?.invalidate()
-            display = nil
-            lastTimestamp = nil
-        } else if display == nil {
-            let link = CADisplayLink(target: tick, selector: #selector(NebulaOrbitTick.advance(_:)))
-            link.preferredFramesPerSecond = 60
-            link.add(to: .main, forMode: .common)
-            display = link
-        }
-        redraw()
-    }
-    func setPage(_ value: Int) {
-        if page != value {
-            page = value
-            pageStart = elapsed
-        }
-        redraw()
-    }
-    fileprivate func renderFrame(_ now: CFTimeInterval) {
-        if let prior = lastTimestamp {
-            elapsed += CGFloat(max(0, min(0.1, now - prior)))
-        }
-        lastTimestamp = now
-        redraw()
-    }
-    private func redraw() {
-        scene?.update(page: page, age: elapsed - pageStart, clock: elapsed, animate: display != nil)
-    }
-    override func draw(_ rect: CGRect) {
-        guard let c = UIGraphicsGetCurrentContext() else { return }
-        let w = bounds.width, h = bounds.height
-        guard w > 0, h > 0 else { return }
-        c.setFillColor(surface.cgColor); c.fill(bounds)
-        let split = w > h * 1.32 && w > 550
-        let rtl = effectiveUserInterfaceLayoutDirection == .rightToLeft
-        let center: CGFloat = split ? (rtl ? 0.75 : 0.25) : 0.5
-        let side: CGFloat = split && rtl ? -1 : 1
-        func fog(_ gradient: CGGradient?, _ x: CGFloat, _ y: CGFloat, _ radius: CGFloat, _ opacity: CGFloat) {
-            guard let gradient = gradient, opacity > 0 else { return }
-            let point = CGPoint(x: w * x, y: h * y)
-            c.saveGState(); c.setAlpha(opacity)
-            c.drawRadialGradient(gradient, startCenter: point, startRadius: 0,
-                                 endCenter: point, endRadius: radius, options: [])
-            c.restoreGState()
-        }
-        let diameter = min(w * 0.81, h * 0.5)
-        fog(light, center - 0.15 * side, 0.15, diameter, 1)
-        fog(cloud, center + 0.19 * side, 0.28, diameter * 0.77, 1)
-        c.setFillColor(ink.withAlphaComponent(0.15).cgColor)
-        for i in 1...29 {
-            let n = CGFloat(i)
-            let x = w * center + diameter * 0.58 * sin(n * 9.86)
-            let y = h * (0.18 + 0.16 * cos(n * 15.91))
-            let r = 0.42 + CGFloat(i % 4) * 0.22
-            c.fillEllipse(in: CGRect(x: x-r, y: y-r, width: r*2, height: r*2))
-        }
-    }
-}
-
+// Static vector illustrations, drawn on page or size changes only.
 private final class NebulaWelcomeSceneView: UIView {
-    private var page = 0
-    private var age: CGFloat = 0
-    private var animate = false
-    private var previous = 0
-    private var clock: CGFloat = 0
-    private var phase: CGFloat { animate ? clock * CGFloat.pi / 3.8 : 1.34 }
+    var page = 0 { didSet { if oldValue != page { setNeedsDisplay() } } }
     private let blueLight = OrbitPaint.blueLight
     private let trail = OrbitPaint.trail
     private let ice = OrbitPaint.ice
-    private let pearl = OrbitPaint.gradient(([0x47d4e7, 0x327edc, 0x12418f] as [UInt32]).map { OrbitPaint.rgb($0) })
-    private let glass = OrbitPaint.gradient(([0x356aa1, 0x203e6b, 0x122e51] as [UInt32]).map { OrbitPaint.rgb($0) })
+    private let glass = OrbitPaint.gradient([OrbitPaint.rgb(0x356aa1), OrbitPaint.rgb(0x203e6b), OrbitPaint.rgb(0x122e51)])
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -419,47 +337,21 @@ private final class NebulaWelcomeSceneView: UIView {
         isAccessibilityElement = false
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-    func update(page: Int, age: CGFloat, clock: CGFloat, animate: Bool) {
-        if self.page != page { previous = self.page }
-        self.page = page
-        self.clock = clock
-        self.age = age
-        self.animate = animate
-        setNeedsDisplay()
-    }
+
     override func draw(_ rect: CGRect) {
         guard let c = UIGraphicsGetCurrentContext(), bounds.width > 0, bounds.height > 0 else { return }
-        let k = min(bounds.width / 346, bounds.height / 286)
+        let k = min(bounds.width / 360, bounds.height / 280)
         c.saveGState()
-        c.translateBy(x: bounds.midX - 180 * k, y: bounds.midY - 141 * k)
+        defer { c.restoreGState() }
+        c.translateBy(x: bounds.midX - 180 * k, y: bounds.midY - 140 * k)
         c.scaleBy(x: k, y: k)
-        c.translateBy(x: 0, y: animate ? 3.2 * sin(phase) : 0)
         c.setLineCap(.round)
         c.setLineJoin(.round)
-        if animate && previous != page && age < 0.54 {
-            let out = OrbitPaint.ease(age / 0.295)
-            let into = OrbitPaint.ease((age - 0.078) / 0.455)
-            let direction: CGFloat = (page > previous) == (effectiveUserInterfaceLayoutDirection != .rightToLeft) ? 1 : -1
-            plate(c, previous, 1-out, 1 - 0.23 * out, -direction * out * 0.19)
-            plate(c, page, min(1, into * 2.7), 0.8 + into * 0.2, direction * (1-into) * 0.17)
-        } else {
-            paintScene(c, page)
+        if !UIAccessibility.isReduceTransparencyEnabled {
+            bloom(c, at: CGPoint(x: 151, y: 120), color: blueLight.withAlphaComponent(0.20), radius: 119)
+            bloom(c, at: CGPoint(x: 206, y: 153), color: OrbitPaint.rgb(0x4886ff, 0.26), radius: 123)
         }
-        c.restoreGState()
-    }
-    private func plate(_ c: CGContext, _ index: Int, _ alpha: CGFloat, _ scale: CGFloat, _ angle: CGFloat) {
-        guard alpha > 0 else { return }
-        c.saveGState()
-        c.setAlpha(alpha)
-        c.translateBy(x: 180, y: 140)
-        c.rotate(by: angle)
-        c.scaleBy(x: scale, y: scale)
-        c.translateBy(x: -180, y: -140)
-        paintScene(c, index)
-        c.restoreGState()
-    }
-    private func paintScene(_ c: CGContext, _ index: Int) {
-        switch index {
+        switch page {
         case 1: appearance(c)
         case 2: privacy(c)
         case 3: assistant(c)
@@ -467,6 +359,41 @@ private final class NebulaWelcomeSceneView: UIView {
         default: welcome(c)
         }
     }
+
+    private func bloom(_ c: CGContext, at center: CGPoint, color: UIColor, radius: CGFloat) {
+        guard let gradient = OrbitPaint.fade(color) else { return }
+        c.drawRadialGradient(gradient, startCenter: center, startRadius: 0,
+                            endCenter: center, endRadius: radius, options: [])
+    }
+
+    private func welcome(_ c: CGContext) {
+        // Keep the mark upright and optically centered, as on the home screen.
+        let tile = UIBezierPath(roundedRect: CGRect(x: 94, y: 54, width: 172, height: 172), cornerRadius: 45)
+        c.saveGState()
+        if !UIAccessibility.isReduceTransparencyEnabled {
+            c.setShadow(offset: CGSize(width: 0, height: 11), blur: 20, color: OrbitPaint.rgb(0x215ccc, 0.29).cgColor)
+        }
+        OrbitPaint.rgb(0x1452bb).setFill()
+        tile.fill()
+        c.restoreGState()
+        c.saveGState()
+        tile.addClip()
+        if let gradient = OrbitPaint.gradient([OrbitPaint.rgb(0x439dff), OrbitPaint.rgb(0x2165ce), OrbitPaint.rgb(0x112f75)]) {
+            c.drawLinearGradient(gradient, start: CGPoint(x: 100, y: 54), end: CGPoint(x: 254, y: 226),
+                                 options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+        }
+        bloom(c, at: CGPoint(x: 158, y: 113), color: OrbitPaint.rgb(0x35e5ef, 0.95), radius: 70)
+        bloom(c, at: CGPoint(x: 224, y: 164), color: OrbitPaint.rgb(0x38d9ff, 0.7), radius: 55)
+        c.translateBy(x: 94, y: 54)
+        c.scaleBy(x: 0.86, y: 0.86)
+        c.setShadow(offset: CGSize(width: 0, height: 3), blur: 7, color: OrbitPaint.rgb(0x072770, 0.32).cgColor)
+        NebulaAuthArtView.drawMark(color: ice, trail: trail)
+        c.restoreGState()
+        OrbitPaint.star(291, 80, 11, blueLight)
+        OrbitPaint.star(66, 183, 8, OrbitPaint.rgb(0x67a8ff))
+        OrbitPaint.star(278, 217, 5, trail)
+    }
+
     private func dot(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat, _ color: UIColor) {
         color.setFill()
         UIBezierPath(ovalIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)).fill()
@@ -476,31 +403,22 @@ private final class NebulaWelcomeSceneView: UIView {
         UIBezierPath(roundedRect: CGRect(x: x, y: y, width: w, height: h), cornerRadius: r).fill()
     }
     private func pane(_ c: CGContext, _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat,
-                      _ r: CGFloat, brand: Bool = false) {
-        pill(x, y + 6, w, h, r, OrbitPaint.rgb(0x020312, 0.21))
+                      _ r: CGFloat) {
         let shape = UIBezierPath(roundedRect: CGRect(x: x, y: y, width: w, height: h), cornerRadius: r)
         c.saveGState()
         shape.addClip()
-        if let gradient = (brand ? pearl : glass) {
-            if !brand && !UIAccessibility.isReduceTransparencyEnabled { c.setAlpha(0.9) }
+        if let gradient = glass {
+            if !UIAccessibility.isReduceTransparencyEnabled { c.setAlpha(0.9) }
             c.drawLinearGradient(gradient, start: CGPoint(x: x, y: y),
                                  end: CGPoint(x: x + w, y: y + h), options: [])
         }
         c.restoreGState()
-        ice.withAlphaComponent(0.45).setStroke()
-        shape.lineWidth = 1.1
-        shape.stroke()
-        c.setStrokeColor(ice.withAlphaComponent(0.55).cgColor)
-        c.setLineWidth(1.2)
-        c.move(to: CGPoint(x: x + r, y: y + 1))
-        c.addLine(to: CGPoint(x: x + 0.57 * w, y: y + 1))
-        c.strokePath()
     }
     private func orbit(_ c: CGContext, _ angle: CGFloat, _ rx: CGFloat, _ ry: CGFloat, _ color: UIColor, _ time: CGFloat) {
         c.saveGState()
         c.translateBy(x: 180, y: 140)
         c.rotate(by: angle * .pi / 180)
-        c.setStrokeColor(color.withAlphaComponent(0.4).cgColor)
+        c.setStrokeColor(color.withAlphaComponent(0.56).cgColor)
         c.setLineWidth(1.3)
         c.strokeEllipse(in: CGRect(x: -rx, y: -ry, width: rx * 2, height: ry * 2))
         c.setStrokeColor(color.withAlphaComponent(0.82).cgColor)
@@ -514,45 +432,6 @@ private final class NebulaWelcomeSceneView: UIView {
         dot(rx * cos(time), ry * sin(time), 4.6, color)
         c.restoreGState()
     }
-    private func welcome(_ c: CGContext) {
-        let open: CGFloat = animate ? OrbitPaint.ease(age / 0.89) : 1
-        orbit(c, -29 - 7 * sin(phase), 124 + 42 * open, 56, blueLight, phase + 0.48)
-        orbit(c, 34 + 7 * cos(phase), 119 + 46 * open, 55, trail, -phase + 0.9)
-        c.saveGState()
-        c.translateBy(x: 180, y: 140)
-        let scale = 0.88 + 0.12 * open
-        c.scaleBy(x: scale, y: scale)
-        c.rotate(by: (-9 + 3 * sin(phase)) * CGFloat.pi / 180)
-        c.translateBy(x: -180, y: -140)
-        pane(c, 97, 57, 166, 166, 51, brand: true)
-        let bevel = UIBezierPath(roundedRect: CGRect(x: 105, y: 65, width: 150, height: 150), cornerRadius: 44)
-        ice.withAlphaComponent(0.29).setStroke()
-        bevel.lineWidth = 2
-        bevel.stroke()
-        c.translateBy(x: 79, y: 36)
-        c.scaleBy(x: 1.02, y: 1.02)
-        c.setLineWidth(13)
-        c.setFillColor(ice.cgColor)
-        c.setStrokeColor(ice.cgColor)
-        c.move(to: CGPoint(x: 148, y: 52))
-        c.addLine(to: CGPoint(x: 96, y: 138))
-        c.addLine(to: CGPoint(x: 88, y: 104))
-        c.addLine(to: CGPoint(x: 54, y: 96))
-        c.closePath()
-        c.drawPath(using: .fillStroke)
-        c.setLineWidth(9)
-        c.setStrokeColor(OrbitPaint.rgb(0xccddff, 0.91).cgColor)
-        c.move(to: CGPoint(x: 44, y: 148))
-        c.addCurve(to: CGPoint(x: 82, y: 139), control1: CGPoint(x: 58, y: 142), control2: CGPoint(x: 70, y: 139))
-        c.strokePath()
-        c.setLineWidth(7)
-        c.move(to: CGPoint(x: 40, y: 124))
-        c.addCurve(to: CGPoint(x: 65, y: 118), control1: CGPoint(x: 49, y: 120), control2: CGPoint(x: 57, y: 118))
-        c.strokePath()
-        c.restoreGState()
-        OrbitPaint.star(291,66,13,ice); OrbitPaint.star(60,205,10,blueLight); OrbitPaint.star(261,236,7,trail)
-    }
-
     private func rows(_ x: CGFloat, _ y: CGFloat, _ shown: CGFloat) {
         let colors = [blueLight, trail, OrbitPaint.rgb(0x99cdf9)]
         for i in 0..<3 {
@@ -572,22 +451,20 @@ private final class NebulaWelcomeSceneView: UIView {
         }
     }
     private func appearance(_ c: CGContext) {
-        let f: CGFloat = animate ? OrbitPaint.ease(0.5 - 0.7 * cos(phase)) : 0
-        let color = UIColor(red: (187 - 116 * f) / 255, green: (214 - 2 * f) / 255,
-                            blue: (255 - 24 * f) / 255, alpha: 1)
+        let color = blueLight
         c.saveGState()
         c.translateBy(x: 180, y: 141)
         c.rotate(by: -.pi / 20)
         pane(c, -123, -90, 221, 182, 28)
         c.restoreGState()
         pane(c, 74, 40, 220, 193, 28)
-        rows(97, 96 - 32 * f, 1)
-        let y = 55 + 129 * f
+        rows(97, 96, 1)
+        let y = CGFloat(55)
         pill(91, y, 183, 34, 17, OrbitPaint.rgb(0x151c39, 0.95))
-        pill(96 + 58 * f, y + 4, 55, 26, 13, color)
+        pill(96, y + 4, 55, 26, 13, color)
         for i in 0..<3 {
             pill(CGFloat(108 + i * 57), y + 15, 31, 5, 2.5,
-                 i == Int(f.rounded()) ? OrbitPaint.ink : ice.withAlphaComponent(0.6))
+                 i == 0 ? OrbitPaint.ink : ice.withAlphaComponent(0.6))
         }
         c.saveGState()
         c.translateBy(x: 256, y: 211)
@@ -596,17 +473,17 @@ private final class NebulaWelcomeSceneView: UIView {
         dot(-38, 2, 12, trail); dot(0, 2, 12, blueLight); dot(37, 2, 12, OrbitPaint.rgb(0xeef4ff))
         c.setStrokeColor(ice.cgColor)
         c.setLineWidth(1.9)
-        c.strokeEllipse(in: CGRect(x: -54 + 38 * f, y: -14, width: 32, height: 32))
+        c.strokeEllipse(in: CGRect(x: -16, y: -14, width: 32, height: 32))
         c.restoreGState()
         OrbitPaint.star(60, 67, 13, blueLight)
         OrbitPaint.star(298, 158, 8, trail)
     }
     private func privacy(_ c: CGContext) {
-        let shown: CGFloat = animate ? 1 - OrbitPaint.ease((age - 0.31) / 0.85) : 0
+        let shown: CGFloat = 0
         pane(c,55,56,222,171,29)
         rows(73,81,shown)
         c.saveGState()
-        c.translateBy(x: 247, y: 157 + 4 * sin(phase))
+        c.translateBy(x: 247, y: 157)
         c.rotate(by: -.pi / 30)
         let shield = UIBezierPath()
         shield.move(to: CGPoint(x: 0, y: -65))
@@ -634,6 +511,7 @@ private final class NebulaWelcomeSceneView: UIView {
         OrbitPaint.star(57, 207, 8, blueLight)
     }
     private func assistant(_ c: CGContext) {
+        let phase: CGFloat = 1.34
         orbit(c, -20, 146, 69, trail, phase)
         orbit(c, 23, 147, 75, blueLight, -phase + 0.36)
         c.saveGState()
@@ -686,7 +564,7 @@ private final class NebulaWelcomeSceneView: UIView {
         c.setLineWidth(2.4)
         c.strokePath()
         for j in 0...1 {
-            let u = (phase / .pi + 0.5 * CGFloat(j)).truncatingRemainder(dividingBy: 1)
+            let u = 0.23 + 0.5 * CGFloat(j)
             let v = 1 - u
             let a = v * v * v, b = 3 * v * v * u, d = 3 * v * u * u, e = u * u * u
             let x = 140 * a + 174 * b + 183 * d + 222 * e
