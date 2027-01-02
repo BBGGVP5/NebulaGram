@@ -1,0 +1,396 @@
+diff --git a/submodules/TelegramUI/Components/ChatListTitleView/Sources/ChatListTitleView.swift b/submodules/TelegramUI/Components/ChatListTitleView/Sources/ChatListTitleView.swift
+index fb32b8b..b22da42 100644
+--- a/submodules/TelegramUI/Components/ChatListTitleView/Sources/ChatListTitleView.swift
++++ b/submodules/TelegramUI/Components/ChatListTitleView/Sources/ChatListTitleView.swift
+@@ -145,5 +145,5 @@ public final class ChatListTitleView: UIView, NavigationBarTitleView, Navigation
+                     statusContent = .premium(color: self.theme.list.itemAccentColor)
+                 case let .emoji(emojiStatus):
+-                    statusContent = .animation(content: .customEmoji(fileId: emojiStatus.fileId), size: CGSize(width: 22.0, height: 22.0), placeholderColor: self.theme.list.mediaPlaceholderColor, themeColor: self.theme.list.itemAccentColor, loopMode: .count(2))
++                    statusContent = .animation(content: .customEmoji(fileId: emojiStatus.fileId), size: CGSize(width: 22.0, height: 22.0), placeholderColor: self.theme.list.mediaPlaceholderColor, themeColor: self.theme.list.itemAccentColor, loopMode: self.context.sharedContext.energyUsageSettings.loopEmoji && !UIAccessibility.isReduceMotionEnabled ? .forever : .count(2))
+                     if let color = emojiStatus.color {
+                         statusParticleColor = UIColor(rgb: UInt32(bitPattern: color))
+@@ -429,5 +429,5 @@ public final class ChatListTitleView: UIView, NavigationBarTitleView, Navigation
+                 statusContent = .premium(color: self.theme.list.itemAccentColor)
+             case let .emoji(emoji):
+-                statusContent = .animation(content: .customEmoji(fileId: emoji.fileId), size: CGSize(width: 22.0, height: 22.0), placeholderColor: self.theme.list.mediaPlaceholderColor, themeColor: self.theme.list.itemAccentColor, loopMode: .count(2))
++                statusContent = .animation(content: .customEmoji(fileId: emoji.fileId), size: CGSize(width: 22.0, height: 22.0), placeholderColor: self.theme.list.mediaPlaceholderColor, themeColor: self.theme.list.itemAccentColor, loopMode: self.context.sharedContext.energyUsageSettings.loopEmoji && !UIAccessibility.isReduceMotionEnabled ? .forever : .count(2))
+             }
+             
+diff --git a/submodules/TelegramUI/Components/ContextControllerImpl/Sources/ContextControllerActionsStackNode.swift b/submodules/TelegramUI/Components/ContextControllerImpl/Sources/ContextControllerActionsStackNode.swift
+index e0c7ceb..d7274c6 100644
+--- a/submodules/TelegramUI/Components/ContextControllerImpl/Sources/ContextControllerActionsStackNode.swift
++++ b/submodules/TelegramUI/Components/ContextControllerImpl/Sources/ContextControllerActionsStackNode.swift
+@@ -215,5 +215,5 @@ public final class ContextControllerActionsListActionItemNode: HighlightTracking
+         let verticalInset: CGFloat = self.item.nebulaCompact ? 8.0 : 11.0
+         let titleSubtitleSpacing: CGFloat = 1.0
+-        let iconSideInset: CGFloat = 20.0
++        let iconSideInset: CGFloat = 14.0
+         let standardIconWidth: CGFloat = 32.0
+         let iconSpacing: CGFloat = 8.0
+@@ -512,18 +512,7 @@ public final class ContextControllerActionsListActionItemNode: HighlightTracking
+         }
+         
+-        var maxTextWidth: CGFloat = constrainedSize.width
+-        maxTextWidth -= sideInset
+-        
+-        if let iconSize = iconSize {
+-            maxTextWidth -= max(standardIconWidth, iconSize.width)
+-            maxTextWidth -= iconSpacing
+-        } else {
+-            maxTextWidth -= sideInset
+-        }
+-        
+-        if let additionalIconSize {
+-            maxTextWidth -= additionalIconSize.width
+-        }
+-        
++        let leading = iconSize.map { iconSideInset + max(standardIconWidth, $0.width) + iconSpacing } ?? sideInset
++        let trailing = additionalIconSize.map { iconSideInset + $0.width + iconSpacing } ?? sideInset
++        var maxTextWidth = constrainedSize.width - leading - trailing
+         if let badgeSize = badgeSize {
+             maxTextWidth -= badgeSize.width
+@@ -551,32 +540,15 @@ public final class ContextControllerActionsListActionItemNode: HighlightTracking
+         let subtitleSize = self.subtitleNode.updateLayout(CGSize(width: maxTextWidth, height: 1000.0))
+         
+-        var minSize = CGSize()
+-        minSize.width += sideInset
+-        minSize.width += max(titleSize.width, subtitleSize.width)
+-        if let iconSize = iconSize {
+-            minSize.width += max(standardIconWidth, iconSize.width)
+-            minSize.width += iconSideInset
+-            minSize.width += iconSpacing
+-        } else {
+-            minSize.width += sideInset
+-        }
+-        if let additionalIconSize {
+-            minSize.width += additionalIconSize.width
+-            minSize.width += iconSideInset
+-            minSize.width += iconSpacing
+-        }
+-        if let forcedHeight {
+-            minSize.height = forcedHeight
+-        } else {
+-            minSize.height = max(44.0, minSize.height + verticalInset * 2.0)
+-            minSize.height += titleSize.height
+-            if subtitle != nil {
+-                minSize.height += titleSubtitleSpacing
+-                minSize.height += subtitleSize.height
+-            }
+-        }
+-        
++        let textHeight = titleSize.height + (subtitle == nil ? 0.0 : titleSubtitleSpacing + subtitleSize.height)
++        let badgeWidth = badgeSize.map { $0.width + 8.0 } ?? 0.0
++        let contentHeight = max(textHeight, iconSize?.height ?? 0, additionalIconSize?.height ?? 0)
++        let minSize = CGSize(
++            width: leading + max(titleSize.width + badgeWidth, subtitleSize.width) + trailing,
++            height: forcedHeight ?? max(44.0, contentHeight + verticalInset * 2.0)
++        )
++
+         return (minSize: minSize, apply: { size, transition in
+-            var titleFrame = CGRect(origin: CGPoint(x: sideInset, y: verticalInset), size: titleSize)
++            let titleY = forcedHeight == nil ? floor((size.height - textHeight) * 0.5) : verticalInset
++            var titleFrame = CGRect(origin: CGPoint(x: sideInset, y: titleY), size: titleSize)
+             if let customTextInsets = self.item.customTextInsets {
+                 titleFrame.origin.x = customTextInsets.left
+@@ -587,5 +559,5 @@ public final class ContextControllerActionsListActionItemNode: HighlightTracking
+             var subtitleFrame = CGRect(origin: CGPoint(x: titleFrame.minX, y: titleFrame.maxY + titleSubtitleSpacing), size: subtitleSize)
+             if iconSize != nil {
+-                titleFrame.origin.x = iconSideInset + 40.0
++                titleFrame.origin.x = leading
+                 subtitleFrame.origin.x = titleFrame.minX
+             }
+@@ -1634,4 +1606,7 @@ public final class ContextControllerActionsStackNodeImpl: ASDisplayNode, Context
+             transition.setPosition(view: self.contentContainer, position: CGRect(origin: CGPoint(), size: size).center)
+             transition.setBounds(view: self.contentContainer, bounds: CGRect(origin: CGPoint(), size: size))
++            self.backgroundContainer.layer.cornerCurve = .continuous
++            self.backgroundContainer.layer.masksToBounds = true
++            transition.setCornerRadius(layer: self.backgroundContainer.layer, cornerRadius: min(30.0, size.height * 0.5))
+             self.backgroundContainer.nativeBlurRadius = glassBlurRadius
+             self.contentContainer.nativeBlurRadius = glassBlurRadius
+@@ -2173,5 +2148,5 @@ public final class ContextControllerActionsStackNodeImpl: ASDisplayNode, Context
+                 let widths = contextMenuListStandardWidths(minimumListWidth: self.minimumListWidth, listWidthIncrease: self.listWidthIncrease)
+                 standardMinWidth = widths.min
+-                standardMaxWidth = widths.max
++                standardMaxWidth = min(constrainedSize.width, max(widths.max, min(288.0, self.maximumListWidth ?? 288.0)))
+                 additionalBottomInset = 0.0
+                 if let listNode = itemContainer.node as? ContextControllerActionsListStackItem.Node {
+diff --git a/submodules/TelegramUI/Components/LiquidLens/Sources/LiquidLensView.swift b/submodules/TelegramUI/Components/LiquidLens/Sources/LiquidLensView.swift
+index 83e77f0..525311a 100644
+--- a/submodules/TelegramUI/Components/LiquidLens/Sources/LiquidLensView.swift
++++ b/submodules/TelegramUI/Components/LiquidLens/Sources/LiquidLensView.swift
+@@ -796,5 +796,13 @@ public final class LiquidLensView: UIView {
+         }
+ 
+-        transition.setFrame(view: self.restingBackgroundView, frame: CGRect(origin: CGPoint(), size: params.size))
++        // A tab strip supplies its own container. Clip the resting effect to the moving
++        // selection as well as UIKit's mask, which can be rectangular after a swipe.
++        if self.backgroundView == nil {
++            let frame = baseLensFrame.insetBy(dx: params.inset, dy: params.inset)
++            transition.setCornerRadius(layer: self.restingBackgroundView.layer, cornerRadius: max(0, min(frame.width, frame.height) * 0.5))
++            transition.setFrame(view: self.restingBackgroundView, frame: frame)
++        } else {
++            transition.setFrame(view: self.restingBackgroundView, frame: CGRect(origin: CGPoint(), size: params.size))
++        }
+         self.restingBackgroundView.update(isDark: params.isDark)
+         self.updateRestingBackgroundAlpha(transition: transition)
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/ListItems/PeerInfoScreenLabeledValueItem.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/ListItems/PeerInfoScreenLabeledValueItem.swift
+index 9678da5..7514069 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/ListItems/PeerInfoScreenLabeledValueItem.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/ListItems/PeerInfoScreenLabeledValueItem.swift
+@@ -72,4 +72,5 @@ final class PeerInfoScreenLabeledValueItem: PeerInfoScreenItem {
+     let additionalText: String?
+     let handleSpoilers: Bool
++    let blurPhone: Bool
+     let textColor: PeerInfoScreenLabeledValueTextColor
+     let textBehavior: PeerInfoScreenLabeledValueTextBehavior
+@@ -93,4 +94,5 @@ final class PeerInfoScreenLabeledValueItem: PeerInfoScreenItem {
+         additionalText: String? = nil,
+         handleSpoilers: Bool = false,
++        blurPhone: Bool = false,
+         textColor: PeerInfoScreenLabeledValueTextColor = .primary,
+         textBehavior: PeerInfoScreenLabeledValueTextBehavior = .singleLine,
+@@ -113,4 +115,5 @@ final class PeerInfoScreenLabeledValueItem: PeerInfoScreenItem {
+         self.additionalText = additionalText
+         self.handleSpoilers = handleSpoilers
++        self.blurPhone = blurPhone
+         self.textColor = textColor
+         self.textBehavior = textBehavior
+@@ -147,4 +150,7 @@ private final class PeerInfoScreenLabeledValueItemNode: PeerInfoScreenItemNode {
+     private let rightLabelNode: ImmediateTextNode
+     private var spoilerTextNode: ImmediateTextNodeWithEntities?
++    private var phoneFrost: ASImageNode?
++    private var frostColor: UIColor?
++    private var frostText: String?
+     private let textNode: ImmediateTextNodeWithEntities
+     private let additionalTextNode: ImmediateTextNode
+@@ -762,4 +768,31 @@ private final class PeerInfoScreenLabeledValueItemNode: PeerInfoScreenItemNode {
+         }
+         textTransition.updateFrame(node: self.textNode, frame: textFrame)
++        self.textNode.isHidden = item.blurPhone
++        if item.blurPhone && textFrame.width > 0 && textFrame.height > 0 {
++            let frost = self.phoneFrost ?? ASImageNode()
++            if self.phoneFrost == nil {
++                frost.isUserInteractionEnabled = false
++                frost.displaysAsynchronously = false
++                self.contextSourceNode.contentNode.addSubnode(frost)
++                self.phoneFrost = frost
++            }
++            if self.frostColor != textColorValue || self.frostText != item.text || frost.frame.size != textFrame.size {
++                self.frostColor = textColorValue
++                self.frostText = item.text
++                // Paint only a soft shadow of placeholders. Neither the bitmap nor the
++                // accessible text contains the digits, even for one frame on a reused row.
++                let masked = item.text.replacingOccurrences(of: "•", with: "8")
++                frost.image = UIGraphicsImageRenderer(size: textFrame.size).image { renderer in
++                    let offset = textFrame.height + 16
++                    renderer.cgContext.setShadow(offset: CGSize(width: 0, height: offset), blur: 5, color: textColorValue.cgColor)
++                    (masked as NSString).draw(at: CGPoint(x: 0, y: -offset), withAttributes: [.font: Font.regular(16.0), .foregroundColor: UIColor.black])
++                }
++            }
++            textTransition.updateFrame(node: frost, frame: textFrame)
++        } else {
++            self.phoneFrost?.removeFromSupernode()
++            self.phoneFrost = nil
++            self.frostText = nil
++        }
+         
+         if item.handleSpoilers {
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
+index e2217c6..3d54620 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
+@@ -1500,5 +1500,5 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+             
+             if self.isSettings, case let .user(user) = peer {
+-                var subtitle = formatPhoneNumber(context: self.context, number: user.phone ?? "")
++                var subtitle = NebulaPhoneMask.display(formatPhoneNumber(context: self.context, number: user.phone ?? ""))
+                 
+                 if let mainUsername = user.addressName, !mainUsername.isEmpty {
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoProfileItems.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoProfileItems.swift
+index f22a96f..a0b0c46 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoProfileItems.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoProfileItems.swift
+@@ -191,6 +191,6 @@ func infoItems(
+                 label = presentationData.strings.ContactInfo_PhoneLabelMobile
+             }
+-            let shownPhone = NebulaMessagePreferences.shared.enabled("hide_profile_phone") ? NebulaPhoneMask.mask(formattedPhone) : formattedPhone
+-            items[currentPeerInfoSection]!.append(PeerInfoScreenLabeledValueItem(id: ItemPhoneNumber, label: label, text: shownPhone, textColor: .accent, action: { node, progress in
++            let shownPhone = NebulaPhoneMask.display(formattedPhone)
++            items[currentPeerInfoSection]!.append(PeerInfoScreenLabeledValueItem(id: ItemPhoneNumber, label: label, text: shownPhone, blurPhone: shownPhone != formattedPhone, textColor: .accent, action: { node, progress in
+                 interaction.openPhone(phone, node, nil, progress)
+             }, longTapAction: nil, contextAction: { node, gesture, _ in
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
+index 8c97edc..204dc4a 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
+@@ -7366,4 +7366,15 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
+     }
+     
++    private var lastPhoneMask: Bool?
++
++    override public func viewWillAppear(_ animated: Bool) {
++        super.viewWillAppear(animated)
++        let hidden = NebulaMessagePreferences.shared.enabled("hide_profile_phone")
++        if let previous = self.lastPhoneMask, previous != hidden, let (layout, height) = self.controllerNode.validLayout {
++            self.controllerNode.containerLayoutUpdated(layout: layout, navigationHeight: height, transition: .immediate, additive: false)
++        }
++        self.lastPhoneMask = hidden
++    }
++
+     override public func viewDidAppear(_ animated: Bool) {
+         super.viewDidAppear(animated)
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift
+index 2e6cb2b..8de8459 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift
+@@ -1,3 +1,4 @@
+ import Foundation
++import NebulaSettingsContract
+ import SettingsUI
+ import UIKit
+@@ -19,4 +20,5 @@ import PeerInfoData
+ 
+ enum SettingsSection: Int, CaseIterable {
++    case nebulaGram
+     case edit
+     case phone
+@@ -92,5 +94,5 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
+             }))
+         } else if settings.suggestPhoneNumberConfirmation, case let .user(peer) = data.peer {
+-            let phoneNumber = formatPhoneNumber(context: context, number: peer.phone ?? "")
++            let phoneNumber = NebulaPhoneMask.display(formatPhoneNumber(context: context, number: peer.phone ?? ""))
+             items[.phone]!.append(PeerInfoScreenInfoItem(id: 0, title: presentationData.strings.Settings_CheckPhoneNumberTitle(phoneNumber).string, text: .markdown(presentationData.strings.Settings_CheckPhoneNumberText), linkAction: { link in
+                 if case .tap = link {
+@@ -286,5 +288,5 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
+     }))
+     
+-    items[.advanced]!.append(PeerInfoScreenDisclosureItem(id: 9700, text: presentationData.strings.baseLanguageCode.lowercased().hasPrefix("ru") ? "Настройки NebulaGram" : "NebulaGram Settings", icon: NebulaSettingsStyle.icon(symbol: "paintpalette", color: .systemPurple), action: {
++    items[.nebulaGram]!.append(PeerInfoScreenDisclosureItem(id: 9700, text: presentationData.strings.baseLanguageCode.lowercased().hasPrefix("ru") ? "Настройки NebulaGram" : "NebulaGram Settings", icon: NebulaSettingsStyle.icon(symbol: "paperplane.fill", color: .systemBlue), action: {
+         interaction.openSettings(.nebulaGram)
+     }))
+@@ -490,5 +492,5 @@ func settingsEditingItems(data: PeerInfoScreenData?, state: PeerInfoState, conte
+     
+     if case let .user(user) = data.peer {
+-        items[.info]!.append(PeerInfoScreenDisclosureItem(id: ItemPhoneNumber, label: .text(user.phone.flatMap({ formatPhoneNumber(context: context, number: $0) }) ?? ""), text: presentationData.strings.Settings_PhoneNumber, icon: NebulaSettingsStyle.icon(symbol: "phone", color: .systemGreen), action: {
++        items[.info]!.append(PeerInfoScreenDisclosureItem(id: ItemPhoneNumber, label: .text(user.phone.flatMap({ NebulaPhoneMask.display(formatPhoneNumber(context: context, number: $0)) }) ?? ""), text: presentationData.strings.Settings_PhoneNumber, icon: NebulaSettingsStyle.icon(symbol: "phone", color: .systemGreen), action: {
+             interaction.openSettings(.phoneNumber)
+         }))
+diff --git a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/BUILD b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/BUILD
+index 1028a87..00a13c8 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/BUILD
++++ b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/BUILD
+@@ -57,4 +57,5 @@ swift_library(
+     deps = [
+         "//submodules/AccountContext",
++        "//submodules/NebulaSettingsContract",
+         "//submodules/AccountUtils",
+         "//submodules/CallListUI",
+diff --git a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/PageCore/ProfileMyProfileEditPage.swift b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/PageCore/ProfileMyProfileEditPage.swift
+index b52a18a..eeca113 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/PageCore/ProfileMyProfileEditPage.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/PageCore/ProfileMyProfileEditPage.swift
+@@ -1,3 +1,4 @@
+ import Foundation
++import NebulaSettingsContract
+ import UIKit
+ import Display
+@@ -36,5 +37,5 @@ enum ProfileMyProfileEditPage {
+         var phone = ""
+         if case let .user(user) = data?.peer, let number = user.phone {
+-            phone = formatPhoneNumber(context: context, number: number)
++            phone = NebulaPhoneMask.display(formatPhoneNumber(context: context, number: number))
+         }
+         var username = ""
+diff --git a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileSnapshotAdapter.swift b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileSnapshotAdapter.swift
+index 9b2cd44..f35ff1b 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileSnapshotAdapter.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileSnapshotAdapter.swift
+@@ -1,3 +1,4 @@
+ import Foundation
++import NebulaSettingsContract
+ import UIKit
+ import TelegramCore
+@@ -175,5 +176,5 @@ extension ProfileSnapshot {
+             isScam: user.isScam,
+             isBlocked: cachedUserData?.isBlocked ?? false,
+-            phone: user.phone.flatMap { $0.isEmpty ? nil : formatPhoneNumber(context: context, number: $0) },
++            phone: user.phone.flatMap { $0.isEmpty ? nil : NebulaPhoneMask.display(formatPhoneNumber(context: context, number: $0)) },
+             usernames: usernames,
+             birthday: birthday,
+diff --git a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/Settings/SettingsRowViews.swift b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/Settings/SettingsRowViews.swift
+index d1f97fd..1bc1638 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/Settings/SettingsRowViews.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/Settings/SettingsRowViews.swift
+@@ -1,3 +1,4 @@
+ import Foundation
++import NebulaSettingsContract
+ import UIKit
+ import Display
+@@ -104,5 +105,5 @@ enum SettingsRowBuilder {
+                             phone = user.phone ?? ""
+                         }
+-                        let phoneNumber = formatPhoneNumber(context: context, number: phone)
++                        let phoneNumber = NebulaPhoneMask.display(formatPhoneNumber(context: context, number: phone))
+                         let anchor = strings.Settings_CheckPhoneNumberFAQAnchor
+                         cardRows.append(notice("phone.notice", title: strings.Settings_CheckPhoneNumberTitle(phoneNumber).string, text: strings.Settings_CheckPhoneNumberText, isWarning: false, linkAction: { link in
+diff --git a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/Settings/SettingsScreenComponent.swift b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/Settings/SettingsScreenComponent.swift
+index 7fc6ee3..cd3cb5a 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/Settings/SettingsScreenComponent.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/Settings/SettingsScreenComponent.swift
+@@ -1,3 +1,4 @@
+ import Foundation
++import NebulaSettingsContract
+ import UIKit
+ import Display
+@@ -172,5 +173,5 @@ final class SettingsScreenComponent: Component {
+             var parts: [String] = []
+             if let phone = user.phone, !phone.isEmpty {
+-                parts.append(formatPhoneNumber(context: context, number: phone))
++                parts.append(NebulaPhoneMask.display(formatPhoneNumber(context: context, number: phone)))
+             }
+             if let username = user.addressName, !username.isEmpty {
+diff --git a/submodules/TelegramUI/Sources/TelegramRootController.swift b/submodules/TelegramUI/Sources/TelegramRootController.swift
+index 6cc7aaa..962163b 100644
+--- a/submodules/TelegramUI/Sources/TelegramRootController.swift
++++ b/submodules/TelegramUI/Sources/TelegramRootController.swift
+@@ -243,7 +243,5 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
+             self?.openChatsController(activateSearch: false)
+         }
+-        if !showNewsTab {
+-            controllers.append(contactsController)
+-        }
++        controllers.append(contactsController)
+         
+         if showCallsTab {
+@@ -325,7 +323,5 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
+         }
+         var controllers: [ViewController] = []
+-        if !showNewsTab {
+-            controllers.append(self.contactsController!)
+-        }
++        controllers.append(self.contactsController!)
+         if showCallsTab {
+             controllers.append(self.callListController!)
+@@ -368,8 +364,13 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
+         let visible = NebulaNavigationPolicy.visibleRootTabs(showContacts: store.showContactsTab, showProfile: store.showProfileTab, showSettings: store.showSettingsTab)
+         var result: [ViewController] = []
+-        for key in store.bottomTabOrder {
++        NebulaNavigationPolicy.newsAvailable = self.nebulaShowNews
++        NebulaNavigationPolicy.callsAvailable = self.nebulaShowCalls
++        for key in NebulaNavigationPolicy.orderedTabs(store.bottomTabOrder) {
+             switch key {
+             case "contacts":
+                 if visible.contains("contacts"), let value = source.first(where: { $0 is ContactsController }) { result.append(value) }
++            case "news":
++                if NebulaNavigationPolicy.showsNews, let value = source.first(where: { $0 is NewsScreen }) { result.append(value) }
++            case "calls":
+                 if let value = source.first(where: { $0 is CallListController }) { result.append(value) }
+             case "chats": if let value = source.first(where: { $0 is ChatListController }) { result.append(value) }
+@@ -381,7 +382,4 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
+             }
+         }
+-        for value in source where !result.contains(where: { $0 === value }) {
+-            result.append(value)
+-        }
+         return result
+     }

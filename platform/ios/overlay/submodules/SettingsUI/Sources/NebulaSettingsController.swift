@@ -44,7 +44,7 @@ private final class NebulaSettingsArguments {
     var openSupport: (() -> Void)?
     var openCommunity: (() -> Void)?
     var openIcons: (() -> Void)?
-    var openBuildInfo: (() -> Void)?
+    var openBuildInfo: ((Bool) -> Void)?
     var openMemory: (() -> Void)?
     var openTransitions: (() -> Void)?
     var openFolderStyle: (() -> Void)?
@@ -83,6 +83,7 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
     case support(String)
     case community(String, EnginePeer?, Int?)
     case icons(String)
+    case updates(String)
     case buildInfo(String)
     case memory(String)
     case transitions(String, String)
@@ -118,7 +119,7 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
             case 11: return 10
             default: return index >= 13 ? 1 : 0
             }
-        case .toolsHeader, .link, .ai, .buildInfo, .memory, .support, .community: return 0
+        case .toolsHeader, .link, .ai, .updates, .buildInfo, .memory, .support, .community: return 0
         case let .chatHeader(section, _): return Int32(section)
         case .widePosts: return 9
         case .stories: return 10
@@ -140,7 +141,7 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
     private var order: Int {
         switch self {
         case .introduction: return -4
-        case let .group(_, index, _, _, _): return [2, 3, 7, 39, 30, 31, 1, 18].firstIndex(of: index) ?? index
+        case let .group(_, index, _, _, _): return [2, 3, 7, 8, 39, 30, 31, 1, 18].firstIndex(of: index) ?? index
         case .category(38, _, _, _): return 48
         case .category(39, _, _, _): return 49
         case .category(40, _, _, _): return 44
@@ -155,6 +156,7 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
         case .ai: return 20
         case .support: return 5
         case .community: return 6
+        case .updates: return 4
         case .buildInfo: return 25
         case .memory: return 24
         case .appearanceHeader: return 30
@@ -165,6 +167,7 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
         case .contacts: return 60
         case let .navigationToggle(key, _, _, _):
             switch key {
+            case "bottom_bar_news": return 59
             case "bottom_bar_profile": return 61
             case "bottom_bar_settings": return 62
             case "tab_labels": return 63
@@ -219,6 +222,7 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
         case .contacts: return 14
         case let .navigationToggle(key, _, _, _):
             switch key {
+            case "bottom_bar_news": return 804
             case "bottom_bar_profile": return 30
             case "bottom_bar_settings": return 31
             case "tab_labels": return 32
@@ -252,6 +256,7 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
             case "header_unread": return 75
             case "message_menu_blur": return 76
             case "login_style": return 77
+            case "profile_phone_blur": return 805
             case "profile_style": return 69
             case "profile_channel": return 60
             case "profile_birthday": return 61
@@ -272,6 +277,7 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
         case .ai: return 15
         case .support: return 53
         case .community: return 54
+        case .updates: return 803
         case .buildInfo: return 23
         case .memory: return 52
         case .widePosts: return 21
@@ -309,7 +315,7 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
              let .hideCounters(title, _, _), let .exportFile(title, _): return title
         case let .link(title):
             return title + " Nebula Link прокси серверы подключение подписки proxy servers connection subscriptions"
-        case let .expressive(title), let .ai(title), let .support(title), let .community(title, _, _), let .icons(title), let .buildInfo(title), let .memory(title), let .clearHistory(title),
+        case let .expressive(title), let .ai(title), let .support(title), let .community(title, _, _), let .icons(title), let .updates(title), let .buildInfo(title), let .memory(title), let .clearHistory(title),
              let .importFile(title): return title
         default: return nil
         }
@@ -338,17 +344,10 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
             dateTimeFormat: presentationData.dateTimeFormat)
 
         func disclosure(_ title: String, _ detail: String, _ symbol: String, _ action: (() -> Void)?) -> ListViewItem {
-            // Reserve the trailing pill for short selected values. Descriptions keep the full row width.
-            let setting: Bool
-            switch self {
-            case .category(38, _, _, _), .category(40, _, _, _), .folderStyle, .transitions, .glass: setting = true
-            default: setting = false
-            }
-            let badge = setting && !detail.isEmpty && detail.count <= 14 && title.count + detail.count < 30
             return ItemListDisclosureItem(presentationData: controlData, systemStyle: .legacy,
                 icon: NebulaSettingsStyle.icon(symbol: symbol, prominent: true), title: title,
                 titleFont: .bold,
-                label: detail, labelStyle: badge ? .semitransparentBadge(presentationData.theme.list.itemAccentColor) : .multilineDetailText, sectionId: section,
+                label: detail, labelStyle: .multilineDetailText, sectionId: section,
                 style: .blocks, action: action)
         }
         switch self {
@@ -393,17 +392,17 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
         case let .chatHeader(_, text), let .header(text), let .transferHeader(text), let .toolsHeader(text), let .appearanceHeader(text):
             return ItemListSectionHeaderItem(presentationData: controlData, text: text, sectionId: section)
         case let .hideCounters(title, value, enabled):
-            return ItemListSwitchItem(presentationData: controlData, systemStyle: .legacy, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: arguments.update)
+            return ItemListSwitchItem(presentationData: controlData, systemStyle: .legacy, title: title, value: value, enabled: enabled, maximumNumberOfLines: 0, sectionId: section, style: .blocks, updated: arguments.update)
         case let .folderStyle(title, detail):
             return disclosure(title, detail, "folder", { arguments.openFolderStyle?() })
         case let .footer(text), let .transferFooter(text):
             return ItemListTextItem(presentationData: presentationData, text: .markdown(text), sectionId: section)
         case let .widePosts(title, value, enabled):
-            return ItemListSwitchItem(presentationData: controlData, systemStyle: .legacy, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: { arguments.updateKey?("wide_posts", $0) })
+            return ItemListSwitchItem(presentationData: controlData, systemStyle: .legacy, title: title, value: value, enabled: enabled, maximumNumberOfLines: 0, sectionId: section, style: .blocks, updated: { arguments.updateKey?("wide_posts", $0) })
         case let .stories(title, value, enabled):
-            return ItemListSwitchItem(presentationData: controlData, systemStyle: .legacy, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: { arguments.updateKey?("show_stories", $0) })
+            return ItemListSwitchItem(presentationData: controlData, systemStyle: .legacy, title: title, value: value, enabled: enabled, maximumNumberOfLines: 0, sectionId: section, style: .blocks, updated: { arguments.updateKey?("show_stories", $0) })
         case let .history(title, value, enabled):
-            return ItemListSwitchItem(presentationData: controlData, systemStyle: .legacy, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: { arguments.updateKey?("settings_search_history", $0) })
+            return ItemListSwitchItem(presentationData: controlData, systemStyle: .legacy, title: title, value: value, enabled: enabled, maximumNumberOfLines: 0, sectionId: section, style: .blocks, updated: { arguments.updateKey?("settings_search_history", $0) })
         case let .clearHistory(title):
             return ItemListActionItem(presentationData: presentationData, systemStyle: .legacy, title: title, kind: .generic, alignment: .natural, sectionId: section, style: .blocks, action: { arguments.clearHistory?() })
         case let .expressive(title):
@@ -412,16 +411,18 @@ private enum NebulaSettingsEntry: ItemListNodeEntry {
             return disclosure(title, ru ? "Провайдер, модель и инструкции" : "Provider, model and instructions", "sparkles", { arguments.openAi?() })
         case let .icons(title):
             return disclosure(title, ru ? "Выбрать иконку NebulaGram" : "Choose a NebulaGram icon", "app", { arguments.openIcons?() })
+        case let .updates(title):
+            return disclosure(title, NebulaUpdateCheck.channel(ru), "arrow.triangle.2.circlepath", { arguments.openBuildInfo?(true) })
         case let .buildInfo(title):
-            return disclosure(title, ru ? "Версия, основа и архитектура" : "Version, source and architecture", "info.circle", { arguments.openBuildInfo?() })
+            return disclosure(title, ru ? "Версия, основа и архитектура" : "Version, source and architecture", "info.circle", { arguments.openBuildInfo?(false) })
         case let .memory(title):
             return disclosure(title, ru ? "Состояние памяти приложения" : "App memory status", "memorychip", { arguments.openMemory?() })
         case let .transitions(title, detail):
             return disclosure(title, detail, "square.on.square", { arguments.openTransitions?() })
         case let .contacts(title, value, enabled):
-            return ItemListSwitchItem(presentationData: controlData, systemStyle: .legacy, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: { arguments.updateKey?("bottom_bar_contacts", $0) })
+            return ItemListSwitchItem(presentationData: controlData, systemStyle: .legacy, title: title, value: value, enabled: enabled, maximumNumberOfLines: 0, sectionId: section, style: .blocks, updated: { arguments.updateKey?("bottom_bar_contacts", $0) })
         case let .navigationToggle(key, title, value, enabled):
-            return ItemListSwitchItem(presentationData: controlData, systemStyle: .legacy, title: title, value: value, enabled: enabled, sectionId: section, style: .blocks, updated: { arguments.updateKey?(key, $0) })
+            return ItemListSwitchItem(presentationData: controlData, systemStyle: .legacy, title: title, value: value, enabled: enabled, maximumNumberOfLines: 0, sectionId: section, style: .blocks, updated: { arguments.updateKey?(key, $0) })
         case let .navigation(title, detail):
             return disclosure(title, detail, "rectangle.bottomthird.inset.filled", { arguments.openNavigation?() })
         case let .glass(title, detail):
@@ -446,7 +447,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
     let writeFailed = ValuePromise(false, ignoreRepeated: true)
     let searchQuery = ValuePromise(search, ignoreRepeated: true)
     let iconChoice = ValuePromise(UIApplication.shared.alternateIconName ?? "", ignoreRepeated: true)
-    let pinnedSearch = page == 0 ? NebulaDirectorySearch(frame: .zero) : nil
+    let pinnedSearch = [0, 2, 3, 7, 8, 30].contains(page) && (page == 0 || search.isEmpty) ? NebulaDirectorySearch(frame: .zero) : nil
     if let pinnedSearch {
         pinnedSearch.searchBarStyle = .minimal
         pinnedSearch.autocorrectionType = .no
@@ -493,17 +494,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
         let modes = ru ? ["Автоматически", "Полное", "Облегчённое"] : ["Automatic", "Full", "Light"]
         let transitionModes = ru ? ["Стандартная", "Системная", "Spring"] : ["Standard", "System", "Spring"]
         let folderModes = ru ? ["Названия", "Только значки", "Значки и названия"] : ["Titles", "Icons only", "Icons and titles"]
-        let firstTab = store.bottomTabOrder.first(where: {
-            switch $0 {
-            case "contacts": return store.showContactsTab
-            case "settings": return store.showSettingsTab
-            case "profile": return store.showProfileTab
-            default: return true
-            }
-        }) ?? "chats"
-        let tabName = firstTab == "contacts" ? (ru ? "Контакты" : "Contacts")
-            : firstTab == "settings" ? (ru ? "Настройки" : "Settings")
-            : firstTab == "profile" ? (ru ? "Профиль" : "Profile") : (ru ? "Чаты" : "Chats")
+        let tabName = NebulaTabOrderController.name(NebulaNavigationPolicy.activeTabs(store).first ?? "chats", ru)
         let footer = ru
             ? "Скрывает числа на вкладках. Уведомления останутся."
             : "Hides numbers on tabs. Notifications remain active."
@@ -540,13 +531,14 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
             .category(40, ru ? "Стиль нижней панели" : "Tab bar style", NebulaPlaybackLook.dock.labels(ru)[NebulaPlaybackLook.dock.value], "rectangle.bottomthird.inset.filled"),
             .category(38, ru ? "Анимация загрузки" : "Loading animation", mediaStyle.title(russian: ru), "arrow.down.circle"),
             .navigation(ru ? "Порядок нижних вкладок" : "Bottom tab order", (ru ? "Сначала: " : "First: ") + tabName),
+            .navigationToggle("bottom_bar_news", ru ? "Лента новостей" : "News feed", NebulaNavigationPolicy.showsNews, true),
             .contacts(ru ? "Контакты на нижней панели" : "Contacts in bottom bar", store.showContactsTab, !store.hasLoadError),
             .navigationToggle("bottom_bar_profile", ru ? "Профиль на нижней панели" : "Profile in bottom bar", store.showProfileTab, !store.hasLoadError),
             .navigationToggle("bottom_bar_settings", ru ? "Настройки на нижней панели" : "Settings in bottom bar", store.showSettingsTab, !store.hasLoadError && store.showProfileTab),
             .navigationToggle("tab_labels", ru ? "Подписи вкладок" : "Tab labels", store.showTabLabels, !store.hasLoadError),
             .navigationToggle("compact_bottom_bar", ru ? "Компактная нижняя панель" : "Compact bottom bar", store.compactBottomBar, !store.hasLoadError),
             .navigationToggle("hide_home_camera", ru ? "Скрыть камеру на главной" : "Hide camera on home", store.hideHomeCamera, !store.hasLoadError),
-            .navigationToggle("media_ambient", ru ? "Свечение за фото в просмотрщике" : "Glow behind photos in the viewer", store.mediaAmbient, !store.hasLoadError),
+            .navigationToggle("media_ambient", ru ? "Свечение за фото" : "Glow behind photos", store.mediaAmbient, !store.hasLoadError),
             .navigationToggle("tabs_hide_on_scroll", ru ? "Скрывать панель при прокрутке чатов" : "Hide the bar while scrolling chats", NebulaTabScroll.enabled(), true),
             .navigationToggle("home_nebulalink", ru ? "NebulaLink на главной" : "NebulaLink on home", NebulaHomeLink.enabled(), true),
             .navigationToggle("hide_home_compose", ru ? "Скрыть кнопку нового чата" : "Hide new-chat button", store.hideHomeCompose, !store.hasLoadError),
@@ -572,6 +564,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
             .navigationToggle("floating_chat_header_v2", ru ? "Стеклянная шапка чата" : "Glass chat header", store.floatingChatHeader, !store.hasLoadError),
             .navigationToggle("header_unread", ru ? "Счётчик в шапке чата" : "Unread badge in chat header", store.headerUnread, !store.hasLoadError),
             .navigationToggle("message_menu_blur", ru ? "Размывать фон меню сообщения" : "Blur message-menu background", store.messageMenuBlur, !store.hasLoadError),
+            .navigationToggle("profile_phone_blur", ru ? "Размывать номер телефона" : "Blur phone number", NebulaMessagePreferences.shared.enabled("hide_profile_phone"), true),
             .navigationToggle("profile_style", ru ? "Оформление профиля" : "Profile styling", store.profileStyle, !store.hasLoadError),
             .navigationToggle("profile_channel", ru ? "Канал" : "Channel", store.profileChannel, !store.hasLoadError),
             .navigationToggle("profile_birthday", ru ? "День рождения" : "Birthday", store.profileBirthday, !store.hasLoadError),
@@ -612,6 +605,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
             .category(30, ru ? "ИИ и аудио" : "AI and audio", ru ? "Ассистент, перевод и голоса" : "Assistant, translation and voices", "sparkles"),
             .category(31, ru ? "Аккаунты" : "Accounts", ru ? "Поиск, порядок и переключение" : "Search, order and switching", "person.2"),
             .category(32, ru ? "Аудио и голоса" : "Audio and voices", ru ? "Расшифровка, Aa и озвучивание" : "Transcription, Aa and speech", "waveform"),
+            .updates(ru ? "Проверить обновления" : "Check for updates"),
             .buildInfo(ru ? "О сборке" : "Build information"),
             .memory(ru ? "Память приложения" : "App memory")
         ]
@@ -638,7 +632,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
             switch entry {
             case .navigation, .contacts, .category(4, _, _, _), .category(40, _, _, _): return true
             case let .navigationToggle(key, _, _, _):
-                return ["bottom_bar", "bottom_bar_profile", "bottom_bar_settings", "tab_labels", "compact_bottom_bar",
+                return ["bottom_bar", "bottom_bar_news", "bottom_bar_profile", "bottom_bar_settings", "tab_labels", "compact_bottom_bar",
                     "hide_home_camera", "hide_home_compose", "home_nebulalink", "tabs_hide_on_scroll"].contains(key)
             default: return false
             }
@@ -669,7 +663,8 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
                 .chatHeader(20, ru ? "Интерфейс" : "Interface"),
                 .group(20, 2, ru ? "Оформление" : "Appearance", ru ? "Тема, стекло, значки и анимации" : "Theme, glass, icons and motion", "paintpalette"),
                 .group(20, 3, ru ? "Чаты" : "Chats", ru ? "Шапка, пузыри, поле ввода и меню сообщений" : "Header, bubbles, composer and message menu", "bubble.left"),
-                .group(20, 7, ru ? "Навигация" : "Navigation", ru ? "Нижняя панель и папки" : "Bottom bar and folders", "rectangle.bottomthird.inset.filled"),
+                .group(20, 8, ru ? "Профиль" : "Profile", ru ? "Размытие номера, аватар и фон" : "Phone blur, avatar and background", "person.crop.circle"),
+                .group(20, 7, ru ? "Нижняя панель и папки" : "Bottom bar and folders", ru ? "Лента новостей, порядок и вид вкладок" : "News feed, tab order and style", "rectangle.bottomthird.inset.filled"),
                 .chatHeader(21, ru ? "Медиа и помощники" : "Media and assistants"),
                 .group(21, 39, ru ? "Плеер и мини-плеер" : "Player and mini player", ru ? "Обложка, кнопки и жесты" : "Artwork, controls and gestures", "music.note"),
                 .group(21, 30, ru ? "ИИ и перевод" : "AI and translation", ru ? "Ассистент, перевод, расшифровка и голоса" : "Assistant, translation, transcription and voices", "sparkles"),
@@ -694,7 +689,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
             }
         } else {
             entries = entries.filter { entry in
-                if case .search = entry { return true }
+                if case .search = entry { return pinnedSearch == nil && searching }
                 switch page {
                 case 1:
                     if case .category(19, _, _, _) = entry { return true }
@@ -712,7 +707,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
                 case 7: return isNavigationOption(entry)
                 case 8: return entry.section == 5
                 case 18:
-                    switch entry { case .support, .community, .buildInfo: return true; default: return false }
+                    switch entry { case .support, .community, .updates, .buildInfo: return true; default: return false }
                 default: return false
                 }
             }
@@ -729,7 +724,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
             }
         }
         if page != 0 && !searching {
-            let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+            let appVersion = NebulaUpdateCheck.productVersion
             let appBuild = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
             let descriptions: [Int: (String, String, String)] = [
                 1: ("gearshape", ru ? "Основные" : "General", ru ? "Настройте поведение приложения" : "Make the app work your way"),
@@ -779,7 +774,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
             3: ("Чаты и инструменты", "Chats and tools"),
             4: ("Папки", "Folders"),
             6: ("Перенос настроек", "Transfer"),
-            7: ("Навигация", "Navigation"),
+            7: ("Нижняя панель и папки", "Bottom bar and folders"),
             8: ("Профиль", "Profile"),
             18: ("О приложении", "About"),
             30: ("ИИ и перевод", "AI and translation")
@@ -998,6 +993,16 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
             nebulaSettingsController(context: context, page: index))
     }
     arguments.updateKey = { key, value in
+        if key == "profile_phone_blur" {
+            NebulaMessagePreferences.shared.set("hide_profile_phone", value)
+            store.refreshPresentation()
+            return
+        }
+        if key == "bottom_bar_news" {
+            NebulaNavigationPolicy.showsNews = value
+            store.refreshPresentation()
+            return
+        }
         if key == "home_nebulalink" { NebulaHomeLink.setEnabled(value); return }
         if key == "tabs_hide_on_scroll" { NebulaTabScroll.setEnabled(value); return }
         do { try store.set(.boolean(value), for: key);writeFailed.set(false) }
@@ -1018,18 +1023,10 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
         controller.present(UINavigationController(rootViewController: nebulaLinkController(context: context, russian: ru)), animated: true)
     }
     arguments.openNavigation = { [weak controller] in
-        guard let controller = controller else { return }
-        let ru = context.sharedContext.currentPresentationData.with { $0 }.strings.baseLanguageCode.hasPrefix("ru")
-        let keys = ["chats", "contacts", "settings", "profile"]
-        NebulaChoiceController.show(from: controller, title: ru ? "Первой показывать" : "Show first",
-            choices: ru ? ["Чаты", "Контакты", "Настройки", "Профиль"] : ["Chats", "Contacts", "Settings", "Profile"],
-            selected: keys.firstIndex(of: store.bottomTabOrder.first ?? "chats"),
-            detail: ru ? "Звонки остаются рядом с контактами." : "Calls remain next to Contacts.", russian: ru,
-            theme: context.sharedContext.currentPresentationData.with { $0 }.theme) { index in
-                var order = store.bottomTabOrder; order.removeAll { $0 == keys[index] }; order.insert(keys[index], at: 0)
-                do { try store.set(.string(order.joined(separator: ",")), for: "bottom_bar_order"); writeFailed.set(false) }
-                catch { writeFailed.set(true) }
-            }
+        guard let controller, controller.presentedViewController == nil else { return }
+        let data = context.sharedContext.currentPresentationData.with { $0 }
+        let editor = NebulaTabOrderController(theme: data.theme, russian: data.strings.baseLanguageCode.lowercased().hasPrefix("ru"))
+        controller.present(UINavigationController(rootViewController: editor), animated: true)
     }
     arguments.openGlass = { [weak controller] in
         guard let controller = controller, controller.presentedViewController == nil else { return }
@@ -1050,7 +1047,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
             russian: presentation.strings.baseLanguageCode.lowercased().hasPrefix("ru"),
             theme: presentation.theme, context: context, openCommunity: { [weak controller] id in
                 controller?.dismiss(animated: true, completion: { [weak controller] in
-                    (controller?.navigationController as? NavigationController)?.pushViewController(context.sharedContext.makeCommunityViewScreen(context: context, communityId: id, mode: .sheet))
+                    (controller?.navigationController as? NavigationController)?.pushViewController(context.sharedContext.makeCommunityViewScreen(context: context, communityId: id, mode: .fullscreen))
                 })
             })), animated: true)
     }
@@ -1058,7 +1055,7 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
         guard let controller else { return }
         guard let peer = communityPeer else { communityReload.set(0); return }
         (controller.navigationController as? NavigationController)?.pushViewController(
-            context.sharedContext.makeCommunityViewScreen(context: context, communityId: peer.id, mode: .sheet))
+            context.sharedContext.makeCommunityViewScreen(context: context, communityId: peer.id, mode: .fullscreen))
     }
     arguments.openIcons = { [weak controller] in
         guard let controller = controller, controller.presentedViewController == nil else { return }
@@ -1068,10 +1065,10 @@ public func nebulaSettingsController(context: AccountContext, page: Int = 0, sea
         picker.didChange = { iconChoice.set(UIApplication.shared.alternateIconName ?? "") }
         controller.present(UINavigationController(rootViewController: picker), animated: true)
     }
-    arguments.openBuildInfo = { [weak controller] in
+    arguments.openBuildInfo = { [weak controller] check in
         guard let controller = controller, controller.presentedViewController == nil else { return }
         let ru = context.sharedContext.currentPresentationData.with { $0 }.strings.baseLanguageCode.lowercased().hasPrefix("ru")
-        controller.present(UINavigationController(rootViewController: NebulaBuildInfoController(context: context, russian: ru)), animated: true)
+        controller.present(UINavigationController(rootViewController: NebulaBuildInfoController(context: context, russian: ru, checkOnOpen: check)), animated: true)
     }
     arguments.openMemory = { [weak controller] in
         guard let controller = controller, controller.presentedViewController == nil else { return }

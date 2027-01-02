@@ -13,7 +13,12 @@ public final class NebulaBuildInfoController: UITableViewController {
     private let sourceVersion = "13.5"
     private let sourceRevision = "4334a025cfdfcbf10ed5d98d5f07914797e7c19f"
 
-    public init(context: AccountContext, russian: Bool) {
+    private var updateTask: URLSessionDataTask?
+    private var checkOnOpen: Bool
+    private lazy var refreshButton = UIBarButtonItem(barButtonSystemItem: .refresh, target: self, action: #selector(refresh))
+
+    public init(context: AccountContext, russian: Bool, checkOnOpen: Bool = false) {
+        self.checkOnOpen = checkOnOpen
         self.context = context
         self.theme = context.sharedContext.currentPresentationData.with { $0 }.theme
         self.russian = russian
@@ -23,6 +28,7 @@ public final class NebulaBuildInfoController: UITableViewController {
 
     public override func viewDidLoad() {
         super.viewDidLoad()
+        navigationItem.rightBarButtonItem = refreshButton
         title = russian ? "О сборке" : "Build information"
         NebulaSettingsStyle.apply(theme: theme, to: self)
         navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .close, target: self, action: #selector(close))
@@ -34,9 +40,70 @@ public final class NebulaBuildInfoController: UITableViewController {
     public override func viewWillDisappear(_ animated: Bool) { super.viewWillDisappear(animated); hero.setPageVisible(false) }
     @objc private func close() { dismiss(animated: true) }
 
+    private func checkForUpdates() {
+        guard updateTask == nil else { return }
+        #if targetEnvironment(simulator)
+        let current = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+        #endif
+        let activity = UIActivityIndicatorView(style: .medium)
+        activity.startAnimating()
+        navigationItem.rightBarButtonItem = UIBarButtonItem(customView: activity)
+        let task = URLSession.shared.dataTask(with: NebulaUpdateCheck.request()) { [weak self] data, response, _ in
+            var result: NebulaUpdateCheck.Result?
+            if let data, (response as? HTTPURLResponse)?.statusCode == 200 {
+                #if targetEnvironment(simulator)
+                result = NebulaUpdateCheck.simulatorResult(data, current: Int(current) ?? 0)
+                #else
+                result = NebulaUpdateCheck.releaseResult(data, current: NebulaUpdateCheck.productVersion)
+                #endif
+            }
+            DispatchQueue.main.async { [weak self, result] in
+                guard let self, self.viewIfLoaded?.window != nil else { return }
+                self.updateTask = nil
+                self.navigationItem.rightBarButtonItem = self.refreshButton
+                self.showResult(result)
+            }
+        }
+        updateTask = task
+        task.resume()
+    }
+
+    @objc private func refresh() { checkForUpdates() }
+
+    private func showResult(_ result: NebulaUpdateCheck.Result?) {
+        let ru = russian
+        let title: String
+        let detail: String
+        if let result {
+            title = result.newer ? (ru ? "Доступно обновление" : "Update available") : (ru ? "Установлена актуальная версия" : "Up to date")
+            detail = NebulaUpdateCheck.channel(ru) + " · " + result.version
+        } else {
+            title = ru ? "Не удалось проверить обновления" : "Could not check for updates"
+            detail = ru ? "Проверьте подключение или повторите попытку позже" : "Check your connection or try again later"
+        }
+        let alert = UIAlertController(title: title, message: detail, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .cancel))
+        if let result, let url = URL(string: result.page) {
+            alert.addAction(UIAlertAction(title: ru ? "Открыть на GitHub" : "Open on GitHub", style: .default) { _ in
+                UIApplication.shared.open(url)
+            })
+        }
+        present(alert, animated: true)
+    }
+
+    public override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        if checkOnOpen {
+            checkOnOpen = false
+            checkForUpdates()
+        }
+    }
+
+    deinit { updateTask?.cancel() }
+
     private var rows: [(String, String)] {
         let info = Bundle.main.infoDictionary ?? [:]
-        let version = info["CFBundleShortVersionString"] as? String ?? "—"
+        let version = info["CFBundleShortVersionString"] as? String ?? sourceVersion
         let number = info["CFBundleVersion"] as? String ?? "—"
         #if arch(arm64)
         let architecture = "arm64"
@@ -46,11 +113,11 @@ public final class NebulaBuildInfoController: UITableViewController {
         let architecture = "unknown"
         #endif
         var values = [
-            (russian ? "Приложение" : "Application", "NebulaGram \(version)"),
-            (russian ? "Канал сборки" : "Release channel", "Stable"),
+            (russian ? "Приложение" : "Application", "NebulaGram \(NebulaUpdateCheck.productVersion)"),
+            (russian ? "Канал сборки" : "Release channel", NebulaUpdateCheck.channel(russian)),
             (russian ? "Номер сборки" : "Build number", number),
             (russian ? "Архитектура" : "Architecture", architecture),
-            (russian ? "Основа" : "Based on", "Telegram iOS \(sourceVersion)"),
+            (russian ? "Основа" : "Based on", "Telegram iOS \(version)"),
             (russian ? "Версия исходного кода" : "Source revision", sourceRevision)
         ]
         if let date = info["NebulaBuildDate"] as? String, !date.isEmpty {

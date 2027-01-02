@@ -9,6 +9,94 @@ index cc1b910..48d0619 100644
 +#if defined(__aarch64__) || defined(__x86_64__)
      #define AS_USE_OS_LOCK true
  #else
+diff --git a/submodules/SettingsUI/Sources/NebulaLocalTranscription.swift b/submodules/SettingsUI/Sources/NebulaLocalTranscription.swift
+index d27e143..befe5c4 100644
+--- a/submodules/SettingsUI/Sources/NebulaLocalTranscription.swift
++++ b/submodules/SettingsUI/Sources/NebulaLocalTranscription.swift
+@@ -108,5 +108,5 @@ private final class NebulaLocalSpeechRequest {
+                 }
+             }
+-        }, onCancel: { Task { @MainActor [weak self] in self?.finish(.failure(CancellationError())) } })
++        }, onCancel: { Task<Void, Never> { @MainActor [weak self] in self?.finish(.failure(CancellationError())) } })
+     }
+     private func finish(_ result: Result<String, Error>) {
+diff --git a/submodules/TelegramUI/Components/Chat/ChatInputDictation/Sources/ChatInputDictationAppleRecognizers.swift b/submodules/TelegramUI/Components/Chat/ChatInputDictation/Sources/ChatInputDictationAppleRecognizers.swift
+index d551311..ced3db3 100644
+--- a/submodules/TelegramUI/Components/Chat/ChatInputDictation/Sources/ChatInputDictationAppleRecognizers.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatInputDictation/Sources/ChatInputDictationAppleRecognizers.swift
+@@ -585,5 +585,5 @@ final class AnalyzerRecognizer: DictationRecognizing, @unchecked Sendable {
+             self.inputContinuation.finish()
+             let analyzer = self.analyzer
+-            Task {
++            Task<Void, Never> {
+                 try? await analyzer.finalizeAndFinishThroughEndOfInput()
+             }
+diff --git a/submodules/TelegramUI/Sources/SharedAccountContext.swift b/submodules/TelegramUI/Sources/SharedAccountContext.swift
+index 6182073..0dd2a76 100644
+--- a/submodules/TelegramUI/Sources/SharedAccountContext.swift
++++ b/submodules/TelegramUI/Sources/SharedAccountContext.swift
+@@ -4861,5 +4861,5 @@ public final class SharedAccountContextImpl: SharedAccountContext {
+                 return
+             }
+-            Task { @MainActor [weak self] in
++            Task<Void, Never> { @MainActor [weak self] in
+                 self?.pushPeerInfoController(context: context, peer: peer, avatarInitiallyExpanded: peer.smallProfileImage != nil, push: { infoController in
+                     if let navigationController = self?.mainWindow?.viewController as? NavigationController {
+diff --git a/submodules/WalletContext/Sources/WalletContextImpl.swift b/submodules/WalletContext/Sources/WalletContextImpl.swift
+index 2d3d61a..c7efd51 100644
+--- a/submodules/WalletContext/Sources/WalletContextImpl.swift
++++ b/submodules/WalletContext/Sources/WalletContextImpl.swift
+@@ -1128,5 +1128,5 @@ actor WalletContextImpl {
+         case .confirmed, .replaced, .sequenceNumberConsumed, .expired, .superseded, .failed, .cancelled:
+             let generation = self.activationGeneration
+-            Task { [weak self] in
++            Task<Void, Never> { [weak self] in
+                 await self?.performKeyRotationReconciliation(send: send, generation: generation)
+             }
+diff --git a/submodules/WalletContext/Sources/WalletEngineRuntime.swift b/submodules/WalletContext/Sources/WalletEngineRuntime.swift
+index a75f07f..0141f8a 100644
+--- a/submodules/WalletContext/Sources/WalletEngineRuntime.swift
++++ b/submodules/WalletContext/Sources/WalletEngineRuntime.swift
+@@ -1567,5 +1567,5 @@ actor WalletEngineRuntime {
+             await operationTask.value
+         }, onCancel: { [weak self] in
+-            Task {
++            Task<Void, Never> {
+                 await self?.cancelActiveFfiOperation(id: operationId, cancellation: cancellation)
+             }
+diff --git a/submodules/WalletContext/Sources/WalletStoredState.swift b/submodules/WalletContext/Sources/WalletStoredState.swift
+index f4ef2c5..e8b05b4 100644
+--- a/submodules/WalletContext/Sources/WalletStoredState.swift
++++ b/submodules/WalletContext/Sources/WalletStoredState.swift
+@@ -428,5 +428,5 @@ actor WalletStoredStateWriter {
+             }
+         )).start(completed: { [weak self] in
+-            Task {
++            Task<Void, Never> {
+                 await self?.writingCompleted(revision: revision)
+             }
+diff --git a/submodules/WalletContext/Sources/WalletStreaming.swift b/submodules/WalletContext/Sources/WalletStreaming.swift
+index 722576f..e22d825 100644
+--- a/submodules/WalletContext/Sources/WalletStreaming.swift
++++ b/submodules/WalletContext/Sources/WalletStreaming.swift
+@@ -1313,5 +1313,5 @@ actor WalletToncenterStreamingClient {
+         self.continuation = continuation
+         continuation.onTermination = { [weak self] _ in
+-            Task { await self?.stop() }
++            Task<Void, Never> { await self?.stop() }
+         }
+         self.pump = Task { [weak self] in
+diff --git a/submodules/WalletContext/Sources/WalletTonConnect.swift b/submodules/WalletContext/Sources/WalletTonConnect.swift
+index 3f2d5d2..8df924a 100644
+--- a/submodules/WalletContext/Sources/WalletTonConnect.swift
++++ b/submodules/WalletContext/Sources/WalletTonConnect.swift
+@@ -557,5 +557,5 @@ extension WalletContextImpl {
+                 if active.session?.isActive == true { throw TonConnectFailure.handledElsewhere }
+                 let deadline = Date().addingTimeInterval(30)
+-                let reconcile = Task { [weak self] in await self?.reconcileTonConnectSession(session.id) }
++                let reconcile = Task<Void, Never> { [weak self] in await self?.reconcileTonConnectSession(session.id) }
+                 defer { reconcile.cancel() }
+                 while active.session?.manifest == nil && active.session?.manifestError == nil && !active.wantsRejection {
 diff --git a/submodules/ffmpeg/BUILD b/submodules/ffmpeg/BUILD
 index b5f95d5..b3791cf 100644
 --- a/submodules/ffmpeg/BUILD

@@ -5,6 +5,12 @@ import Foundation
 /// so the user still recognises which number it is; tapping the row opens
 /// Telegram's own phone actions, which show the full number.
 public enum NebulaPhoneMask {
+    /// Display only. The original value remains with the native phone actions.
+    public static func display(_ formatted: String) -> String {
+        guard NebulaMessagePreferences.shared.enabled("hide_profile_phone") else { return formatted }
+        return String(formatted.map { $0.isNumber ? "•" : $0 })
+    }
+
     public static func mask(_ formatted: String) -> String {
         let digits = formatted.filter { $0.isNumber }.count
         guard digits > 4 else { return String(formatted.map { $0.isNumber ? "•" : $0 }) }

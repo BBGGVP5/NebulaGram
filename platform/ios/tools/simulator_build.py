@@ -31,6 +31,8 @@ def prepare_simulator(tree):
     if not any(lib.get('SupportedPlatformVariant') == 'simulator' and lib['SupportedPlatform'] == 'ios'
                and 'x86_64' in lib['SupportedArchitectures'] for lib in slices):
         raise ValueError('Missing x86_64 simulator slice in NebulaLink')
+    # Includes explicit Void tasks to avoid the optional async completion
+    # context mismatch on Intel Simulator after authorization.
     patch = native.ROOT / 'platform/ios/build-patches/simulator-x86_64.patch'
     native.run('git', '-C', tree, 'apply', '--check', patch)
     native.run('git', '-C', tree, 'apply', patch)

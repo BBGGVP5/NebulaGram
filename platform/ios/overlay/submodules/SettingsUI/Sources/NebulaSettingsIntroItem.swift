@@ -164,18 +164,23 @@ private final class NebulaMotionSample: UIView {
             let image = UIImageView(image: UIImage(systemName: glyph))
             image.tintColor = theme.list.itemAccentColor
             image.contentMode = .center
-            image.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            image.translatesAutoresizingMaskIntoConstraints = false
             page.addSubview(image)
+            NSLayoutConstraint.activate([
+                image.centerXAnchor.constraint(equalTo: page.centerXAnchor),
+                image.centerYAnchor.constraint(equalTo: page.centerYAnchor)
+            ])
             screen.addSubview(page)
         }
     }
     required init?(coder: NSCoder) { fatalError() }
     override func layoutSubviews() {
         super.layoutSubviews()
-        screen.frame = CGRect(x: bounds.midX - 44, y: 0, width: 88, height: 40)
+        let width = min(bounds.width, 140)
+        screen.frame = CGRect(x: (bounds.width - width) * 0.5, y: 0, width: width, height: bounds.height)
         list.bounds = screen.bounds
         chat.bounds = screen.bounds
-        list.center = CGPoint(x: 44, y: 20)
+        list.center = CGPoint(x: screen.bounds.midX, y: screen.bounds.midY)
         chat.center = list.center
         if chat.layer.animationKeys()?.isEmpty != false { reset() }
     }

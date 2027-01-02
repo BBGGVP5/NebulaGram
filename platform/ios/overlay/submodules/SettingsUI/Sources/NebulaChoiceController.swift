@@ -56,13 +56,15 @@ final class NebulaChoiceController: UITableViewController, UISearchResultsUpdati
         }
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = 60
-        tableView.sectionHeaderHeight = 12
-        tableView.sectionFooterHeight = 12
+        tableView.sectionHeaderHeight = UITableView.automaticDimension
+        tableView.sectionFooterHeight = UITableView.automaticDimension
+        tableView.estimatedSectionFooterHeight = detail == nil ? 0 : 44
+        if #available(iOS 15.0, *) { tableView.sectionHeaderTopPadding = 0 }
         navigationItem.leftBarButtonItem = UIBarButtonItem(title: ru ? "Отмена" : "Cancel", style: .plain, target: self, action: #selector(close))
     }
     @objc private func close() { dismiss(animated: true) }
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { indices(section).count }
-    override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? { detail }
+    override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? { section == tableView.numberOfSections - 1 ? detail : nil }
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let index = indices(indexPath.section)[indexPath.row]
         let cell = UITableViewCell(style: subtitles.isEmpty ? .default : .subtitle, reuseIdentifier: nil)
@@ -114,7 +116,7 @@ final class NebulaChoiceController: UITableViewController, UISearchResultsUpdati
             navigation.navigationBar.standardAppearance = appearance
             navigation.navigationBar.scrollEdgeAppearance = appearance
         }
-        if #available(iOS 15.0, *), UIDevice.current.userInterfaceIdiom == .phone, choices.count >= 5, !searchable {
+        if #available(iOS 15.0, *), UIDevice.current.userInterfaceIdiom == .phone, !searchable {
             navigation.modalPresentationStyle = .pageSheet
             if let sheet = navigation.sheetPresentationController {
                 if #available(iOS 16.0, *) {
@@ -131,7 +133,7 @@ final class NebulaChoiceController: UITableViewController, UISearchResultsUpdati
             navigation.modalPresentationStyle = .custom
             navigation.transitioningDelegate = controller.popupTransition
         }
-        navigation.preferredContentSize = CGSize(width: 390, height: min(620, CGFloat(choices.count) * 64 + (searchable ? 190 : 100)))
+        navigation.preferredContentSize = CGSize(width: 390, height: min(620, CGFloat(choices.count) * 56 + (searchable ? 190 : 100) + (detail == nil ? 0 : 58)))
         host.present(navigation, animated: true)
     }
 }
