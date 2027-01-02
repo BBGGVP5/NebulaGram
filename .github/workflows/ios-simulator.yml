@@ -30,13 +30,14 @@ jobs:
       - name: Prepare Telegram, NebulaGram and NebulaLink
         run: python platform/ios/tools/native-build.py prepare --destination "$NEBULA_IOS_TREE"
       - name: Build and verify the full simulator application
+        id: package
         env:
           TELEGRAM_APP_ID: ${{ secrets.TELEGRAM_APP_ID }}
           TELEGRAM_APP_HASH: ${{ secrets.TELEGRAM_APP_HASH }}
         run: python platform/ios/tools/simulator_build.py --tree "$NEBULA_IOS_TREE" --output "$GITHUB_WORKSPACE/sim-output" --build-number "$GITHUB_RUN_NUMBER"
       - uses: actions/upload-artifact@v4
         with:
-          name: NebulaGram-iOS-Simulator-x86_64
+          name: ${{ steps.package.outputs.artifact }}
           retention-days: 7
           if-no-files-found: error
           compression-level: 0

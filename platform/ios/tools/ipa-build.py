@@ -161,6 +161,16 @@ def output_filename(versions, build_number, *, simulator=False):
     return f"NebulaGram-{versions['nebula']}-TG-{versions['app']}-b{build_number}-{suffix}"
 
 
+def write_build_result(destination, report):
+    (destination / 'build-result.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+    # Keep the outer Actions ZIP in sync with the validated package inside.
+    if output := os.environ.get('GITHUB_OUTPUT'):
+        package = Path(report['filename'])
+        suffix = 'ipa' if package.suffix == '.ipa' else 'bundle'
+        with open(output, 'a', encoding='utf-8') as stream:
+            print(f'artifact={package.stem}-{suffix}', file=stream)
+
+
 def build(tree, destination, jobs, bundle_id, build_number, *, simulator=False):
     config_values = configuration(os.environ, bundle_id)
     if not re.fullmatch(r'[1-9][0-9]{0,9}', build_number): raise ValueError('Invalid build number')
@@ -217,7 +227,7 @@ def build(tree, destination, jobs, bundle_id, build_number, *, simulator=False):
     destination.mkdir(parents=True)
     report['filename'] = output_filename(versions, build_number)
     shutil.copyfile(archive, destination / report['filename'])
-    (destination / 'build-result.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+    write_build_result(destination, report)
     print('Validated IPA saved for user signing; installation and APNs are not verified', flush=True)
 
 

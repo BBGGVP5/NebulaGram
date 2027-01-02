@@ -58,6 +58,17 @@ def archive(path, *, platform=2, extension=True, provisioned=False, traversal=Fa
 
 
 class IpaBuildTests(unittest.TestCase):
+    def test_artifact_names_match_both_packagers(self):
+        for simulator, suffix in [(False, 'unsigned-ipa'), (True, 'simulator-x86_64-bundle')]:
+            with self.subTest(simulator=simulator), tempfile.TemporaryDirectory() as work:
+                destination = Path(work)
+                output = destination / 'outputs'
+                report = {'filename': ipa.output_filename({'app': '13.5', 'nebula': '1.0.0'}, '205', simulator=simulator)}
+                with patch.dict(os.environ, {'GITHUB_OUTPUT': str(output)}):
+                    ipa.write_build_result(destination, report)
+                self.assertEqual(json.loads((destination / 'build-result.json').read_text()), report)
+                self.assertEqual(output.read_text(), f'artifact=NebulaGram-1.0.0-TG-13.5-b205-{suffix}\n')
+
     def test_full_build_uses_release_device_target_and_cleans_configuration(self):
         for fail in [False, True]:
             with self.subTest(fail=fail), tempfile.TemporaryDirectory() as work:

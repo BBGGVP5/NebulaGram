@@ -34,7 +34,7 @@ embedded profiles, missing NSE, duplicate and unsafe archive entries.
 
 ## Output and installation
 
-On success, download **NebulaGram-unsigned-ipa**, containing:
+Download the versioned artifact, for example `NebulaGram-1.0.0-TG-13.5-b204-unsigned-ipa.zip`. It contains
 
 - `NebulaGram-1.0.0-TG-13.5-b204-unsigned.ipa` (example for NebulaGram 1.0.0 on Telegram iOS 13.5, build 204).
 - `build-result.json` with source/upstream revisions, configuration, SHA-256 and explicit

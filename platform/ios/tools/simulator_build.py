@@ -2,7 +2,6 @@
 import argparse
 import hashlib
 import importlib.util
-import json
 from pathlib import Path
 import plistlib
 import tempfile
@@ -77,7 +76,7 @@ def package(archive, destination, bundle_id, build_number, versions):
                       upstream_revision=native.pin(), bundle_id=bundle_id, build_number=build_number,
                       target=ipa.TARGET, platform='iOS Simulator', arch='x86_64', versions=versions,
                       sha256=hashlib.sha256(result.read_bytes()).hexdigest())
-        (destination / 'build-result.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+        ipa.write_build_result(destination, report)
 
 
 if __name__ == '__main__':
