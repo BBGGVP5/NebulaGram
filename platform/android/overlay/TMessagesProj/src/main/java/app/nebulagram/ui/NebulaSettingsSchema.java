@@ -77,6 +77,7 @@ public final class NebulaSettingsSchema {
         map.put("message_menu_below", Boolean.class);
         map.put("message_menu_blur", Boolean.class);
         map.put("message_text_fade", Boolean.class);
+        map.put("monet_dark_brightness", Integer.class);
         map.put("monet_palette", Integer.class);
         map.put("own_double_tap", Integer.class);
         map.put("profile_background", Boolean.class);

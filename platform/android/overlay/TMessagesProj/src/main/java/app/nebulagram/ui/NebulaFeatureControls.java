@@ -77,6 +77,7 @@ public final class NebulaFeatureControls {
                     org.telegram.ui.ActionBar.Theme.reloadAllResources(context);
                     palette.subtitle(NebulaMonetPalette.names()[index], true);
                 }).show()); media.add(palette);
+            media.add(darkBrightness(context));
             media.add(new NebulaRow(context).title(text("Палитра применяется при включённом Material You", "Palette applies when Material You is enabled")));
         }
         add(parent, media);
@@ -172,6 +173,55 @@ public final class NebulaFeatureControls {
     }
 
     /** Размеры медиа — с превью: по одному проценту трудно представить итог. */
+    private static View darkBrightness(Context context) {
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(10), AndroidUtilities.dp(16), AndroidUtilities.dp(8));
+        android.widget.TextView sample = new android.widget.TextView(context);
+        String title = text("Яркость тёмной темы", "Dark theme brightness");
+        sample.setGravity(android.view.Gravity.CENTER);
+        sample.setTextColor(0xffffffff);
+        sample.setTextSize(15);
+        int pad = AndroidUtilities.dp(10);
+        sample.setPadding(pad, pad, pad, pad);
+        android.graphics.drawable.GradientDrawable surface = new android.graphics.drawable.GradientDrawable();
+        surface.setCornerRadius(AndroidUtilities.dp(12));
+        sample.setBackground(surface);
+        row.addView(sample);
+        NebulaMaterialSlider slider = new NebulaMaterialSlider(context, step -> (50 + step * 5) + "%");
+        slider.setContentDescription(title);
+        slider.setMax(20);
+        slider.setProgress((NebulaMonetPalette.brightness() - 50) / 5);
+        slider.setMinimumHeight(AndroidUtilities.dp(44));
+        android.widget.SeekBar.OnSeekBarChangeListener listener = new android.widget.SeekBar.OnSeekBarChangeListener() {
+            boolean dragging;
+            private void save(int step) {
+                int value = 50 + step * 5;
+                if (value == NebulaMonetPalette.brightness()) return;
+                NebulaMonetPalette.setBrightness(value);
+                if (NebulaTheme.materialYouEnabled() && org.telegram.ui.ActionBar.Theme.isCurrentThemeDark()) {
+                    org.telegram.ui.ActionBar.Theme.reloadAllResources(context);
+                    row.getRootView().invalidate();
+                }
+            }
+            @Override public void onProgressChanged(android.widget.SeekBar bar, int step, boolean user) {
+                int value = 50 + step * 5;
+                surface.setColor(NebulaMonetPalette.tint(0xff232730, value - 100));
+                sample.setText(title + " · " + value + "%");
+                if (user && !dragging) save(step);
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar bar) { dragging = true; }
+            @Override public void onStopTrackingTouch(android.widget.SeekBar bar) {
+                dragging = false;
+                save(bar.getProgress());
+            }
+        };
+        slider.setOnSeekBarChangeListener(listener);
+        listener.onProgressChanged(slider, slider.getProgress(), false);
+        row.addView(slider);
+        return row;
+    }
+
     private static void stickerSize(LinearLayout parent) {
         Context context = parent.getContext();
         parent.addView(NebulaCard.header(context, text("Размер стикеров, эмодзи и GIF", "Sticker, emoji and GIF size")));

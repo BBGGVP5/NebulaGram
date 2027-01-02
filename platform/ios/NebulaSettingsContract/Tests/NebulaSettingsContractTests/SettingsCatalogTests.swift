@@ -5,8 +5,8 @@ import XCTest
 final class SettingsCatalogTests: XCTestCase {
     func testCatalogAndImplementationStatus() throws {
         let catalog = try SettingsCatalog.bundled()
-        XCTAssertEqual(catalog.settings.count, 111)
-        XCTAssertEqual(catalog.settings.filter(\.transferV1).count, 95)
+        XCTAssertEqual(catalog.settings.count, 112)
+        XCTAssertEqual(catalog.settings.filter(\.transferV1).count, 96)
         XCTAssertFalse(catalog.settings.contains(where: \.isImplementedOnIOS))
         XCTAssertEqual(catalog.settings.first { $0.key == "material_you" }?.iosStatus, "unsupported")
         XCTAssertEqual(catalog.settings.first { $0.key == "centered_chat_header" }?.defaultValue, .boolean(true))
@@ -23,6 +23,16 @@ final class SettingsCatalogTests: XCTestCase {
             XCTAssertTrue(setting.transferV1)
             XCTAssertFalse(setting.isImplementedOnIOS)
         }
+    }
+
+    func testMonetBrightnessTransfer() throws {
+        let catalog = try SettingsCatalog.bundled()
+        let setting = try XCTUnwrap(catalog.settings.first { $0.key == "monet_dark_brightness" })
+        XCTAssertTrue(setting.transferV1)
+        XCTAssertFalse(setting.isImplementedOnIOS)
+        XCTAssertEqual(setting.defaultValue, .integer(100))
+        for value in [50, 100, 150] { XCTAssertNoThrow(try setting.validate(.integer(value))) }
+        for value in [49, 151] { XCTAssertThrowsError(try setting.validate(.integer(value))) }
     }
 
     func testFolderPanelStyleBoundsAndPlatformStatus() throws {

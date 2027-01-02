@@ -207,6 +207,7 @@ public final class NebulaTheme {
     private static boolean applying;
 
     public static void applyMaterialYou(Context context) {
+        NebulaMonetPalette.refreshBrightness();
         // A picture accent (avatar or chat wallpaper) outranks the system one:
         // the user picked it on purpose, and it works below Android 12 too.
         int picture = pictureAccent(Theme.isCurrentThemeDark());
@@ -295,6 +296,7 @@ public final class NebulaTheme {
                 ApplicationLoader.applicationContext.getSharedPreferences(PREFS, 0);
         prefs.edit().putBoolean(KEY_MATERIAL_YOU, value).apply();
         materialYou = value;
+        NebulaMonetPalette.refreshBrightness();
         if (!value) {
             restoreAccent(prefs);
             // The picture accent stays: it never depended on Material You.

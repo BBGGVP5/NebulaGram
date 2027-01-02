@@ -118,6 +118,23 @@ def main():
                     Theme.ThemeInfo day=new Theme.ThemeInfo("day",0xff1144aa,0xffbb2233);
                     Theme.ThemeInfo night=new Theme.ThemeInfo("night",0xff447788);
                     Theme.themes.add(day); Theme.themes.add(night); Theme.active=day;
+                    // Dark surface brightness is neutral by default and reversible.
+                    Theme.dark=true;
+                    int original=0xff203040;
+                    NebulaTheme.setMaterialYouEnabled(true);
+                    eq(app.nebulagram.ui.NebulaMonetPalette.surface(original), original);
+                    p.putInt("monet_dark_brightness",20);apply(c);
+                    eq(app.nebulagram.ui.NebulaMonetPalette.surface(original),0xff101820);
+                    eq(app.nebulagram.ui.NebulaMonetPalette.surface(0x80203040),0x80203040);
+                    p.putInt("monet_dark_brightness",999);apply(c);
+                    eq(app.nebulagram.ui.NebulaMonetPalette.surface(original),0xff344454);
+                    eq(app.nebulagram.ui.NebulaMonetPalette.surface(0xffc0ffee),0xffc0ffee);
+                    Theme.dark=false;
+                    eq(app.nebulagram.ui.NebulaMonetPalette.surface(original), original);
+                    Theme.dark=true;
+                    NebulaTheme.setMaterialYouEnabled(false);
+                    eq(app.nebulagram.ui.NebulaMonetPalette.surface(original), original);
+                    p.putInt("monet_dark_brightness",100);Theme.dark=false;
                     for(int cycle=0;cycle<3;cycle++){
                         NebulaTheme.setMaterialYouEnabled(true); apply(c);
                         eq(day.getAccent(false).accentColor,ContextCompat.wallpaper);

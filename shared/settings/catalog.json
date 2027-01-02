@@ -1260,6 +1260,19 @@
       "max": 3
     },
     {
+      "key": "monet_dark_brightness",
+      "type": "integer",
+      "feature": "appearance.theme",
+      "android_store": "nebulagram",
+      "android_source": "NebulaMonetPalette.java",
+      "transfer_v1": true,
+      "ios_status": "planned",
+      "ios_mapping": "adapt",
+      "default": 100,
+      "min": 50,
+      "max": 150
+    },
+    {
       "key": "material_home_header",
       "type": "boolean",
       "feature": "appearance.motion",

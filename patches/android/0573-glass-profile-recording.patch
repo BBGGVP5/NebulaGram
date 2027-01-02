@@ -64,6 +64,22 @@ index 5e32364..21a2511 100644
 +}
 +android.sourceSets.main.assets.srcDir(files(roundAssets).builtBy(prepareRoundModels))
 +tasks.named('preBuild').configure { dependsOn(prepareRoundModels) }
+diff --git a/TMessagesProj/proguard-rules.pro b/TMessagesProj/proguard-rules.pro
+index e8cdf6a..3807a83 100644
+--- a/TMessagesProj/proguard-rules.pro
++++ b/TMessagesProj/proguard-rules.pro
+@@ -20,6 +20,11 @@
+     android.graphics.Path[] *;
+ }
+ 
++# MediaPipe tasks-core 0.10.35 ships without consumer rules. Its JNI
++# bridge looks up packet factories, exceptions and callbacks by name.
++-keep class com.google.mediapipe.framework.* { *; }
++-keepclassmembers class com.google.mediapipe.** extends com.google.protobuf.GeneratedMessageLite { <fields>; }
++
+ # org.webrtc and org.jni_zero: TMessagesProj_Modules/webrtc/consumer-rules.pro
+ # org.telegram.messenger: only the names that native code and reflection resolve at runtime.
+ # Before changing these rules see TMessagesProj/proguard-checklist.md and run Tools/r8_keep_check.py.
 diff --git a/TMessagesProj/src/main/AndroidManifest.xml b/TMessagesProj/src/main/AndroidManifest.xml
 index 97a2467..88f2604 100644
 --- a/TMessagesProj/src/main/AndroidManifest.xml
@@ -269,6 +285,22 @@ index 439a4b5..fc7e848 100644
          if (nebulaHomeLayout && actionModeFactor == 0 && searchFactor == 0 && !isSearchFieldVisible) {
              if (nebulaSnow == null) nebulaSnow = new app.nebulagram.ui.NebulaHeaderMotion();
              nebulaSnow.snow(canvas, this, t, b);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
+index 5f56ced..5cef3ae 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
+@@ -8746,6 +8746,11 @@ public class Theme {
+ 
+     public static int getColor(int key, boolean[] isDefault, boolean ignoreAnimation) {
+         int value = rawThemeColor(key, isDefault, ignoreAnimation);
++        if (key == key_windowBackgroundWhite || key == key_windowBackgroundGray || key == key_dialogBackground
++                || key == key_actionBarDefault || key == key_chats_menuBackground || key == key_chat_messagePanelBackground) {
++            if (!ignoreAnimation && animatingColors != null && animatingColors.indexOfKey(key) >= 0) return value;
++            return app.nebulagram.ui.NebulaMonetPalette.surface(value);
++        }
+         if (key == key_profile_verifiedCheck || key == key_chats_verifiedCheck) {
+             int fill = rawThemeColor(key == key_profile_verifiedCheck ? key_profile_verifiedBackground : key_chats_verifiedBackground, null, ignoreAnimation);
+             return app.nebulagram.ui.NebulaContrast.verifiedCheck(value, fill);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/StickerEmojiCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/StickerEmojiCell.java
 index d168b9a..6617cf4 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/StickerEmojiCell.java
