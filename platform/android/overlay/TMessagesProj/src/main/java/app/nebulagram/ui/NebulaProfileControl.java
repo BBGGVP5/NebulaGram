@@ -2,7 +2,7 @@ package app.nebulagram.ui;
 
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider;
 
-/** Profile controls share a shallow refraction with no lighting pass or painted rim. */
+/** Use a single inset profile lens instead of the ordinary menu stroke and shadow. */
 public interface NebulaProfileControl extends BlurredBackgroundColorProvider {
     static boolean enabled() {
         return NebulaProfileArt.iosProfile() && !NebulaExpressive.enabled();

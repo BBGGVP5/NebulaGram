@@ -85,7 +85,12 @@ public final class NebulaProfileArt {
                 // controls. Keep the page hue and paint just one continuous fill.
                 int tint = surfaceColor();
                 if (backdrop != 0) {
-                    if (dark(provider) && ColorUtils.calculateLuminance(backdrop | 0xff000000) < .06) {
+                    int red = backdrop >> 16 & 255, green = backdrop >> 8 & 255, blue = backdrop & 255;
+                    int chroma = Math.max(red, Math.max(green, blue)) - Math.min(red, Math.min(green, blue));
+                    if (dark(provider) && iosProfile() && chroma > 16 && ColorUtils.calculateLuminance(backdrop | 0xff000000) > .045) {
+                        // Retain the profile hue below the photo and keep white labels legible.
+                        tint = ColorUtils.blendARGB(backdrop, Color.BLACK, .38f);
+                    } else if (dark(provider) && ColorUtils.calculateLuminance(backdrop | 0xff000000) < .06) {
                         tint = ColorUtils.blendARGB(backdrop, Color.WHITE, .075f);
                     } else {
                         tint = ColorUtils.blendARGB(backdrop, tint, dark(provider) ? .68f : .87f);
@@ -433,10 +438,9 @@ public final class NebulaProfileArt {
         }
     }
 
-    /** The banner already limits brightness. One neutral veil lifts black
-     * pixels and attenuates bright ones without sampling a moving decoder. */
+    /** The banner already limits brightness. Let its color show through the controls. */
     public static int controlTint(boolean lightIcons) {
-        return lightIcons ? 0x66656970 : 0x99f6f7fa;
+        return lightIcons ? 0x20080a10 : 0x72ffffff;
     }
 
     public static boolean wideButtons() {
@@ -469,10 +473,7 @@ public final class NebulaProfileArt {
         return own && iosProfile() ? dp(106) : actionsHeight();
     }
 
-    /**
-     * Полоса плашек «песня / баланс» под кнопками: в iOS плашка выше (26 dp вместо 17)
-     * и отступает от подписей кнопок на 14 dp.
-     */
+    /** Full height of the music and balance row, including space on both sides. */
     public static int pillsHeight() {
         return dp(iosProfile() ? 44 : 25);
     }
@@ -514,7 +515,7 @@ public final class NebulaProfileArt {
             if (round && !wideButtons()) {
                 // ProfileHeaderLayout: 54pt circles, 42/30/21pt gaps, 74pt columns.
                 // Compress the spacing before shrinking the hit areas on narrow phones.
-                float pitch = AndroidUtilities.dpf2(n <= 3 ? 96 : n == 4 ? 84 : 75);
+                float pitch = AndroidUtilities.dpf2(n <= 2 ? 96 : n <= 4 ? 84 : 75);
                 float room = (available - 2f * margin - dp(54)) / Math.max(1, n - 1);
                 step = Math.min(pitch, Math.max(dp(48) + 1f, room));
                 step = Math.min(step, Math.max(0f, (available - 2f * dp(4)) / n));
@@ -540,6 +541,7 @@ public final class NebulaProfileArt {
     /** Native hit targets and press animation, with a shared photographic glass source. */
     public static final class Actions extends ProfileActionsView {
         private final Paint actionFill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private NebulaProfileLens lens;
         private final RectF cell = new RectF();
         private final RectF iconCircle = new RectF();
         private boolean hasCell;
@@ -617,7 +619,10 @@ public final class NebulaProfileArt {
             if (bannerReady && glass != null && canvas.isHardwareAccelerated() && NebulaProfileGlass.supported()) {
                 glass.draw(canvas, iconCircle, key, radius, alpha, getX(), getY());
             } else {
-                if (tinted && !dark(provider)) {
+                final boolean useLens = NebulaProfileControl.enabled() && NebulaMenuStyle.enabled();
+                if (useLens && tinted) {
+                    actionFill.setColor(controlTint(true));
+                } else if (tinted && !dark(provider)) {
                     actionFill.setColor(0xeaffffff);
                 } else if (bannerActive) {
                     actionFill.setColor(NebulaMenuStyle.enabled() ? controlTint(true) : 0xb022282f);
@@ -631,6 +636,11 @@ public final class NebulaProfileArt {
                 actionFill.setAlpha(Math.round(Color.alpha(actionFill.getColor()) * alpha));
                 if (wide) canvas.drawRoundRect(iconCircle, radius, radius, actionFill);
                 else canvas.drawCircle(cx, cy, radius, actionFill);
+                if (useLens && canvas.isHardwareAccelerated()) {
+                    if (lens == null) lens = new NebulaProfileLens();
+                    lens.draw(canvas, iconCircle.left, iconCircle.top, iconCircle.right, iconCircle.bottom,
+                            radius, Math.round(255f * alpha));
+                }
             }
             // The native button already springs under the finger. Fade an
             // even tint only during the press; an idle button has no second lens.
@@ -642,6 +652,7 @@ public final class NebulaProfileArt {
             }
         }
         @Override protected int actionIconColor(int color, int key) {
+            if ((bannerActive || nativeHasColorById) && NebulaProfileControl.enabled() && NebulaMenuStyle.enabled()) return Color.WHITE;
             return iosProfile() && !dark(provider) ? NebulaContrast.legible(accent(provider), 0xffffffff) : color;
         }
         @Override protected int actionTextColor(int color) {

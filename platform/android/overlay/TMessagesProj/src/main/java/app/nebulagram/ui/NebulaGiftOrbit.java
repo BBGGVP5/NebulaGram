@@ -392,6 +392,8 @@ public final class NebulaGiftOrbit {
         private final Paint body = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint shine = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private static final float[] GLINTS = {-.68f, .29f, -.55f, -.54f, .63f, -.39f, .48f, .63f, -.25f, .76f, .09f, -.81f};
+        private final Paint speck = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint caustic = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Shader glowShader, bodyShader, rimShader, shineShader;
         private final Matrix matrix = new Matrix();
@@ -404,14 +406,14 @@ public final class NebulaGiftOrbit {
             this.seed = seed;
             int light = mix(this.color, Color.WHITE, .45f);
             int deep = mix(this.color, Color.BLACK, .25f);
-            // Неоновое свечение как в iOS: плотное у края пузыря и широкий мягкий хвост.
+            // Короткий цветной ореол сохраняет контраст соседних подарков.
             int neon = mix(this.color, Color.WHITE, .18f);
             glowShader = new RadialGradient(0, 0, 1,
                     new int[]{alpha(neon, .95f), alpha(neon, .78f), alpha(this.color, .32f), alpha(this.color, 0)},
                     new float[]{0, .42f, .62f, 1}, Shader.TileMode.CLAMP);
             glow.setShader(glowShader);
             bodyShader = new RadialGradient(-.28f, -.34f, 1.45f,
-                    new int[]{alpha(light, .55f), alpha(this.color, .62f), alpha(deep, .95f)},
+                    new int[]{alpha(light, .20f), alpha(this.color, .38f), alpha(deep, .76f)},
                     new float[]{0, .58f, 1}, Shader.TileMode.CLAMP);
             body.setShader(bodyShader);
             rimShader = new LinearGradient(-1, -1, 1, 1,
@@ -426,6 +428,7 @@ public final class NebulaGiftOrbit {
             caustic.setStyle(Paint.Style.STROKE);
             caustic.setStrokeCap(Paint.Cap.ROUND);
             caustic.setColor(light);
+            speck.setColor(Color.WHITE);
         }
 
         /** Обновляет пульсацию и возвращает её, 0..1. */
@@ -448,9 +451,9 @@ public final class NebulaGiftOrbit {
             float p = pulse;
 
             // Свечение вокруг: сильнее на ударах.
-            float glowR = r * (2.1f + .7f * p);
+            float glowR = r * (1.3f + .14f * p);
             setUnit(glowShader, cx, cy, glowR);
-            glow.setAlpha(Math.round(a * (.8f + .2f * p)));
+            glow.setAlpha(Math.round(a * (.25f + .1f * p)));
             canvas.drawCircle(cx, cy, glowR, glow);
 
             // «Жидкий» контур: три гармоники с разной скоростью, на ударе дрожит сильнее.
@@ -459,21 +462,27 @@ public final class NebulaGiftOrbit {
             body.setAlpha(a);
             canvas.drawPath(path, body);
 
-            caustic.setStrokeWidth(r * .09f);
-            caustic.setAlpha(Math.round(a * .55f));
+            caustic.setStrokeWidth(r * .04f);
+            caustic.setAlpha(Math.round(a * .28f));
             float arc = r * .72f;
             canvas.drawArc(cx - arc, cy - arc, cx + arc, cy + arc, 25, 55, false, caustic);
 
-            rim.setStrokeWidth(Math.max(1f, r * .075f));
+            rim.setStrokeWidth(Math.max(1f, r * .036f));
             setUnit(rimShader, cx, cy, r);
             rim.setAlpha(a);
             canvas.drawPath(path, rim);
+            // Keep the center clear for the collectible. Reuse the orbit's existing clock.
+            for (int i = 0; i < GLINTS.length; i += 2) {
+                float light = (float) (.5 + .5 * Math.sin(seconds * 2.4 + seed + i));
+                speck.setAlpha(Math.round(a * (.22f + .58f * light)));
+                canvas.drawCircle(cx + r * GLINTS[i], cy + r * GLINTS[i + 1], r * (.015f + .021f * light), speck);
+            }
 
             // Блик: вытянутое пятно сверху слева.
             canvas.save();
             canvas.translate(cx - r * .36f, cy - r * .44f);
             canvas.rotate(-35);
-            canvas.scale(r * .46f, r * .24f);
+            canvas.scale(r * .32f, r * .14f);
             matrix.reset();
             shineShader.setLocalMatrix(matrix);
             shine.setAlpha(Math.round(a * (.8f + .2f * p)));
@@ -483,7 +492,7 @@ public final class NebulaGiftOrbit {
 
         private void buildPath(float cx, float cy, float r, double t, float p) {
             path.rewind();
-            double wobble = .028 + .05 * p;
+            double wobble = .009 + .014 * p;
             // Сглаживание по серединам отрезков: вершины служат контрольными точками,
             // поэтому контур везде гладкий, включая стык.
             float px = 0, py = 0, fx = 0, fy = 0, sx = 0, sy = 0;

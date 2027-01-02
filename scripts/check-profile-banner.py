@@ -65,7 +65,7 @@ assert 'savedScrollOffset = currentHeader;' in rest
 # These Telegram signatures are used both for execution with instrumented Android
 # primitives and a second compilation against android.jar (no Android stubs).
 contracts = {
- 'org/telegram/messenger/AndroidUtilities.java': 'package org.telegram.messenger;public class AndroidUtilities {public static float density=1f;public static int dp(float x){return (int)Math.ceil(x*density);}public static float dpf2(float x){return x*density;}}',
+ 'org/telegram/messenger/AndroidUtilities.java': 'package org.telegram.messenger;public class AndroidUtilities {public static int statusBarHeight=24;public static float density=1f;public static int dp(float x){return (int)Math.ceil(x*density);}public static float dpf2(float x){return x*density;}}',
  'org/telegram/ui/ActionBar/Theme.java': """package org.telegram.ui.ActionBar;public class Theme {
  public interface ResourcesProvider {} public static int page=0xff112233;
  public static int key_windowBackgroundWhiteBlueText=1,key_windowBackgroundWhite=2,key_windowBackgroundWhiteBlackText=3,key_windowBackgroundGray=4;
@@ -113,6 +113,7 @@ contracts = {
  public static LocaleController getInstance(){return new LocaleController();}
  public java.util.Locale getCurrentLocale(){return java.util.Locale.ROOT;}}""",
  'org/telegram/utils/glass/source/GlassSource.java': 'package org.telegram.utils.glass.source;public interface GlassSource {}',
+ 'app/nebulagram/ui/NebulaProfileControl.java':'package app.nebulagram.ui;interface NebulaProfileControl {static boolean enabled(){return NebulaProfileArt.iosProfile();}}',
  'app/nebulagram/ui/NebulaProfileGlass.java': """package app.nebulagram.ui;class NebulaProfileGlass {
  static boolean enabled=true;static int captures,ends,draws;static CanvasSize last;static android.graphics.Canvas lastCanvas;
  static class CanvasSize {int w,h;CanvasSize(int w,int h){this.w=w;this.h=h;}}
@@ -152,12 +153,13 @@ android = {
  'android/graphics/Paint.java':"""package android.graphics;public class Paint {
  public static int ANTI_ALIAS_FLAG=1;public enum Style {FILL,STROKE}public Shader shader;public int alpha=255,color;
  public Paint(){}public Paint(int f){}public void setStyle(Style s){}public void setColor(int c){color=c;}public int getColor(){return color;}
- public void setStrokeWidth(float w){}public void setShader(Shader s){shader=s;}public void setAlpha(int a){alpha=a;}}""",
+ float width;public float getStrokeWidth(){return width;}public void setStrokeWidth(float w){width=w;}public Shader getShader(){return shader;}public void setShader(Shader s){shader=s;}public void setAlpha(int a){alpha=a;}}""",
  'android/graphics/Canvas.java':"""package android.graphics;public class Canvas {
  public boolean hardware=true;public int saves,layers,layerAlpha;public float x,y,r;public java.util.List<Op> ops=new java.util.ArrayList<>();
  public static class Op {public float bottom;public int alpha;public Shader shader;Op(float b,Paint p){bottom=b;alpha=p.alpha;shader=p.shader;}}
  public boolean isHardwareAccelerated(){return hardware;}public int save(){return ++saves;}public void restoreToCount(int n){saves=n-1;}
  public int saveLayerAlpha(RectF bounds,int alpha){layers++;layerAlpha=alpha;return save();}
+ public void drawRoundRect(float l,float t,float r,float b,float x,float y,Paint p){ops.add(new Op(b,p));}
  public void clipPath(Path p){}public void drawRect(RectF r,Paint p){ops.add(new Op(r.bottom,p));}
  public void drawRect(float l,float t,float r,float b,Paint p){ops.add(new Op(b,p));}
  public void drawPath(Path x,Paint p){ops.add(new Op(0,p));}public void drawCircle(float x,float y,float r,Paint p){if(ops.isEmpty()){this.x=x;this.y=y;this.r=r;}ops.add(new Op(y+r,p));}public void drawRoundRect(RectF r,float x,float y,Paint p){ops.add(new Op(r.bottom,p));}}""",
@@ -180,6 +182,10 @@ for name,methods in {
 }.items():
  key='android/graphics/'+name+'.java'
  android[key]=android[key].replace('{','{'+methods,1)
+# Execute the real row math without the unrelated call-button visibility code.
+row_positions = (native[native.index('private int getActionsExtraHeight()'):native.index('private int getHeaderExtraHeight()')]
+                 + native[native.index('private int nebulaPillsAboveActions()'):native.index('if (callToActionItem != null', native.index('private void updateActionsPosition()'))] + '}'
+                 + native[native.index('private void updateMusicPosition()'):native.index('private MessagesController.PeerColor peerColor;', native.index('private void updateMusicPosition()'))])
 check = r"""package app.nebulagram.ui;
 import android.graphics.*;import android.view.*;import org.telegram.ui.Components.*;import org.telegram.ui.ActionBar.*;
 import org.telegram.messenger.ImageReceiver;
@@ -200,11 +206,52 @@ class ProfileCheck {
  static int dp(float v){return AndroidUtilities.dp(v);}
  static float measureCaption(""" + measurement + r"""
  }
+ static class Rows {
+  static class ActionBar {
+   static int getCurrentActionBarHeight(){return dp(56);}
+   boolean getOccupyStatusBar(){return true;}
+  }
+  static class Row {
+   boolean isOpeningLayout; float clipHeight,y,h;
+   int getHeight(){return dp(120);} float getY(){return 0;} float getScaleY(){return 1;}
+   void setAlpha(float a){} int getMeasuredWidth(){return dp(390);}
+   void updatePosition(float pos,float height){y=pos;h=height;}
+  }
+  final ActionBar actionBar=new ActionBar();
+  final Row actionsView=new Row(), musicView=new Row(), listView=new Row(), avatarContainer=new Row();
+  final Object onlineTextView=new Object(), imageUpdater=null;
+  boolean hasMusic,hasBalance,isInLandscapeMode,openAnimationInProgress,myProfile;
+  int playProfileAnimation=2,userId=1;
+  float extraHeight,avatarAnimationProgress=1f;
+  """ + row_positions + r"""
+  void run() {
+   for(int flags=0; flags<32; flags++){
+    myProfile=(flags&1)!=0;hasBalance=(flags&2)!=0;hasMusic=(flags&4)!=0;
+    openAnimationInProgress=(flags&8)!=0;isInLandscapeMode=(flags&16)!=0;
+    int group=getActionsExtraHeight(), row=getActionsExtraHeight(false);
+    for(int i=0;i<=group+dp(20);i++){
+     extraHeight=i;
+     updateActionsPosition();
+     updateMusicPosition();
+     boolean upper=!isInLandscapeMode&&(hasMusic||hasBalance);
+     float bottom=openAnimationInProgress?listView.getMeasuredWidth()+group:dp(56)+AndroidUtilities.statusBarHeight+i;
+     if(upper){
+      check(actionsView.y+actionsView.h==bottom,"actions drift from bottom");
+      check(musicView.y+NebulaProfileArt.pillsHeight()<=actionsView.y,"pills overlap actions");
+      if(!openAnimationInProgress && i<=row)check(musicView.h==0,"pills visible after collapse");
+     }else{
+      check(actionsView.y+actionsView.h==bottom-(group-row),"legacy actions shifted");
+     }
+    }
+   }
+  }
+ }
  static void roundButtons(){
   NebulaMessagePreferences.ios=true;
   int tested=0;
   for(float d:new float[]{1f,1.25f,1.5f,1.75f,2f,2.625f,3.5f}){
    AndroidUtilities.density=d;
+   new Rows().run();
    int height=NebulaProfileArt.actionsHeight();
    check(height==AndroidUtilities.dp(98),"changed header height");
    NebulaProfileArt.Actions row=new NebulaProfileArt.Actions(null,height,null);
@@ -239,7 +286,7 @@ class ProfileCheck {
       check(Math.abs(slots.left(0)+slots.left(count-1)+cellWidth-w)<.001f,"row centering");
       check(cellWidth<=dp(74),"iOS column width");
       if(width>=460 && count<=5){
-       int pitch=count<=3?96:count==4?84:75;
+       int pitch=count<=2?96:count<=4?84:75;
        check(Math.abs(Math.abs(slots.left(1)-slots.left(0))-pitch*d)<.01f,"iOS button gap");
       }
       Action a=new Action();a.text.lines=lines;a.text.height=dp(18+14*(lines-1));
@@ -256,7 +303,17 @@ class ProfileCheck {
        Rect b=new Rect();b.left=(int)(cx-size/2f);b.right=(int)(cx+size/2f);b.top=(int)top;b.bottom=(int)(top+size);
        Canvas c=new Canvas();
        row.drawActionIconBackground(c,b,i,lines,1f);
-       check(c.ops.size()==1 && c.ops.get(0).shader==null && c.r>0 && Math.abs(c.x-cx)<=1,"expected one flat circle, no second rim or lens");
+       check(c.ops.size()==3 && c.ops.get(0).shader==null && c.r>0 && Math.abs(c.x-cx)<=1,"misaligned glass circle");
+       check(c.ops.get(1).shader!=null && c.ops.get(2).shader!=null && c.ops.get(2).bottom<c.ops.get(0).bottom,"lens must stay inset");
+       if(i==0){
+        int shaders=LinearGradient.created;
+        Canvas pressed=new Canvas();
+        row.drawActionIconBackground(pressed,b,i,lines,.5f);
+        check(shaders==LinearGradient.created && pressed.ops.get(2).alpha==128,"lens cache/alpha");
+        Canvas fallback=new Canvas();fallback.hardware=false;
+        row.drawActionIconBackground(fallback,b,i,lines,1f);
+        check(fallback.ops.size()==1 && fallback.ops.get(0).shader==null,"software fallback");
+       }
        check(c.x-c.r>=cell.left-.001f && c.x+c.r<=cell.right+.001f && c.y-c.r>=cell.top-.01f,"clipped circle");
        check((int)cell.right-(int)cell.left>=dp(48) && (int)cell.bottom-(int)cell.top>=dp(48),"virtual node size");
        if(i>0)check((slots.left(i)-slots.left(i-1))*(rtl?-1:1)>cellWidth,"direction or overlap");
@@ -431,10 +488,10 @@ with tempfile.TemporaryDirectory(prefix='nebula-profile-banner-') as folder:
  work=Path(folder)
  for name,content in {**contracts,**android,'app/nebulagram/ui/ProfileCheck.java':check}.items():
   dest=work/name;dest.parent.mkdir(parents=True,exist_ok=True);dest.write_text(content,encoding='utf-8')
- subprocess.run(['javac','-encoding','UTF-8','-d',str(work/'classes'),*[str(work/name) for name in {**contracts,**android,'app/nebulagram/ui/ProfileCheck.java':check}],str(ui/'NebulaProfileArt.java'),str(ui/'NebulaContrast.java')],check=True)
+ subprocess.run(['javac','-encoding','UTF-8','-d',str(work/'classes'),*[str(work/name) for name in {**contracts,**android,'app/nebulagram/ui/ProfileCheck.java':check}],str(ui/'NebulaProfileArt.java'),str(ui/'NebulaProfileLens.java'),str(ui/'NebulaContrast.java')],check=True)
  subprocess.run(['java','-cp',str(work/'classes'),'app.nebulagram.ui.ProfileCheck'],check=True)
  sdk=Path(os.environ.get('ANDROID_HOME') or os.environ.get('ANDROID_SDK_ROOT') or str(Path.home()/'AppData/Local/Android/Sdk'))
  platforms=sorted((p for p in (sdk/'platforms').glob('android-*/android.jar') if re.fullmatch(r'android-\d+(?:\.\d+)*',p.parent.name)),key=lambda p:tuple(map(int,p.parent.name.removeprefix('android-').split('.'))))
  if not platforms:raise SystemExit('Android SDK platform required for profile API check')
- subprocess.run(['javac','-encoding','UTF-8','-cp',str(platforms[-1]),'-d',str(work/'sdk-classes'),*[str(work/name) for name in contracts],str(ui/'NebulaProfileArt.java'),str(ui/'NebulaContrast.java')],check=True)
+ subprocess.run(['javac','-encoding','UTF-8','-cp',str(platforms[-1]),'-d',str(work/'sdk-classes'),*[str(work/name) for name in contracts],str(ui/'NebulaProfileArt.java'),str(ui/'NebulaProfileLens.java'),str(ui/'NebulaContrast.java')],check=True)
  print('Production profile hero/action hook typechecked against '+platforms[-1].parent.name)

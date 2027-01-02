@@ -1,0 +1,400 @@
+diff --git a/TMessagesProj/proguard-rules.pro b/TMessagesProj/proguard-rules.pro
+index 3807a83..b9d73d8 100644
+--- a/TMessagesProj/proguard-rules.pro
++++ b/TMessagesProj/proguard-rules.pro
+@@ -20,9 +20,12 @@
+     android.graphics.Path[] *;
+ }
+ 
+-# MediaPipe tasks-core 0.10.35 ships without consumer rules. Its JNI
+-# bridge looks up packet factories, exceptions and callbacks by name.
+--keep class com.google.mediapipe.framework.* { *; }
++# Only the framework callbacks and objects looked up by JNI need stable names.
++-keep interface com.google.mediapipe.framework.* { public *; }
++-keep class com.google.mediapipe.framework.Packet { *; }
++-keep class com.google.mediapipe.framework.PacketCreator { *** releaseWithSyncToken(...); }
++-keep class com.google.mediapipe.framework.MediaPipeException { <init>(int, byte[]); }
++-keep class com.google.mediapipe.framework.ProtoUtil$SerializedMessage { *; }
+ -keepclassmembers class com.google.mediapipe.** extends com.google.protobuf.GeneratedMessageLite { <fields>; }
+ 
+ # org.webrtc and org.jni_zero: TMessagesProj_Modules/webrtc/consumer-rules.pro
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+index 42cf012..8267b87 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+@@ -555,6 +555,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+     }
+ 
+     public interface ChatMessageCellDelegate {
++        default View nebulaRoundPreviewPlayer() { return null; }
++
+         default boolean isReplyOrSelf() {
+             return false;
+         }
+@@ -5876,6 +5878,37 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+         overridenDuration = duration;
+     }
+ 
++    // The playing round is a sibling of the list. The lifted copy is above
++    // the scrim, so replay that same view in cell coordinates, under its UI.
++    private Path nebulaPreviewCircle;
++    private boolean drawNebulaPlayingRound(Canvas canvas) {
++        if (delegate == null || currentMessageObject == null || currentMessageObject.needDrawBluredPreview()
++                || currentMessageObject.hasMediaSpoilers() && !currentMessageObject.isMediaSpoilersRevealed) {
++            return false;
++        }
++        final View player = delegate.nebulaRoundPreviewPlayer();
++        if (player == null || player.getWidth() <= 0 || player.getHeight() <= 0) return false;
++        final float width = photoImage.getImageWidth(), height = photoImage.getImageHeight();
++        if (width <= 0 || height <= 0) return false;
++        final int save = canvas.save();
++        try {
++            canvas.translate(photoImage.getImageX(), photoImage.getImageY());
++            canvas.scale(width / player.getWidth(), height / player.getHeight());
++            // View.draw() does not apply the parent's outline. The dual-camera
++            // compositor already supplies an alpha mask for both video tracks.
++            if (!currentMessageObject.hasRoundVideoDisplay()) {
++                if (nebulaPreviewCircle == null) nebulaPreviewCircle = new Path();
++                nebulaPreviewCircle.rewind();
++                nebulaPreviewCircle.addOval(0, 0, player.getWidth(), player.getHeight(), Path.Direction.CW);
++                canvas.clipPath(nebulaPreviewCircle);
++            }
++            player.draw(canvas);
++            return true;
++        } finally {
++            canvas.restoreToCount(save);
++        }
++    }
++
+     private boolean drawingMenuPreview;
+ 
+     public boolean isDrawingMenuPreview() { return drawingMenuPreview; }
+@@ -13585,6 +13618,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+ 
+         final RoundVideoRenderer shaped = updateRoundVideoRenderer();
+         final float trackInset = AndroidUtilities.dpf2(1.5f) + inset;
++        final int roundClip = shaped == null ? -1 : shaped.saveProgressClip(canvas,
++                photoImage.getImageX(), photoImage.getImageY(), photoImage.getImageWidth());
+         if (roundToPauseProgress > 0) {
+             float r = photoImage.getImageWidth() / 2f;
+             final Path shape = shaped != null ? shaped.getOutline(photoImage.getImageX(), photoImage.getImageY(), photoImage.getImageWidth()) : null;
+@@ -13611,7 +13646,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+         if (app.nebulagram.ui.NebulaExpressive.enabled()) {
+             Theme.chat_radialProgressPaint.setColor(app.nebulagram.ui.NebulaExpressive.accent(getContext()));
+             Theme.chat_radialProgressPaint.setAlpha(Math.round(paintAlpha * .22f * (1f - roundToPauseProgress)));
+-            canvas.drawOval(rect, Theme.chat_radialProgressPaint);
++            if (shaped == null) canvas.drawOval(rect, Theme.chat_radialProgressPaint);
++            else canvas.drawPath(shaped.getTrack(photoImage.getImageX(), photoImage.getImageY(),
++                    photoImage.getImageWidth(), trackInset), Theme.chat_radialProgressPaint);
+             Theme.chat_radialProgressPaint.setAlpha(paintAlpha);
+             Theme.chat_radialProgressPaint.setStrokeCap(Paint.Cap.ROUND);
+         }
+@@ -13657,6 +13694,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+         } else {
+             drawRoundProgressArc(canvas, shaped, trackInset, audioProgress);
+         }
++        if (roundClip >= 0) canvas.restoreToCount(roundClip);
+         Theme.chat_radialProgressPaint.setColor(previousRingColor);
+         Theme.chat_radialProgressPaint.setStrokeCap(previousRingCap);
+         if (oldAplha != -1) {
+@@ -13839,6 +13877,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+                 MediaController.getInstance().isVideoDrawingReady() &&
+                 canvas.isHardwareAccelerated() &&
+                 (currentMessageObject == null || !currentMessageObject.isVoiceTranscriptionOpen() || pipFloat >= 1)
++                    && (!drawingMenuPreview || drawNebulaPlayingRound(canvas))
+             )) {
+                 imageDrawn = true;
+                 drawTime = true;
+@@ -14152,7 +14191,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+             if (documentAttachType == DOCUMENT_ATTACH_TYPE_ROUND) {
+                 if (durationLayout != null) {
+                     boolean playing = MediaController.getInstance().isPlayingMessage(currentMessageObject);
+-                    if (playing || roundProgressAlpha != 0) {
++                    if ((playing || roundProgressAlpha != 0) && (!drawingMenuPreview || imageDrawn)) {
+                         if (playing) {
+                             roundProgressAlpha = 1f;
+                         } else {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+index 294564b..8c63de3 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -45410,6 +45410,18 @@ public class ChatActivity extends BaseFragment implements
+             return pinchToZoomHelper;
+         }
+ 
++        @Override
++        public View nebulaRoundPreviewPlayer() {
++            // The same container is reused for other clips and can be detached for PiP.
++            if (videoPlayerContainer == null || videoPlayerContainer.getTag(R.id.parent_tag) != null
++                    || !videoPlayerContainer.isShown() || videoPlayerContainer.getAlpha() <= 0f
++                    || aspectRatioFrameLayout == null || aspectRatioFrameLayout.getParent() != videoPlayerContainer
++                    || !aspectRatioFrameLayout.isDrawingReady() || videoTextureView == null
++                    || !videoTextureView.isAvailable() || !videoTextureView.isShown()
++                    || MediaController.getInstance().isPiPShown()) return null;
++            return videoPlayerContainer;
++        }
++
+         @Override
+         public boolean keyboardIsOpened() {
+             return contentView.getKeyboardHeight() + chatEmojiViewPadding >= AndroidUtilities.dp(20);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileButtonsGlass.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileButtonsGlass.java
+index 4e23504..1fa2e42 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileButtonsGlass.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileButtonsGlass.java
+@@ -103,8 +103,7 @@ public final class ProfileButtonsGlass {
+     @Nullable
+     private GlassSource nebulaBanner;
+ 
+-    /** Already blurred, in the coordinates of the profile root. Never
+-     * replace the sources of the media tabs or of the music pill. */
++    /** Shared by the header and the music/balance row in profile root coordinates. */
+     public void setNebulaBanner(@Nullable GlassSource banner) {
+         if (nebulaBanner != banner) {
+             nebulaBanner = banner;
+@@ -128,6 +127,8 @@ public final class ProfileButtonsGlass {
+         headerSource = new Source(new SettingsSource(simpleGlass.factory));
+ 
+         actionsFactory = createFactory(engine, actionsSource);
++        actionsFactory.setLiquidGlassEffectAllowed(app.nebulagram.ui.NebulaProfileControl.enabled()
++                && app.nebulagram.ui.NebulaGlass.animations());
+         headerFactory = createFactory(engine, headerSource);
+         headerFactory.setLiquidGlassEffectAllowed(true);
+ 
+@@ -375,7 +376,8 @@ public final class ProfileButtonsGlass {
+ 
+         /** The button over the colored header, as {@link ProfileActionsView} had it; the rect goes beyond its bounds by outset. */
+         private void drawFill(Canvas canvas, float left, float top, float right, float bottom, float alpha, float outset) {
+-            final GlassSource fillSource = this == headerSource && nebulaBanner != null && canvas.isHardwareAccelerated()
++            final GlassSource fillSource = (this == headerSource || this == actionsSource && app.nebulagram.ui.NebulaProfileControl.enabled())
++                    && nebulaBanner != null && canvas.isHardwareAccelerated()
+                     ? nebulaBanner : null;
+             if (fillSource != null) {
+                 final float l = left - outset, t = top - outset, r = right + outset, b = bottom + outset;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileMusicView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileMusicView.java
+index 43d3b13..d636af4 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileMusicView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileMusicView.java
+@@ -169,7 +169,7 @@ public class ProfileMusicView extends View {
+                 MeasureSpec.EXACTLY
+             ),
+             MeasureSpec.makeMeasureSpec(
+-                dp(37),
++                app.nebulagram.ui.NebulaProfileArt.iosProfile() ? app.nebulagram.ui.NebulaProfileArt.pillsHeight() : dp(37),
+                 MeasureSpec.EXACTLY
+             )
+         );
+@@ -302,7 +302,9 @@ public class ProfileMusicView extends View {
+     /** The pill on glass, see {@link ProfileButtonsGlass#actionsFactory}. */
+     public void setGlassFactory(@Nullable BlurredBackgroundDrawableViewFactory factory) {
+         if (trailingView != null) trailingView.setGlassFactory(factory);
+-        glass = factory != null ? factory.create(this, ProfileButtonsGlass.NO_COLORS) : null;
++        glass = factory == null ? null : factory.create(this, app.nebulagram.ui.NebulaProfileControl.enabled()
++                ? (app.nebulagram.ui.NebulaProfileControl) () -> app.nebulagram.ui.NebulaProfileArt.controlTint(textColor == Color.WHITE)
++                : ProfileButtonsGlass.NO_COLORS);
+         glassRadius = 0;
+         invalidate();
+     }
+@@ -322,7 +324,7 @@ public class ProfileMusicView extends View {
+     public void updatePosition(float y, float newHeight) {
+         if (trailingView != null) trailingView.updatePosition(y, newHeight);
+         currentHeight = newHeight;
+-        setTranslationY(y - dp(12));
++        setTranslationY(app.nebulagram.ui.NebulaProfileArt.iosProfile() ? y : y - dp(12));
+         invalidate();
+     }
+ 
+@@ -424,16 +426,17 @@ public class ProfileMusicView extends View {
+         }
+ 
+         final boolean nebulaIos = app.nebulagram.ui.NebulaProfileArt.iosProfile();
+-        // iOS: плашка отступает от подписей кнопок, а не жмётся к ним.
+-        final float nebulaTop = nebulaIos ? dp(14) : dp(10);
+-        rect.set(left, nebulaTop, left + containerWidth, nebulaTop + (nebulaIos ? dp(26) : dp(17)) * alpha);
++        // Measure the visible lens and its hit rectangle in the same row.
++        final float pillHeight = (nebulaIos ? dp(26) : dp(17)) * alpha;
++        final float pillTop = nebulaIos ? (getHeight() - pillHeight) * .5f : dp(10);
++        rect.set(left, pillTop, left + containerWidth, pillTop + pillHeight);
+         final boolean nebulaPlaying = nebulaIos && nebulaPlaying();
+         // Под музыку плашка чуть дышит вместе с пузырями подарков.
+         final float nebulaPulse = nebulaPlaying ? 1f + .035f * app.nebulagram.ui.NebulaGiftOrbit.target(0, android.os.SystemClock.uptimeMillis()) : 1f;
+         canvas.save();
+         canvas.scale(scale * nebulaPulse, scale * nebulaPulse, rect.centerX(), getHeight() / 2f);
+ 
+-        if (nebulaIos && hasColorById) {
++        if (nebulaIos && hasColorById && (glass == null || !app.nebulagram.ui.NebulaProfileControl.enabled())) {
+             nebulaPaint.setStyle(Paint.Style.FILL);
+             nebulaPaint.setColor(Theme.multAlpha(0x57000000, alpha));
+             canvas.drawRoundRect(rect, rect.height() / 2f, rect.height() / 2f, nebulaPaint);
+@@ -476,7 +479,6 @@ public class ProfileMusicView extends View {
+         canvas.save();
+         canvas.clipPath(clipPath);
+         if (nebulaIos && nebulaDialogId != 0) nebulaDrawProgress(canvas, alpha);
+-        // iOS: плашка опущена от кнопок, текст (и у баланса) — по её середине, а не по середине полосы.
+         canvas.translate(rect.left + dp(8), nebulaIos ? rect.centerY() - getHeight() / 2f : 0);
+         drawContent(canvas, alpha);
+ 
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
+index 47e0dfa..59867e3 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/BlurredBackgroundDrawable.java
+@@ -464,6 +464,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
+     }
+ 
+     private boolean nebulaClearProfile;
++    private app.nebulagram.ui.NebulaProfileLens nebulaProfileLens;
+ 
+     private boolean nebulaLighting() {
+         if (nebulaClearProfile || nebulaTopOpacity > 0f) return false;
+@@ -1015,7 +1016,11 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
+         if (save >= 0 && nebulaLighting()) {
+             boundProps.draw(canvas, contact.light(boundProps.boundsWithPadding, getAlpha()));
+         }
+-        if (usesNebulaVolume()) {
++        if (nebulaClearProfile && boundProps.radiiAreSame && !boundProps.hasArrow()) {
++            if (nebulaProfileLens == null) nebulaProfileLens = new app.nebulagram.ui.NebulaProfileLens();
++            final Rect bounds = boundProps.boundsWithPadding;
++            nebulaProfileLens.draw(canvas, bounds.left, bounds.top, bounds.right, bounds.bottom, boundProps.radii[0], getAlpha());
++        } else if (usesNebulaVolume()) {
+             drawNebulaVolume(canvas);
+         } else {
+             drawRim(canvas, getAlpha() / 255f);
+@@ -1457,7 +1462,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
+             if (liquidGlassEffect != null && Build.VERSION.SDK_INT >= 33) {
+                 final RectF body = boundProps.body;
+                 // Keep arrow fillets and the lens in the same sampling band.
+-                final int requested = nebulaClearProfile ? dp(5)
++                final int requested = nebulaClearProfile ? dp(7)
+                         : boundProps.liquidThickness <= 0 ? dp(17) : Math.round(boundProps.liquidThickness * 1.2f);
+                 final int thickness = Math.max(1, Math.min(requested, (int) (Math.min(body.width(), body.height()) * .36f)));
+ 
+@@ -1479,7 +1484,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
+                     body.left - b.left, body.top - b.top,
+                     boundProps.shaderRadii[0], boundProps.shaderRadii[2], boundProps.shaderRadii[4], boundProps.shaderRadii[6],
+                     thickness,
+-                    nebulaClearProfile ? app.nebulagram.ui.NebulaGlass.refraction() * .5f
++                    nebulaClearProfile ? app.nebulagram.ui.NebulaGlass.refraction() * .84f
+                             : app.nebulagram.ui.NebulaGlass.custom()
+                             ? app.nebulagram.ui.NebulaGlass.refraction() : boundProps.liquidIntensity,
+                     boundProps.liquidIndex,
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+index f4efd4a..c7e3d99 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -6032,12 +6032,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                 if (actionsView != null) {
+                     actionsView.beginApplyingActions();
+                     actionsView.addCameraAction();
++                    boolean ownPage = myProfile && userId == getUserConfig().getClientUserId();
++                    // The root already has its QR button in the header.
++                    boolean centerQr = ownPage && app.nebulagram.ui.NebulaProfileArt.iosProfile();
++                    if (centerQr && !hasMainTabs) actionsView.addQr();
+                     actionsView.addEditInfo();
+-                    if (myProfile && userId == getUserConfig().getClientUserId()) {
+-                        // The root profile has a QR button instead of Back. A pushed profile
+-                        // keeps Back and puts QR next to Set Photo and Edit Info instead.
++                    if (ownPage && !centerQr) {
+                         if (!hasMainTabs) actionsView.addQr();
+-                    } else {
++                    } else if (!ownPage) {
+                         actionsView.addSettings();
+                     }
+                     actionsView.commitActions();
+@@ -12320,22 +12322,29 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+         );
+     }
+ 
++    private int nebulaPillsAboveActions() {
++        return !isInLandscapeMode && (hasMusic || hasBalance) && actionsView != null
++                && app.nebulagram.ui.NebulaProfileArt.iosProfile()
++                ? getActionsExtraHeight() - getActionsExtraHeight(false) : 0;
++    }
++
+     private void updateActionsPosition() {
+         if (actionsView == null || onlineTextView == null) {
+             return;
+         }
+         final int newTop = ActionBar.getCurrentActionBarHeight() + (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0);
+         actionsView.isOpeningLayout = openAnimationInProgress;
++        final int topPills = nebulaPillsAboveActions();
+ 
+         if (openAnimationInProgress && playProfileAnimation == 2 && avatarContainer != null) {
+             float vh = avatarContainer.getHeight() * avatarContainer.getScaleY();
+             actionsView.clipHeight = avatarContainer.getY() + vh;
+             actionsView.setAlpha(avatarAnimationProgress);
+-            actionsView.updatePosition(listView.getMeasuredWidth(), app.nebulagram.ui.NebulaProfileArt.actionsHeight(myProfile));
++            actionsView.updatePosition(listView.getMeasuredWidth() + topPills, app.nebulagram.ui.NebulaProfileArt.actionsHeight(myProfile));
+         } else {
+             actionsView.clipHeight = -1;
+-            // NebulaGram: ряд кнопок кончается над полосой плашек; в iOS она 44 dp, а не 25.
+-            float bottom = extraHeight + newTop - (hasMusic || hasBalance ? app.nebulagram.ui.NebulaProfileArt.pillsHeight() : 0);
++            // Both rows share a single bottom anchor as the header collapses.
++            float bottom = extraHeight + newTop - (topPills == 0 && (hasMusic || hasBalance) ? app.nebulagram.ui.NebulaProfileArt.pillsHeight() : 0);
+             float height = Math.min(app.nebulagram.ui.NebulaProfileArt.actionsHeight(myProfile), bottom - newTop);
+             actionsView.updatePosition(bottom - height, height);
+         }
+@@ -12356,7 +12365,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+             return;
+         }
+         final int newTop = ActionBar.getCurrentActionBarHeight() + (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0);
+-//        musicView.isOpeningLayout = openAnimationInProgress;
++        final int topPills = nebulaPillsAboveActions();
++        if (topPills > 0) {
++            if (openAnimationInProgress) musicView.setAlpha(avatarAnimationProgress);
++            if (openAnimationInProgress && playProfileAnimation == 2 && avatarContainer != null) {
++                musicView.updatePosition(listView.getMeasuredWidth(), topPills);
++            } else {
++                float room = Math.max(0, extraHeight - getActionsExtraHeight(false));
++                musicView.updatePosition(newTop + room - topPills, Math.min(topPills, room));
++            }
++            return;
++        }
+ 
+         if (openAnimationInProgress && playProfileAnimation == 2 && avatarContainer != null) {
+ //            float vh = avatarContainer.getHeight() * avatarContainer.getScaleY();
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java
+index c2672fc..6275e97 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Stars/ProfileGiftsView.java
+@@ -1187,7 +1187,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
+             final Gift gift = nebulaGift[i];
+             final float x = nebulaX[i], y = nebulaY[i], pulse = nebulaPulse[i], scale = nebulaScale[i];
+             canvas.save();
+-            final float stretch = nebulaStretch[i];
++            final float stretch = 1f + Math.min(.09f, Math.max(0f, nebulaStretch[i] - 1f) * .38f);
+             if (stretch > 1.002f) {
+                 // Пузырь вытягивается вдоль движения и сплющивается поперёк, объём сохраняется.
+                 canvas.translate(x, y);
+diff --git a/TMessagesProj/src/main/java/org/telegram/utils/roundvideo/RoundVideoRenderer.java b/TMessagesProj/src/main/java/org/telegram/utils/roundvideo/RoundVideoRenderer.java
+index 12da154..8f2bcc9 100644
+--- a/TMessagesProj/src/main/java/org/telegram/utils/roundvideo/RoundVideoRenderer.java
++++ b/TMessagesProj/src/main/java/org/telegram/utils/roundvideo/RoundVideoRenderer.java
+@@ -215,6 +215,29 @@ public final class RoundVideoRenderer {
+         return shadow.path;
+     }
+ 
++    /** Exclude the floating camera from the main track, even after a camera swap. */
++    public int saveProgressClip(Canvas canvas, float x, float y, float size) {
++        if (state.drawCount < 2) return -1;
++        int window = -1;
++        for (int i = state.drawCount - 1; i >= 0; --i) {
++            int index = state.drawLayer[i];
++            RoundVideoState.Layer layer = state.layers[index];
++            if (state.drawAlpha[i] > 0 && layer.window >= .5f && layer.size > 0) {
++                window = index;
++                break;
++            }
++        }
++        if (window < 0) return -1;
++        ensurePaths(x, y, size);
++        final int save = canvas.save();
++        if (android.os.Build.VERSION.SDK_INT >= 26) {
++            canvas.clipOutPath(layerPaths[window]);
++        } else {
++            canvas.clipPath(layerPaths[window], android.graphics.Region.Op.DIFFERENCE);
++        }
++        return save;
++    }
++
+     /** The whole progress track: the silhouette inset like {@link #getInsetOutline}. */
+     public Path getTrack(float x, float y, float size, float inset) {
+         track.update(state.shape, x, y, size, inset);

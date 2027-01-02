@@ -35,7 +35,7 @@ final class NebulaProfileGlass {
         factory.setLiquidGlassEffectAllowed(NebulaMenuStyle.animated());
         // Tint the sampled surface once. The caption sits outside this control.
         material = NebulaProfileControl.enabled()
-                ? (NebulaProfileControl) () -> NebulaProfileArt.dark(provider) ? NebulaProfileArt.controlTint(true) : 0xeaffffff
+                ? (NebulaProfileControl) () -> NebulaProfileArt.controlTint(true)
                 : new NebulaMenuStyle.Material(provider)
                         .setBackgroundColor((r, dark) -> NebulaProfileArt.dark(provider) ? 0x72212a32 : 0xeaffffff)
                         .setStrokeColorTop(0, 0).setStrokeColorBottom(0, 0)
