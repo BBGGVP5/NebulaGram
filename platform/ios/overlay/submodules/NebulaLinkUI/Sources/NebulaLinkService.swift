@@ -14,7 +14,11 @@ public final class NebulaLinkService: NSObject {
     private var progressSink: NebulaProbeProgressSink?
     private var accountManager: AccountManager<TelegramAccountManagerTypes>?
     private var initialized = false
+    private let connectionQueue = DispatchQueue(label: "app.nebulagram.nebulalink.connection")
+    // Intent lives on main. A slow start may finish after the user chose direct login.
     private var wanted = UserDefaults.standard.bool(forKey: "nebula.link.wanted")
+    private var connectionID = 0
+    private var starting = false
     private var timer: DispatchSourceTimer?
     private var owned: ProxyServerSettings?
     private var previous: ProxySettings?
@@ -93,12 +97,18 @@ public final class NebulaLinkService: NSObject {
 
     @objc private func resume() {
         guard accountManager != nil else { return }
+        if wanted && !starting && state != "connected" {
+            call("tunnel.start") { _ in }
+            let attempt = connectionID
+            DispatchQueue.main.asyncAfter(deadline: .now() + 60) { [weak self] in
+                guard let self, self.connectionID == attempt, self.starting else { return }
+                self.call("tunnel.stop") { _ in }
+            }
+        }
         queue.async { [weak self] in
-            guard let self = self else { return }
+            guard let self else { return }
             do {
                 try self.initializeCore()
-                let status = try Self.raw("tunnel.status") as? [String: Any]
-                if self.wanted && (status?["state"] as? String) != "connected" { _ = try Self.raw("tunnel.start") }
                 self.refreshStatus()
             } catch { self.publish("failed") }
             if self.timer == nil {
@@ -114,15 +124,52 @@ public final class NebulaLinkService: NSObject {
         dispatchPrecondition(condition: .onQueue(.main))
         guard accountManager != nil else { completion(.failure(Failure.unavailable)); return }
         if method == "tunnel.stop" {
-            // Skipping NebulaLink must also work when core initialization/import failed.
+            connectionID &+= 1
+            wanted = false
+            starting = false
+            UserDefaults.standard.set(false, forKey: "nebula.link.wanted")
             queue.async {
-                self.wanted = false
-                UserDefaults.standard.set(false, forKey: "nebula.link.wanted")
-                if self.initialized { _ = try? Self.raw("tunnel.stop") }
+                if self.initialized {
+                    self.connectionQueue.async { _ = try? Self.raw("tunnel.stop") }
+                }
+            }
+            // Restore Telegram's route without waiting behind a slow probe.
+            enqueueRoute { done in
+                self.restoreProxy { self.publish("disconnected"); completion(.success([:])); done() }
+            }
+            return
+        }
+        if method == "tunnel.start" || method == "onboarding.connect" {
+            guard !starting else { completion(.failure(Failure.unavailable)); return }
+            connectionID &+= 1
+            let id = connectionID
+            starting = true
+            wanted = true
+            UserDefaults.standard.set(false, forKey: "nebula.link.wanted")
+            publish("connecting")
+            let finished: (Result<Any, Error>) -> Void = { result in
                 DispatchQueue.main.async {
-                    self.enqueueRoute { done in
-                        self.restoreProxy { self.publish("disconnected"); completion(.success([:])); done() }
+                    guard self.connectionID == id else { completion(.failure(Failure.unavailable)); return }
+                    self.starting = false
+                    switch result {
+                    case let .success(value):
+                        self.queue.async {
+                            self.refreshStatus { installed in
+                                guard self.connectionID == id else { completion(.failure(Failure.unavailable)); return }
+                                completion(installed ? .success(value) : .failure(Failure.core))
+                            }
+                        }
+                    case .failure:
+                        self.wanted = false
+                        self.publish("failed")
+                        completion(.failure(Failure.core))
                     }
+                }
+            }
+            queue.async {
+                do { try self.initializeCore() } catch { finished(.failure(error)); return }
+                self.connectionQueue.async {
+                    finished(Result { try Self.raw(method, payload) })
                 }
             }
             return
@@ -146,14 +193,7 @@ public final class NebulaLinkService: NSObject {
                     return
                 }
                 let result = try Self.raw(method, payload)
-                if method == "onboarding.connect" || method == "tunnel.start" {
-                    self.wanted = true
-                    UserDefaults.standard.set(true, forKey: "nebula.link.wanted")
-                } else if method == "tunnel.stop" {
-                    self.wanted = false
-                    UserDefaults.standard.set(false, forKey: "nebula.link.wanted")
-                }
-                if method == "onboarding.connect" || method.hasPrefix("tunnel.") {
+                if method.hasPrefix("tunnel.") {
                     self.refreshStatus { routed in completion(routed ? .success(result) : .failure(Failure.core)) }
                 } else { DispatchQueue.main.async { completion(.success(result)) } }
             } catch {
@@ -183,12 +223,18 @@ public final class NebulaLinkService: NSObject {
         let routeCalls = (settings?["route_calls"] as? Bool) ?? false
         DispatchQueue.main.async {
             self.enqueueRoute { done in
+                guard self.wanted, !self.starting else { completion?(false); done(); return }
                 if value == "connected", (1...65535).contains(port) {
+                    let id = self.connectionID
                     self.installProxy(port: Int32(port), routeCalls: routeCalls) { ok in
+                        guard self.connectionID == id else { completion?(false); done(); return }
+                        if ok && !UserDefaults.standard.bool(forKey: "nebula.link.wanted") {
+                            UserDefaults.standard.set(true, forKey: "nebula.link.wanted")
+                        }
                         self.publish(ok ? "connected" : "failed", serverName: name); completion?(ok); done()
                     }
                 } else {
-                    self.restoreProxy { self.publish(value); completion?(value == "disconnected"); done() }
+                    self.restoreProxy { self.publish(value); completion?(false); done() }
                 }
             }
         }

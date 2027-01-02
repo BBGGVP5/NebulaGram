@@ -356,6 +356,11 @@ func (c *Core) handleAutoSet(payload []byte) (any, error) {
 	if err := decode(payload, &req); err != nil {
 		return nil, err
 	}
+	// Do not persist a mode which cannot be used on the next launch.
+	// Disabling must still be possible after the last server was removed.
+	if req.Enabled && len(c.st().Servers()) == 0 {
+		return nil, errors.New("nebulalink: no servers to choose from")
+	}
 	if _, err := c.st().UpdateSettings(func(s *settings.Settings) { s.AutoSelect = req.Enabled }); err != nil {
 		return nil, err
 	}

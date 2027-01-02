@@ -26,8 +26,12 @@ def check(temp, vendor, revision, swift=False):
     welcome = patched(name)
     assert 'NebulaWelcomeController(' in welcome
     assert 'NebulaLinkController(' in welcome
-    for handler in ['activateLocalization', 'pressNext']:
-        assert function(welcome, handler) == function(original(name), handler), handler
+    assert function(welcome, 'pressNext') == function(original(name), 'pressNext')
+    activation = function(welcome, 'activateLocalization')
+    assert 'downloadAndApplyLocalization(' in activation
+    assert 'timeout(' in activation and 'alternate: .complete()' in activation
+    error = activation.split('.start(error:', 1)[1].split('completed:', 1)[0]
+    assert 'controller.isEnabled = true' in error and 'pressNext(strings: nil)' in error
     for step in ['Phone', 'Code', 'Password']:
         name = f'AuthorizationSequence{step}EntryControllerNode.swift'
         old, new = original(name), patched(name)
@@ -67,6 +71,8 @@ def check(temp, vendor, revision, swift=False):
     assert 'scroll.contentSize' in welcome_ui and 'view.safeAreaInsets.bottom' in welcome_ui
     assert 'isReduceMotionEnabled' in welcome_ui
     assert 'languageChanged?(selectedLanguage)' in welcome_ui
+    assert 'UserDefaults.standard.set(code, forKey: Self.languageKey)' in welcome_ui
+    assert 'UserDefaults.standard.string(forKey: NebulaWelcomeController.languageKey)' in welcome_ui
     assert 'UISwipeGestureRecognizer(target: self' in welcome_ui
     assert 'previousButton' in welcome_ui and 'requestLanguagePicker?()' in welcome_ui
     assert 'self.controller.requestLanguagePicker' in patched('AuthorizationSequenceSplashController.swift')
@@ -130,7 +136,15 @@ print("OK: 90 welcome layouts, RU/EN copy, compact, large text, split and RTL")
                      'enqueueRoute', 'isExcludedFromBackup = true']:
         assert required in service, required
     assert 'NEPacketTunnelProvider' not in service
+    assert 'self.connectionID == id' in service and 'self.connectionQueue.async' in service
+    stop = service.split('if method == "tunnel.stop" {', 1)[1].split('return', 1)[0]
+    assert stop.index('set(false, forKey: "nebula.link.wanted")') < stop.index('queue.async')
+    assert 'self.restoreProxy' in stop
     ui = (temp / 'submodules/NebulaLinkUI/Sources/NebulaLinkController.swift').read_text(encoding='utf-8')
+    assert 'NebulaLink.SignIn' in ui and 'isModalInPresentation = true' not in ui
+    assert 'pendingRequest === deadline' in ui and 'guard !servers.isEmpty || autoEnabled' in ui
+    assert 'if indexPath.section == 4 { finish(); return }' in ui
+    assert 'navigationItem.leftBarButtonItem?.isEnabled = false' not in ui
     for command in ['onboarding.import', 'servers.list', 'server.select', 'tunnel.start', 'tunnel.stop', 'probe.url', 'subscription.refreshAll']:
         assert '"' + command + '"' in ui
     for command in ['auto.status', 'auto.set', 'auto.check']:

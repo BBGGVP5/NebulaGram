@@ -22,21 +22,34 @@ public struct NebulaLinkTheme {
     }
 }
 
+private final class NebulaConnectionButton: UIButton {
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        // The parent stack can still have the previous size during a header resize.
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        clipsToBounds = true
+        layer.cornerRadius = min(bounds.width, bounds.height) * 0.5
+        CATransaction.commit()
+    }
+}
+
 /// The same live status and action are used on the dashboard and during setup.
 final class NebulaLinkOverviewView: UIView {
     private let halo = UIView()
     private let symbol = UIImageView()
     private let status = UILabel()
     private let detail = UILabel()
-    private let action = UIButton(type: .system)
+    private let action = NebulaConnectionButton(type: .custom)
     private var connected = false
     private var connecting = false
     var theme: NebulaLinkTheme? { didSet { setNeedsLayout() } }
     var onAction: (() -> Void)?
 
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        halo.layer.cornerRadius = 81
+    init(compact: Bool) {
+        super.init(frame: .zero)
+        let diameter: CGFloat = compact ? 88 : 162
+        halo.layer.cornerRadius = diameter / 2
         halo.isAccessibilityElement = false
         symbol.contentMode = .scaleAspectFit
         symbol.isAccessibilityElement = false
@@ -59,19 +72,19 @@ final class NebulaLinkOverviewView: UIView {
         let stack = UIStackView(arrangedSubviews: [halo, status, detail, action])
         stack.axis = .vertical
         stack.alignment = .center
-        stack.setCustomSpacing(28, after: halo)
+        stack.setCustomSpacing(compact ? 12 : 28, after: halo)
         stack.setCustomSpacing(10, after: status)
-        stack.setCustomSpacing(36, after: detail)
+        stack.setCustomSpacing(compact ? 16 : 36, after: detail)
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
         NSLayoutConstraint.activate([
             stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 24),
             stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -24),
-            stack.topAnchor.constraint(equalTo: topAnchor, constant: 32),
+            stack.topAnchor.constraint(equalTo: topAnchor, constant: compact ? 12 : 32),
             stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12),
-            halo.widthAnchor.constraint(equalToConstant: 162),
+            halo.widthAnchor.constraint(equalToConstant: diameter),
             halo.heightAnchor.constraint(equalTo: halo.widthAnchor),
-            symbol.widthAnchor.constraint(equalToConstant: 70),
+            symbol.widthAnchor.constraint(equalToConstant: compact ? 42 : 70),
             symbol.heightAnchor.constraint(equalTo: symbol.widthAnchor),
             symbol.centerXAnchor.constraint(equalTo: halo.centerXAnchor),
             symbol.centerYAnchor.constraint(equalTo: halo.centerYAnchor),
@@ -84,7 +97,6 @@ final class NebulaLinkOverviewView: UIView {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     func update(state: String, busy: Bool, hasSelection: Bool, russian: Bool, serverName: String?) {
-        let changed = connected != (state == "connected") || connecting != (state == "connecting")
         connected = state == "connected"
         connecting = state == "connecting"
         let name = connected ? "checkmark.shield" : connecting ? "arrow.triangle.2.circlepath" : "shield"
@@ -95,17 +107,12 @@ final class NebulaLinkOverviewView: UIView {
         detail.text = serverName ?? (hasSelection || connected || connecting
             ? (russian ? "Только для Telegram" : "Telegram only")
             : (russian ? "Добавьте подписку и выберите сервер" : "Add a subscription and choose a server"))
-        action.setTitle(busy ? (russian ? "Подождите…" : "Please wait…")
-            : connected || connecting ? (russian ? "Отключить" : "Disconnect")
+        action.setTitle(connecting ? (russian ? "Отменить" : "Cancel")
+            : busy ? (russian ? "Подождите…" : "Please wait…")
+            : connected ? (russian ? "Отключить" : "Disconnect")
             : (russian ? "Подключить" : "Connect"), for: .normal)
-        action.isEnabled = !busy && (connected || connecting || hasSelection)
+        action.isEnabled = connecting || (!busy && (connected || hasSelection))
         action.alpha = action.isEnabled ? 1 : 0.48
-        if changed && window != nil && !UIAccessibility.isReduceMotionEnabled {
-            symbol.transform = CGAffineTransform(scaleX: 0.82, y: 0.82)
-            UIView.animate(withDuration: 0.22, delay: 0, options: [.beginFromCurrentState, .curveEaseOut], animations: {
-                self.symbol.transform = .identity
-            })
-        }
         setNeedsLayout()
     }
 
@@ -119,7 +126,6 @@ final class NebulaLinkOverviewView: UIView {
         symbol.tintColor = accent
         status.textColor = theme?.text ?? .label
         detail.textColor = theme?.secondaryText ?? .secondaryLabel
-        action.layer.cornerRadius = action.bounds.height / 2
         action.backgroundColor = mint
         action.setTitleColor(UIColor(red: 0.03, green: 0.12, blue: 0.12, alpha: 1), for: .normal)
     }

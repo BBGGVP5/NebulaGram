@@ -64,7 +64,7 @@ public final class NebulaAiChatController: UIViewController, UITextViewDelegate 
     private var resultLanguage: String
     private let sendButton = UIButton(type: .system)
     private let composerHint = UILabel()
-    private var composerHeight: NSLayoutConstraint!
+    private lazy var composerHeight = composer.heightAnchor.constraint(equalToConstant: 44)
     private var keyboardBottom: NSLayoutConstraint?
     private var waiting: UIStackView?
     private var pulse: NebulaAiPulseView?
@@ -86,7 +86,8 @@ public final class NebulaAiChatController: UIViewController, UITextViewDelegate 
     private func text(_ russian: String, _ english: String) -> String { ru ? russian : english }
 
     public static func presentSheet(from host: UIViewController, russian: Bool, theme: PresentationTheme? = nil) {
-        guard host.presentedViewController == nil else { return }
+        guard host.viewIfLoaded?.window != nil, host.presentedViewController == nil,
+              !host.isBeingDismissed, !host.isMovingFromParent else { return }
         let chat = NebulaAiChatController(russian: russian, theme: theme)
         let navigation = UINavigationController(rootViewController: chat)
         navigation.modalPresentationStyle = .pageSheet
@@ -143,7 +144,7 @@ public final class NebulaAiChatController: UIViewController, UITextViewDelegate 
         let chevron = UIImageView(image: UIImage(systemName: "chevron.down")); chevron.tintColor = theme?.list.itemSecondaryTextColor ?? .secondaryLabel; chevron.contentMode = .scaleAspectFit; chevron.translatesAutoresizingMaskIntoConstraints = false; modelButton.addSubview(chevron)
         NSLayoutConstraint.activate([providerLabel.leadingAnchor.constraint(equalTo: modelButton.leadingAnchor, constant: 4), providerLabel.trailingAnchor.constraint(equalTo: chevron.leadingAnchor, constant: -8), providerLabel.topAnchor.constraint(equalTo: modelButton.topAnchor, constant: 4), providerLabel.bottomAnchor.constraint(equalTo: modelButton.bottomAnchor, constant: -4),
             chevron.trailingAnchor.constraint(equalTo: modelButton.trailingAnchor, constant: -4), chevron.centerYAnchor.constraint(equalTo: modelButton.centerYAnchor), chevron.widthAnchor.constraint(equalToConstant: 12), chevron.heightAnchor.constraint(equalToConstant: 12), modelButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)])
-        NebulaSettingsStyle.glassControl(modelButton, theme: theme, radius: 22)
+        NebulaAiPanelUi.card(modelButton, theme: theme, radius: 22)
         chatActions.addArrangedSubview(modelButton)
         let freshButton = UIButton(type: .system)
         freshButton.setImage(UIImage(systemName: "plus.bubble"), for: .normal); freshButton.accessibilityLabel = text("Новый чат", "New chat")
@@ -176,11 +177,12 @@ public final class NebulaAiChatController: UIViewController, UITextViewDelegate 
         ])
         let input = UIStackView(); input.axis = .horizontal; input.alignment = .bottom; input.spacing = 8
         input.isLayoutMarginsRelativeArrangement = true; input.layoutMargins = UIEdgeInsets(top: 6, left: 12, bottom: 6, right: 6)
-        NebulaSettingsStyle.glassControl(input, theme: theme, radius: 26)
+        NebulaAiPanelUi.card(input, theme: theme, radius: 26)
         input.layer.borderWidth = 0
         setupText(composer); composer.isEditable = true; composer.isScrollEnabled = true
-        composer.delegate = self; composer.text = initial; composer.accessibilityLabel = text("Сообщение для ИИ", "Message to AI")
-        composerHeight = composer.heightAnchor.constraint(equalToConstant: 44); composerHeight.isActive = true
+        composerHeight.isActive = true
+        composer.text = initial; composer.accessibilityLabel = text("Сообщение для ИИ", "Message to AI")
+        composer.delegate = self
         composerHint.text = text("Напишите запрос…", "Write a prompt…"); composerHint.font = .preferredFont(forTextStyle: .body); composerHint.adjustsFontForContentSizeCategory = true; composerHint.textColor = theme?.list.itemSecondaryTextColor ?? .secondaryLabel; composerHint.isUserInteractionEnabled = false; composerHint.translatesAutoresizingMaskIntoConstraints = false; composer.addSubview(composerHint)
         composerHint.lineBreakMode = .byTruncatingTail
         NSLayoutConstraint.activate([composerHint.leadingAnchor.constraint(equalTo: composer.frameLayoutGuide.leadingAnchor, constant: 9), composerHint.trailingAnchor.constraint(lessThanOrEqualTo: composer.frameLayoutGuide.trailingAnchor, constant: -9), composerHint.topAnchor.constraint(equalTo: composer.frameLayoutGuide.topAnchor, constant: 10)])
@@ -211,6 +213,7 @@ public final class NebulaAiChatController: UIViewController, UITextViewDelegate 
         guard isViewLoaded, view.window != nil else { return }
         refreshStatus(); pulse?.start()
         readinessTimer?.invalidate()
+        guard NebulaAiSettings.shared.enabled, NebulaAiSettings.shared.provider == .appleIntelligence else { return }
         readinessTimer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in self?.refreshStatus() }
     }
     @objc private func appInactive() { readinessTimer?.invalidate(); readinessTimer = nil; pulse?.stop() }
@@ -262,7 +265,7 @@ public final class NebulaAiChatController: UIViewController, UITextViewDelegate 
             pair.distribution = .fillEqually
             pair.spacing = 10
             for (name, prompt, symbol) in shortcuts[start..<(start + 2)] {
-                let button = NebulaAiChatButton(title: name) { [weak self] in
+                let button = nebulaAiChatButton(title: name) { [weak self] in
                     guard let self else { return }
                     self.composer.text = prompt + " " + (self.composer.text ?? "")
                     self.textViewDidChange(self.composer)
@@ -274,15 +277,9 @@ public final class NebulaAiChatController: UIViewController, UITextViewDelegate 
                 configuration.contentInsets = NSDirectionalEdgeInsets(top: 14, leading: 8, bottom: 14, trailing: 8)
                 configuration.titleAlignment = .center
                 configuration.titleLineBreakMode = .byWordWrapping
-                configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
-                    var result = attributes
-                    result.font = UIFont.preferredFont(forTextStyle: .subheadline)
-                    return result
-                }
                 button.configuration = configuration
-                button.titleLabel?.textAlignment = .center
                 button.heightAnchor.constraint(greaterThanOrEqualToConstant: 64).isActive = true
-                NebulaSettingsStyle.glassControl(button, theme: theme, radius: 20)
+                NebulaAiPanelUi.card(button, theme: theme, radius: 20)
                 pair.addArrangedSubview(button)
             }
             messages.addArrangedSubview(pair)
@@ -332,11 +329,11 @@ public final class NebulaAiChatController: UIViewController, UITextViewDelegate 
         if actions {
             let controls = UIStackView(); controls.axis = .horizontal; controls.spacing = 8; controls.alignment = .center
             let copied = label(text("Скопировано", "Copied"), style: .caption1); copied.textColor = theme?.list.itemSecondaryTextColor ?? .secondaryLabel; copied.isHidden = true
-            let copy = NebulaAiChatButton(title: "") { [weak copied] in UIPasteboard.general.string = raw; copied?.isHidden = false; UIAccessibility.post(notification: .announcement, argument: copied?.text); DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak copied] in copied?.isHidden = true } }
+            let copy = nebulaAiChatButton(title: "") { [weak copied] in UIPasteboard.general.string = raw; copied?.isHidden = false; UIAccessibility.post(notification: .announcement, argument: copied?.text); DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak copied] in copied?.isHidden = true } }
             copy.setImage(UIImage(systemName: "doc.on.doc"), for: .normal); copy.tintColor = theme?.list.itemSecondaryTextColor ?? .secondaryLabel; copy.accessibilityLabel = text("Копировать ответ", "Copy answer"); copy.widthAnchor.constraint(equalToConstant: 44).isActive = true
             controls.addArrangedSubview(copy); controls.addArrangedSubview(copied)
             if applyResult != nil {
-                controls.addArrangedSubview(NebulaAiChatButton(title: applyTitle ?? text("Вставить в черновик", "Use in draft")) { [weak self] in self?.applyResult?(raw); self?.close() })
+                controls.addArrangedSubview(nebulaAiChatButton(title: applyTitle ?? text("Вставить в черновик", "Use in draft")) { [weak self] in self?.applyResult?(raw); self?.close() })
             }
             controls.addArrangedSubview(UIView())
             messages.addArrangedSubview(controls)
@@ -432,7 +429,7 @@ public final class NebulaAiChatController: UIViewController, UITextViewDelegate 
             } catch {
                 guard !Task.isCancelled, self.gate.accepts(id) else { return }
                 self.finish(); self.appendAnswer(NebulaAiService.message(for: error, russian: self.ru), actions: false)
-                self.messages.addArrangedSubview(NebulaAiChatButton(title: self.text("Изменить запрос", "Edit request")) { [weak self] in
+                self.messages.addArrangedSubview(nebulaAiChatButton(title: self.text("Изменить запрос", "Edit request")) { [weak self] in
                     self?.composer.text = input; self?.composer.becomeFirstResponder()
                     if let self = self { self.textViewDidChange(self.composer) }
                 })
@@ -495,7 +492,9 @@ public final class NebulaAiChatController: UIViewController, UITextViewDelegate 
         updateSend()
     }
     public func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
-        return (textView.text as NSString).replacingCharacters(in: range, with: text).count <= 50_000
+        let current = textView.text ?? ""
+        guard let range = Range(range, in: current) else { return false }
+        return current.replacingCharacters(in: range, with: text).count <= 50_000
     }
     @objc private func keyboardChanged(_ notification: Notification) {
         guard let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
@@ -506,20 +505,17 @@ public final class NebulaAiChatController: UIViewController, UITextViewDelegate 
     }
 }
 
-private final class NebulaAiChatButton: UIButton {
-    private let action: () -> Void
-    init(title: String, action: @escaping () -> Void) {
-        self.action = action; super.init(frame: .zero)
-        setTitle(title, for: .normal); setTitleColor(tintColor, for: .normal)
-        titleLabel?.font = .preferredFont(forTextStyle: .subheadline); titleLabel?.numberOfLines = 0
-        titleLabel?.adjustsFontForContentSizeCategory = true
-        heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
-        addTarget(self, action: #selector(activate), for: .touchUpInside)
-    }
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-    override func tintColorDidChange() { super.tintColorDidChange(); setTitleColor(tintColor, for: .normal) }
-    @objc private func activate() { action() }
+private func nebulaAiChatButton(title: String, action: @escaping () -> Void) -> UIButton {
+    let button = UIButton(type: .system)
+    button.setTitle(title, for: .normal)
+    button.titleLabel?.font = .preferredFont(forTextStyle: .subheadline)
+    button.titleLabel?.numberOfLines = 0
+    button.titleLabel?.adjustsFontForContentSizeCategory = true
+    button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+    button.addAction(UIAction { _ in action() }, for: .touchUpInside)
+    return button
 }
+
 private final class NebulaAiPulseView: UIImageView {
     init() {
         super.init(image: UIImage(systemName: "sparkles")); tintColor = .systemPurple; contentMode = .scaleAspectFit
@@ -529,7 +525,7 @@ private final class NebulaAiPulseView: UIImageView {
     override func didMoveToWindow() { super.didMoveToWindow(); window == nil ? stop() : start() }
     @objc private func motionChanged() { stop(); if window != nil { start() } }
     func start() {
-        guard !UIAccessibility.isReduceMotionEnabled, layer.animation(forKey: "thinking") == nil else { return }
+        guard !UIAccessibility.isReduceMotionEnabled, !ProcessInfo.processInfo.isLowPowerModeEnabled, layer.animation(forKey: "thinking") == nil else { return }
         let animation = CABasicAnimation(keyPath: "transform.scale"); animation.fromValue = 0.78; animation.toValue = 1.05
         animation.duration = 0.8; animation.autoreverses = true; animation.repeatCount = .infinity
         animation.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut); layer.add(animation, forKey: "thinking")

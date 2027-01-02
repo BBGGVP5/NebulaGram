@@ -5,7 +5,7 @@ struct NebulaAuthCopy {
     static let pageCount = 5
     let russian: Bool
     init(_ language: String) { russian = language.lowercased().hasPrefix("ru") }
-    var start: String { russian ? "Войти" : "Sign in" }
+    var start: String { russian ? "Войти в Telegram" : "Sign in to Telegram" }
     var phone: String { russian ? "Номер телефона" : "Phone number" }
     var password: String { russian ? "Облачный пароль" : "Cloud password" }
     var next: String { russian ? "Далее" : "Next" }

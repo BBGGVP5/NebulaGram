@@ -1,0 +1,122 @@
+diff --git a/submodules/AuthorizationUI/Sources/AuthorizationSequenceSplashController.swift b/submodules/AuthorizationUI/Sources/AuthorizationSequenceSplashController.swift
+index c3215a3..7fa4e85 100644
+--- a/submodules/AuthorizationUI/Sources/AuthorizationSequenceSplashController.swift
++++ b/submodules/AuthorizationUI/Sources/AuthorizationSequenceSplashController.swift
+@@ -194,6 +194,9 @@ public final class AuthorizationSequenceSplashController: ViewController {
+     }
+ 
+     private func activateLocalization(_ code: String) {
++        guard self.controller.isEnabled else { return }
++        self.controller.isEnabled = false
++        self.startButton.alpha = 0.6
+         let currentCode = self.accountManager.transaction { transaction -> String in
+             if let current = transaction.getSharedData(SharedDataKeys.localizationSettings)?.get(LocalizationSettings.self) {
+                 return current.primaryComponent.languageCode
+@@ -205,6 +208,7 @@ public final class AuthorizationSequenceSplashController: ViewController {
+         |> map { localization -> String? in
+             return localization?.availableLocalizations.first?.languageCode
+         }
++        |> timeout(1.0, queue: Queue.mainQueue(), alternate: .single(nil))
+         
+         let _ = (combineLatest(currentCode, suggestedCode)
+         |> take(1)
+@@ -218,15 +222,21 @@ public final class AuthorizationSequenceSplashController: ViewController {
+             }
+             
+             if currentCode == code {
++                strongSelf.controller.isEnabled = true
++                strongSelf.startButton.alpha = 1.0
+                 strongSelf.pressNext(strings: nil)
+                 return
+             }
+             
+-            strongSelf.controller.isEnabled = false
+-            strongSelf.startButton.alpha = 0.6
+             let accountManager = strongSelf.accountManager
+             
+-            strongSelf.activateLocalizationDisposable.set(TelegramEngineUnauthorized(account: strongSelf.account).localization.downloadAndApplyLocalization(accountManager: accountManager, languageCode: code).start(completed: {
++            strongSelf.activateLocalizationDisposable.set((TelegramEngineUnauthorized(account: strongSelf.account).localization.downloadAndApplyLocalization(accountManager: accountManager, languageCode: code)
++            |> timeout(8.0, queue: Queue.mainQueue(), alternate: .complete())
++            |> deliverOnMainQueue).start(error: { [weak self] _ in
++                self?.controller.isEnabled = true
++                self?.startButton.alpha = 1.0
++                self?.pressNext(strings: nil)
++            }, completed: { [weak self] in
+                 let _ = (accountManager.transaction { transaction -> PresentationStrings? in
+                     let localizationSettings: LocalizationSettings?
+                     if let current = transaction.getSharedData(SharedDataKeys.localizationSettings)?.get(LocalizationSettings.self) {
+diff --git a/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift b/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
+index 624f87c..82a8544 100644
+--- a/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
++++ b/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
+@@ -550,9 +550,19 @@ public class GlassBackgroundView: UIView {
+             
+             switch shape {
+             case let .roundedRect(cornerRadius):
+-                self.maskLayer = nil
+-                self.view.layer.mask = nil
+-                transition.setCornerRadius(layer: self.view.layer, cornerRadius: cornerRadius)
++                if self.maskLayer != nil {
++                    self.view.layer.mask = nil
++                    self.maskLayer = nil
++                }
++                let radius = max(0.0, min(cornerRadius, min(size.width, size.height) * 0.5))
++                if #available(iOS 26.0, *) {
++                    // A previous per-corner configuration takes precedence over layer.cornerRadius.
++                    transition.animateView {
++                        self.view.cornerConfiguration = .uniformCorners(radius: .fixed(radius))
++                    }
++                } else {
++                    transition.setCornerRadius(layer: self.view.layer, cornerRadius: radius)
++                }
+             case let .customRoundedRect(cornerRadii):
+                 transition.setCornerRadius(layer: self.view.layer, cornerRadius: 0.0)
+                 if #available(iOS 26.0, *) {
+diff --git a/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift b/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
+index 93bf90c..0ffbb64 100644
+--- a/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
++++ b/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
+@@ -1752,9 +1752,18 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
+                     interfaceInteraction.editTodoMessage(messages[0].id, nil, false)
+                     f(.dismissWithoutContent)
+                 } else {
+-                    interfaceInteraction.setupEditMessage(messages[0].id, { transition in
+-                        f(.custom(transition))
+-                    })
++                    // End extraction before focusing the keyboard. Editing may defer or
++                    // skip its transition (e.g. while discarding a voice draft).
++                    let messageId = messages[0].id
++                    let beginEditing: () -> Void = {
++                        interfaceInteraction.setupEditMessage(messageId, { _ in })
++                    }
++                    if let c = c {
++                        c.dismiss(result: .dismissWithoutContent, completion: beginEditing)
++                    } else {
++                        f(.dismissWithoutContent)
++                        Queue.mainQueue().async(beginEditing)
++                    }
+                 }
+             })))
+         }
+@@ -2564,9 +2573,18 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
+                         actions.append(.action(ContextMenuActionItem(id: NebulaMessageMenuSplit.editIdentifier, text: chatPresentationInterfaceState.strings.Conversation_MessageDialogEdit, icon: { theme in
+                             return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Edit"), color: theme.actionSheet.primaryTextColor)
+                         }, action: { c, f in
+-                            interfaceInteraction.setupEditMessage(messages[0].id, { transition in
+-                                f(.custom(transition))
+-                            })
++                            // End extraction before focusing the keyboard. Editing may defer or
++                            // skip its transition (e.g. while discarding a voice draft).
++                            let messageId = messages[0].id
++                            let beginEditing: () -> Void = {
++                                interfaceInteraction.setupEditMessage(messageId, { _ in })
++                            }
++                            if let c = c {
++                                c.dismiss(result: .dismissWithoutContent, completion: beginEditing)
++                            } else {
++                                f(.dismissWithoutContent)
++                                Queue.mainQueue().async(beginEditing)
++                            }
+                         })))
+                     }
+                 }

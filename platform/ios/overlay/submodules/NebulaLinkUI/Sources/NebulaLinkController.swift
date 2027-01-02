@@ -5,7 +5,7 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
     private let ru: Bool
     private let theme: NebulaLinkTheme?
     private let continueAction: (() -> Void)?
-    private let overview = NebulaLinkOverviewView()
+    private lazy var overview = NebulaLinkOverviewView(compact: continueAction != nil)
     private let introduction: UIView?
     private let introductionVisibility: ((Bool) -> Void)?
     private let header = UIStackView()
@@ -13,7 +13,6 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
     private var inputLens: NebulaEntryLens?
     private let explanation = UILabel()
     // Only the pre-login sheet receives these views; Settings owns its existing hero.
-    private var orbit: NebulaLinkEntryArt?
     private weak var entryHint: UILabel?
     private var servers: [[String: Any]] = []
     private enum Page: Int { case servers, subscriptions, settings }
@@ -61,7 +60,9 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
     private var serverSort = "default"
     private var page = 1
     private var pages = 1
-    private var busy = false
+    private var finishing = false
+    private var pendingRequest: DispatchWorkItem?
+    private var busy: Bool { pendingRequest != nil }
     private var message = ""
     private var probeText = ""
     private var probeRequestId: String?
@@ -103,9 +104,10 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
             input.textColor = theme.text
             overview.theme = theme
         }
-        navigationItem.leftBarButtonItem = continueAction == nil
-            ? UIBarButtonItem(barButtonSystemItem: .close, target: self, action: #selector(close))
-            : UIBarButtonItem(title: text("Пропустить", "Skip"), style: .plain, target: self, action: #selector(close))
+        navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .close, target: self, action: #selector(close))
+        if continueAction != nil {
+            navigationItem.rightBarButtonItem = UIBarButtonItem(title: text("Войти", "Sign in"), style: .done, target: self, action: #selector(finish))
+        }
         if let pageMode {
             title = menuTitles[pageMode.rawValue]
             navigationItem.leftBarButtonItem = nil
@@ -135,17 +137,14 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
         header.axis = .vertical; header.spacing = 0
         if let introduction { header.addArrangedSubview(introduction) }
         if continueAction != nil {
-            let hero = NebulaLinkEntryArt()
-            orbit = hero
-            header.addArrangedSubview(hero)
-            let heading = UILabel()
-            heading.font = UIFontMetrics(forTextStyle: .title1).scaledFont(for: .systemFont(ofSize: 26, weight: .bold))
-            heading.numberOfLines = 0
-            heading.textAlignment = .center
-            heading.adjustsFontForContentSizeCategory = true
-            heading.textColor = theme?.text ?? .label
-            heading.text = text("Подключите NebulaLink", "Connect NebulaLink")
-            heading.accessibilityTraits = .header
+            let heading = UIButton(type: .system)
+            var style = UIButton.Configuration.filled()
+            style.cornerStyle = .capsule
+            style.title = text("Войти в Telegram", "Sign in to Telegram")
+            style.contentInsets = NSDirectionalEdgeInsets(top: 14, leading: 12, bottom: 14, trailing: 12)
+            heading.configuration = style
+            heading.accessibilityIdentifier = "NebulaLink.SignIn"
+            heading.addTarget(self, action: #selector(finish), for: .touchUpInside)
             let optional = UILabel()
             entryHint = optional
             optional.textAlignment = .center
@@ -160,6 +159,7 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
             input.backgroundColor = .clear
             inputLens = NebulaEntryLens(surface: theme?.background ?? .secondarySystemGroupedBackground,
                                          accent: theme?.accent ?? view.tintColor ?? .systemBlue, first: input)
+            inputLens?.frost.isHidden = true
             input.leftView = UIView(frame: CGRect(x: 0, y: 0, width: 12, height: 1))
             input.leftViewMode = .always
             input.addTarget(self, action: #selector(entryFocused), for: .editingDidBegin)
@@ -176,7 +176,7 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
             container.addSubview(heading)
             container.addSubview(optional)
             NSLayoutConstraint.activate([
-                heading.topAnchor.constraint(equalTo: container.topAnchor),
+                heading.topAnchor.constraint(equalTo: container.topAnchor, constant: 12),
                 heading.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 20),
                 heading.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -20),
                 optional.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 20),
@@ -191,11 +191,17 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
             tableView.tableHeaderView = header
         }
         overview.onAction = { [weak self] in
-            guard let self = self, !self.busy else { return }
+            guard let self, !self.finishing else { return }
+            if self.busy && self.service.state == "connecting" {
+                self.endRequest()
+                self.request("tunnel.stop") { [weak self] _ in self?.reloadServers() }
+                return
+            }
+            guard !self.busy else { return }
             self.view.endEditing(true)
             if self.service.state == "connected" || self.service.state == "connecting" {
                 self.request("tunnel.stop")
-            } else if self.autoEnabled {
+            } else if self.autoEnabled && !self.servers.isEmpty {
                 // No id: the core measures the list and connects to the fastest.
                 self.request("tunnel.start")
             } else if !self.selected.isEmpty {
@@ -221,11 +227,11 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
         view.setNeedsLayout()
     }
     private var entryCaption: String {
-        if servers.isEmpty {
-            return text("Добавьте свою подписку или ключ. Настроить подключение можно и после входа.",
-                        "Add your subscription or server key. You can also set this up after signing in.")
+        if service.state == "connected" {
+            return text("Для входа будет использован NebulaLink.", "Sign in using your NebulaLink connection.")
         }
-        return text("Выберите сервер и нажмите «Подключить».", "Choose a server and tap Connect.")
+        return text("NebulaLink необязателен. Его можно подключить позже в настройках.",
+                    "NebulaLink is optional. You can connect later in Settings.")
     }
     private func reloadPresentation() {
         // Surface only the existing redacted local error, not the URL or core details.
@@ -233,7 +239,6 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
             let failed = !busy && !message.isEmpty
             hint.text = failed ? message : entryCaption
             hint.textColor = failed ? .systemRed : .secondaryLabel
-            orbit?.isHidden = !servers.isEmpty
         }
         updateOverview()
         tableView.reloadData()
@@ -255,15 +260,15 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
     public override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         introductionVisibility?(true)
-        orbit?.setPresented(true)
         if needsRefresh && !busy {
             needsRefresh = false
             reloadServers()
             reloadAuto()
         }
     }
-    public override func viewWillDisappear(_ animated: Bool) { super.viewWillDisappear(animated); introductionVisibility?(false); orbit?.setPresented(false) }
+    public override func viewWillDisappear(_ animated: Bool) { super.viewWillDisappear(animated); introductionVisibility?(false) }
     @objc private func statusUpdated() {
+        if message.isEmpty { entryHint?.text = entryCaption }
         // A proxy-state notification must not rebuild the subscription field while typing.
         updateOverview()
         view.setNeedsLayout()
@@ -273,40 +278,66 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
         }
     }
     @objc private func close() {
-        guard !busy else { return }
+        leave(signIn: false)
+    }
+    @objc private func finish() {
+        leave(signIn: true)
+    }
+    private func leave(signIn: Bool) {
+        guard !finishing else { return }
+        finishing = true
+        cancelPending()
+        let action = signIn ? continueAction : nil
+        dismiss(animated: !UIAccessibility.isReduceMotionEnabled) { action?() }
+    }
+    private func cancelPending() {
+        pendingRequest?.cancel()
+        pendingRequest = nil
         abandonProbes()
-        dismiss(animated: true)
+        if continueAction != nil && service.state != "connected" {
+            // The login UI must never wait for the probe or the local tunnel.
+            service.call("tunnel.stop") { _ in }
+        }
     }
     public override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
-        abandonProbes()
-    }
-    private func finish() {
-        abandonProbes()
-        let action = continueAction
-        dismiss(animated: true) { action?() }
+        if !finishing && (isBeingDismissed || navigationController?.isBeingDismissed == true) {
+            finishing = true
+            cancelPending()
+        } else {
+            abandonProbes()
+        }
     }
     public func textField(_ textField: UITextField, shouldChangeCharactersIn range: NSRange, replacementString string: String) -> Bool {
         guard let current = textField.text, let r = Range(range, in: current) else { return false }
         return current.replacingCharacters(in: r, with: string).utf8.count <= 65536
     }
+    private func endRequest() {
+        pendingRequest?.cancel()
+        pendingRequest = nil
+        input.isEnabled = true
+        if isHome { navigationItem.rightBarButtonItem?.isEnabled = true }
+        self.refreshControl?.endRefreshing()
+    }
     private func request(_ method: String, _ payload: [String: Any] = [:], after: ((Any) -> Void)? = nil) {
-        guard !busy else { return }
-        busy = true; input.isEnabled = false; isModalInPresentation = true
-        if pageMode == nil { navigationController?.isModalInPresentation = true }
-        else { navigationItem.setHidesBackButton(true, animated: false) }
-        navigationItem.rightBarButtonItem?.isEnabled = false
-        navigationItem.leftBarButtonItem?.isEnabled = false
+        guard !busy, !finishing else { return }
+        let deadline = DispatchWorkItem { [weak self] in
+            guard let self, self.busy else { return }
+            self.endRequest()
+            if method == "tunnel.start" { self.service.call("tunnel.stop") { _ in } }
+            self.message = self.text("Время ожидания истекло. Повторите попытку.", "Request timed out. Try again.")
+            self.reloadPresentation()
+        }
+        pendingRequest = deadline
+        let seconds = method == "servers.list" ? 12 : 60
+        DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(seconds), execute: deadline)
+        input.isEnabled = false
+        if isHome { navigationItem.rightBarButtonItem?.isEnabled = false }
         message = text("Подождите…", "Please wait…")
         reloadPresentation()
         service.call(method, payload: payload) { [weak self] result in
-            guard let self = self else { return }
-            self.refreshControl?.endRefreshing()
-            self.busy = false; self.input.isEnabled = true; self.isModalInPresentation = false
-            if self.pageMode == nil { self.navigationController?.isModalInPresentation = false }
-            else { self.navigationItem.setHidesBackButton(false, animated: false) }
-            self.navigationItem.rightBarButtonItem?.isEnabled = true
-            self.navigationItem.leftBarButtonItem?.isEnabled = true
+            guard let self, self.pendingRequest === deadline else { return }
+            self.endRequest()
             switch result {
             case let .success(data):
                 if method == "onboarding.import" { self.inputLens?.setInvalid(false) }
@@ -392,6 +423,7 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
         return [flag.isEmpty ? name : flag + " " + name, latency].joined(separator: " · ")
     }
     private func chooseAuto(from cell: UIView?) {
+        guard !servers.isEmpty || autoEnabled else { return }
         guard autoEnabled else {
             request("auto.set", ["enabled": true]) { [weak self] data in
                 if let state = data as? [String: Any] { self?.autoState = state }
@@ -400,12 +432,14 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
             return
         }
         let sheet = UIAlertController(title: text("Автовыбор", "Auto"), message: autoDetail, preferredStyle: .actionSheet)
-        sheet.addAction(UIAlertAction(title: text("Проверить серверы сейчас", "Check servers now"), style: .default) { [weak self] _ in
+        let recheck = UIAlertAction(title: text("Проверить серверы сейчас", "Check servers now"), style: .default) { [weak self] _ in
             self?.request("auto.check") { [weak self] data in
                 if let state = data as? [String: Any] { self?.autoState = state }
                 self?.reloadServers()
             }
-        })
+        }
+        recheck.isEnabled = !servers.isEmpty
+        sheet.addAction(recheck)
         sheet.addAction(UIAlertAction(title: text("Выключить автовыбор", "Turn auto off"), style: .destructive) { [weak self] _ in
             self?.request("auto.set", ["enabled": false]) { [weak self] data in
                 if let state = data as? [String: Any] { self?.autoState = state }
@@ -809,7 +843,13 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
             if indexPath.row == 0 {
                 cell.textLabel?.text = text("Авто — самый быстрый", "Auto — the fastest")
                 cell.imageView?.image = badgeIcon("bolt.horizontal", color: UIColor(red: 0.96, green: 0.62, blue: 0.14, alpha: 1))
-                cell.detailTextLabel?.text = autoDetail
+                if servers.isEmpty && !autoEnabled {
+                    cell.isUserInteractionEnabled = false
+                    cell.textLabel?.textColor = .secondaryLabel
+                    cell.detailTextLabel?.text = text("Сначала добавьте сервер", "Add a server first")
+                } else {
+                    cell.detailTextLabel?.text = autoDetail
+                }
                 cell.accessoryType = autoEnabled ? .checkmark : .none
                 cell.accessibilityIdentifier = "NebulaLink.Auto"
             } else if indexPath.row == 1 {
@@ -834,7 +874,11 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
         } else {
             cell.textLabel?.text = service.state == "connected" ? text("Продолжить с NebulaLink", "Continue with NebulaLink") : text("Продолжить без NebulaLink", "Continue without NebulaLink")
         }
-        if indexPath.section == 4 || (indexPath.section == 0 && indexPath.row > 0) {
+        if indexPath.section == 4 {
+            cell.selectionStyle = .default
+            cell.textLabel?.textColor = view.tintColor
+        }
+        if continueAction == nil && indexPath.section == 0 && indexPath.row > 0 {
             let rim = NebulaWinterEdge(color: theme?.accent ?? view.tintColor ?? .systemBlue)
             rim.frame = cell.contentView.bounds
             rim.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -847,6 +891,7 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
             (view.subviews.first(where: { $0 is NebulaWinterEdge }) as? NebulaWinterEdge)?.pulse()
         }
         tableView.deselectRow(at: indexPath, animated: true)
+        if indexPath.section == 4 { finish(); return }
         guard !busy else { return }
         view.endEditing(true)
         if isHome, let page = Page(rawValue: indexPath.row) {
@@ -910,154 +955,8 @@ public final class NebulaLinkController: UITableViewController, UITextFieldDeleg
         case (3, 1): navigationController?.pushViewController(NebulaRoutingController(russian: ru), animated: true)
         case (3, 2): showComponentVersions()
         case (3, 3): showDiagnostics()
-        case (4, _):
-            if service.state == "connected" { finish() }
-            else { request("tunnel.stop") { [weak self] _ in self?.finish() } }
         default: break
         }
-    }
-}
-
-/// The Orbit pre-login plate is a local vector drawing. Only the small signal and
-/// a one-time settling movement animate, not a second display clock or the table.
-private final class NebulaLinkEntryArt: UIView {
-    private let signal = CALayer()
-    private var presented = false
-    private var previousSize = CGSize.zero
-    private var hasSettled = false
-    private let sky = UIColor(red: 71/255, green: 212/255, blue: 231/255, alpha: 1)
-    private let blue = UIColor(red: 50/255, green: 126/255, blue: 220/255, alpha: 1)
-    private let deep = UIColor(red: 18/255, green: 65/255, blue: 143/255, alpha: 1)
-    private let paper = UIColor(red: 238/255, green: 244/255, blue: 1, alpha: 1)
-
-    init() {
-        super.init(frame: .zero)
-        isUserInteractionEnabled = false
-        accessibilityElementsHidden = true
-        isOpaque = false
-        contentMode = .redraw
-        signal.backgroundColor = paper.cgColor
-        signal.borderColor = blue.cgColor
-        signal.borderWidth = 1
-        layer.addSublayer(signal)
-        let center = NotificationCenter.default
-        for event in [UIAccessibility.reduceMotionStatusDidChangeNotification,
-                      Notification.Name.NSProcessInfoPowerStateDidChange,
-                      UIApplication.willResignActiveNotification, UIApplication.didBecomeActiveNotification] {
-            center.addObserver(self, selector: #selector(refresh(_:)), name: event, object: nil)
-        }
-    }
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-    deinit { NotificationCenter.default.removeObserver(self) }
-    override var intrinsicContentSize: CGSize {
-        CGSize(width: UIView.noIntrinsicMetric, height: traitCollection.verticalSizeClass == .compact ? 78 : 134)
-    }
-    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
-        super.traitCollectionDidChange(previousTraitCollection)
-        invalidateIntrinsicContentSize()
-        setNeedsDisplay()
-    }
-    override func tintColorDidChange() { super.tintColorDidChange(); setNeedsDisplay() }
-    override func didMoveToWindow() { super.didMoveToWindow(); sync() }
-    override var isHidden: Bool { didSet { sync() } }
-    func setPresented(_ value: Bool) { presented = value; sync() }
-    private var active = true
-    @objc private func refresh(_ note: Notification) {
-        if note.name == UIApplication.willResignActiveNotification { active = false }
-        if note.name == UIApplication.didBecomeActiveNotification { active = true }
-        sync()
-    }
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        guard previousSize != bounds.size else { return }
-        previousSize = bounds.size
-        signal.removeAnimation(forKey: "orbit.route")
-        sync()
-    }
-    private func sync() {
-        let scale = min(bounds.width/288, bounds.height/148)
-        guard scale > 0 else { signal.removeAllAnimations(); return }
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        signal.bounds = CGRect(x: 0, y: 0, width: 9*scale, height: 9*scale)
-        signal.cornerRadius = 4.5*scale
-        signal.position = CGPoint(x: bounds.midX, y: bounds.midY)
-        CATransaction.commit()
-        guard active && presented && window != nil && !isHidden &&
-                !UIAccessibility.isReduceMotionEnabled && !ProcessInfo.processInfo.isLowPowerModeEnabled else {
-            signal.removeAllAnimations()
-            layer.removeAnimation(forKey: "orbit.settle")
-            return
-        }
-        if !hasSettled {
-            hasSettled = true
-            let settle = CABasicAnimation(keyPath: "transform.scale")
-            settle.fromValue = 0.79
-            settle.toValue = 1
-            settle.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            settle.duration = 0.62
-            layer.add(settle, forKey: "orbit.settle")
-        }
-        guard signal.animation(forKey: "orbit.route") == nil else { return }
-        let flight = UIBezierPath()
-        let center = CGPoint(x: bounds.midX, y: bounds.midY)
-        flight.move(to: center)
-        for side in [CGFloat(1), CGFloat(-1)] {
-            flight.addCurve(to: center,
-                            controlPoint1: CGPoint(x: center.x + 98*scale*side, y: center.y - 65*scale*side),
-                            controlPoint2: CGPoint(x: center.x + 115*scale*side, y: center.y + 24*scale*side))
-        }
-        let route = CAKeyframeAnimation(keyPath: "position")
-        route.path = flight.cgPath
-        route.calculationMode = .paced
-        route.duration = 5.4
-        route.repeatCount = .infinity
-        signal.add(route, forKey: "orbit.route")
-    }
-    override func draw(_ rect: CGRect) {
-        guard let c = UIGraphicsGetCurrentContext() else { return }
-        let scale = min(bounds.width/288, bounds.height/148)
-        guard scale > 0 else { return }
-        c.saveGState()
-        defer { c.restoreGState() }
-        c.translateBy(x: bounds.midX, y: bounds.midY)
-        c.scaleBy(x: scale, y: scale)
-        c.rotate(by: -0.22)
-        let orbit = UIBezierPath(ovalIn: CGRect(x: -125, y: -40, width: 250, height: 80))
-        tintColor.withAlphaComponent(0.35).setStroke()
-        orbit.lineWidth = 1.25
-        orbit.stroke()
-        func band(_ x: CGFloat, _ color: UIColor) {
-            let frame = CGRect(x: x-48, y: -24, width: 96, height: 48)
-            let outer = UIBezierPath(roundedRect: frame.offsetBy(dx: 0, dy: 3), cornerRadius: 24)
-            outer.lineWidth = 19
-            deep.setStroke()
-            outer.stroke()
-            let face = UIBezierPath(roundedRect: frame, cornerRadius: 24)
-            face.lineWidth = 16
-            color.setStroke()
-            face.stroke()
-            let edge = UIBezierPath(roundedRect: frame.insetBy(dx: -6, dy: -6), cornerRadius: 30)
-            edge.lineWidth = 1
-            paper.withAlphaComponent(0.72).setStroke()
-            edge.stroke()
-        }
-        band(-36, blue)
-        band(36, sky)
-        c.saveGState()
-        c.clip(to: CGRect(x: -10, y: -41, width: 35, height: 39))
-        band(-36, blue)
-        c.restoreGState()
-        deep.setFill()
-        UIBezierPath(roundedRect: CGRect(x: 21, y: 25, width: 43, height: 42), cornerRadius: 14).fill()
-        let arc = UIBezierPath(arcCenter: CGPoint(x: 42.5, y: 42), radius: 7, startAngle: .pi, endAngle: 0, clockwise: true)
-        arc.lineWidth = 3
-        paper.setStroke()
-        arc.stroke()
-        paper.setFill()
-        UIBezierPath(roundedRect: CGRect(x: 32, y: 41, width: 21, height: 15), cornerRadius: 4).fill()
-        deep.setFill()
-        UIBezierPath(ovalIn: CGRect(x: 40, y: 46, width: 5, height: 5)).fill()
     }
 }
 

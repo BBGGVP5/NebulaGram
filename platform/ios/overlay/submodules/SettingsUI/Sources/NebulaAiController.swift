@@ -21,7 +21,8 @@ final class NebulaAiController: UITableViewController {
                       "Your provider. Your instructions. Only the text you choose."), context: context, theme: theme)
     private var provider: NebulaAiProvider
     private var readinessTimer: Timer?
-    private var previousReadiness = ""
+    private var modelStatus: String?
+    private var ready = false
     private var visible = false
 
     init(russian: Bool, theme: PresentationTheme? = nil, account: String = "", peer: String? = nil, context: AccountContext? = nil) {
@@ -53,18 +54,12 @@ final class NebulaAiController: UITableViewController {
     }
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        let ready = provider == .appleIntelligence ? NebulaAiService.localModelAvailable : settings.isConfigured(secrets: secrets)
-        hero.setStatus(!settings.enabled ? text("ИИ выключен", "AI is off")
-            : ready ? text("Доступно · ", "Available · ") + provider.title
-            : text("Нужна настройка или поддерживаемое устройство", "Setup or a supported device needed"), active: settings.enabled && ready)
         hero.fit(in: tableView)
     }
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         visible = true
-        provider = settings.provider
         hero.setPageVisible(true)
-        tableView.reloadData()
         refreshState()
     }
     override func viewWillDisappear(_ animated: Bool) { super.viewWillDisappear(animated); visible = false; hero.setPageVisible(false); pauseReadiness() }
@@ -72,26 +67,36 @@ final class NebulaAiController: UITableViewController {
     @objc private func pauseReadiness() { readinessTimer?.invalidate(); readinessTimer = nil }
     @objc private func refreshState() {
         guard isViewLoaded, visible else { return }
-        updateReadiness()
+        updateReadiness(force: true)
         pauseReadiness()
-        if UIApplication.shared.applicationState == .active {
+        if settings.enabled && provider == .appleIntelligence && UIApplication.shared.applicationState == .active {
             readinessTimer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
                 guard let self = self, self.view.window != nil else { return }
                 self.updateReadiness()
             }
         }
     }
-    private func updateReadiness() {
-        let value = "\(provider.rawValue):\(settings.enabled):" + NebulaAiService.localModelStatus(russian: ru)
-        guard previousReadiness != value else { return }
-        previousReadiness = value
-        tableView.reloadRows(at: [IndexPath(row: 0, section: 3)], with: .none)
+    private func updateReadiness(force: Bool = false) {
+        // Read availability once per update, never from a layout or cell callback.
+        provider = settings.provider
+        let enabled = settings.enabled
+        let local = enabled && provider == .appleIntelligence
+        let status = local ? NebulaAiService.localModelStatus(russian: ru) : nil
+        let available = enabled && (local ? NebulaAiService.localModelAvailable : settings.isConfigured(secrets: secrets))
+        guard force || modelStatus != status || ready != available else { return }
+        modelStatus = status
+        ready = available
+        hero.setStatus(!enabled ? text("ИИ выключен", "AI is off")
+            : ready ? text("Доступно · ", "Available · ") + provider.title
+            : text("Нужна настройка или поддерживаемое устройство", "Setup or a supported device needed"), active: ready)
+        // The generation section also changes size when switching providers.
+        tableView.reloadData()
         view.setNeedsLayout()
     }
     @objc private func close() { dismiss(animated: true) }
 
     override func numberOfSections(in tableView: UITableView) -> Int { 6 }
-    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { section == 2 && settings.provider == .appleIntelligence ? 0 : [4, 4, 3, 1, 2, 2][section] }
+    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { section == 2 && provider == .appleIntelligence ? 0 : [4, 4, 3, 1, 2, 2][section] }
     override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
         [nil, text("Основные", "Settings"), text("Генерация", "Generation"), text("Состояние", "State"), text("Чат", "Chat"), text("Вставка ответа", "Inserting the answer")][section]
     }
@@ -138,15 +143,20 @@ final class NebulaAiController: UITableViewController {
         case (5, 0): toggle(text("Только ответ", "Answer only"), NebulaAiOutput.responseOnly(), 5)
         case (5, 1): toggle(text("Ответ цитатой", "Answer as a quote"), NebulaAiOutput.quoteAnswer(), 6)
         default:
-            cell.textLabel?.text = settings.isConfigured() ? text("Сервис выбран", "Service selected") : text("Настройте сервис", "Set up a service")
-            if settings.provider == .appleIntelligence { cell.detailTextLabel?.text = NebulaAiService.localModelStatus(russian: ru) }
+            if !settings.enabled {
+                cell.textLabel?.text = text("ИИ выключен", "AI is off")
+                cell.selectionStyle = .none
+                break
+            }
+            cell.textLabel?.text = ready ? text("Сервис выбран", "Service selected") : text("Настройте сервис", "Set up a service")
+            cell.detailTextLabel?.text = modelStatus
             cell.selectionStyle = .none
         }
         return cell
     }
     @objc private func changeToggle(_ sender: NebulaSwitchControl) {
         switch sender.tag {
-        case 0: settings.enabled = sender.isOn
+        case 0: settings.enabled = sender.isOn; refreshState()
         case 1: settings.homeShortcut = sender.isOn
         case 2: settings.historyEnabled = sender.isOn
         case 3: settings.streaming = sender.isOn

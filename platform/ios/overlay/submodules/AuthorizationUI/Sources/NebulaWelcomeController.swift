@@ -51,7 +51,13 @@ final class NebulaWelcomeController: UIViewController {
     var createStartButton: ((CGFloat) -> UIView?)?
     var languageChanged: ((String) -> Void)?
     var requestLanguagePicker: (() -> Void)?
-    private(set) var selectedLanguage = Locale.preferredLanguages.first?.hasPrefix("ru") == true ? "ru" : "en"
+    private static let languageKey = "nebula.welcome.language"
+    private(set) var selectedLanguage: String = {
+        if let saved = UserDefaults.standard.string(forKey: NebulaWelcomeController.languageKey), saved == "ru" || saved == "en" {
+            return saved
+        }
+        return Locale.preferredLanguages.first?.hasPrefix("ru") == true ? "ru" : "en"
+    }()
     var defaultFrame = CGRect.zero
     var isEnabled = true { didSet { view.isUserInteractionEnabled = isEnabled } }
     private let art = NebulaWelcomeSceneView(frame: .zero)
@@ -182,6 +188,7 @@ final class NebulaWelcomeController: UIViewController {
 
     func setLanguage(_ code: String) {
         guard code == "ru" || code == "en" else { return }
+        UserDefaults.standard.set(code, forKey: Self.languageKey)
         selectedLanguage = code
         languageChanged?(selectedLanguage)
         updateCopy()
@@ -195,38 +202,24 @@ final class NebulaWelcomeController: UIViewController {
 
     private func move(to index: Int) {
         guard (0..<progress.numberOfPages).contains(index), index != page else { return }
-        let direction = index > page ? readingDirection : -readingDirection
         scroll.setContentOffset(.zero, animated: false)
         page = index
         updateCopy()
         view.layoutIfNeeded()
-        reveal(direction: CGFloat(direction))
+        reveal()
         UIAccessibility.post(notification: .screenChanged, argument: titleLabel)
     }
 
-    // Only the illustration and caption move. No per-frame drawing or moving tap targets.
-    private func reveal(direction: CGFloat) {
-        guard !UIAccessibility.isReduceMotionEnabled, !ProcessInfo.processInfo.isLowPowerModeEnabled else { return }
-        for (index, item) in [art, titleLabel, subtitleLabel].enumerated() {
-            let layer = item.layer
-            let shift = CABasicAnimation(keyPath: "transform")
-            let distance: CGFloat = index == 0 ? 24 : 12
-            let scale: CGFloat = index == 0 ? 0.93 : 1
-            let origin = CATransform3DMakeTranslation(direction * distance, direction == 0 ? 8 : 0, 0)
-            shift.fromValue = NSValue(caTransform3D: CATransform3DScale(origin, scale, scale, 1))
-            shift.toValue = NSValue(caTransform3D: CATransform3DIdentity)
-            let fade = CABasicAnimation(keyPath: "opacity")
-            fade.fromValue = 0
-            fade.toValue = item.alpha
-            fade.duration = 0.16
-            let group = CAAnimationGroup()
-            group.duration = 0.26
-            shift.duration = group.duration
-            group.animations = [shift, fade]
-            group.timingFunction = CAMediaTimingFunction(controlPoints: 0.22, 0.74, 0.26, 1)
-            group.beginTime = layer.convertTime(CACurrentMediaTime(), from: nil) + 0.022 * Double(index)
-            group.fillMode = .backwards
-            layer.add(group, forKey: "nebula.reveal")
+    private func reveal() {
+        let fade = CABasicAnimation(keyPath: "opacity")
+        fade.fromValue = 0.55
+        fade.toValue = 1
+        fade.duration = 0.16
+        for item in [art, titleLabel, subtitleLabel] {
+            item.layer.removeAnimation(forKey: "nebula.reveal")
+            if !UIAccessibility.isReduceMotionEnabled && !ProcessInfo.processInfo.isLowPowerModeEnabled {
+                item.layer.add(fade, forKey: "nebula.reveal")
+            }
         }
     }
 
@@ -273,7 +266,7 @@ final class NebulaWelcomeController: UIViewController {
         scroll.contentSize = CGSize(width: width, height: stack.contentHeight)
     }
 
-    func animateIn() { reveal(direction: 0) }
+    func animateIn() { reveal() }
 
     func createAnimationSnapshot() -> UIView? {
         guard let snapshot = art.snapshotView(afterScreenUpdates: false) else { return nil }

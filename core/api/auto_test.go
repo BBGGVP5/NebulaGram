@@ -76,6 +76,19 @@ func (l *latencyTable) measure(_ context.Context, s model.Server, _ time.Duratio
 	return -1
 }
 
+func TestAutoEmptyListDoesNotPersist(t *testing.T) {
+	c := newCore(t)
+	if _, err := c.handleAutoSet([]byte(`{"enabled":true}`)); err == nil || c.st().Settings().AutoSelect {
+		t.Fatal("auto must stay off without servers")
+	}
+	if _, err := c.st().UpdateSettings(func(s *settings.Settings) { s.AutoSelect = true }); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.handleAutoSet([]byte(`{"enabled":false}`)); err != nil || c.st().Settings().AutoSelect {
+		t.Fatal("must be able to leave auto mode without servers")
+	}
+}
+
 func TestAutoConnectsToFastestAndKeepsItUnderJitter(t *testing.T) {
 	withFakeXray(t)
 	c := newCore(t)

@@ -721,6 +721,10 @@ for text in ["", "+123", "id: x", "1.0", "0", "001", "4503599627370496", "999999
         assert message_times.count('withSeconds: showSeconds') == 5
         assert '//submodules/NebulaSettingsContract:NebulaSettingsContract' in (temp / 'submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/BUILD').read_text(encoding='utf-8')
         message_menu = (temp / 'submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift').read_text(encoding='utf-8')
+        # Both regular and quick reply edits release the extracted content before focus.
+        assert message_menu.count('c.dismiss(result: .dismissWithoutContent, completion: beginEditing)') == 2
+        assert 'setupEditMessage(messages[0].id, { transition in' not in message_menu
+        assert 'cornerConfiguration = .uniformCorners(radius: .fixed(radius))' in glass
         assert message_menu.count('chatPresentationInterfaceState.strings.baseLanguageCode.lowercased().hasPrefix("ru")') >= 2
         assert 'let russian = presentationData.strings.baseLanguageCode' not in message_menu
         assert chat.count('guard let chosenReaction = chosenReaction else {\n                        itemNode.openMessageContextMenu()') == 2
@@ -838,6 +842,10 @@ for text in ["", "+123", "id: x", "1.0", "0", "001", "4503599627370496", "999999
         draft_preview = (temp / 'submodules/TelegramUI/Components/Chat/ChatRecordingPreviewInputPanelNode/Sources/ChatRecordingPreviewInputPanelNode.swift').read_text(encoding='utf-8')
         check_draft_voice(draft_preview, temp, args.swift)
         ai_root = (temp / 'submodules/TelegramUI/Sources/TelegramRootController.swift').read_text(encoding='utf-8')
+        assert 'private lazy var composerHeight' in ai_chat
+        assert ai_chat.index('composerHeight.isActive = true') < ai_chat.index('composer.delegate = self')
+        assert 'NebulaSettingsStyle.glassControl(' not in ai_chat
+        assert 'local ? NebulaAiService.localModelStatus' in ai_settings
         assert 'NebulaAiMarkdown.parse(raw)' in ai_chat and 'self.gate.accepts(id)' in ai_chat
         assert 'view.keyboardLayoutGuide.topAnchor' in ai_chat and 'work?.cancel()' in ai_chat
         assert 'homeShortcut' in ai_settings and 'Timer.scheduledTimer' in ai_settings
