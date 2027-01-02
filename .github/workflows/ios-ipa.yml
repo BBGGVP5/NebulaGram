@@ -48,7 +48,7 @@ jobs:
           retention-days: 14
           compression-level: 0
           path: |
-            ipa-artifacts/NebulaGram-unsigned.ipa
+            ipa-artifacts/NebulaGram-*-TG-*-b*-unsigned.ipa
             ipa-artifacts/build-result.json
       - name: Explain installation requirements
         run: |

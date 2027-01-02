@@ -36,7 +36,7 @@ embedded profiles, missing NSE, duplicate and unsafe archive entries.
 
 On success, download **NebulaGram-unsigned-ipa**, containing:
 
-- `NebulaGram-unsigned.ipa` (the native Bazel archive, not a renamed `.app` or library).
+- `NebulaGram-1.0.0-TG-13.5-b204-unsigned.ipa` (example for NebulaGram 1.0.0 on Telegram iOS 13.5, build 204).
 - `build-result.json` with source/upstream revisions, configuration, SHA-256 and explicit
   `requires_user_signing=true`, `device_tested=false`, `push_delivery_verified=false`.
 

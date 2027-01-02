@@ -16,6 +16,24 @@ ipa = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ipa)
 
 
+class PackageVersionTests(unittest.TestCase):
+    def test_package_versions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = Path(tmp)
+            (tree / 'versions.json').write_text('{"app":"13.5"}')
+            (tree / 'Telegram').mkdir()
+            manifest = tree / 'Telegram/BUILD'
+            manifest.write_text('    <key>NSSpeechRecognitionUsageDescription</key>')
+            versions = ipa.prepare_versions(tree)
+            version = versions['nebula']
+            self.assertIn(f'<string>{version}</string>\n    <key>NSSpeech', manifest.read_text())
+            prefix = f'NebulaGram-{version}-TG-13.5-b204-'
+            self.assertEqual(ipa.output_filename(versions, '204'), prefix + 'unsigned.ipa')
+            self.assertEqual(ipa.output_filename(versions, '204', simulator=True), prefix + 'simulator-x86_64.zip')
+            with self.assertRaises(ValueError):
+                ipa.output_filename(dict(versions, app='../13'), '204')
+
+
 def binary(platform=2, cpu=0x0100000c):
     return struct.pack('<8I', 0xfeedfacf, cpu, 0, 2, 1, 24, 0, 0) + struct.pack('<6I', 0x32, 24, platform, 0, 0, 0)
 
@@ -45,7 +63,9 @@ class IpaBuildTests(unittest.TestCase):
             with self.subTest(fail=fail), tempfile.TemporaryDirectory() as work:
                 tree, dest = Path(work) / 'tree', Path(work) / 'artifact'
                 tree.mkdir()
-                (tree / 'versions.json').write_text('{"xcode":"26.2","bazel":"8.4.2"}', encoding='utf-8')
+                (tree / 'Telegram').mkdir()
+                (tree / 'Telegram/BUILD').write_text('    <key>NSSpeechRecognitionUsageDescription</key>')
+                (tree / 'versions.json').write_text('{"app":"13.5","xcode":"26.2","bazel":"8.4.2"}', encoding='utf-8')
                 command = SimpleNamespace(common_args=['--verbose_failures'], common_build_args=[])
                 command.set_configuration = lambda value: setattr(command, 'configuration', value)
                 command.set_disable_provisioning_profiles = lambda: setattr(command, 'profiles_disabled', True)

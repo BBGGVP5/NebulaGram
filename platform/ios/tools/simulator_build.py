@@ -71,9 +71,9 @@ def package(archive, destination, bundle_id, build_number, versions):
         native.run('codesign', '--force', '--deep', '--sign', '-', app)
         native.run('codesign', '--verify', '--deep', app)
         destination.mkdir(parents=True)
-        result = destination / 'NebulaGram-iOS-Simulator-x86_64.zip'
+        result = destination / ipa.output_filename(versions, build_number, simulator=True)
         native.run('ditto', '-c', '-k', '--keepParent', app, result)
-        report = dict(source_revision=native.output('git', '-C', native.ROOT, 'rev-parse', 'HEAD'),
+        report = dict(filename=result.name, source_revision=native.output('git', '-C', native.ROOT, 'rev-parse', 'HEAD'),
                       upstream_revision=native.pin(), bundle_id=bundle_id, build_number=build_number,
                       target=ipa.TARGET, platform='iOS Simulator', arch='x86_64', versions=versions,
                       sha256=hashlib.sha256(result.read_bytes()).hexdigest())

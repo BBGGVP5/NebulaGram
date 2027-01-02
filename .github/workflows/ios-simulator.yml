@@ -41,5 +41,5 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           path: |
-            sim-output/NebulaGram-iOS-Simulator-x86_64.zip
+            sim-output/NebulaGram-*-TG-*-b*-simulator-x86_64.zip
             sim-output/build-result.json

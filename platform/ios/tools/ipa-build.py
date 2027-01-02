@@ -134,6 +134,33 @@ def inspect_archive(path, bundle_id):
                 requires_user_signing=True, device_tested=False, push_delivery_verified=False)
 
 
+def prepare_versions(tree):
+    versions = json.loads((tree / 'versions.json').read_text(encoding='utf-8'))
+    spec = importlib.util.spec_from_file_location('product_version', native.ROOT / 'scripts/android-version.py')
+    product = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(product)
+    versions['nebula'] = product.app_version(native.ROOT / 'platform/android/version.properties')
+    # Preserve the Telegram version in CFBundleShortVersionString. Supply
+    # our release version to the settings and update checker in the same build.
+    manifest = tree / 'Telegram/BUILD'
+    text = manifest.read_text(encoding='utf-8')
+    anchor = '    <key>NSSpeechRecognitionUsageDescription</key>'
+    if text.count(anchor) != 1 or '<key>NebulaVersion</key>' in text:
+        raise ValueError('Unexpected Telegram application plist fragment')
+    extra = f"    <key>NebulaVersion</key>\n    <string>{versions['nebula']}</string>\n"
+    manifest.write_text(text.replace(anchor, extra + anchor), encoding='utf-8')
+    return versions
+
+
+def output_filename(versions, build_number, *, simulator=False):
+    if not re.fullmatch(r'[0-9]+(?:\.[0-9]+){1,2}', versions['app']):
+        raise ValueError('Invalid Telegram base version')
+    if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', versions['nebula']) or not re.fullmatch(r'[1-9][0-9]{0,9}', build_number):
+        raise ValueError('Invalid NebulaGram version or build number')
+    suffix = 'simulator-x86_64.zip' if simulator else 'unsigned.ipa'
+    return f"NebulaGram-{versions['nebula']}-TG-{versions['app']}-b{build_number}-{suffix}"
+
+
 def build(tree, destination, jobs, bundle_id, build_number, *, simulator=False):
     config_values = configuration(os.environ, bundle_id)
     if not re.fullmatch(r'[1-9][0-9]{0,9}', build_number): raise ValueError('Invalid build number')
@@ -143,7 +170,7 @@ def build(tree, destination, jobs, bundle_id, build_number, *, simulator=False):
     if simulator:
         import simulator_build
         simulator_build.prepare_simulator(tree)
-    versions = json.loads((tree / 'versions.json').read_text(encoding='utf-8'))
+    versions = prepare_versions(tree)
     native.select_xcode(versions['xcode'])
     os.chdir(tree)
     sys.path.insert(0, str(tree / 'build-system/Make'))
@@ -188,7 +215,8 @@ def build(tree, destination, jobs, bundle_id, build_number, *, simulator=False):
     report.update(upstream_revision=native.pin(), source_revision=native.output('git', '-C', str(native.ROOT), 'rev-parse', 'HEAD'),
                   versions=versions, build_number=build_number)
     destination.mkdir(parents=True)
-    shutil.copyfile(archive, destination / 'NebulaGram-unsigned.ipa')
+    report['filename'] = output_filename(versions, build_number)
+    shutil.copyfile(archive, destination / report['filename'])
     (destination / 'build-result.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
     print('Validated IPA saved for user signing; installation and APNs are not verified', flush=True)
 

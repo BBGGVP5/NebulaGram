@@ -31,7 +31,7 @@
 
 **Подпись Android.** Для установки и обновлений используйте **[GitHub Releases](https://github.com/BBGGVP5/NebulaGram/releases)**. Проверочные APK из Actions подписаны общедоступным тестовым ключом. У релизных APK отдельная подпись. Перед переходом с тестовой сборки сохраните локальные данные и проверьте доступ к аккаунтам. Понадобится переустановка. [Проверить сертификат](docs/BUILD-ANDROID.md#подпись)
 
-**iPhone и iPad с iOS или iPadOS 15 и новее.** Файл `NebulaGram-unsigned.ipa` нужно подписать перед установкой. [Как устроена сборка iOS](platform/ios/BUILD-IPA.md)
+**iPhone и iPad с iOS или iPadOS 15 и новее.** Файл IPA, например `NebulaGram-1.0.0-TG-13.5-b204-unsigned.ipa`, нужно подписать перед установкой. [Как устроена сборка iOS](platform/ios/BUILD-IPA.md)
 
 <details>
 <summary>Чем отличаются четыре APK</summary>
