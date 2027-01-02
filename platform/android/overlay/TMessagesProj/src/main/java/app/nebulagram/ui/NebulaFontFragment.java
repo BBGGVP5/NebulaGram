@@ -20,6 +20,7 @@ import android.widget.Toast;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.R;
+import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
 
@@ -135,6 +136,20 @@ public final class NebulaFontFragment extends BaseFragment {
                         notice(text("Не удалось открыть файлы", "Could not open documents"));
                     }
                 }));
+        card.add(new NebulaRow(c).icon(R.drawable.msg_download).title("Google Fonts")
+                .subtitle(text("Загрузить из каталога", "Download from the catalog"), false)
+                .trailing(NebulaRow.TRAIL_CHEVRON).withClick(v -> chooseGoogleFont()));
+        if (active != null && android.os.Build.VERSION.SDK_INT >= 26) {
+            card.add(new NebulaRow(c).title(text("Оси шрифта", "Variable font axes"))
+                    .subtitle(active.name, false).trailing(NebulaRow.TRAIL_CHEVRON)
+                    .withClick(v -> chooseAxes(active)));
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 29 && !NebulaFont.families().isEmpty()) {
+            NebulaFont.Family fallback = NebulaFont.fallback();
+            card.add(new NebulaRow(c).title(text("Запасной шрифт", "Fallback font"))
+                    .subtitle(fallback == null ? text("Системный", "System") : fallback.name, false)
+                    .trailing(NebulaRow.TRAIL_CHEVRON).withClick(v -> chooseFallback()));
+        }
         NebulaFormUi.group(content, text("Мои шрифты", "My fonts"), card);
         content.addView(NebulaFormUi.note(c, text(
                 "TTF, OTF или TTC до 31 МБ. Код остаётся моноширинным. Некоторые уже открытые экраны обновятся после повторного открытия.",
@@ -200,6 +215,131 @@ public final class NebulaFontFragment extends BaseFragment {
         if (outgoing) { lp.topMargin = dp(4); lp.setMarginStart(dp(32)); }
         else lp.setMarginEnd(dp(32));
         preview.addView(view, lp);
+    }
+
+    private void chooseFallback() {
+        ArrayList<NebulaFont.Family> families = NebulaFont.families();
+        String[] names = new String[families.size() + 1];
+        names[0] = text("Системный", "System");
+        for (int i = 0; i < families.size(); i++) names[i + 1] = families.get(i).name;
+        showDialog(new AlertDialog.Builder(getParentActivity())
+                .setTitle(text("Запасной шрифт", "Fallback font"))
+                .setItems(names, (dialog, i) -> {
+                    NebulaFont.setFallback(i == 0 ? null : families.get(i - 1));
+                    refresh();
+                }).create());
+    }
+
+    private void chooseAxes(NebulaFont.Family family) {
+        if (busy) return;
+        busy = true;
+        org.telegram.messenger.Utilities.globalQueue.postRunnable(() -> {
+            java.util.List<NebulaFontFile.Axis> found;
+            try {
+                found = NebulaFont.axes(family);
+            } catch (java.io.IOException e) {
+                found = java.util.Collections.emptyList();
+            }
+            final var axes = found;
+            AndroidUtilities.runOnUIThread(() -> {
+                busy = false;
+                if (destroyed || getParentActivity() == null) return;
+                if (axes.isEmpty()) {
+                    notice(text("У этого шрифта нет изменяемых осей", "This font has no variable axes"));
+                    return;
+                }
+                String[] labels = new String[axes.size()];
+                for (int i = 0; i < axes.size(); i++) {
+                    var axis = axes.get(i);
+                    labels[i] = axisName(axis.tag) + "   " + NebulaFont.axis(family, axis);
+                }
+                showDialog(new AlertDialog.Builder(getParentActivity()).setTitle(family.name)
+                        .setItems(labels, (dialog, i) -> editAxis(family, axes, axes.get(i))).create());
+            });
+        });
+    }
+
+    private String axisName(String tag) {
+        switch (tag) {
+            case "wght": return text("Насыщенность", "Weight");
+            case "wdth": return text("Ширина", "Width");
+            case "opsz": return text("Оптический размер", "Optical size");
+            case "slnt": return text("Наклон", "Slant");
+            case "ital": return text("Курсив", "Italic");
+            default: return tag;
+        }
+    }
+
+    @android.annotation.TargetApi(26)
+    private void editAxis(NebulaFont.Family family, java.util.List<NebulaFontFile.Axis> axes, NebulaFontFile.Axis axis) {
+        Context c = getParentActivity();
+        if (destroyed || c == null) return;
+        LinearLayout layout = new LinearLayout(c);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(dp(20), dp(10), dp(20), dp(10));
+        TextView sample = new TextView(c);
+        sample.setTypeface(family.sample());
+        sample.setTextColor(NebulaTheme.of(c).onSurfaceVariant());
+        sample.setTextSize(21f);
+        sample.setGravity(Gravity.CENTER);
+        sample.setMinLines(2);
+        layout.addView(sample);
+        android.widget.SeekBar bar = new android.widget.SeekBar(c);
+        bar.setMax(1000);
+        float range = axis.max - axis.min;
+        bar.setProgress(Math.round((NebulaFont.axis(family, axis) - axis.min) * 1000 / range));
+        bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onStartTrackingTouch(android.widget.SeekBar seekBar) { }
+            @Override public void onStopTrackingTouch(android.widget.SeekBar seekBar) { }
+            @Override public void onProgressChanged(android.widget.SeekBar seekBar, int progress, boolean fromUser) {
+                float value = axis.min + range * progress / 1000f;
+                sample.setText(text("Привет, NebulaGram", "Hello, NebulaGram") + "\n" + Math.round(value * 100) / 100f);
+                sample.setFontVariationSettings("'" + axis.tag + "' " + value);
+            }
+        });
+        float initial = NebulaFont.axis(family, axis);
+        sample.setText(text("Привет, NebulaGram", "Hello, NebulaGram") + "\n" + initial);
+        layout.addView(bar);
+        showDialog(new AlertDialog.Builder(c).setTitle(axisName(axis.tag)).setView(layout)
+                .setPositiveButton(text("Применить", "Apply"), (d, i) -> {
+                    NebulaFont.setAxis(family, axes, axis, axis.min + range * bar.getProgress() / 1000f);
+                    refresh();
+                }).setNegativeButton(text("Сбросить", "Reset"), (d, i) -> {
+                    NebulaFont.setAxis(family, axes, axis, axis.normal);
+                    refresh();
+                }).create());
+    }
+
+    private void chooseGoogleFont() {
+        if (busy) return;
+        showDialog(new AlertDialog.Builder(getParentActivity()).setTitle("Google Fonts")
+                .setItems(NebulaGoogleFonts.NAMES, (dialog, index) -> {
+                    if (busy) return;
+                    busy = true;
+                    boolean forMessages = editingMessages;
+                    rebuild();
+                    new Thread(() -> {
+                        String installed;
+                        try {
+                            installed = NebulaGoogleFonts.load(index);
+                        } catch (java.io.IOException | RuntimeException error) {
+                            installed = null;
+                        }
+                        String id = installed;
+                        AndroidUtilities.runOnUIThread(() -> {
+                            busy = false;
+                            if (destroyed) return;
+                            if (id == null) {
+                                notice(text("Не удалось загрузить шрифт", "Could not download font"));
+                                rebuild();
+                                return;
+                            }
+                            if (forMessages) NebulaFont.selectMessage(id);
+                            else NebulaFont.select(id);
+                            refresh();
+                        });
+                    }, "NebulaGoogleFonts").start();
+                }).create());
     }
 
     private void refresh() {

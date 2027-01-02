@@ -72,10 +72,17 @@ public class Motion {
     }
     public static void main(String[] args) {
         new Motion().checkPicker();
+        float[] triangle = RoundVideoShapes.profile(RoundVideoShapes.PYRAMID);
+        int n = triangle.length;
+        assert triangle[3*n/4] > .97f && triangle[n/4] < .61f;
+        for (int j = 0; j < n; j++) {
+            assert triangle[j] > 0 && triangle[j] <= 1;
+            assert Math.abs(triangle[j] - triangle[(n + n/2 - j) % n]) < .001f;
+        }
         for (int hz : new int[]{30, 60, 90, 120, 144, 240}) {
             Motion a = new Motion(), ref = new Motion();
             // Change the destination before the previous transition can settle.
-            for (int shape : new int[]{1, 2, 0, 3, 1}) {
+            for (int shape : new int[]{1, 2, 0, 3, 4, 1}) {
                 a.currentShape = ref.currentShape = shape;
                 ref.advance(1f / 6);
                 for (int i = 0; i < hz / 6; i++) a.advance(1f / hz);
@@ -104,7 +111,27 @@ public class Path {
     public void quadTo(float x, float y, float u, float v) {}
     public void close() {}
 }''', encoding='utf-8')
+    gesture = Path(__file__).resolve().parents[1] / 'platform/android/overlay/TMessagesProj/src/main/java/app/nebulagram/ui/NebulaRoundGesture.java'
+    test = Path(tmp) / 'GestureCheck.java'
+    test.write_text('''package app.nebulagram.ui;
+public class GestureCheck {
+    public static void main(String[] args) {
+        NebulaRoundGesture gate = new NebulaRoundGesture();
+        assert gate.accept("Victory", .4f, 50) == 0;
+        assert gate.accept("Victory", .85f, 200) == 0;
+        assert gate.accept("Victory", .86f, 360) == 3;
+        for (int i = 1; i < 20; i++) assert gate.accept("Victory", .99f, 360 + i * 165) == 0;
+        for (int i = 0; i < 3; i++) assert gate.accept("", 0, 3700 + 165*i) == 0;
+        assert gate.accept("Thumb_Up", .9f, 4250) == 0;
+        assert gate.accept("Thumb_Up", .9f, 4400) == 2;
+        for (int i = 0; i < 3; i++) assert gate.accept("Open_Palm", 1, 4600 + 165*i) == 0;
+        assert gate.accept("Victory", .9f, 5200) == 0;
+        assert gate.accept("Victory", .9f, 5400) == 0;
+        assert gate.accept("Victory", .9f, 6450) == 3;
+    }
+}''', encoding='utf-8')
     main = Path(tmp) / 'Motion.java'
     main.write_text(harness, encoding='utf-8')
-    subprocess.run(['javac', '-encoding', 'UTF-8', '-d', tmp, path, shapes, main], check=True)
+    subprocess.run(['javac', '-encoding', 'UTF-8', '-d', tmp, path, shapes, main, gesture, test], check=True)
+    subprocess.run(['java', '-ea', '-cp', tmp, 'app.nebulagram.ui.GestureCheck'], check=True)
     subprocess.run(['java', '-ea', '-cp', tmp, 'Motion'], check=True)

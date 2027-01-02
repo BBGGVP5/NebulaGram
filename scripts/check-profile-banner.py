@@ -44,7 +44,8 @@ assert actions.count('measureActions(round);') == 2 and actions.count('float lef
 assert actions.count('reserveActionDiameter(Math.min(width - 2 * dp(1), targetHeight - caption))') == 2
 assert 'org.telegram.messenger.LocaleController.isRTL' in actions
 assert 'a.rect.contains(x, y)' in actions and 'info.setBoundsInParent(parentBounds)' in actions
-assert 'KEY_MORE' not in actions and 'KEY_EDIT_USERNAME' in actions and 'itemOptions.translate(x - dp(8)' in native
+assert 'out.add(getOrCreate(KEY_SEARCH_CHAT))' in actions and 'out.add(getOrCreate(KEY_MORE))' in actions
+assert 'allAvailableActions.contains(KEY_MORE)' in actions and 'KEY_EDIT_USERNAME' in actions and 'itemOptions.translate(x - dp(8)' in native
 assert 'captionWidth = -1;' in actions.split('public void setText(CharSequence cs)', 1)[1]
 measurement = actions.split('    private float measureCaption(', 1)[1].split('\n    }',1)[0]
 assert 'targetHeight + top + ypadding' in actions
@@ -95,7 +96,7 @@ contracts = {
   public static final int MODE_MY_PROFILE=6, MODE_BOT=2;public int mode=1;
  public int color;public boolean byId;public ProfileActionsView(android.content.Context c,int h){super(c);}
  public void setActionsColor(int c,boolean b){color=c;byId=b;}public float getRoundRadius(){return 16;}
- protected int actionTextColor(int color){return color;}protected void onAttachedToWindow(){}protected boolean hasCustomActionSurface(android.graphics.Canvas c){return false;}
+ protected int actionTextColor(int color){return color;}protected int actionIconColor(int color,int key){return color;}protected void onAttachedToWindow(){}protected boolean hasCustomActionSurface(android.graphics.Canvas c){return false;}
  protected void drawActionSurface(android.graphics.Canvas c,android.graphics.RectF r,int key,float radius,float alpha){}
  protected float nebulaActionPressure; protected void drawActionIconBackground(android.graphics.Canvas c,android.graphics.Rect b,int key,int lines,float alpha){}
  protected float actionTextY(float y,int lines){return y;}protected float actionIconTop(float top,android.graphics.RectF r){return top;}
@@ -207,8 +208,8 @@ class ProfileCheck {
    int height=NebulaProfileArt.actionsHeight();
    check(height==AndroidUtilities.dp(98),"changed header height");
    NebulaProfileArt.Actions row=new NebulaProfileArt.Actions(null,height,null);
-   check("звонок".contentEquals(row.actionLabel("Звонок")),"iOS action label casing");
-    check(row.actionIconSize()==dp(30),"round glyph size");
+   check("Звонок".contentEquals(row.actionLabel("Звонок")),"iOS action label casing");
+    check(row.actionIconSize()==dp(25),"round glyph size");
     int ownHeight=NebulaProfileArt.actionsHeight(true);
     check(ownHeight==dp(106),"own buttons collide with music");
     NebulaProfileArt.ActionRow slots=new NebulaProfileArt.ActionRow();
@@ -226,7 +227,7 @@ class ProfileCheck {
     for(int mode=0;mode<=6;mode++)for(boolean rtl:new boolean[]{false,true}){
      boolean owner=mode==6;
      row.mode=mode;
-     check(row.actionIconSize()==dp(30),"glyph diameter");
+     check(row.actionIconSize()==dp(25),"glyph diameter");
      int h=owner?ownHeight:height;
      targetHeight=(int)(h-4*d-7*d);
      for(int width:new int[]{240,320,360,390,411,460,720,844})for(int count:new int[]{2,3,4,5,6})for(int lines:new int[]{1,2,3}){
@@ -430,10 +431,10 @@ with tempfile.TemporaryDirectory(prefix='nebula-profile-banner-') as folder:
  work=Path(folder)
  for name,content in {**contracts,**android,'app/nebulagram/ui/ProfileCheck.java':check}.items():
   dest=work/name;dest.parent.mkdir(parents=True,exist_ok=True);dest.write_text(content,encoding='utf-8')
- subprocess.run(['javac','-encoding','UTF-8','-d',str(work/'classes'),*[str(work/name) for name in {**contracts,**android,'app/nebulagram/ui/ProfileCheck.java':check}],str(ui/'NebulaProfileArt.java')],check=True)
+ subprocess.run(['javac','-encoding','UTF-8','-d',str(work/'classes'),*[str(work/name) for name in {**contracts,**android,'app/nebulagram/ui/ProfileCheck.java':check}],str(ui/'NebulaProfileArt.java'),str(ui/'NebulaContrast.java')],check=True)
  subprocess.run(['java','-cp',str(work/'classes'),'app.nebulagram.ui.ProfileCheck'],check=True)
  sdk=Path(os.environ.get('ANDROID_HOME') or os.environ.get('ANDROID_SDK_ROOT') or str(Path.home()/'AppData/Local/Android/Sdk'))
  platforms=sorted((p for p in (sdk/'platforms').glob('android-*/android.jar') if re.fullmatch(r'android-\d+(?:\.\d+)*',p.parent.name)),key=lambda p:tuple(map(int,p.parent.name.removeprefix('android-').split('.'))))
  if not platforms:raise SystemExit('Android SDK platform required for profile API check')
- subprocess.run(['javac','-encoding','UTF-8','-cp',str(platforms[-1]),'-d',str(work/'sdk-classes'),*[str(work/name) for name in contracts],str(ui/'NebulaProfileArt.java')],check=True)
+ subprocess.run(['javac','-encoding','UTF-8','-cp',str(platforms[-1]),'-d',str(work/'sdk-classes'),*[str(work/name) for name in contracts],str(ui/'NebulaProfileArt.java'),str(ui/'NebulaContrast.java')],check=True)
  print('Production profile hero/action hook typechecked against '+platforms[-1].parent.name)

@@ -33,12 +33,11 @@ final class NebulaProfileGlass {
         source = new GlassSourceRenderNode(fallback);
         factory = new BlurredBackgroundDrawableViewFactory(source);
         factory.setLiquidGlassEffectAllowed(NebulaMenuStyle.animated());
-        // The photograph supplies colour; the neutral veil keeps the native white
-        // labels legible. No stroke on either edge of the glass.
+        // Tint the sampled surface once. The caption sits outside this control.
         material = NebulaProfileControl.enabled()
-                ? (NebulaProfileControl) () -> NebulaProfileArt.controlTint(true)
+                ? (NebulaProfileControl) () -> NebulaProfileArt.dark(provider) ? NebulaProfileArt.controlTint(true) : 0xeaffffff
                 : new NebulaMenuStyle.Material(provider)
-                        .setBackgroundColor((r, dark) -> 0x72212a32)
+                        .setBackgroundColor((r, dark) -> NebulaProfileArt.dark(provider) ? 0x72212a32 : 0xeaffffff)
                         .setStrokeColorTop(0, 0).setStrokeColorBottom(0, 0)
                         .setStrokeWidth(0, 0).setShadowColor(0, 0).build();
     }

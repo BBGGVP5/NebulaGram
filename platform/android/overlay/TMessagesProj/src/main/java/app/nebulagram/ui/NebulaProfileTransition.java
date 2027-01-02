@@ -30,6 +30,7 @@ public final class NebulaProfileTransition {
     private final long dialogId;
     private final int messageId;
     private final boolean fromName;
+    private final android.graphics.Rect pill = new android.graphics.Rect();
 
     private NebulaProfileTransition(View parent, MessageObject message, boolean fromName) {
         this.fromName = fromName;
@@ -57,6 +58,13 @@ public final class NebulaProfileTransition {
         return new NebulaProfileTransition((ViewGroup) cell.getParent(), message, fromName);
     }
 
+    /** The bar already knows the live glass bounds, including any unread count inset. */
+    public static NebulaProfileTransition fromPill(org.telegram.ui.ActionBar.ActionBar bar) {
+        if (bar == null || !bar.isShown() || !animationsAllowed()) return null;
+        NebulaProfileTransition origin = new NebulaProfileTransition(bar, null, false);
+        return bar.getCenterGlassRect(origin.pill) ? origin : null;
+    }
+
     public static NebulaProfileTransition fromHeader(View view) {
         if (!enabled() || view == null || !view.isShown()) return null;
         return new NebulaProfileTransition(view, null, view instanceof SimpleTextView);
@@ -68,7 +76,13 @@ public final class NebulaProfileTransition {
 
     public Motion begin(View page) {
         View anchor = source.get();
-        if (page == null || anchor == null || !anchor.isAttachedToWindow() || !anchor.isShown() || !enabled()) return null;
+        if (page == null || anchor == null || !anchor.isAttachedToWindow() || !anchor.isShown()) return null;
+        if (!pill.isEmpty()) {
+            if (!animationsAllowed() || !(anchor instanceof org.telegram.ui.ActionBar.ActionBar)) return null;
+            if (!((org.telegram.ui.ActionBar.ActionBar) anchor).getCenterGlassRect(pill)) return null;
+            return locate(page, anchor, pill.exactCenterX(), pill.exactCenterY(), pill.width(), pill.height());
+        }
+        if (!enabled()) return null;
         if (messageId == 0) {
             float left = 0f, right = anchor.getWidth(), height = anchor.getHeight();
             if (fromName) {
@@ -123,7 +137,9 @@ public final class NebulaProfileTransition {
         int width = page.getWidth() > 0 ? page.getWidth() : AndroidUtilities.displaySize.x;
         int height = page.getHeight() > 0 ? page.getHeight() : AndroidUtilities.displaySize.y;
         if (x < 0 || y < 0 || x > width || y > height || width < sourceWidth || height < sourceHeight) return null;
-        return new Motion(page, x, y, sourceWidth, sourceHeight);
+        Motion motion = new Motion(page, x, y, sourceWidth, sourceHeight);
+        motion.fromPill = !pill.isEmpty();
+        return motion;
     }
 
     /** The same rounded crop and uniform scale for taps, back and interactive swipes. */
@@ -135,7 +151,7 @@ public final class NebulaProfileTransition {
         private final boolean clipped;
         private float radius;
         private int insetX, insetY;
-        private boolean finished;
+        private boolean finished, fromPill;
         private NebulaNameFrame frame;
 
         Motion(View page, float x, float y, float sourceWidth, float sourceHeight) {
@@ -167,6 +183,27 @@ public final class NebulaProfileTransition {
             float opacity = Math.min(1f, f * 6f);
             if (frame == null) page.setAlpha(alpha * opacity);
             if (width <= 0 || height <= 0) return;
+            if (fromPill) {
+                // Reach the side edges first. The bottom keeps travelling while the top
+                // edge settles under the status bar. A uniform transform preserves faces.
+                float horizontal = f * (2f - f);
+                float vertical = f * f * (2f - f);
+                float w = sourceWidth + (width - sourceWidth) * horizontal;
+                float h = sourceHeight + (height - sourceHeight) * vertical;
+                float scale = Math.max(w / width, h / height);
+                insetX = Math.max(0, Math.round((width - w / scale) * .5f));
+                insetY = Math.max(0, Math.round((height - h / scale) * .5f));
+                float top = (y - sourceHeight * .5f) * (1f - horizontal);
+                radius = Math.min(h * .5f, AndroidUtilities.dpf2(32f) * Math.min(1f, 4f * k)) / scale;
+                page.setScaleX(scale * sx);
+                page.setScaleY(scale * sy);
+                page.setTranslationX(tx + (x - width * .5f) * (1f - horizontal)
+                        + (page.getPivotX() - width * .5f) * (1f - scale));
+                page.setTranslationY(ty + top + (h - height) * .5f
+                        + (page.getPivotY() - height * .5f) * (1f - scale));
+                page.invalidateOutline();
+                return;
+            }
             float start = Math.max(sourceWidth / width, sourceHeight / height);
             float scale = f + k * start;
             insetX = Math.round(Math.max(0f, width * start - sourceWidth) * .5f * k / scale);

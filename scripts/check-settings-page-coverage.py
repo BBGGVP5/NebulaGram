@@ -23,7 +23,7 @@ def numbers(source):
 # Each page on the landing screen (and in nested pages) needs a destination.
 groups = [int(i) for i in re.findall(r'\.group\(\d+, (\d+), ru \?', settings)]
 categories = [int(i) for i in re.findall(r'\.category\((\d+), ru \?', settings)]
-assert groups == [2, 3, 7, 39, 30, 31, 1, 18]
+assert groups == [2, 3, 8, 7, 39, 30, 31, 1, 18]
 assert '.shortcuts(iconName.isEmpty ? nil : iconName' in settings
 assert 'controller.nebulaPinnedSearch = pinnedSearch' in settings and 'picker.didChange =' in settings
 assert 'entries.append(.transitionPreview(store.transitionStyle, ru))' in settings
@@ -56,11 +56,13 @@ assert 'entries.append(.footer(warning))' in between(settings, 'if failed || sto
 # Duplicate stable IDs can make an unrelated switch change or disappear during search.
 keys = re.findall(r'\.navigationToggle\("(\w+)"', settings)
 ids = dict(re.findall(r'case "(\w+)": return (\d+)', between(settings, 'var stableId: Int32', 'static func <')))
-assert len(keys) == len(set(keys)) == 43
+assert len(keys) == len(set(keys)) == 45
 assert set(ids) == set(keys) and len(set(ids.values())) == len(keys)
 editable = set(re.findall(r'"(\w+)"', between(store, 'public static let editableKeys:', ']')))
 local = set(re.findall(r'if key == "(\w+)"', between(settings, 'arguments.updateKey =', 'arguments.clearHistory =')))
-assert local == {'home_nebulalink', 'tabs_hide_on_scroll'}
+assert local == {'home_nebulalink', 'tabs_hide_on_scroll', 'profile_phone_blur', 'bottom_bar_news'}
+assert 'NebulaMessagePreferences.shared.set("hide_profile_phone", value)' in settings
+assert 'NebulaNavigationPolicy.showsNews = value' in settings
 assert set(keys) - editable == local
 assert 'NebulaHomeLink.setEnabled(value)' in settings and 'NebulaTabScroll.setEnabled(value)' in settings
 assert 'try store.set(.boolean(value), for: key)' in settings

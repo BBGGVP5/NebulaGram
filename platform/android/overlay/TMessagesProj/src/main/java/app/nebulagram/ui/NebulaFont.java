@@ -139,8 +139,13 @@ public final class NebulaFont {
 
     /** Validate in a temporary file before replacing the last working font. Run off UI. */
     public static String install(java.io.InputStream input) throws java.io.IOException {
+        return install(input, null);
+    }
+
+    static String install(java.io.InputStream input, String expected) throws IOException {
         byte[] data = NebulaFontFile.read(input);
         String id = identifier(data);
+        if (expected != null && !id.equals(expected)) throw new IOException("Unexpected font content");
         if (index().contains(id) && fontFile(id).isFile()) return id;
         java.io.File temporary = java.io.File.createTempFile("nebula-font-", ".sfnt", ApplicationLoader.applicationContext.getCacheDir());
         final Typeface checked;
@@ -161,7 +166,7 @@ public final class NebulaFont {
             String info = weight + (checked.isItalic() ? " i " : " n ") + family;
             if (!index().edit().putString(id, info).commit()) throw new IOException("Font index write failed");
             synchronized (NebulaFont.class) {
-                cache.put(id, checked);
+                cache.clear();
                 library = null;
             }
             return id;
@@ -185,13 +190,84 @@ public final class NebulaFont {
         Typeface type = cache.get(best.id);
         if (type == null) {
             try {
-                type = Typeface.createFromFile(fontFile(best.id));
+                String axes = index().getString(VARIATION + best.id, "");
+                Family extra = Build.VERSION.SDK_INT >= 29 ? fallback() : null;
+                if (extra != null && extra != family) {
+                    try {
+                        type = withFallback(best, axes, primary(extra));
+                    } catch (RuntimeException | IOException ignored) { }
+                }
+                if (type == null && Build.VERSION.SDK_INT >= 26 && !axes.isEmpty()) {
+                    try {
+                        type = new Typeface.Builder(fontFile(best.id)).setFontVariationSettings(axes).build();
+                    } catch (RuntimeException ignored) { }
+                }
+                if (type == null) type = Typeface.createFromFile(fontFile(best.id));
                 cache.put(best.id, type);
             } catch (RuntimeException error) { return null; }
         }
         if (distance == 0) return type;
         if (Build.VERSION.SDK_INT >= 28) return Typeface.create(type, weight, italic);
         return Typeface.create(type, (weight >= 600 ? Typeface.BOLD : 0) | (italic ? Typeface.ITALIC : 0));
+    }
+
+    private static final String FALLBACK = "fallback";
+    private static final String VARIATION = "axis_";
+
+    static Family fallback() { return findFamily(index().getString(FALLBACK, "")); }
+
+    static synchronized void setFallback(Family family) {
+        index().edit().putString(FALLBACK, family == null ? "" : family.id()).apply();
+        cache.clear();
+    }
+
+    static java.util.List<NebulaFontFile.Axis> axes(Family family) throws IOException {
+        try (java.io.InputStream stream = new java.io.FileInputStream(fontFile(primary(family).id))) {
+            return NebulaFontFile.axes(NebulaFontFile.read(stream));
+        }
+    }
+
+    static float axis(Family family, NebulaFontFile.Axis axis) {
+        return index().getFloat(VARIATION + primary(family).id + axis.tag, axis.normal);
+    }
+
+    static synchronized void setAxis(Family family, java.util.List<NebulaFontFile.Axis> axes,
+                                    NebulaFontFile.Axis edited, float value) {
+        String key = VARIATION + primary(family).id;
+        SharedPreferences.Editor editor = index().edit();
+        StringBuilder text = new StringBuilder();
+        for (NebulaFontFile.Axis axis : axes) {
+            float v = axis == edited ? value : axis(family, axis);
+            if (Math.abs(v - axis.normal) < .001f) {
+                editor.remove(key + axis.tag);
+                continue;
+            }
+            editor.putFloat(key + axis.tag, v);
+            if (text.length() > 0) text.append(',');
+            text.append("'").append(axis.tag).append("' ").append(v);
+        }
+        editor.putString(key, text.toString()).apply();
+        cache.clear();
+    }
+
+    private static Face primary(Family family) {
+        Face best = family.faces.get(0);
+        for (Face face : family.faces) {
+            if ((!face.italic && best.italic) || face.italic == best.italic
+                    && Math.abs(400 - face.weight) < Math.abs(400 - best.weight)) best = face;
+        }
+        return best;
+    }
+
+    @android.annotation.TargetApi(29)
+    private static Typeface withFallback(Face face, String axes, Face extra) throws IOException {
+        android.graphics.fonts.Font.Builder builder = new android.graphics.fonts.Font.Builder(fontFile(face.id));
+        if (!axes.isEmpty()) builder.setFontVariationSettings(axes);
+        android.graphics.fonts.Font font = builder.build();
+        android.graphics.fonts.Font other = new android.graphics.fonts.Font.Builder(fontFile(extra.id)).build();
+        return new Typeface.CustomFallbackBuilder(new android.graphics.fonts.FontFamily.Builder(font).build())
+                .setStyle(font.getStyle())
+                .addCustomFallback(new android.graphics.fonts.FontFamily.Builder(other).build()).build();
     }
 
     private NebulaFont() { }

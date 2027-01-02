@@ -16,8 +16,19 @@ assert 'onSlideAnimationEnd(final boolean backAnimation) {\n        resetNebulaP
 
 # Substitute only platform dependencies. Keep lookup, coordinates, clipping and cleanup intact.
 body = source[source.index('public final class NebulaProfileTransition'):source.index('    public AnimatorSet run(')]
+body = body.replace("android.graphics.Rect", "BarRect").replace("org.telegram.ui.ActionBar.ActionBar", "ActionBar")
 stubs = """
 import java.lang.ref.WeakReference;
+class BarRect {
+    int w,h;
+    boolean isEmpty(){return w==0 || h==0;}
+    int width(){return w;} int height(){return h;}
+    float exactCenterX(){return 180;} float exactCenterY(){return 62;}
+}
+class ActionBar extends View {
+    boolean visible=true;
+    boolean getCenterGlassRect(BarRect rect){rect.w=148;rect.h=44;return visible;}
+}
 class Build { static class VERSION { static int SDK_INT=33; } }
 class ValueAnimator { static boolean areAnimatorsEnabled(){return true;} }
 class NebulaMessagePreferences {
@@ -30,7 +41,7 @@ class MessagesController {
     boolean getBoolean(String k,boolean fallback){return animations;}
 }
 class AndroidUtilities {
-    static int dp(int d){return d;} static float dpf2(int d){return d;}
+    static int dp(int d){return d;} static float dpf2(float d){return d;}
     static AndroidUtilities displaySize=new AndroidUtilities();
     int x=360,y=800;
 }
@@ -114,6 +125,16 @@ class Check {
     public static void main(String[] args) {
         ViewGroup list=new ViewGroup();list.y=90;
         View page=new View();
+        ActionBar bar=new ActionBar();
+        NebulaProfileTransition fromBar=NebulaProfileTransition.fromPill(bar);
+        NebulaProfileTransition.Motion expand=fromBar.begin(page);
+        expand.apply(0);
+        Outline chip=new Outline();page.provider.getOutline(page,chip);
+        check(Math.abs(page.sx*chip.w-148)<1 && Math.abs(page.sy*chip.h-44)<1);
+        check(Math.abs(page.tx+page.w/2f-180)<1 && Math.abs(page.ty+page.h/2f-62)<1);
+        expand.apply(.6f);check(page.sx==page.sy && page.sx>0 && page.sx<=1);
+        expand.apply(1);expand.restore();
+        bar.visible=false;check(fromBar.begin(page)==null);
         check(NebulaProfileTransition.from(list.row)==null);
         NebulaMessagePreferences.optIn=true;
         MessagesController.animations=false;

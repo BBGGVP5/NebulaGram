@@ -73,6 +73,49 @@ public final class NebulaFontFile {
     }
 
     /** Read typographic family, falling back to the legacy family name. Never use names as paths. */
+    static final class Axis {
+        final String tag;
+        final float min, normal, max;
+        Axis(String tag, float min, float normal, float max) {
+            this.tag = tag;
+            this.min = min;
+            this.normal = normal;
+            this.max = max;
+        }
+    }
+
+    /** Read the first face's OpenType variation bounds. Treat malformed optional tables as absent. */
+    static java.util.List<Axis> axes(byte[] data) {
+        java.util.List<Axis> result = new java.util.ArrayList<>();
+        if (data == null || data.length < 16) return result;
+        ByteBuffer b = ByteBuffer.wrap(data).order(ByteOrder.BIG_ENDIAN);
+        int face = b.getInt(0) == TTC_TAG ? b.getInt(12) : 0;
+        if (face < 0 || face > data.length - 12) return result;
+        int tables = b.getShort(face + 4) & 0xffff;
+        if (tables > (data.length - face - 12) / 16) return result;
+        for (int i = 0; i < tables; i++) {
+            int record = face + 12 + i * 16;
+            if (b.getInt(record) != 0x66766172) continue; // fvar
+            int base = b.getInt(record + 8), length = b.getInt(record + 12);
+            if (base < 0 || length < 16 || base > data.length - length || b.getShort(base) != 1) break;
+            int first = b.getShort(base + 4) & 0xffff;
+            int count = b.getShort(base + 8) & 0xffff, stride = b.getShort(base + 10) & 0xffff;
+            if (first < 16 || stride < 20 || count > 64 || first + count * stride > length) break;
+            for (int j = 0; j < count; j++) {
+                int offset = base + first + j * stride;
+                String tag = new String(data, offset, 4, java.nio.charset.StandardCharsets.US_ASCII);
+                float min = b.getInt(offset + 4) / 65536f;
+                float normal = b.getInt(offset + 8) / 65536f;
+                float max = b.getInt(offset + 12) / 65536f;
+                if (min <= normal && normal <= max && min < max && tag.matches("[a-zA-Z0-9 ]{4}")) {
+                    result.add(new Axis(tag, min, normal, max));
+                }
+            }
+            break;
+        }
+        return result;
+    }
+
     static String family(byte[] data) {
         if (data == null || data.length < 16) return null;
         ByteBuffer b = ByteBuffer.wrap(data).order(ByteOrder.BIG_ENDIAN);

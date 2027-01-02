@@ -39,7 +39,7 @@ public final class NebulaProfileArt {
         return Theme.getColor(Theme.key_windowBackgroundWhite);
     }
     /** Ночная тема — по светлоте фона карточек, без обращения к глобальной теме. */
-    private static boolean dark(Theme.ResourcesProvider provider) {
+    static boolean dark(Theme.ResourcesProvider provider) {
         return ColorUtils.calculateLuminance(surface(provider) | 0xff000000) < .5;
     }
 
@@ -585,14 +585,11 @@ public final class NebulaProfileArt {
             return rect.top + (diameter() - actionIconSize()) * .5f;
         }
         @Override protected int actionIconSize() {
-            return iosProfile() ? dp(30) : super.actionIconSize();
+            return iosProfile() ? dp(25) : super.actionIconSize();
         }
         @Override protected boolean actionLabelRegular() { return iosProfile(); }
         @Override protected CharSequence actionLabel(CharSequence text) {
-            // Keep styled labels intact.
-            if (!iosProfile() || !(text instanceof String)) return text;
-            java.util.Locale locale = org.telegram.messenger.LocaleController.getInstance().getCurrentLocale();
-            return text.toString().toLowerCase(locale != null ? locale : java.util.Locale.getDefault());
+            return text;
         }
         @Override protected float actionTextY(float y, int lines) {
             if (!iosProfile() || !hasCell) return y;
@@ -620,7 +617,9 @@ public final class NebulaProfileArt {
             if (bannerReady && glass != null && canvas.isHardwareAccelerated() && NebulaProfileGlass.supported()) {
                 glass.draw(canvas, iconCircle, key, radius, alpha, getX(), getY());
             } else {
-                if (bannerActive) {
+                if (tinted && !dark(provider)) {
+                    actionFill.setColor(0xeaffffff);
+                } else if (bannerActive) {
                     actionFill.setColor(NebulaMenuStyle.enabled() ? controlTint(true) : 0xb022282f);
                 } else if (nativeHasColorById) {
                     actionFill.setColor(NebulaMenuStyle.enabled() ? 0x47253240 : dark(provider) ? 0x620b0004 : 0x66000000);
@@ -641,6 +640,9 @@ public final class NebulaProfileArt {
                 actionFill.setAlpha(Math.round(32f * alpha * pressure));
                 canvas.drawRoundRect(iconCircle, radius, radius, actionFill);
             }
+        }
+        @Override protected int actionIconColor(int color, int key) {
+            return iosProfile() && !dark(provider) ? NebulaContrast.legible(accent(provider), 0xffffffff) : color;
         }
         @Override protected int actionTextColor(int color) {
             if (materialButtons() && !bannerActive && !nativeHasColorById) return materialOnTonal(provider);

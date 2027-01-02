@@ -57,6 +57,15 @@ class FontImportCheck {
   badTtc=ttc.array().clone(); ByteBuffer.wrap(badTtc).putInt(12,12); rejected(badTtc);
   badTtc=ttc.array().clone(); ByteBuffer.wrap(badTtc).putInt(12,badTtc.length+10); rejected(badTtc);
   rejected(java.util.Arrays.copyOf(ttc.array(),15));
+  ByteBuffer var=ByteBuffer.allocate(64);
+  var.putShort(4,(short)1).putInt(12,0x66766172).putInt(20,28).putInt(24,36);
+  var.putShort(28,(short)1).putShort(32,(short)16).putShort(36,(short)1).putShort(38,(short)20);
+  var.putInt(44,0x77676874).putInt(48,100<<16).putInt(52,400<<16).putInt(56,900<<16);
+  NebulaFontFile.Axis axis=NebulaFontFile.axes(var.array()).get(0);
+  if(!axis.tag.equals("wght") || axis.min!=100 || axis.normal!=400 || axis.max!=900)throw new AssertionError();
+  for(int n=0;n<64;n++)if(!NebulaFontFile.axes(java.util.Arrays.copyOf(var.array(),n)).isEmpty())throw new AssertionError();
+  var.putInt(20,Integer.MAX_VALUE);
+  if(!NebulaFontFile.axes(var.array()).isEmpty())throw new AssertionError("Invalid fvar offset");
   rejected(font(0));rejected(new byte[NebulaFontFile.LIMIT+1]);
   byte[] missing=font(0x00010000);ByteBuffer.wrap(missing).putInt(12,0);rejected(missing);
   System.out.println("Font signatures (TTF/OTF/TTC), all truncations, table boundaries, unsigned offsets and 31 MiB limit passed");

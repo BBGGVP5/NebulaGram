@@ -24,7 +24,7 @@ public final class NebulaAppearance {
     }
 
     public static boolean chatHeader() {
-        return !NebulaExpressive.enabled() && preferences().getBoolean("floating_chat_header_v2", false);
+        return !NebulaExpressive.enabled() && preferences().getBoolean("floating_chat_header_v2", true);
     }
 
     public static void setChatHeader(boolean enabled) {
@@ -255,7 +255,7 @@ public final class NebulaAppearance {
     public static void setCenterHome(boolean value) { preferences().edit().putBoolean("center_home", value).apply(); }
     public static boolean homeGlassHeader() { return preferences().getBoolean("home_glass_header", true); }
     public static void setHomeGlassHeader(boolean value) { preferences().edit().putBoolean("home_glass_header", value).apply(); }
-    public static boolean homeChatsTitle() { return preferences().getBoolean("home_chats_title", false); }
+    public static boolean homeChatsTitle() { return preferences().getBoolean("home_chats_title", !preferences().contains("folder_title")); }
     public static void setHomeChatsTitle(boolean value) { preferences().edit().putBoolean("home_chats_title", value).apply(); }
     public static boolean liquidAnimations() { return !NebulaExpressive.enabled() && preferences().getBoolean("liquid_animations", true); }
     public static void setLiquidAnimations(boolean value) { preferences().edit().putBoolean("liquid_animations", value).apply(); }

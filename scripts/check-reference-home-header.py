@@ -170,11 +170,12 @@ assert 'nebulaHeaderGlass = iBlur3FactoryFrostedLiquidGlass.create(' in header_b
 for target in ('fragmentSearchField', 'searchTabsAndFiltersLayout'):
     assert 'iBlur3FactoryFrostedLiquidGlass.create(' + target + ',' in dialogs
 assert 'blurredBackgroundDrawable.getAlpha() != 0' in method(field, 'protected void dispatchDraw(')
-assert 'nebulaHeaderGlass.setRadius(0, 0, dp(22), dp(22))' in header_blur
-assert 'glassDrawableHomeLeading != null && !nebulaHomeLayout' in bar, 'Home Edit retains a separate backing'
+assert 'nebulaHeaderGlass.setRadius(0)' in header_blur and 'PorterDuff.Mode.DST_IN' in header_blur
+assert 'nebulaHomeTabsGlass && glassDrawableHomeLeading != null' in bar, 'Missing glass for Edit'
+assert 'canvas.drawCircle(cx, cy, radius, nebulaComposePaint)' in bar, 'Missing separate compose action'
 assert 'nebulaPlainHeaderButtons = nebulaHomeLayout ||' in bar, 'Home right actions retain material fills'
 assert 'nebulaHomeTabsGlass && actionModeFactor < 0.01f' in bar
-assert 'getBoolean("home_chats_title", false)' in (ui/'NebulaAppearance.java').read_text(encoding='utf-8')
+assert 'getBoolean("home_chats_title", !preferences().contains("folder_title"))' in (ui/'NebulaAppearance.java').read_text(encoding='utf-8')
 assert '!NebulaAppearance.homeChatsTitle() && NebulaAppearance.folderTitle()' in (ui/'NebulaDialogsTitle.java').read_text(encoding='utf-8')
 print('Reference Android toolbar, native actions and shared story slot are connected')
 

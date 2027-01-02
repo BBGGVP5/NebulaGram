@@ -181,7 +181,7 @@ enum NebulaEmbeddedCatalog {
       "transfer_v1": true,
       "ios_status": "planned",
       "ios_mapping": "native",
-      "default": false,
+      "default": true,
       "literal_default_binding": true
     },
     {

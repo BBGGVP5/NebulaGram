@@ -1,4 +1,4 @@
-"""Run the native home collapse publisher, reversals and backdrop-free Edit draw branch."""
+"""Run the native home collapse publisher, reversals and fading Edit glass."""
 from pathlib import Path
 import subprocess
 import sys
@@ -55,7 +55,7 @@ class HomeMotionCheck {
   boolean hasVisibleAvatar(){return true;}
   BackupImageView getAvatarImageView(){return image;}
  }
- static class Bar {boolean nebulaSolidBar,nebulaHomeTabsGlass=true,nebulaHomeLayout=true;Material glassDrawableHomeLeading=new Material();
+ static class Bar {float actionModeFactor;boolean nebulaSolidBar,nebulaHomeTabsGlass=true,nebulaHomeLayout=true;Material glassDrawableHomeLeading=new Material();
   boolean nebulaFloatingChatHeader,nebulaChatMenuHidden;
   AvatarContainer nebulaChatAvatarContainer=new AvatarContainer();
   BlurredBackgroundDrawable glassDrawableMenu=new BlurredBackgroundDrawable();
@@ -107,7 +107,12 @@ class HomeMotionCheck {
   check(a!=b && Math.abs(a-b)<.01f,"Fractional movement snaps to integer pixels");
   Bar edit=new Bar();for(int frame=0;frame<=100;frame++){
    edit.glassDrawableHomeLeading.top=edit.glassDrawableHomeLeading.bottom=1;edit.nebulaHomeLeadingView.alpha=frame/100f;
-   edit.draw();check(edit.glassDrawableHomeLeading.draws==0,"Home Edit retains a separate material background");
+   edit.draw();check(edit.glassDrawableHomeLeading.draws==frame+1 && edit.glassDrawableHomeLeading.alpha==Math.round(255*edit.nebulaHomeLeadingView.alpha),"Edit glass does not follow button opacity");
+   check(edit.glassDrawableHomeLeading.top==0 && edit.glassDrawableHomeLeading.bottom==0,"Edit outline retained");
+  }
+  for(int frame=0;frame<=100;frame++){
+   edit.actionModeFactor=frame/100f;edit.draw();
+   check(edit.glassDrawableHomeLeading.alpha==Math.round(255*(1f-edit.actionModeFactor)),"Edit glass remains during action mode");
   }
   edit.nebulaHomeLeadingView.visibility=8;int before=edit.glassDrawableHomeLeading.draws;edit.draw();check(before==edit.glassDrawableHomeLeading.draws,"Hidden Edit still draws");
   check(edit.glassDrawableMenu.changes==0 && edit.nebulaAvatarBackdrop==null,"Home draws a chat-only backdrop");
@@ -120,7 +125,7 @@ class HomeMotionCheck {
   returning.nebulaFloatingChatHeader=returning.nebulaChatMenuHidden=false;
   returning.draw();returning.draw();
   check(returning.glassDrawableMenu.changes==2 && returning.glassDrawableMenu.radius==23 && returning.nebulaAvatarBackdrop==null,"Returning home retained the avatar shape");
-  check(returning.glassDrawableHomeLeading.draws==0,"Returning home painted an Edit backdrop");
+  check(returning.glassDrawableHomeLeading.draws==2,"Returning home did not restore the Edit backdrop");
   int poses=0;
   for(float density:new float[]{1,1.5f,2,2.625f,3.5f})for(int screen:new int[]{320,360,393,448,600,900})
   for(int actions=2;actions<=5;actions++)for(int count=0;count<=3;count++)for(int text:new int[]{60,96,160,260}) {
@@ -183,7 +188,7 @@ class HomeMotionCheck {
   }
   check(escapedFrames>0,"Fixture never reproduces rings outside the moving 81 dp layer");
   System.out.println(escapedFrames+" moving-layer escape frames remain unclipped; classic fade preserved");
-  System.out.println(cases+" native shared-frame/reversal cases and 101 backdrop-free Edit frames passed");
+  System.out.println(cases+" native shared-frame/reversal cases and 202 Edit glass opacity frames passed");
   System.out.println(poses+" full-ring trajectory poses avoid title/Edit collisions, including overscroll and narrow toolbars");
  }
 }'''

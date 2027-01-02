@@ -166,7 +166,7 @@ for(int step:new int[]{8,11,16,33}){
  View host=new View(),label=new View();host.layout(0,0,390,56);
  int a=NebulaChatStyle.headerWidth(390,38), b=NebulaChatStyle.headerWidth(390,87);
  int max=NebulaChatStyle.headerWidth(390,999);
- check(a<b&&b<max&&a>=76,"short statuses must resize the title capsule");
+ check(a<b&&b<max&&a>=136,"short statuses must resize the title capsule");
  NebulaHeaderSpring spring=new NebulaHeaderSpring(host);
  check(spring.set(a,label)==a&&host.frames==0,"first draw");
  check(spring.set(b,label)==a,"no jump to target");
